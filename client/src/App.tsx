@@ -5,6 +5,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/Home";
 import CreateProject from "@/pages/CreateProject";
+import ContributorUpload from "@/pages/ContributorUpload";
+import ProjectDashboard from "@/pages/ProjectDashboard";
+import AdminDashboard from "@/pages/AdminDashboard";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -12,6 +15,9 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/create" component={CreateProject} />
+      <Route path="/c/:token" component={ContributorUpload} />
+      <Route path="/p/:id" component={ProjectDashboard} />
+      <Route path="/admin" component={AdminDashboard} />
       {/* Fallback to 404 */}
       <Route component={NotFound} />
     </Switch>
