@@ -1,38 +1,112 @@
-import { type User, type InsertUser } from "@shared/schema";
+import { db } from "./db";
+import {
+  profiles, projects, projectTokens, invitees, promptQuestions, submissions, 
+  messageLog, adminTasks, projectAssets,
+  type Profile, type Project, type ProjectToken, type Invitee, type PromptQuestion,
+  type Submission, type AdminTask, type MessageLog,
+  type InsertProfile, type InsertProject, type InsertInvitee, type InsertSubmission,
+  type InsertAdminTask
+} from "@shared/schema";
+import { eq, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
-
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Profiles
+  createProfile(profile: InsertProfile): Promise<Profile>;
+  getProfileByEmail(email: string): Promise<Profile | undefined>;
+  
+  // Projects
+  createProject(project: InsertProject, ownerId: string): Promise<Project>;
+  getProject(id: string): Promise<Project | undefined>;
+  getProjectByToken(token: string): Promise<Project | undefined>;
+  getProjectToken(projectId: string): Promise<string | undefined>;
+  getAllProjects(): Promise<(Project & { owner: Profile | null })[]>;
+  
+  // Invitees
+  createInvitee(invitee: InsertInvitee): Promise<Invitee>;
+  getInvitees(projectId: string): Promise<Invitee[]>;
+  
+  // Questions
+  getQuestions(): Promise<PromptQuestion[]>;
+  
+  // Submissions
+  createSubmission(submission: InsertSubmission): Promise<Submission>;
+  getSubmissions(projectId: string): Promise<Submission[]>;
+  
+  // Admin
+  getAdminTasks(): Promise<AdminTask[]>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async createProfile(profile: InsertProfile): Promise<Profile> {
+    const [newProfile] = await db.insert(profiles).values(profile).returning();
+    return newProfile;
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getProfileByEmail(email: string): Promise<Profile | undefined> {
+    const [profile] = await db.select().from(profiles).where(eq(profiles.email, email));
+    return profile;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async createProject(project: InsertProject, ownerId: string): Promise<Project> {
+    const [newProject] = await db.insert(projects).values({ ...project, ownerId }).returning();
+    
+    // Create token
+    const token = randomUUID().split('-')[0]; // Simple token for now
+    await db.insert(projectTokens).values({ projectId: newProject.id, token });
+    
+    return newProject;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async getProject(id: string): Promise<Project | undefined> {
+    const [project] = await db.select().from(projects).where(eq(projects.id, id));
+    return project;
+  }
+
+  async getProjectByToken(token: string): Promise<Project | undefined> {
+    const [tokenRecord] = await db.select().from(projectTokens).where(eq(projectTokens.token, token));
+    if (!tokenRecord) return undefined;
+    return this.getProject(tokenRecord.projectId!);
+  }
+  
+  async getProjectToken(projectId: string): Promise<string | undefined> {
+     const [tokenRecord] = await db.select().from(projectTokens).where(eq(projectTokens.projectId, projectId));
+     return tokenRecord?.token;
+  }
+
+  async getAllProjects(): Promise<(Project & { owner: Profile | null })[]> {
+    const result = await db.query.projects.findMany({
+      with: { owner: true },
+      orderBy: desc(projects.createdAt)
+    });
+    return result;
+  }
+
+  async createInvitee(invitee: InsertInvitee): Promise<Invitee> {
+    const [newInvitee] = await db.insert(invitees).values(invitee).returning();
+    return newInvitee;
+  }
+
+  async getInvitees(projectId: string): Promise<Invitee[]> {
+    return db.select().from(invitees).where(eq(invitees.projectId, projectId));
+  }
+
+  async getQuestions(): Promise<PromptQuestion[]> {
+    return db.select().from(promptQuestions).orderBy(promptQuestions.order);
+  }
+
+  async createSubmission(submission: InsertSubmission): Promise<Submission> {
+    const [newSubmission] = await db.insert(submissions).values(submission).returning();
+    return newSubmission;
+  }
+
+  async getSubmissions(projectId: string): Promise<Submission[]> {
+    return db.select().from(submissions).where(eq(submissions.projectId, projectId));
+  }
+
+  async getAdminTasks(): Promise<AdminTask[]> {
+    return db.select().from(adminTasks).orderBy(desc(adminTasks.createdAt));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
