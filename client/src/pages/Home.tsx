@@ -115,23 +115,13 @@ const faqs = [
 const howItWorks = [
   {
     step: "1",
-    title: "Purchase & create your project",
-    desc: "Tell us about the recipient and the occasion. Set a deadline for when you need videos collected."
+    title: "Create your project free",
+    desc: "Tell us about the recipient and occasion. You'll get a shareable link to collect videos from friends and family."
   },
   {
     step: "2",
-    title: "Share one link with everyone",
-    desc: "Send your personalized link to friends and family. They record heartfelt messages right from their phones."
-  },
-  {
-    step: "3",
-    title: "We compile your video",
-    desc: "Our team edits all the clips into a beautiful vertical montage. Choose Pro Edit for captions and music."
-  },
-  {
-    step: "4",
     title: "Receive your keepsake card",
-    desc: "A premium linen card with embedded screen arrives at your door, ready to create an unforgettable moment."
+    desc: "When you're ready, we compile everything into a beautiful montage and ship a premium video card to your door."
   },
 ];
 
