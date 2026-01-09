@@ -1,21 +1,40 @@
 import type { ReactNode } from "react";
 import { useParams, Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
-  Video, Users, Clock, Copy, CheckCircle, 
-  Mail, Play, Heart, Calendar, Link2, 
-  MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3
+  Video, Users, Copy, CheckCircle, 
+  Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
+  MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
-import { format } from "date-fns";
+import { format, startOfDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { SmsGroupSetup } from "@/components/SmsGroupSetup";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+
+const OCCASION_OPTIONS = [
+  "Birthday",
+  "Anniversary", 
+  "Graduation",
+  "Retirement",
+  "Wedding",
+  "Baby Shower",
+  "Farewell",
+  "Get Well Soon",
+  "Thank You",
+  "Special Occasion",
+];
 
 export default function ProjectDashboard() {
   const { id } = useParams<{ id: string }>();
@@ -23,6 +42,14 @@ export default function ProjectDashboard() {
   const [copied, setCopied] = useState(false);
   const [showSmsSetup, setShowSmsSetup] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState<"standard" | "pro">("standard");
+  
+  // Edit dialog states
+  const [editRecipientOpen, setEditRecipientOpen] = useState(false);
+  const [editOccasionOpen, setEditOccasionOpen] = useState(false);
+  const [editDeadlineOpen, setEditDeadlineOpen] = useState(false);
+  const [editRecipientValue, setEditRecipientValue] = useState("");
+  const [editOccasionValue, setEditOccasionValue] = useState("");
+  const [editDeadlineValue, setEditDeadlineValue] = useState<Date | undefined>(undefined);
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -31,6 +58,19 @@ export default function ProjectDashboard() {
       return res.json();
     }),
     enabled: !!id,
+  });
+
+  const updateProject = useMutation({
+    mutationFn: async (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string }) => {
+      return apiRequest("PATCH", `/api/projects/${id}`, updates);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      toast({ title: "Updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update", variant: "destructive" });
+    },
   });
 
   const shareLink = `${window.location.origin}/c/${id}`;
@@ -51,6 +91,41 @@ export default function ProjectDashboard() {
     setCopied(true);
     toast({ title: "Message & link copied!", description: "Paste this into your group chat" });
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const openEditRecipient = () => {
+    setEditRecipientValue(project?.recipientFullName || "");
+    setEditRecipientOpen(true);
+  };
+
+  const openEditOccasion = () => {
+    setEditOccasionValue(project?.occasionType || "Special Occasion");
+    setEditOccasionOpen(true);
+  };
+
+  const openEditDeadline = () => {
+    setEditDeadlineValue(project?.deliveryDeadline ? new Date(project.deliveryDeadline) : undefined);
+    setEditDeadlineOpen(true);
+  };
+
+  const saveRecipient = async () => {
+    if (editRecipientValue.trim().length < 2) {
+      toast({ title: "Name must be at least 2 characters", variant: "destructive" });
+      return;
+    }
+    await updateProject.mutateAsync({ recipientFullName: editRecipientValue.trim() });
+    setEditRecipientOpen(false);
+  };
+
+  const saveOccasion = async () => {
+    await updateProject.mutateAsync({ occasionType: editOccasionValue });
+    setEditOccasionOpen(false);
+  };
+
+  const saveDeadline = async () => {
+    const deadline = editDeadlineValue ? format(editDeadlineValue, "yyyy-MM-dd") : "";
+    await updateProject.mutateAsync({ deliveryDeadline: deadline });
+    setEditDeadlineOpen(false);
   };
 
   if (isLoading) {
@@ -145,19 +220,28 @@ export default function ProjectDashboard() {
               </div>
             </div>
 
-            {/* Date Section */}
-            <div className="space-y-2">
-              <h2 className="text-2xl font-medium text-[#0B0B0B] dark:text-foreground">
-                {project.deliveryDeadline 
-                  ? format(new Date(project.deliveryDeadline), "MMMM d, yyyy")
-                  : "Set a deadline..."}
-              </h2>
-              <p className="text-muted-foreground">
-                {project.deliveryDeadline 
-                  ? "Delivery deadline" 
-                  : "When do you need this gift by?"}
-              </p>
-            </div>
+            {/* Date Section - Clickable to edit */}
+            <button 
+              onClick={openEditDeadline}
+              className="text-left w-full group"
+              data-testid="button-edit-deadline"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-2xl font-medium text-[#0B0B0B] dark:text-foreground">
+                    {project.deliveryDeadline 
+                      ? format(new Date(project.deliveryDeadline), "MMMM d, yyyy")
+                      : "Set a deadline..."}
+                  </h2>
+                  <Edit3 className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                </div>
+                <p className="text-muted-foreground">
+                  {project.deliveryDeadline 
+                    ? "Delivery deadline" 
+                    : "When do you need this gift by?"}
+                </p>
+              </div>
+            </button>
 
             {/* Details List */}
             <div className="space-y-4">
@@ -165,14 +249,17 @@ export default function ProjectDashboard() {
                 icon={<Heart className="w-5 h-5" />}
                 label="Created for"
                 value={project.recipientFullName}
+                editable
+                onEdit={openEditRecipient}
                 testId="text-recipient-name"
               />
               
               <DetailRow 
-                icon={<Calendar className="w-5 h-5" />}
+                icon={<CalendarIcon className="w-5 h-5" />}
                 label="Occasion"
                 value={project.occasionType || "Special Occasion"}
                 editable
+                onEdit={openEditOccasion}
                 testId="text-occasion-type"
               />
               
@@ -449,6 +536,116 @@ export default function ProjectDashboard() {
         </div>
       </div>
 
+      {/* Edit Recipient Dialog */}
+      <Dialog open={editRecipientOpen} onOpenChange={setEditRecipientOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Recipient Name</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <Label htmlFor="recipient-name">Who is this gift for?</Label>
+            <Input
+              id="recipient-name"
+              value={editRecipientValue}
+              onChange={(e) => setEditRecipientValue(e.target.value)}
+              placeholder="Enter recipient's name"
+              className="mt-2"
+              data-testid="input-edit-recipient"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditRecipientOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={saveRecipient}
+              disabled={updateProject.isPending}
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+              data-testid="button-save-recipient"
+            >
+              {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Occasion Dialog */}
+      <Dialog open={editOccasionOpen} onOpenChange={setEditOccasionOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Occasion</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <Label>What's the occasion?</Label>
+            <Select value={editOccasionValue} onValueChange={setEditOccasionValue}>
+              <SelectTrigger className="mt-2" data-testid="select-occasion">
+                <SelectValue placeholder="Select an occasion" />
+              </SelectTrigger>
+              <SelectContent>
+                {OCCASION_OPTIONS.map((occasion) => (
+                  <SelectItem key={occasion} value={occasion}>
+                    {occasion}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditOccasionOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={saveOccasion}
+              disabled={updateProject.isPending}
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+              data-testid="button-save-occasion"
+            >
+              {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Deadline Dialog */}
+      <Dialog open={editDeadlineOpen} onOpenChange={setEditDeadlineOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Set Delivery Deadline</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <Label>When do you need this gift by?</Label>
+            <div className="mt-2 flex justify-center">
+              <Calendar
+                mode="single"
+                selected={editDeadlineValue}
+                onSelect={setEditDeadlineValue}
+                disabled={(date) => date < startOfDay(new Date())}
+                className="rounded-md border"
+                data-testid="calendar-deadline"
+              />
+            </div>
+            {editDeadlineValue && (
+              <p className="text-center text-sm text-muted-foreground mt-2">
+                Selected: {format(editDeadlineValue, "MMMM d, yyyy")}
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDeadlineOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={saveDeadline}
+              disabled={updateProject.isPending}
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+              data-testid="button-save-deadline"
+            >
+              {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <AnimatePresence>
         {showSmsSetup && (
           <SmsGroupSetup
@@ -484,16 +681,18 @@ function DetailRow({
   label, 
   value, 
   editable,
+  onEdit,
   testId
 }: { 
   icon: ReactNode; 
   label: string; 
   value: ReactNode;
   editable?: boolean;
+  onEdit?: () => void;
   testId?: string;
 }) {
   return (
-    <div className="flex items-center gap-4 py-2">
+    <div className="flex items-center gap-4 py-2 group">
       <div className="w-10 h-10 rounded-full bg-white dark:bg-muted flex items-center justify-center text-muted-foreground flex-shrink-0">
         {icon}
       </div>
@@ -506,8 +705,14 @@ function DetailRow({
           {value}
         </div>
       </div>
-      {editable && (
-        <Button size="sm" variant="ghost" className="h-8 px-2 text-muted-foreground">
+      {editable && onEdit && (
+        <Button 
+          size="sm" 
+          variant="ghost" 
+          className="h-8 px-2 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+          onClick={onEdit}
+          data-testid={`button-edit-${testId?.replace('text-', '')}`}
+        >
           <Edit3 className="w-4 h-4" />
         </Button>
       )}
