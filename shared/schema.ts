@@ -188,3 +188,6 @@ export type InsertInvitee = z.infer<typeof insertInviteeSchema>;
 export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
 export type InsertAdminTask = z.infer<typeof insertAdminTaskSchema>;
 export type InsertSmsGroupMember = z.infer<typeof insertSmsGroupMemberSchema>;
+
+// Re-export chat models
+export * from "./models/chat";

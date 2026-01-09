@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { 
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
-  MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2
+  MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, Sparkles
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
@@ -122,6 +122,8 @@ export default function ProjectDashboard() {
   const [showSmsSetup, setShowSmsSetup] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState<"standard" | "pro">("standard");
   const [themeStyle, setThemeStyle] = useState<ThemeStyle>("classic");
+  const [cardImage, setCardImage] = useState<string | null>(null);
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   
   const theme = THEME_STYLES[themeStyle];
   
@@ -175,6 +177,29 @@ export default function ProjectDashboard() {
     setCopied(true);
     toast({ title: "Message & link copied!", description: "Paste this into your group chat" });
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const generateCardImage = async () => {
+    if (!id || isGeneratingImage) return;
+    
+    setIsGeneratingImage(true);
+    try {
+      const response = await fetch(`/api/projects/${id}/generate-card-image`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      
+      if (!response.ok) throw new Error("Failed to generate image");
+      
+      const data = await response.json();
+      setCardImage(data.imageUrl);
+      toast({ title: "Card image generated!", description: "Your unique greeting card design is ready" });
+    } catch (err) {
+      console.error("Failed to generate card image:", err);
+      toast({ title: "Failed to generate image", variant: "destructive" });
+    } finally {
+      setIsGeneratingImage(false);
+    }
   };
 
   const openEditRecipient = () => {
@@ -530,30 +555,53 @@ export default function ProjectDashboard() {
             {/* Visual Preview Card */}
             <Card className={`overflow-hidden border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
               <div className={`aspect-[4/5] ${theme.bg} dark:from-muted dark:to-muted/50 relative flex items-center justify-center transition-colors duration-300`}>
-                <div className="text-center px-6">
-                  <div className={`w-20 h-20 mx-auto mb-4 rounded-full ${theme.accentBgLight} flex items-center justify-center`}>
-                    <Heart className={`w-10 h-10 ${theme.accent}`} />
-                  </div>
-                  <p className={`text-xl font-medium ${theme.textPrimary} ${theme.titleFont} dark:text-foreground mb-1 transition-all duration-300`}>
+                {cardImage ? (
+                  <img 
+                    src={cardImage} 
+                    alt="Generated greeting card"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                ) : null}
+                
+                <div className={`text-center px-6 relative z-10 ${cardImage ? 'bg-black/30 py-6 rounded-xl backdrop-blur-sm' : ''}`}>
+                  {!cardImage && (
+                    <div className={`w-20 h-20 mx-auto mb-4 rounded-full ${theme.accentBgLight} flex items-center justify-center`}>
+                      <Heart className={`w-10 h-10 ${theme.accent}`} />
+                    </div>
+                  )}
+                  <p className={`text-xl font-medium ${cardImage ? 'text-white' : theme.textPrimary} ${theme.titleFont} dark:text-foreground mb-1 transition-all duration-300`}>
                     For {project.recipientFullName}
                   </p>
-                  <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont} mb-2 transition-all duration-300`}>
+                  <p className={`text-sm ${cardImage ? 'text-white/80' : theme.textSecondary} ${theme.bodyFont} mb-2 transition-all duration-300`}>
                     {project.occasionType || "A Special Gift"}
                   </p>
-                  <p className={`text-xs ${theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
+                  <p className={`text-xs ${cardImage ? 'text-white/70' : theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
                     {submissionCount} video{submissionCount !== 1 ? "s" : ""} collected
                   </p>
                 </div>
                 
-                <Button 
-                  size="sm" 
-                  variant="secondary"
-                  className="absolute bottom-4 right-4 rounded-full shadow-lg"
-                  data-testid="button-edit-preview"
-                >
-                  <Edit3 className="w-4 h-4 mr-1" />
-                  Edit
-                </Button>
+                <div className="absolute bottom-4 right-4 flex gap-2">
+                  <Button 
+                    size="sm" 
+                    variant="secondary"
+                    className="rounded-full shadow-lg"
+                    onClick={generateCardImage}
+                    disabled={isGeneratingImage}
+                    data-testid="button-generate-card-image"
+                  >
+                    {isGeneratingImage ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4 mr-1" />
+                        {cardImage ? "Regenerate" : "Generate Card"}
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
             </Card>
 

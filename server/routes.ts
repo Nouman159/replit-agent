@@ -5,6 +5,8 @@ import { api, errorSchemas } from "@shared/routes";
 import { z } from "zod";
 import { promptQuestions } from "@shared/schema";
 import { db } from "./db";
+import { registerImageRoutes } from "./replit_integrations/image";
+import { generateImage } from "./replit_integrations/image/client";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -201,6 +203,52 @@ export async function registerRoutes(
       res.json(members);
     } catch (err) {
       res.status(500).json({ message: "Failed to get SMS group" });
+    }
+  });
+
+  // === AI Image Generation ===
+  registerImageRoutes(app);
+
+  // Generate greeting card style image for a project
+  app.post("/api/projects/:id/generate-card-image", async (req, res) => {
+    try {
+      const id = req.params.id;
+      if (!isValidUUID(id)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+
+      const project = await storage.getProject(id);
+      if (!project) return res.status(404).json({ message: "Project not found" });
+
+      const occasionType = project.occasionType || "Special Occasion";
+      const recipientName = project.recipientFullName;
+
+      // Create a prompt for a beautiful greeting card image
+      const occasionPrompts: Record<string, string> = {
+        "Birthday": "A beautiful, elegant birthday greeting card design with soft pastel colors, delicate floral elements, golden sparkles, and a warm celebratory feel. Watercolor style, artistic, no text.",
+        "Wedding": "An elegant wedding greeting card design with romantic soft pink and ivory colors, delicate roses, subtle gold accents, and a dreamy atmosphere. Watercolor style, artistic, no text.",
+        "Anniversary": "A romantic anniversary greeting card design with deep burgundy and gold tones, heart motifs, elegant flourishes, and rose petals. Watercolor style, artistic, no text.",
+        "Graduation": "A celebratory graduation greeting card design with navy blue and gold colors, confetti, achievement symbols, and an uplifting feel. Watercolor style, artistic, no text.",
+        "Baby Shower": "A sweet baby shower greeting card design with soft mint and blush pink colors, tiny footprints, delicate clouds, and cute animal motifs. Watercolor style, artistic, no text.",
+        "Retirement": "An elegant retirement greeting card design with warm sunset colors, peaceful landscape elements, and a sense of new beginnings. Watercolor style, artistic, no text.",
+        "Get Well": "A cheerful get well greeting card design with bright, uplifting colors, sunflowers, butterflies, and warm healing energy. Watercolor style, artistic, no text.",
+        "Thank You": "An elegant thank you greeting card design with soft coral and sage green colors, floral arrangements, and graceful calligraphic flourishes. Watercolor style, artistic, no text.",
+        "Special Occasion": "A beautiful celebratory greeting card design with champagne gold, soft ivory, and delicate floral elements. Elegant and warm, watercolor style, artistic, no text.",
+      };
+
+      const basePrompt = occasionPrompts[occasionType] || occasionPrompts["Special Occasion"];
+      const prompt = `${basePrompt} This is a greeting card for ${recipientName}.`;
+
+      const imageDataUrl = await generateImage(prompt);
+      
+      res.json({ 
+        imageUrl: imageDataUrl,
+        occasionType,
+        recipientName 
+      });
+    } catch (err) {
+      console.error("Card image generation error:", err);
+      res.status(500).json({ message: "Failed to generate card image" });
     }
   });
   
