@@ -1,0 +1,97 @@
+{
+  "colorScheme": "light",
+  "fonts": [
+    {
+      "family": "Arial",
+      "count": 89
+    },
+    {
+      "family": "Cabin",
+      "count": 81
+    },
+    {
+      "family": "sans-serif",
+      "count": 81
+    }
+  ],
+  "colors": {
+    "primary": "#4FC971",
+    "accent": "#0F8CBD",
+    "background": "#FFFFFF",
+    "textPrimary": "#0F8CBD",
+    "link": "#0F8CBD"
+  },
+  "typography": {
+    "fontFamilies": {
+      "primary": "Cabin",
+      "heading": "Cabin"
+    },
+    "fontStacks": {
+      "body": [
+        "Cabin",
+        "sans-serif"
+      ],
+      "heading": [
+        "Cabin",
+        "sans-serif"
+      ],
+      "paragraph": [
+        "Cabin",
+        "sans-serif"
+      ]
+    },
+    "fontSizes": {
+      "h1": "30px",
+      "h2": "30px",
+      "body": "22.5px"
+    }
+  },
+  "spacing": {
+    "baseUnit": 4,
+    "borderRadius": "2px"
+  },
+  "components": {
+    "input": {
+      "background": "#FFFFFF",
+      "textColor": "#121212",
+      "borderColor": null,
+      "borderRadius": "6px",
+      "borderRadiusCorners": {
+        "topLeft": "6px",
+        "topRight": "6px",
+        "bottomRight": "6px",
+        "bottomLeft": "6px"
+      },
+      "shadow": "none"
+    }
+  },
+  "images": {
+    "logo": "File saved at: attached_assets/logo.png",
+    "favicon": null,
+    "ogImage": "http://our.103legacy.com/cdn/shop/files/preview_images/c0dcc0f2325f43669eee157e5f8fcc2c.thumbnail.0000000000.jpg?v=1766963917"
+  },
+  "__framework_hints": [],
+  "__llm_logo_reasoning": {
+    "selectedIndex": 0,
+    "reasoning": "Strong indicators: in header, no link (brand logos usually link to homepage, penalty), header location, visible, src contains logo, class contains logo, alt exactly matches brand name \"103Legacy\", src contains brand name \"103Legacy\", reasonable size. Score: 86 (clear winner by 61 points)",
+    "confidence": 0.9
+  },
+  "__llm_button_reasoning": {
+    "primary": {
+      "index": -1,
+      "text": "N/A",
+      "reasoning": "LLM failed"
+    },
+    "secondary": {
+      "index": -1,
+      "text": "N/A",
+      "reasoning": "LLM failed"
+    },
+    "confidence": 0
+  },
+  "confidence": {
+    "buttons": 0,
+    "colors": 0,
+    "overall": 0
+  }
+}
