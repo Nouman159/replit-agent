@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { 
   Video, Users, Clock, Copy, CheckCircle, 
   Mail, Play, Heart, Sparkles, Share2, Quote, Check,
-  MessageSquare, Zap, Bell
+  MessageSquare, Zap, Bell, CreditCard, Package, ArrowRight
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format } from "date-fns";
@@ -22,6 +22,7 @@ export default function ProjectDashboard() {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   const [showSmsSetup, setShowSmsSetup] = useState(false);
+  const [selectedPackage, setSelectedPackage] = useState<"standard" | "pro">("standard");
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -391,13 +392,128 @@ export default function ProjectDashboard() {
             </Card>
           </motion.div>
 
+          {submissionCount > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+            >
+              <Card className="border-2 border-[#C9A36A]/30 bg-gradient-to-br from-[#C9A36A]/5 to-transparent">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-full bg-[#C9A36A]/10">
+                      <Package className="h-5 w-5 text-[#C9A36A]" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-lg">Ready to finalize?</CardTitle>
+                      <CardDescription>Choose your package and complete your order</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <button
+                      onClick={() => setSelectedPackage("standard")}
+                      className={`p-4 rounded-xl border-2 text-left transition-all ${
+                        selectedPackage === "standard" 
+                          ? "border-[#C9A36A] bg-[#C9A36A]/5" 
+                          : "border-border hover:border-[#C9A36A]/50"
+                      }`}
+                      data-testid="button-select-standard"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-semibold">Standard</span>
+                        {selectedPackage === "standard" && (
+                          <Check className="w-5 h-5 text-[#C9A36A]" />
+                        )}
+                      </div>
+                      <p className="text-2xl font-bold mb-1">$95 – $145</p>
+                      <p className="text-sm text-muted-foreground">Vertical montage compilation</p>
+                    </button>
+                    <button
+                      onClick={() => setSelectedPackage("pro")}
+                      className={`p-4 rounded-xl border-2 text-left transition-all ${
+                        selectedPackage === "pro" 
+                          ? "border-[#C9A36A] bg-[#C9A36A]/5" 
+                          : "border-border hover:border-[#C9A36A]/50"
+                      }`}
+                      data-testid="button-select-pro"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold">Pro Edit</span>
+                          <Badge className="bg-[#C9A36A] text-white text-xs">Popular</Badge>
+                        </div>
+                        {selectedPackage === "pro" && (
+                          <Check className="w-5 h-5 text-[#C9A36A]" />
+                        )}
+                      </div>
+                      <p className="text-2xl font-bold mb-1">$145 – $245</p>
+                      <p className="text-sm text-muted-foreground">Captions, music & transitions</p>
+                    </button>
+                  </div>
+
+                  <div className="bg-muted/50 rounded-xl p-4">
+                    <h4 className="font-medium mb-2">What's included:</h4>
+                    <ul className="space-y-2 text-sm text-muted-foreground">
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-[#C9A36A]" />
+                        Premium linen video card with 1080p screen
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-[#C9A36A]" />
+                        {submissionCount} video{submissionCount !== 1 ? "s" : ""} compiled into vertical montage
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-[#C9A36A]" />
+                        Digital preview before shipping
+                      </li>
+                      {selectedPackage === "pro" && (
+                        <>
+                          <li className="flex items-center gap-2">
+                            <Check className="w-4 h-4 text-[#C9A36A]" />
+                            Professional captions & background music
+                          </li>
+                          <li className="flex items-center gap-2">
+                            <Check className="w-4 h-4 text-[#C9A36A]" />
+                            Smooth transitions & color correction
+                          </li>
+                        </>
+                      )}
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-[#C9A36A]" />
+                        Free shipping
+                      </li>
+                    </ul>
+                  </div>
+
+                  <Button 
+                    size="lg" 
+                    className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white h-14 font-semibold rounded-xl"
+                    onClick={() => {
+                      toast({
+                        title: "Payment coming soon",
+                        description: "Stripe checkout will be integrated here to complete your order.",
+                      });
+                    }}
+                    data-testid="button-finalize-order"
+                  >
+                    <CreditCard className="mr-2 h-5 w-5" />
+                    Finalize & Pay
+                    <ArrowRight className="ml-2 h-5 w-5" />
+                  </Button>
+                  <p className="text-center text-xs text-muted-foreground">
+                    Secure checkout powered by Stripe
+                  </p>
+                </CardContent>
+              </Card>
+            </motion.div>
+          )}
+
           <div className="flex flex-wrap gap-3">
             <Button variant="outline" className="rounded-xl" data-testid="button-send-reminders">
               <Mail className="mr-2 h-4 w-4" />
               Send Reminders
-            </Button>
-            <Button className="btn-primary-solid rounded-xl" data-testid="button-mark-ready">
-              Mark Ready to Finalize
             </Button>
           </div>
         </div>

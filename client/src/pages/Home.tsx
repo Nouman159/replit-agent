@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { Link } from "wouter";
 import { 
   ArrowRight, Video, Gift, Users, Star, Play, 
   Heart, Check, Mail, Phone, ChevronDown, ChevronUp,
@@ -7,7 +8,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
-import { useToast } from "@/hooks/use-toast";
 
 const pressLogos = [
   { name: "USA Today", text: "USA TODAY" },
@@ -138,18 +138,10 @@ const howItWorks = [
 export default function Home() {
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
   const [showPromoBar, setShowPromoBar] = useState(true);
-  const productRef = useRef<HTMLDivElement>(null);
-  const { toast } = useToast();
+  const pricingRef = useRef<HTMLDivElement>(null);
 
-  const scrollToProduct = () => {
-    productRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const handleBuyClick = () => {
-    toast({
-      title: "Shopify Integration Required",
-      description: "Add your Shopify Buy Button embed code to enable purchases.",
-    });
+  const scrollToPricing = () => {
+    pricingRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const fadeIn = {
@@ -195,14 +187,16 @@ export default function Home() {
                 Collect heartfelt video messages from friends and family with one simple link. We compile them into a beautiful montage and deliver a premium keepsake video card.
               </p>
               
-              <Button 
-                size="lg" 
-                onClick={scrollToProduct}
-                className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] hover:bg-[#0B0B0B]/90 dark:hover:bg-[#F7F3ED]/90 h-14 px-10 text-base font-semibold rounded-full"
-                data-testid="button-get-started-hero"
-              >
-                GET STARTED
-              </Button>
+              <Link href="/create">
+                <Button 
+                  size="lg" 
+                  className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] hover:bg-[#0B0B0B]/90 dark:hover:bg-[#F7F3ED]/90 h-14 px-10 text-base font-semibold rounded-full"
+                  data-testid="button-get-started-hero"
+                >
+                  START YOUR VIDEO GIFT FREE
+                  <ArrowRight className="ml-2 w-4 h-4" />
+                </Button>
+              </Link>
             </motion.div>
 
             <motion.div 
@@ -351,14 +345,16 @@ export default function Home() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <Button 
-              size="lg" 
-              onClick={scrollToProduct}
-              className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] hover:bg-[#0B0B0B]/90 dark:hover:bg-[#F7F3ED]/90 h-14 px-10 text-base font-semibold rounded-full"
-              data-testid="button-start-creating"
-            >
-              START CREATING YOUR VIDEO
-            </Button>
+            <Link href="/create">
+              <Button 
+                size="lg" 
+                className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] hover:bg-[#0B0B0B]/90 dark:hover:bg-[#F7F3ED]/90 h-14 px-10 text-base font-semibold rounded-full"
+                data-testid="button-start-creating"
+              >
+                START CREATING — IT'S FREE
+                <ArrowRight className="ml-2 w-4 h-4" />
+              </Button>
+            </Link>
           </motion.div>
         </div>
       </section>
@@ -426,7 +422,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section ref={productRef} className="py-20 bg-white dark:bg-[#111]">
+      <section ref={pricingRef} className="py-20 bg-white dark:bg-[#111]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
             className="text-center mb-16"
@@ -435,10 +431,10 @@ export default function Home() {
             viewport={{ once: true }}
           >
             <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[#0B0B0B] dark:text-[#F7F3ED]">
-              Choose your package
+              Simple, transparent pricing
             </h2>
             <p className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 max-w-xl mx-auto">
-              Every package includes the premium keepsake video card with embedded screen.
+              Start free — you only pay when you're ready to finalize and ship your keepsake card.
             </p>
           </motion.div>
 
@@ -470,20 +466,15 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
-              <div 
-                id="shopify-buy-button-standard" 
-                className="w-full"
-                data-testid="shopify-button-standard"
-              >
+              <Link href="/create" className="w-full block">
                 <Button 
                   size="lg" 
                   className="w-full bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] hover:bg-[#0B0B0B]/90 dark:hover:bg-[#F7F3ED]/90 h-14 font-semibold rounded-full"
-                  onClick={handleBuyClick}
-                  data-testid="button-buy-standard"
+                  data-testid="button-start-standard"
                 >
-                  BUY NOW
+                  START FREE
                 </Button>
-              </div>
+              </Link>
             </motion.div>
 
             <motion.div
@@ -517,20 +508,15 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
-              <div 
-                id="shopify-buy-button-pro" 
-                className="w-full"
-                data-testid="shopify-button-pro"
-              >
+              <Link href="/create" className="w-full block">
                 <Button 
                   size="lg" 
                   className="w-full bg-[#C9A36A] text-white hover:bg-[#C9A36A]/90 h-14 font-semibold rounded-full"
-                  onClick={handleBuyClick}
-                  data-testid="button-buy-pro"
+                  data-testid="button-start-pro"
                 >
-                  BUY NOW
+                  START FREE
                 </Button>
-              </div>
+              </Link>
             </motion.div>
           </div>
 
@@ -616,14 +602,16 @@ export default function Home() {
             <p className="text-[#F7F3ED]/70 dark:text-[#0B0B0B]/70 mb-8 max-w-xl mx-auto">
               Imagine their face when they realize all those messages are for them.
             </p>
-            <Button 
-              size="lg" 
-              onClick={scrollToProduct}
-              className="bg-[#C9A36A] text-white hover:bg-[#C9A36A]/90 h-14 px-10 text-base font-semibold rounded-full"
-              data-testid="button-final-cta"
-            >
-              CREATE YOUR VIDEO GIFT NOW
-            </Button>
+            <Link href="/create">
+              <Button 
+                size="lg" 
+                className="bg-[#C9A36A] text-white hover:bg-[#C9A36A]/90 h-14 px-10 text-base font-semibold rounded-full"
+                data-testid="button-final-cta"
+              >
+                START YOUR VIDEO GIFT FREE
+                <ArrowRight className="ml-2 w-4 h-4" />
+              </Button>
+            </Link>
           </motion.div>
         </div>
       </section>
@@ -661,14 +649,15 @@ export default function Home() {
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <Button 
-                  size="sm"
-                  onClick={scrollToProduct}
-                  className="bg-[#C9A36A] text-white hover:bg-[#C9A36A]/90 font-semibold rounded-full"
-                  data-testid="button-promo-bar-cta"
-                >
-                  GET STARTED
-                </Button>
+                <Link href="/create">
+                  <Button 
+                    size="sm"
+                    className="bg-[#C9A36A] text-white hover:bg-[#C9A36A]/90 font-semibold rounded-full"
+                    data-testid="button-promo-bar-cta"
+                  >
+                    START FREE
+                  </Button>
+                </Link>
                 <button 
                   onClick={() => setShowPromoBar(false)}
                   className="text-[#F7F3ED]/60 dark:text-[#0B0B0B]/60 hover:text-[#F7F3ED] dark:hover:text-[#0B0B0B] transition-colors"
