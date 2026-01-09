@@ -17,6 +17,7 @@ export interface IStorage {
   
   // Projects
   createProject(project: InsertProject, ownerId: string): Promise<Project>;
+  updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message'>>): Promise<Project | undefined>;
   getProject(id: string): Promise<Project | undefined>;
   getProjectByToken(token: string): Promise<Project | undefined>;
   getProjectToken(projectId: string): Promise<string | undefined>;
@@ -72,6 +73,30 @@ export class DatabaseStorage implements IStorage {
   async getProject(id: string): Promise<Project | undefined> {
     const [project] = await db.select().from(projects).where(eq(projects.id, id));
     return project;
+  }
+
+  async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message'>>): Promise<Project | undefined> {
+    const updateData: Record<string, any> = {};
+    
+    if (updates.recipientFullName !== undefined) {
+      updateData.recipientFullName = updates.recipientFullName;
+    }
+    if (updates.occasionType !== undefined) {
+      updateData.occasionType = updates.occasionType;
+    }
+    if (updates.deliveryDeadline !== undefined) {
+      updateData.deliveryDeadline = updates.deliveryDeadline || null;
+    }
+    if (updates.message !== undefined) {
+      updateData.message = updates.message;
+    }
+    
+    if (Object.keys(updateData).length === 0) {
+      return this.getProject(id);
+    }
+    
+    const [updatedProject] = await db.update(projects).set(updateData).where(eq(projects.id, id)).returning();
+    return updatedProject;
   }
 
   async getProjectByToken(token: string): Promise<Project | undefined> {
