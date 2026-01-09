@@ -303,27 +303,34 @@ export async function registerRoutes(
       const outputPath = path.join(uploadDir, projectId, outputFilename);
       const outputUrl = `/uploads/${projectId}/${outputFilename}`;
 
-      // Create file list for ffmpeg concat
-      const fileListPath = path.join(uploadDir, projectId, `filelist-${Date.now()}.txt`);
-      const fileListContent = validSubmissions
-        .map(s => `file '${path.join(uploadDir, projectId, path.basename(s.videoUrl!))}'`)
-        .join("\n");
-      fs.writeFileSync(fileListPath, fileListContent);
-
+      // Use the concat filter for proper re-encoding of different video formats
+      const inputPaths = validSubmissions.map(s => path.join(uploadDir, projectId, path.basename(s.videoUrl!)));
+      
       await new Promise<void>((resolve, reject) => {
-        ffmpeg()
-          .input(fileListPath)
-          .inputOptions(["-f", "concat", "-safe", "0"])
-          .outputOptions(["-c", "copy"])
+        let command = ffmpeg();
+        
+        // Add all input files
+        inputPaths.forEach(inputPath => {
+          command = command.input(inputPath);
+        });
+        
+        // Build the filter complex string for concat
+        const filterInputs = inputPaths.map((_, i) => `[${i}:v:0][${i}:a:0]`).join("");
+        const filterComplex = `${filterInputs}concat=n=${inputPaths.length}:v=1:a=1[outv][outa]`;
+        
+        command
+          .complexFilter(filterComplex)
+          .outputOptions([
+            "-map", "[outv]",
+            "-map", "[outa]",
+            "-c:v", "libx264",
+            "-c:a", "aac",
+            "-preset", "fast",
+            "-crf", "23"
+          ])
           .output(outputPath)
-          .on("end", () => {
-            fs.unlinkSync(fileListPath); // Clean up file list
-            resolve();
-          })
-          .on("error", (err) => {
-            fs.unlinkSync(fileListPath); // Clean up file list
-            reject(err);
-          })
+          .on("end", () => resolve())
+          .on("error", (err) => reject(err))
           .run();
       });
 
