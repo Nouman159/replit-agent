@@ -49,7 +49,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createProject(project: InsertProject, ownerId: string): Promise<Project> {
-    const [newProject] = await db.insert(projects).values({ ...project, ownerId }).returning();
+    const projectData = {
+      ...project,
+      ownerId,
+      occasionDate: project.occasionDate && project.occasionDate !== "" ? project.occasionDate : null,
+      deliveryDeadline: project.deliveryDeadline && project.deliveryDeadline !== "" ? project.deliveryDeadline : null,
+    };
+    const [newProject] = await db.insert(projects).values(projectData).returning();
     
     // Create token
     const token = randomUUID().split('-')[0]; // Simple token for now
