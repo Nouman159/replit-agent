@@ -271,9 +271,6 @@ export default function CreateProject() {
                     </div>
 
                     <div className="bg-muted/30 rounded-xl p-5 border border-border/50">
-                      <p className="text-sm text-muted-foreground mb-3">
-                        Help your friends and family understand why this matters...
-                      </p>
                       <FormField
                         control={form.control}
                         name="message"
@@ -282,8 +279,8 @@ export default function CreateProject() {
                             <FormControl>
                               <Textarea
                                 {...field}
-                                placeholder={`"We're celebrating ${recipientName}'s ${selectedOccasion?.toLowerCase() || 'special day'}! I want to surprise them with a video filled with love from everyone who matters most. Share a memory, a joke, or just tell them how much they mean to you."`}
-                                className="min-h-[140px] text-base border-0 bg-transparent resize-none placeholder:text-muted-foreground/50 focus-visible:ring-0"
+                                placeholder="Write your message here..."
+                                className="min-h-[120px] text-base border-0 bg-transparent resize-none placeholder:text-muted-foreground/50 focus-visible:ring-0"
                                 data-testid="input-why-message"
                               />
                             </FormControl>
@@ -292,6 +289,20 @@ export default function CreateProject() {
                         )}
                       />
                     </div>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full rounded-xl"
+                      onClick={() => {
+                        const defaultText = `We're celebrating ${recipientName}'s ${selectedOccasion?.toLowerCase() || 'special day'}! I want to surprise them with a video filled with love from everyone who matters most. Share a memory, a joke, or just tell them how much they mean to you.`;
+                        form.setValue("message", defaultText);
+                      }}
+                      data-testid="button-use-default"
+                    >
+                      Use default message
+                    </Button>
 
                     <p className="text-xs text-muted-foreground text-center">
                       This sets the tone for the video messages you'll receive

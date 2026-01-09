@@ -59,7 +59,7 @@ export default function Home() {
                 Show someone they are loved on their birthday.
               </h1>
               <p className="text-lg sm:text-xl text-muted-foreground mb-10 max-w-2xl mx-auto leading-relaxed">
-                Send one link. Everyone records from their phone. We compile it into a vertical montage and deliver a video they'll keep forever.
+                Send one link. Everyone records from their phone. We compile it into a video montage and deliver a special video.
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
