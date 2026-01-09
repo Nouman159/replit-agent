@@ -12,6 +12,8 @@ export const channelEnum = pgEnum("channel", ["email", "sms"]);
 export const adminTaskTypeEnum = pgEnum("admin_task_type", ["verify_submission", "add_to_final_folder", "request_ready_confirmation", "send_review", "ship"]);
 export const adminTaskStatusEnum = pgEnum("admin_task_status", ["open", "in_progress", "done"]);
 export const projectAssetTypeEnum = pgEnum("project_asset_type", ["final_folder", "final_video", "review_version"]);
+export const smsConsentStatusEnum = pgEnum("sms_consent_status", ["pending", "opted_in", "opted_out"]);
+export const smsMessageTypeEnum = pgEnum("sms_message_type", ["welcome", "submission_update", "fomo_nudge", "deadline_reminder", "completion"]);
 
 // Tables
 export const profiles = pgTable("profiles", {
@@ -30,6 +32,8 @@ export const projects = pgTable("projects", {
   occasionType: text("occasion_type").notNull(),
   occasionDate: date("occasion_date"),
   deliveryDeadline: date("delivery_deadline"),
+  message: text("message"),
+  smsGroupEnabled: boolean("sms_group_enabled").default(false),
   status: projectStatusEnum("status").default("collecting"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -103,6 +107,28 @@ export const projectAssets = pgTable("project_assets", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const smsGroupMembers = pgTable("sms_group_members", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").references(() => projects.id),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  consentStatus: smsConsentStatusEnum("consent_status").default("pending"),
+  hasSubmitted: boolean("has_submitted").default(false),
+  lastMessageAt: timestamp("last_message_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const smsMessages = pgTable("sms_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").references(() => projects.id),
+  memberId: uuid("member_id").references(() => smsGroupMembers.id),
+  messageType: smsMessageTypeEnum("message_type").notNull(),
+  content: text("content").notNull(),
+  twilioSid: text("twilio_sid"),
+  status: text("status"),
+  sentAt: timestamp("sent_at").defaultNow(),
+});
+
 // Relations
 export const projectsRelations = relations(projects, ({ one, many }) => ({
   owner: one(profiles, { fields: [projects.ownerId], references: [profiles.id] }),
@@ -111,6 +137,17 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   tasks: many(adminTasks),
   assets: many(projectAssets),
   token: one(projectTokens, { fields: [projects.id], references: [projectTokens.projectId] }),
+  smsGroupMembers: many(smsGroupMembers),
+}));
+
+export const smsGroupMembersRelations = relations(smsGroupMembers, ({ one, many }) => ({
+  project: one(projects, { fields: [smsGroupMembers.projectId], references: [projects.id] }),
+  messages: many(smsMessages),
+}));
+
+export const smsMessagesRelations = relations(smsMessages, ({ one }) => ({
+  project: one(projects, { fields: [smsMessages.projectId], references: [projects.id] }),
+  member: one(smsGroupMembers, { fields: [smsMessages.memberId], references: [smsGroupMembers.id] }),
 }));
 
 export const submissionsRelations = relations(submissions, ({ one }) => ({
@@ -129,6 +166,7 @@ export const insertProjectSchema = createInsertSchema(projects).omit({ id: true,
 export const insertInviteeSchema = createInsertSchema(invitees).omit({ id: true, createdAt: true, lastRemindedAt: true, inviteStatus: true });
 export const insertSubmissionSchema = createInsertSchema(submissions).omit({ id: true, createdAt: true, status: true, videoUrl: true, thumbnailUrl: true });
 export const insertAdminTaskSchema = createInsertSchema(adminTasks).omit({ id: true, createdAt: true });
+export const insertSmsGroupMemberSchema = createInsertSchema(smsGroupMembers).omit({ id: true, createdAt: true, consentStatus: true, hasSubmitted: true, lastMessageAt: true });
 
 // Types
 export type Profile = typeof profiles.$inferSelect;
@@ -140,6 +178,8 @@ export type ProjectToken = typeof projectTokens.$inferSelect;
 export type PromptQuestion = typeof promptQuestions.$inferSelect;
 export type MessageLog = typeof messageLog.$inferSelect;
 export type ProjectAsset = typeof projectAssets.$inferSelect;
+export type SmsGroupMember = typeof smsGroupMembers.$inferSelect;
+export type SmsMessage = typeof smsMessages.$inferSelect;
 
 // Insert Types
 export type InsertProfile = z.infer<typeof insertProfileSchema>;
@@ -147,3 +187,4 @@ export type InsertProject = z.infer<typeof insertProjectSchema>;
 export type InsertInvitee = z.infer<typeof insertInviteeSchema>;
 export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
 export type InsertAdminTask = z.infer<typeof insertAdminTaskSchema>;
+export type InsertSmsGroupMember = z.infer<typeof insertSmsGroupMemberSchema>;
