@@ -105,8 +105,9 @@ export async function registerRoutes(
       const submissions = await storage.getSubmissions(project.id);
       const invitees = await storage.getInvitees(project.id);
       const smsGroupMembers = await storage.getSmsGroupMembers(project.id);
+      const token = await storage.getProjectToken(project.id);
       
-      res.json({ ...project, submissions, invitees, smsGroupMembers });
+      res.json({ ...project, submissions, invitees, smsGroupMembers, token });
     } catch (err) {
       console.error("Project fetch error:", err);
       res.status(500).json({ message: "Failed to fetch project" });

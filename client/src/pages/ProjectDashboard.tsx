@@ -155,7 +155,9 @@ export default function ProjectDashboard() {
     },
   });
 
-  const shareLink = `${window.location.origin}/c/${id}`;
+  const shareLink = project?.token 
+    ? `${window.location.origin}/c/${project.token}`
+    : `${window.location.origin}/c/${id}`;
 
   const copyContributeLink = async () => {
     await navigator.clipboard.writeText(shareLink);
