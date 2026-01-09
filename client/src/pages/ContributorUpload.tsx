@@ -10,12 +10,14 @@ import {
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { buildUrl } from "@shared/routes";
+import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 
 type Step = "intro" | "record" | "details" | "success";
 
 export default function ContributorUpload() {
   const { token } = useParams<{ token: string }>();
+  const { toast } = useToast();
   const [step, setStep] = useState<Step>("intro");
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
@@ -43,6 +45,14 @@ export default function ContributorUpload() {
     },
     onSuccess: () => {
       setStep("success");
+    },
+    onError: (error: Error) => {
+      console.error("Submission error:", error);
+      toast({ 
+        title: "Submission failed", 
+        description: error.message || "Please try again",
+        variant: "destructive" 
+      });
     },
   });
 
