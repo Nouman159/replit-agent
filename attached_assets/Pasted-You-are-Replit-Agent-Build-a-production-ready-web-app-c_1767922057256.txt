@@ -1,0 +1,146 @@
+You are Replit Agent. Build a production-ready web app called “103Legacy” (group video gift collection + admin fulfillment workflow) that allows:
+- A Project Owner to create a project for a recipient, invite contributors, and track submissions
+- Contributors to upload/record videos via a share link (no login required)
+- Admin/VA operators to manage projects, compile submissions, and message owners
+
+GOAL
+Replicate the operational workflow of 103Legacy: collect vertical videos for a recipient, notify owner on every submission, track who has/hasn’t submitted, and support an internal SOP-driven fulfillment pipeline.
+
+TECH STACK (USE THESE EXACT CHOICES)
+- Next.js 14 (App Router) + TypeScript
+- TailwindCSS + shadcn/ui for UI
+- Supabase for: Postgres DB, Auth, Storage
+- Resend for transactional email (required)
+- Optional: Twilio for SMS (create hooks but keep SMS off by default if not configured)
+- Background jobs: use Supabase Edge Functions OR a simple server cron/job runner in the app (choose the cleanest option in Replit)
+
+DEPLOYMENT
+- Must run in Replit with one-click “Run”
+- Use .env for secrets
+- Provide a README with setup steps
+
+CORE ENTITIES (DATABASE SCHEMA)
+Create tables + relationships (Supabase SQL migrations):
+1) profiles
+- id (uuid, FK auth.users), full_name, email, phone, role enum ('owner','admin','va')
+2) projects
+- id uuid, owner_id uuid, recipient_full_name text, occasion_type text, occasion_date date nullable,
+  delivery_deadline date nullable, status enum(
+  'collecting','ready_to_finalize','compiling','review_sent','approved','shipped','completed'
+  ),
+  created_at timestamp
+3) invitees
+- id uuid, project_id uuid, name text, email text nullable, phone text nullable,
+  invite_status enum('invited','submitted'),
+  last_reminded_at timestamp nullable
+4) prompt_questions
+- id uuid, template_key text, question_text text, order int
+5) submissions
+- id uuid, project_id uuid, invitee_id uuid nullable,
+  contributor_name text, contributor_email text nullable,
+  prompt_question_id uuid,
+  video_path text, video_url text (signed), thumbnail_url text nullable,
+  duration_seconds int nullable, created_at timestamp,
+  status enum('received','approved','flagged','needs_conversion')
+6) message_log
+- id uuid, project_id uuid, channel enum('email','sms'),
+  to_value text, subject text, body text, sent_at timestamp, status text
+7) admin_tasks
+- id uuid, project_id uuid, type enum('verify_submission','add_to_final_folder','request_ready_confirmation','send_review','ship'),
+  assigned_to uuid nullable, status enum('open','in_progress','done'), notes text nullable, created_at timestamp
+8) project_assets
+- id uuid, project_id uuid, type enum('final_folder','final_video','review_version'),
+  asset_path text, created_at timestamp
+
+AUTH + PERMISSIONS
+- Project Owners authenticate with email magic link (Supabase Auth)
+- Admin/VA authenticate normally (email/password ok)
+- Contributors do NOT need auth; they access via unguessable token link
+Create project_tokens table:
+- id uuid, project_id uuid, token text unique, created_at timestamp
+Contribute URL: /c/[token]
+Enforce RLS policies:
+- Owners can only see their projects + related records
+- Admin/VA can see all
+- Public can only create submissions via token; cannot read other data
+
+PUBLIC PAGES
+1) Landing page (/)
+- Brand positioning, simple “How it works”, CTA “Start a Project”
+- Trust signals: 53 cards sent, 24 avg contributors, 5-star rating, setup instantly, arrived 2 days after last video complete
+2) Pricing (/pricing) – simple tiers + upsells placeholder
+3) Create Project (/create) – owner login gate; form to create project + generate contribute link
+4) Project Dashboard (/p/[projectId]) – owner view: progress, submissions list, invite tracking, “Send reminder”, “Mark ready to finalize”
+5) Contributor Upload (/c/[token]) – mobile-first record/upload flow
+
+CONTRIBUTOR UPLOAD UX (CRITICAL)
+- Step-based flow:
+  Step 1: Show recipient name + prompt:
+    “Say happy birthday! Then share your favorite thing about them OR your favorite memory with them.”
+  Step 2: Record video in-browser (MediaRecorder) OR upload file
+  Step 3: Confirm contributor name (required), email optional
+- Video requirements:
+  - Accept common uploads; prefer MP4
+  - If not MP4: set submission.status='needs_conversion' and show clear instructions:
+    “For best playback, please convert to MP4.” + recommended converter suggestions (no external links required)
+- After success: Thank you screen + “You’re done” message
+
+EMAIL NOTIFICATIONS (REQUIRED)
+Use Resend and log all sends in message_log.
+Triggers:
+1) On every new submission:
+- Email to Project Owner:
+  Subject: “New video received for [Recipient] 🎥”
+  Body: contributor name, count submitted, link to dashboard, remaining invitees list if known
+2) When owner clicks “Send reminder to non-submitters”:
+- Email/SMS (email required) to each invitee not submitted (if invitee email exists)
+3) When owner clicks “Mark ready to finalize”:
+- Email to Admin/VA inbox (configurable env var ADMIN_NOTIFY_EMAIL)
+
+ADMIN/VA DASHBOARD (INTERNAL)
+Routes under /admin (role-gated)
+- Table of projects: owner, recipient, deadline, status, #submissions, last activity
+- Project detail:
+  - list submissions (playback via signed URL)
+  - “Add to Final Folder” button (simulate by marking a project_assets entry and creating an audit log)
+  - task checklist UI that matches SOP steps
+  - buttons: “Send owner update”, “Send review link”, “Mark approved”, “Mark shipped”
+  - always show an activity/audit trail (can be message_log + admin_tasks timeline)
+
+SOPs (MUST BE EMBEDDED AS AN INTERNAL PAGE /admin/sop)
+SOP #1 Submission Monitoring + Owner Notification (NO MISSES)
+- Verify video plays + correct project
+- Email owner immediately
+- Update counts + log message
+SOP #2 Add video to final folder (2 clicks, ZERO mistakes)
+- Confirm project/recipient/submission
+- Log operator + timestamp
+- Flag conversion if needed
+SOP #3 Finalization & Review
+- Owner ready -> compile status -> send review -> mark approved or iterate
+SOP #4 Fulfillment
+- Confirm shipping -> mark shipped -> notify owner -> mark completed
+
+QUALITY BAR / ACCEPTANCE CRITERIA
+- Owner can create project and see contribute link
+- Contributor can upload video and see success
+- Owner receives an email on every submission
+- Owner dashboard shows progress + who submitted
+- Admin dashboard shows all projects, can view submissions, and move project through statuses
+- RLS enforced so owners can’t see others’ projects
+- Clean UI and mobile-first contributor flow
+- README with setup + env vars + how to test flows
+
+SEED DATA
+- Seed prompt_questions with 3 default questions (including the birthday + favorite thing/memory line)
+- Seed demo admin user instructions in README
+
+DELIVERABLES
+- Full working app in this Replit project
+- SQL migrations for Supabase
+- Clear env var list:
+  SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
+  RESEND_API_KEY, FROM_EMAIL,
+  ADMIN_NOTIFY_EMAIL,
+  (optional) TWILIO_* vars
+- Provide a short “Test Plan” in README
