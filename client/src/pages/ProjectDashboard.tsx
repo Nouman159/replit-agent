@@ -13,13 +13,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { 
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
-  MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, Sparkles
+  MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
+import React, { useState } from "react";
 import { SmsGroupSetup } from "@/components/SmsGroupSetup";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
@@ -123,7 +123,7 @@ export default function ProjectDashboard() {
   const [selectedPackage, setSelectedPackage] = useState<"standard" | "pro">("standard");
   const [themeStyle, setThemeStyle] = useState<ThemeStyle>("classic");
   const [cardImage, setCardImage] = useState<string | null>(null);
-  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+  const cardImageInputRef = React.useRef<HTMLInputElement>(null);
   
   const theme = THEME_STYLES[themeStyle];
   
@@ -179,26 +179,15 @@ export default function ProjectDashboard() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const generateCardImage = async () => {
-    if (!id || isGeneratingImage) return;
-    
-    setIsGeneratingImage(true);
-    try {
-      const response = await fetch(`/api/projects/${id}/generate-card-image`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
-      
-      if (!response.ok) throw new Error("Failed to generate image");
-      
-      const data = await response.json();
-      setCardImage(data.imageUrl);
-      toast({ title: "Card image generated!", description: "Your unique greeting card design is ready" });
-    } catch (err) {
-      console.error("Failed to generate card image:", err);
-      toast({ title: "Failed to generate image", variant: "destructive" });
-    } finally {
-      setIsGeneratingImage(false);
+  const handleCardImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setCardImage(event.target?.result as string);
+        toast({ title: "Image uploaded!", description: "Your card image has been set" });
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -581,25 +570,22 @@ export default function ProjectDashboard() {
                 </div>
                 
                 <div className="absolute bottom-4 right-4 flex gap-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    ref={cardImageInputRef}
+                    onChange={handleCardImageUpload}
+                    className="hidden"
+                  />
                   <Button 
                     size="sm" 
                     variant="secondary"
                     className="rounded-full shadow-lg"
-                    onClick={generateCardImage}
-                    disabled={isGeneratingImage}
-                    data-testid="button-generate-card-image"
+                    onClick={() => cardImageInputRef.current?.click()}
+                    data-testid="button-upload-card-image"
                   >
-                    {isGeneratingImage ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                        Generating...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-4 h-4 mr-1" />
-                        {cardImage ? "Regenerate" : "Generate Card"}
-                      </>
-                    )}
+                    <Edit3 className="w-4 h-4 mr-1" />
+                    {cardImage ? "Change Image" : "Upload Image"}
                   </Button>
                 </div>
               </div>
