@@ -7,20 +7,22 @@ import { useLocation, Link } from "wouter";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { 
   Loader2, Cake, Heart, GraduationCap, PartyPopper, Gift, Briefcase, 
-  Calendar, ArrowRight, ArrowLeft, Check
+  Calendar, ArrowRight, ArrowLeft, Check, Sparkles
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 
 const formSchema = insertProjectSchema.extend({
-  ownerEmail: z.string().email("Please enter a valid email"),
+  ownerEmail: z.string().optional(),
   recipientFullName: z.string().min(2, "Recipient name is required"),
   occasionType: z.string().min(2, "Please select an occasion"),
   occasionDate: z.string().optional(),
   deliveryDeadline: z.string().optional(),
+  message: z.string().min(10, "Tell us a bit more about why this video matters"),
 });
 
 const occasions = [
@@ -32,7 +34,7 @@ const occasions = [
   { id: "Corporate", label: "Corporate Event", icon: Briefcase },
 ];
 
-type Step = "recipient" | "occasion" | "deadline" | "email";
+type Step = "recipient" | "occasion" | "why" | "deadline";
 
 export default function CreateProject() {
   const [, setLocation] = useLocation();
@@ -48,35 +50,41 @@ export default function CreateProject() {
       ownerEmail: "",
       occasionDate: "",
       deliveryDeadline: "",
+      message: "",
     },
   });
 
   const recipientName = form.watch("recipientFullName");
   const selectedOccasion = form.watch("occasionType");
+  const whyMessage = form.watch("message");
   const deliveryDate = form.watch("deliveryDeadline");
 
   const canProceedFromRecipient = recipientName && recipientName.trim().length >= 2;
   const canProceedFromOccasion = selectedOccasion && selectedOccasion.length >= 2;
+  const canProceedFromWhy = whyMessage && whyMessage.trim().length >= 10;
 
   const nextStep = () => {
     if (step === "recipient" && canProceedFromRecipient) {
       setStep("occasion");
     } else if (step === "occasion" && canProceedFromOccasion) {
+      setStep("why");
+    } else if (step === "why" && canProceedFromWhy) {
       setStep("deadline");
-    } else if (step === "deadline") {
-      setStep("email");
     }
   };
 
   const prevStep = () => {
     if (step === "occasion") setStep("recipient");
-    else if (step === "deadline") setStep("occasion");
-    else if (step === "email") setStep("deadline");
+    else if (step === "why") setStep("occasion");
+    else if (step === "deadline") setStep("why");
   };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
-      const project = await createProject.mutateAsync(values);
+      const project = await createProject.mutateAsync({
+        ...values,
+        ownerEmail: values.ownerEmail || "",
+      });
       toast({
         title: "Project created!",
         description: "Your video gift project is ready.",
@@ -91,7 +99,7 @@ export default function CreateProject() {
     }
   }
 
-  const stepNumber = step === "recipient" ? 1 : step === "occasion" ? 2 : step === "deadline" ? 3 : 4;
+  const stepNumber = step === "recipient" ? 1 : step === "occasion" ? 2 : step === "why" ? 3 : 4;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -132,8 +140,12 @@ export default function CreateProject() {
                     className="space-y-8"
                   >
                     <div className="text-center">
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
+                        <Heart className="w-8 h-8 text-white" />
+                      </div>
                       <p className="text-sm text-muted-foreground mb-2">Step 1 of 4</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">Who is this for?</h1>
+                      <p className="text-muted-foreground mt-2">The person who will receive this video gift</p>
                     </div>
 
                     <FormField
@@ -144,7 +156,7 @@ export default function CreateProject() {
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="Enter their name"
+                              placeholder="Their name"
                               className="h-14 text-lg text-center border-2 rounded-xl"
                               autoFocus
                               data-testid="input-recipient-name"
@@ -178,6 +190,9 @@ export default function CreateProject() {
                     className="space-y-8"
                   >
                     <div className="text-center">
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
+                        <Gift className="w-8 h-8 text-white" />
+                      </div>
                       <p className="text-sm text-muted-foreground mb-2">Step 2 of 4</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">What's the occasion?</h1>
                       <p className="text-muted-foreground mt-2">For {recipientName}</p>
@@ -236,6 +251,77 @@ export default function CreateProject() {
                   </motion.div>
                 )}
 
+                {step === "why" && (
+                  <motion.div
+                    key="why"
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    className="space-y-8"
+                  >
+                    <div className="text-center">
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
+                        <Sparkles className="w-8 h-8 text-white" />
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-2">Step 3 of 4</p>
+                      <h1 className="text-3xl sm:text-4xl font-bold">Why this video?</h1>
+                      <p className="text-muted-foreground mt-2">
+                        This message will be shared with everyone you invite
+                      </p>
+                    </div>
+
+                    <div className="bg-muted/30 rounded-xl p-5 border border-border/50">
+                      <p className="text-sm text-muted-foreground mb-3">
+                        Help your friends and family understand why this matters...
+                      </p>
+                      <FormField
+                        control={form.control}
+                        name="message"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Textarea
+                                {...field}
+                                placeholder={`"We're celebrating ${recipientName}'s ${selectedOccasion?.toLowerCase() || 'special day'}! I want to surprise them with a video filled with love from everyone who matters most. Share a memory, a joke, or just tell them how much they mean to you."`}
+                                className="min-h-[140px] text-base border-0 bg-transparent resize-none placeholder:text-muted-foreground/50 focus-visible:ring-0"
+                                data-testid="input-why-message"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <p className="text-xs text-muted-foreground text-center">
+                      This sets the tone for the video messages you'll receive
+                    </p>
+
+                    <div className="flex gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="lg"
+                        className="h-14 px-6 rounded-xl"
+                        onClick={prevStep}
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="lg"
+                        className="flex-1 h-14 btn-primary-solid rounded-xl"
+                        disabled={!canProceedFromWhy}
+                        onClick={nextStep}
+                        data-testid="button-next-why"
+                      >
+                        Continue
+                        <ArrowRight className="ml-2 w-4 h-4" />
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+
                 {step === "deadline" && (
                   <motion.div
                     key="deadline"
@@ -245,11 +331,29 @@ export default function CreateProject() {
                     className="space-y-8"
                   >
                     <div className="text-center">
-                      <p className="text-sm text-muted-foreground mb-2">Step 3 of 4</p>
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
+                        <Calendar className="w-8 h-8 text-white" />
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-2">Step 4 of 4</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">When do you need it?</h1>
                       <p className="text-muted-foreground mt-2">
                         {recipientName}'s {selectedOccasion}
                       </p>
+                    </div>
+
+                    <div className="bg-muted/30 rounded-xl p-6 border border-border/50 space-y-4">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Recipient</span>
+                        <span className="font-medium">{recipientName}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Occasion</span>
+                        <span className="font-medium">{selectedOccasion}</span>
+                      </div>
+                      <div className="pt-2 border-t border-border/50">
+                        <p className="text-sm text-muted-foreground mb-1">Your message:</p>
+                        <p className="text-sm italic">"{whyMessage}"</p>
+                      </div>
                     </div>
 
                     <FormField
@@ -274,84 +378,8 @@ export default function CreateProject() {
                     />
 
                     <p className="text-sm text-muted-foreground text-center">
-                      Leave blank if you're not sure yet. You can set this later.
+                      Optional — you can set or change this later
                     </p>
-
-                    <div className="flex gap-3">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="lg"
-                        className="h-14 px-6 rounded-xl"
-                        onClick={prevStep}
-                      >
-                        <ArrowLeft className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="lg"
-                        className="flex-1 h-14 btn-primary-solid rounded-xl"
-                        onClick={nextStep}
-                        data-testid="button-next-deadline"
-                      >
-                        Continue
-                        <ArrowRight className="ml-2 w-4 h-4" />
-                      </Button>
-                    </div>
-                  </motion.div>
-                )}
-
-                {step === "email" && (
-                  <motion.div
-                    key="email"
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    className="space-y-8"
-                  >
-                    <div className="text-center">
-                      <p className="text-sm text-muted-foreground mb-2">Step 4 of 4</p>
-                      <h1 className="text-3xl sm:text-4xl font-bold">Almost done!</h1>
-                      <p className="text-muted-foreground mt-2">
-                        Enter your email to manage your project
-                      </p>
-                    </div>
-
-                    <div className="bg-muted/30 rounded-xl p-4 space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Recipient</span>
-                        <span className="font-medium">{recipientName}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Occasion</span>
-                        <span className="font-medium">{selectedOccasion}</span>
-                      </div>
-                      {deliveryDate && (
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Deadline</span>
-                          <span className="font-medium">{new Date(deliveryDate).toLocaleDateString()}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    <FormField
-                      control={form.control}
-                      name="ownerEmail"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              type="email"
-                              {...field}
-                              placeholder="your@email.com"
-                              className="h-14 text-lg text-center border-2 rounded-xl"
-                              data-testid="input-email"
-                            />
-                          </FormControl>
-                          <FormMessage className="text-center" />
-                        </FormItem>
-                      )}
-                    />
 
                     <div className="flex gap-3">
                       <Button
