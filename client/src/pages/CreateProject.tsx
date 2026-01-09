@@ -121,7 +121,7 @@ export default function CreateProject() {
                       <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
                         <Heart className="w-8 h-8 text-white" />
                       </div>
-                      <p className="text-sm text-muted-foreground mb-2">Step 1 of 4</p>
+                      <p className="text-sm text-muted-foreground mb-2">Step 1 of 2</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">Who is this for?</h1>
                       <p className="text-muted-foreground mt-2">The person who will receive this video gift</p>
                     </div>
