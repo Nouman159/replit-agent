@@ -1,0 +1,249 @@
+PROJECT: BASIC WEBSITE BUILD (Replit Agent)
+
+WEBSITE NAME:
+103Legacy
+
+PRIMARY GOAL (1 sentence):
+Convert visitors into purchases of the 103Legacy Keepsake Video Card by getting them to start a video gift project.
+
+SECONDARY GOALS (optional):
+- Capture leads who aren’t ready to buy yet (email/SMS) and move them to purchase.
+- Reduce support questions by clearly explaining “how it works,” timing, and video format requirements.
+
+TARGET CUSTOMER:
+Primary: Adult children (and spouses/siblings) gifting to moms, dads, grandparents, and partners for birthdays and special occasions.
+Secondary: Groups (friends/coworkers) organizing a “everyone contributes” gift; corporate HR/People teams for retirements and anniversaries.
+
+MAIN ACTION YOU WANT VISITORS TO TAKE (choose one primary CTA):
+Buy Now
+
+BRAND VOICE + FEEL:
+- Tone: premium, warm, minimal, emotionally resonant
+- Words to avoid: cheesy, overly hype, gimmicky, “revolutionary,” “game-changer,” anything too salesy
+- 3 adjectives: elegant, heartfelt, effortless
+
+LOGO + BRAND ASSETS:
+- Logo file: none (use a clean text logo “103Legacy” for now)
+- Brand colors (hex): #0B0B0B (near-black)  #F7F3ED (warm ivory)  #C9A36A (champagne gold accent)
+- Fonts: modern sans (e.g., Inter or Outfit-style)
+- Social links: Instagram [TBD] TikTok [TBD] YouTube [TBD] LinkedIn [TBD]
+
+DOMAIN (if known):
+not yet
+
+CONTACT INFO (exactly as it should appear):
+- Email: support@103legacy.com
+- Phone: XXX-XXX-XXXX
+- SMS support? yes
+
+IMAGES / PHOTOS YOU WILL PROVIDE (paste links or describe):
+1) Hero image (homepage top): Premium product hero photo of the linen video card slightly open with the screen visible + soft natural light
+2) Product photo(s): Close-ups of linen texture, screen on/off, buttons, packaging
+3) Lifestyle photo(s): Person gifting the card + recipient reacting; card on a coffee table
+4) Founder/team photo (optional): Clean founder headshot (Victor) OR omit
+5) Any icons/graphics: Minimal line icons for “Invite / Record / Delivered”
+
+VIDEO (optional):
+- Testimonial videos: Reaction videos on 
+
+SOCIAL PROOF (paste exact text):
+- Reviews/testimonials (3–10):
+  1) “I wanted to create a birthday compilation video for my mom, but have zero editing skills and didn’t even know where to begin.” — Customer
+  2) “I’m really bad with tech, but this was easy to use.” — Customer
+  3) “It was the best gift ever. She cried in the best way.” — Customer
+- Metrics/credibility:
+  - 5-star rating
+  - 53 lifetime cards sent
+  - 24 average contributors per project
+  - Set up instantly, arrived 2 days after the last video was completed
+
+LEGAL LINKS (if you have them):
+- Privacy policy: need generated
+- Terms: need generated
+- Refund policy: need generated
+
+COMPETITORS / REFERENCES (for style):
+- Sites I like: Apple product pages (layout/clarity), Stripe marketing pages (clean + simple)
+- Sites to avoid: cluttered ecommerce templates, aggressive popups, anything overly “sales funnel” looking
+
+-----------------------------------------
+PAGES TO BUILD (BASIC SITE)
+✅ PAGE 1: HOME (/)
+Purpose:
+Explain the product in 3 seconds, build trust, and drive to purchase.
+Hero section:
+- Headline: “Show someone they are loved on their birthday.”
+- Subheadline: “Send one link. Everyone records from their phone. We compile it into a vertical montage and deliver a video they’ll keep forever.”
+- Primary CTA button text: “Buy Now” → links to /pricing (or /checkout if available)
+- Secondary CTA (optional): “How It Works” → links to /how-it-works
+Sections on Home (pick what you want):
+[X] How it works (3 steps)
+[X] Product features
+[X] Social proof / testimonials
+[X] “Perfect for…” use cases
+[X] FAQ preview (top 5 questions)
+[X] Callout banner (delivery/timing + support promise)
+[X] Footer with contact + socials
+
+HOW IT WORKS (/how-it-works)
+Purpose:
+Explain the process step-by-step and remove friction.
+Steps (write 3–6 steps):
+1) Buy the card + create your project (recipient + occasion).
+2) Share your invite link in a group chat.
+3) Friends and family record or upload short videos from their phones.
+4) We compile your vertical montage (or you can DIY if available).
+5) Approve (optional) + we deliver the keepsake video card.
+Optional visuals for each step: yes
+FAQ (optional): yes
+
+PRICING (/pricing)
+Purpose:
+Help visitors choose quickly and reduce hesitation.
+Pricing model:
+One product (with optional add-ons)
+Products/tiers (fill in):
+- Tier 1: Name Keepsake Video Card  Price [$95–$195 placeholder]  Includes:
+  - Premium linen video card (1080p screen + navigation buttons)
+  - Invite link for contributors
+  - Vertical montage delivery-ready file
+  - Support via text/email
+- Tier 2: Name Keepsake Video Card + Pro Edit  Price [$95–$195 + add-on placeholder] Includes:
+  - Everything in Tier 1
+  - Pro editing: captions + music + pacing polish (optional)
+Upsells/add-ons (optional):
+- Pro Edit (captions + music + polish) [$X] — We handle the edit for you
+- Express Turnaround [$X] — Faster finalization
+- Extra Storage Upgrade [$X] — More space for longer videos
+Guarantee / promise:
+“If you get stuck, text us — we’ll make sure this becomes the best gift you’ve ever given.”
+CTA button:
+Text “Buy Now” → links to /contact or a placeholder “Checkout coming soon”
+
+FAQ (/faq)
+Purpose:
+Answer objections and reduce support load.
+FAQ list (10–20 questions):
+- Q: How does it work? A: You buy the card, share one link, contributors record from their phones, and we compile the final montage for the card.
+- Q: Do contributors need an app? A: No. They just tap the link and upload/record.
+- Q: How long should each video be? A: Keep it short and heartfelt—about 15–60 seconds is perfect.
+- Q: How many people can contribute? A: As many as you want (most projects average ~24 contributors).
+- Q: How fast can I get it? A: Typically set up instantly, and the card can ship about 2 days after the last video is completed (timing may vary).
+- Q: Can I review the video before it ships? A: Yes—if you choose the review option, we’ll send a preview before finalizing.
+- Q: What video formats work? A: Best playback format is MP4. Some iPhone videos may need conversion.
+- Q: Is this private? A: Yes. Only people with your invite link can submit videos.
+- Q: What if someone submits the wrong video? A: Contact support and we’ll help replace it.
+- Q: What if I need help inviting people? A: Text or email us—we’ll help you get responses fast.
+- Q: Can I reuse the card later? A: Yes. You can upload new MP4 videos later (conversion may be needed for some files).
+- Q: What’s your refund policy? A: We’ll generate a clear policy page; contact support for issues and we’ll make it right.
+
+CONTACT (/contact)
+Purpose:
+Make it easy to reach support and remove purchase anxiety.
+Contact methods:
+[X] Contact form (name/email/message)
+[X] Email displayed
+[X] Phone displayed
+[ ] Calendar booking link (optional)
+Success message text:
+“Thanks — we got your message. We typically respond within 1 business day (often much faster).”
+
+OPTIONAL PAGE 6: ABOUT (/about)
+Purpose:
+Founder story and trust.
+Founder story (short):
+“103Legacy was built to make it effortless to capture the messages people wish they said more often — and turn them into something you can keep on the coffee table, not buried in a camera roll.”
+Mission (1 sentence):
+Help people stay meaningfully connected and preserve what matters.
+Photo: TBD (or omit until you have one)
+
+OPTIONAL PAGE 7: GALLERY / EXAMPLES (/examples)
+Purpose:
+Show examples / reduce uncertainty.
+What to show:
+[X] screenshots
+[ ] anonymized sample videos
+[X] example prompts
+Links/assets:
+TBD
+
+OPTIONAL PAGE 8: POLICIES (/policies)
+Purpose:
+Legal + reduce risk.
+Need generated:
+Privacy, Terms, Refund, Shipping
+
+-----------------------------------------
+CONTENT BLOCKS (PASTE WHAT YOU HAVE)
+ONE-LINER (what you do):
+We create videos that make people feel loved.
+
+LONGER DESCRIPTION (2–4 sentences):
+103Legacy makes video gifts effortless. Share one invite link, and friends and family record from their phones—no editing skills needed. We compile a vertical montage and deliver it on a premium linen video card with an HD screen and simple navigation buttons. It’s the kind of gift people keep out, not tucked away in a folder.
+
+FEATURES (bullets):
+- Premium linen video card with 1080p screen + navigation buttons
+- One link to invite contributors (no app required)
+- Vertical, phone-native montage output
+- Optional Pro Editing: captions + music + polish
+- Fast turnaround after final submission
+- Real human support via text/email
+
+BENEFITS (bullets):
+- Create a “best gift ever” moment without tech stress
+- Make it easy for everyone to contribute, even from far away
+- Preserve messages in a keepsake that lives off-screen
+- Save time: no chasing files, no editing software, no hassle
+
+USE CASES (who it’s for):
+- Moms + Dads
+- Grandparents
+- Birthdays (especially milestone birthdays)
+- Retirements
+- Anniversaries
+- Weddings / engagement gifts
+- Corporate work anniversaries
+
+CTA COPY OPTIONS (pick 2–4):
+- Buy Now
+- See How It Works
+- Get Help Setting It Up
+- Contact Support
+
+FAQ MUST-INCLUDE (video formats + timing):
+- Include note: “Best playback format is MP4. Some iPhone videos may need conversion.”
+- Include timing line: “Typically ships about 2 days after the last video is completed (timing may vary).”
+
+-----------------------------------------
+DESIGN / STYLE
+Style direction:
+Luxe + minimal + warm
+Colors:
+Primary #0B0B0B  Secondary #C9A36A  Background #F7F3ED
+Layout preferences:
+Big hero, lots of whitespace, strong typography, clear sections, simple icons, minimal animation.
+
+MOBILE PRIORITIES:
+- Fast load
+- Big buttons
+- Short sections
+- Sticky CTA yes
+
+-----------------------------------------
+TECH REQUIREMENTS (KEEP BASIC)
+- Static marketing site only (no user accounts)
+- Must be fast + mobile-friendly
+- Include SEO basics: title tags, meta description, OpenGraph
+- Include Google Analytics? yes (add placeholder GA ID)
+- Include email capture? yes; basic form that emails support@103legacy.com or stores locally (no provider required yet)
+
+DELIVERABLES
+- Build the site with these pages
+- Put all content in a /content folder as JSON or markdown so it’s easy to edit
+- Provide instructions in README on how to update text and swap images
+
+
+
+
+
+When someone wants to create a gift, I want them to be prompted for the recipients name on one screen, then the occasion on the next, then the day they need the video delivered by.   This should all then be input into a project page that has an invite link that can be sent to others.
