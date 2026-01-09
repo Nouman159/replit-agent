@@ -1,0 +1,86 @@
+# 103Legacy - Group Video Gift Collection Platform
+
+## Overview
+
+103Legacy is a production-ready web application for collecting group video messages and compiling them into gift compilations. The platform enables project owners to create video collection projects for recipients (birthdays, weddings, etc.), invite contributors via shareable links, and manage the fulfillment workflow through an admin dashboard.
+
+Key features:
+- Project owners create projects for recipients with occasion details and deadlines
+- Contributors upload/record videos via token-based public links (no login required)
+- Admin/VA operators manage projects, track submissions, and handle fulfillment workflow
+- Status tracking from collection through compilation, review, and delivery
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript, using Vite as the build tool
+- **Routing**: Wouter for lightweight client-side routing
+- **State Management**: TanStack React Query for server state and caching
+- **UI Components**: shadcn/ui component library built on Radix UI primitives
+- **Styling**: Tailwind CSS with custom design tokens for theming (light/dark mode support)
+- **Animations**: Framer Motion for page transitions and UI effects
+- **File Uploads**: react-dropzone for drag-and-drop video uploads
+
+### Backend Architecture
+- **Runtime**: Node.js with Express.js server
+- **Language**: TypeScript with ESM modules
+- **API Design**: RESTful endpoints with Zod schema validation
+- **Database ORM**: Drizzle ORM with PostgreSQL dialect
+- **Build Process**: esbuild for server bundling, Vite for client bundling
+
+### Data Storage
+- **Database**: PostgreSQL with Drizzle ORM
+- **Schema Location**: `shared/schema.ts` contains all table definitions
+- **Migrations**: Drizzle Kit manages database migrations in `/migrations`
+
+### Core Data Entities
+- **profiles**: User accounts with roles (owner, admin, va)
+- **projects**: Video collection projects with status workflow
+- **project_tokens**: Shareable tokens for public contributor access
+- **invitees**: Invited contributors with submission tracking
+- **submissions**: Video uploads with processing status
+- **prompt_questions**: Configurable questions for contributors
+- **admin_tasks**: Workflow tasks for fulfillment operators
+- **message_log**: Email/SMS communication tracking
+
+### API Structure
+- Public routes (`/api/public/*`): Token-based access for contributors
+- Project routes (`/api/projects/*`): Owner project management
+- Admin routes (`/api/admin/*`): Dashboard and task management
+- Route definitions centralized in `shared/routes.ts` with Zod validation
+
+### Project Status Workflow
+Projects progress through: `collecting` → `ready_to_finalize` → `compiling` → `review_sent` → `approved` → `shipped` → `completed`
+
+## External Dependencies
+
+### Database
+- **PostgreSQL**: Primary database via `DATABASE_URL` environment variable
+- **Drizzle ORM**: Type-safe database operations with PostgreSQL adapter
+- **connect-pg-simple**: PostgreSQL session storage for Express
+
+### UI Libraries
+- **Radix UI**: Accessible component primitives (dialog, dropdown, tabs, etc.)
+- **shadcn/ui**: Pre-built component implementations
+- **Tailwind CSS**: Utility-first CSS framework
+- **Framer Motion**: Animation library
+- **Lucide React**: Icon library
+
+### Build & Development
+- **Vite**: Frontend build tool with HMR
+- **esbuild**: Fast TypeScript/JavaScript bundler for server
+- **TypeScript**: Type checking across the codebase
+
+### Form & Validation
+- **React Hook Form**: Form state management
+- **Zod**: Schema validation for API requests/responses
+- **drizzle-zod**: Generate Zod schemas from Drizzle tables
+
+### Planned Integrations (hooks prepared)
+- **Resend**: Transactional email service
+- **Twilio**: SMS notifications (optional, disabled by default)
+- **File Storage**: Prepared for S3/Supabase storage integration

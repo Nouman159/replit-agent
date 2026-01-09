@@ -9,8 +9,18 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 
+interface ProjectWithOwner {
+  id: string;
+  recipientFullName: string;
+  occasionType: string;
+  status: string;
+  createdAt: string;
+  deliveryDeadline: string | null;
+  owner?: { email: string } | null;
+}
+
 export default function AdminDashboard() {
-  const { data: projects, isLoading } = useQuery({
+  const { data: projects, isLoading } = useQuery<ProjectWithOwner[]>({
     queryKey: ["/api/admin/projects"],
   });
 
@@ -24,12 +34,13 @@ export default function AdminDashboard() {
     completed: "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-300",
   };
 
+  const projectList = projects || [];
   const stats = {
-    total: projects?.length || 0,
-    collecting: projects?.filter((p: any) => p.status === "collecting").length || 0,
-    needsAction: projects?.filter((p: any) => 
+    total: projectList.length,
+    collecting: projectList.filter((p) => p.status === "collecting").length,
+    needsAction: projectList.filter((p) => 
       ["ready_to_finalize", "approved"].includes(p.status)
-    ).length || 0,
+    ).length,
   };
 
   return (
@@ -99,9 +110,9 @@ export default function AdminDashboard() {
               <div className="flex justify-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
               </div>
-            ) : projects?.length > 0 ? (
+            ) : projectList.length > 0 ? (
               <div className="space-y-3">
-                {projects.map((project: any) => (
+                {projectList.map((project) => (
                   <div 
                     key={project.id}
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-md border bg-card hover-elevate"

@@ -140,3 +140,10 @@ export type ProjectToken = typeof projectTokens.$inferSelect;
 export type PromptQuestion = typeof promptQuestions.$inferSelect;
 export type MessageLog = typeof messageLog.$inferSelect;
 export type ProjectAsset = typeof projectAssets.$inferSelect;
+
+// Insert Types
+export type InsertProfile = z.infer<typeof insertProfileSchema>;
+export type InsertProject = z.infer<typeof insertProjectSchema>;
+export type InsertInvitee = z.infer<typeof insertInviteeSchema>;
+export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
+export type InsertAdminTask = z.infer<typeof insertAdminTaskSchema>;

@@ -51,7 +51,7 @@ export function useCreateProject() {
 export function useAddInvitee() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ projectId, ...data }: InviteeInput) => {
+    mutationFn: async ({ projectId, ...data }: InviteeInput & { projectId: string }) => {
       const url = buildUrl(api.projects.addInvitee.path, { id: projectId });
       const res = await fetch(url, {
         method: "POST",

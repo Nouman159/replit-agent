@@ -45,8 +45,7 @@ export async function registerRoutes(
       const submission = await storage.createSubmission({
         ...input,
         projectId: project.id,
-        videoPath: input.videoPath || "placeholder_path.mp4",
-        status: "received"
+        videoPath: input.videoPath || "placeholder_path.mp4"
       });
       
       // TODO: Send email notification via Resend here
