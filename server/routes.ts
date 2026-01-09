@@ -6,6 +6,12 @@ import { z } from "zod";
 import { promptQuestions } from "@shared/schema";
 import { db } from "./db";
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isValidUUID(id: string): boolean {
+  return UUID_REGEX.test(id);
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -87,19 +93,34 @@ export async function registerRoutes(
   });
 
   app.get(api.projects.get.path, async (req, res) => {
-    const project = await storage.getProject(req.params.id);
-    if (!project) return res.status(404).json({ message: "Project not found" });
-    
-    const submissions = await storage.getSubmissions(project.id);
-    const invitees = await storage.getInvitees(project.id);
-    const smsGroupMembers = await storage.getSmsGroupMembers(project.id);
-    
-    res.json({ ...project, submissions, invitees, smsGroupMembers });
+    try {
+      const id = req.params.id;
+      if (!isValidUUID(id)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+      
+      const project = await storage.getProject(id);
+      if (!project) return res.status(404).json({ message: "Project not found" });
+      
+      const submissions = await storage.getSubmissions(project.id);
+      const invitees = await storage.getInvitees(project.id);
+      const smsGroupMembers = await storage.getSmsGroupMembers(project.id);
+      
+      res.json({ ...project, submissions, invitees, smsGroupMembers });
+    } catch (err) {
+      console.error("Project fetch error:", err);
+      res.status(500).json({ message: "Failed to fetch project" });
+    }
   });
 
   app.patch("/api/projects/:id", async (req, res) => {
     try {
-      const project = await storage.getProject(req.params.id);
+      const id = req.params.id;
+      if (!isValidUUID(id)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+      
+      const project = await storage.getProject(id);
       if (!project) return res.status(404).json({ message: "Project not found" });
 
       const updates = req.body as {
@@ -114,7 +135,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Recipient name must be at least 2 characters" });
       }
 
-      const updatedProject = await storage.updateProject(req.params.id, updates);
+      const updatedProject = await storage.updateProject(id, updates);
       res.json(updatedProject);
     } catch (err) {
       console.error("Project update error:", err);
@@ -132,6 +153,10 @@ export async function registerRoutes(
   app.post("/api/projects/:id/sms-group", async (req, res) => {
     try {
       const projectId = req.params.id;
+      if (!isValidUUID(projectId)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+      
       const project = await storage.getProject(projectId);
       if (!project) return res.status(404).json({ message: "Project not found" });
 
