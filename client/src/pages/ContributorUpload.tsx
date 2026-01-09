@@ -208,7 +208,7 @@ export default function ContributorUpload() {
     );
   }
 
-  const { project, questions } = projectData;
+  const { project, questions, submissionCount = 0 } = projectData;
   const whyMessage = project.message || questions?.[0]?.questionText || "Share a favorite memory or heartfelt message!";
 
   return (
@@ -267,6 +267,27 @@ export default function ContributorUpload() {
                 <p className="text-foreground leading-relaxed italic pt-2" data-testid="text-why-message">
                   "{whyMessage}"
                 </p>
+              </motion.div>
+
+              <motion.div
+                className="text-center py-4"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.35 }}
+              >
+                {submissionCount === 0 ? (
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
+                    <Star className="w-4 h-4 gold-accent" />
+                    <span className="text-sm font-medium gold-accent" data-testid="text-be-first">Be #1 to record a message!</span>
+                  </div>
+                ) : (
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
+                    <Video className="w-4 h-4 gold-accent" />
+                    <span className="text-sm text-muted-foreground" data-testid="text-submission-count">
+                      {submissionCount} {submissionCount === 1 ? "video" : "videos"} already submitted
+                    </span>
+                  </div>
+                )}
               </motion.div>
 
               <motion.div 

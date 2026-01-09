@@ -76,11 +76,13 @@ export async function registerRoutes(
     // In real app we'd fetch owner relation properly
     
     const questions = await storage.getQuestions();
+    const submissions = await storage.getSubmissions(project.id);
 
     res.json({
       project,
       questions,
-      ownerName: "Project Owner" // Placeholder
+      ownerName: "Project Owner", // Placeholder
+      submissionCount: submissions.length
     });
   });
 
