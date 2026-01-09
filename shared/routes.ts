@@ -58,7 +58,7 @@ export const api = {
       method: 'POST' as const,
       path: '/api/projects',
       input: insertProjectSchema.extend({
-        ownerEmail: z.string().email(),
+        ownerEmail: z.string().email().optional().or(z.literal("")),
       }),
       responses: {
         201: z.custom<typeof projects.$inferSelect>(),

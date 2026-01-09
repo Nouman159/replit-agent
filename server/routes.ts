@@ -66,11 +66,12 @@ export async function registerRoutes(
       const input = api.projects.create.input.parse(req.body);
       
       // Get or create owner profile
-      let owner = await storage.getProfileByEmail(input.ownerEmail);
+      const email = input.ownerEmail || `guest_${Date.now()}@103legacy.local`;
+      let owner = await storage.getProfileByEmail(email);
       if (!owner) {
         owner = await storage.createProfile({ 
-          email: input.ownerEmail, 
-          fullName: "New Owner",
+          email: email, 
+          fullName: "Project Owner",
           role: "owner" 
         });
       }
