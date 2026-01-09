@@ -1,23 +1,27 @@
 import { useParams, Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { 
   Video, Users, Clock, Copy, CheckCircle, 
-  Mail, ArrowLeft, Play, Heart, Sparkles, Share2, Quote, Check
+  Mail, Play, Heart, Sparkles, Share2, Quote, Check,
+  MessageSquare, Zap, Bell
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
+import { SmsGroupSetup } from "@/components/SmsGroupSetup";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 export default function ProjectDashboard() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
+  const [showSmsSetup, setShowSmsSetup] = useState(false);
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -194,6 +198,67 @@ export default function ProjectDashboard() {
             </p>
           </motion.div>
 
+          <motion.div
+            className="relative overflow-visible"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+          >
+            <Card className="border-2 border-dashed border-[#C9A36A]/30 bg-gradient-to-br from-[#C9A36A]/5 to-transparent">
+              <CardContent className="pt-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                  <div className="w-14 h-14 rounded-full gold-bg flex items-center justify-center flex-shrink-0">
+                    <MessageSquare className="w-7 h-7 text-white" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="text-lg font-semibold">AI-Powered Group Texts</h3>
+                      <Badge variant="outline" className="text-xs gold-accent border-[#C9A36A]/30">
+                        <Zap className="w-3 h-3 mr-1" />
+                        New
+                      </Badge>
+                    </div>
+                    <p className="text-muted-foreground text-sm mb-3">
+                      Let our AI handle the reminders. We'll text your group when someone submits, 
+                      send FOMO updates, and remind them about the deadline — so you don't have to.
+                    </p>
+                    <div className="flex flex-wrap gap-2 text-xs text-muted-foreground mb-4">
+                      <span className="flex items-center gap-1">
+                        <Bell className="w-3 h-3" /> Auto reminders
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Users className="w-3 h-3" /> Group updates
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Sparkles className="w-3 h-3" /> FOMO nudges
+                      </span>
+                    </div>
+                    {project.smsGroupEnabled ? (
+                      <div className="flex items-center gap-2">
+                        <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
+                          <Check className="w-3 h-3 mr-1" />
+                          Enabled
+                        </Badge>
+                        <span className="text-sm text-muted-foreground">
+                          {project.smsGroupMembers?.length || 0} members in group
+                        </span>
+                      </div>
+                    ) : (
+                      <Button 
+                        className="btn-primary-solid rounded-xl"
+                        onClick={() => setShowSmsSetup(true)}
+                        data-testid="button-enable-ai-texts"
+                      >
+                        <MessageSquare className="mr-2 h-4 w-4" />
+                        Enable AI Group Texts
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
           <div className="grid gap-4 sm:grid-cols-3">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -337,6 +402,33 @@ export default function ProjectDashboard() {
           </div>
         </div>
       </div>
+
+      <AnimatePresence>
+        {showSmsSetup && (
+          <SmsGroupSetup
+            projectId={id!}
+            recipientName={project.recipientFullName}
+            onClose={() => setShowSmsSetup(false)}
+            onComplete={async (members) => {
+              try {
+                await apiRequest("POST", `/api/projects/${id}/sms-group`, { members });
+                queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                setShowSmsSetup(false);
+                toast({ 
+                  title: "Group texts enabled!", 
+                  description: `${members.length} people will receive updates.` 
+                });
+              } catch (err) {
+                toast({ 
+                  title: "Something went wrong", 
+                  description: "Please try again.",
+                  variant: "destructive" 
+                });
+              }
+            }}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
