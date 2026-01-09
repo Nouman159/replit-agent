@@ -36,12 +36,94 @@ const OCCASION_OPTIONS = [
   "Special Occasion",
 ];
 
+type ThemeStyle = "classic" | "elegant" | "warm" | "minimal";
+
+const THEME_STYLES: Record<ThemeStyle, {
+  name: string;
+  bg: string;
+  headerBg: string;
+  accent: string;
+  accentBg: string;
+  accentBgLight: string;
+  accentBorder: string;
+  titleFont: string;
+  bodyFont: string;
+  cardBg: string;
+  cardBgLight: string;
+  textPrimary: string;
+  textSecondary: string;
+}> = {
+  classic: {
+    name: "Classic",
+    bg: "bg-[#F7F3ED]",
+    headerBg: "bg-white/80",
+    accent: "text-[#C9A36A]",
+    accentBg: "bg-[#C9A36A]",
+    accentBgLight: "bg-[#C9A36A]/10",
+    accentBorder: "border-[#C9A36A]/30",
+    titleFont: "font-serif",
+    bodyFont: "font-sans",
+    cardBg: "bg-white",
+    cardBgLight: "bg-white/50",
+    textPrimary: "text-[#0B0B0B]",
+    textSecondary: "text-gray-600",
+  },
+  elegant: {
+    name: "Elegant",
+    bg: "bg-[#1a1a2e]",
+    headerBg: "bg-[#16213e]/80",
+    accent: "text-[#E8D5B7]",
+    accentBg: "bg-[#E8D5B7]",
+    accentBgLight: "bg-[#E8D5B7]/10",
+    accentBorder: "border-[#E8D5B7]/30",
+    titleFont: "font-serif italic",
+    bodyFont: "font-light",
+    cardBg: "bg-[#16213e]",
+    cardBgLight: "bg-[#16213e]/50",
+    textPrimary: "text-white",
+    textSecondary: "text-gray-300",
+  },
+  warm: {
+    name: "Warm",
+    bg: "bg-[#FFF5E6]",
+    headerBg: "bg-white/80",
+    accent: "text-[#E07A5F]",
+    accentBg: "bg-[#E07A5F]",
+    accentBgLight: "bg-[#E07A5F]/10",
+    accentBorder: "border-[#E07A5F]/30",
+    titleFont: "font-sans font-bold",
+    bodyFont: "font-sans",
+    cardBg: "bg-white",
+    cardBgLight: "bg-white/50",
+    textPrimary: "text-[#3D405B]",
+    textSecondary: "text-[#81B29A]",
+  },
+  minimal: {
+    name: "Minimal",
+    bg: "bg-white",
+    headerBg: "bg-gray-50/80",
+    accent: "text-black",
+    accentBg: "bg-black",
+    accentBgLight: "bg-black/10",
+    accentBorder: "border-black/30",
+    titleFont: "font-mono uppercase tracking-widest",
+    bodyFont: "font-mono",
+    cardBg: "bg-gray-50",
+    cardBgLight: "bg-gray-100/50",
+    textPrimary: "text-black",
+    textSecondary: "text-gray-500",
+  },
+};
+
 export default function ProjectDashboard() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   const [showSmsSetup, setShowSmsSetup] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState<"standard" | "pro">("standard");
+  const [themeStyle, setThemeStyle] = useState<ThemeStyle>("classic");
+  
+  const theme = THEME_STYLES[themeStyle];
   
   // Edit dialog states
   const [editRecipientOpen, setEditRecipientOpen] = useState(false);
@@ -172,15 +254,15 @@ export default function ProjectDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F3ED] dark:bg-background">
-      <header className="bg-white/80 dark:bg-card/80 backdrop-blur-sm border-b border-border/40 sticky top-0 z-50">
+    <div className={`min-h-screen transition-colors duration-300 ${theme.bg} dark:bg-background`}>
+      <header className={`${theme.headerBg} dark:bg-card/80 backdrop-blur-sm border-b border-border/40 sticky top-0 z-50 transition-colors duration-300`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
           <Link href="/">
-            <span className="text-xl font-semibold tracking-tight text-[#0B0B0B] dark:text-foreground">103Legacy</span>
+            <span className={`text-xl font-semibold tracking-tight ${theme.textPrimary} dark:text-foreground`}>103Legacy</span>
           </Link>
           <Badge 
             variant="outline" 
-            className="bg-[#C9A36A]/10 text-[#C9A36A] border-[#C9A36A]/30"
+            className={`${theme.accentBgLight} ${theme.accent} ${theme.accentBorder}`}
             data-testid="badge-status"
           >
             {statusLabels[project.status] || project.status}
@@ -199,24 +281,27 @@ export default function ProjectDashboard() {
           >
             {/* Project Title */}
             <div>
-              <h1 className="text-4xl sm:text-5xl font-bold text-[#0B0B0B] dark:text-foreground tracking-tight mb-4" data-testid="text-project-title">
+              <h1 className={`text-4xl sm:text-5xl font-bold ${theme.textPrimary} ${theme.titleFont} dark:text-foreground tracking-tight mb-4 transition-all duration-300`} data-testid="text-project-title">
                 {project.recipientFullName}'s Gift
               </h1>
               
-              {/* Style Tabs (placeholder for future customization) */}
+              {/* Style Tabs */}
               <div className="flex flex-wrap gap-2">
-                <Badge variant="secondary" className="bg-[#0B0B0B] text-white dark:bg-foreground dark:text-background">
-                  Classic
-                </Badge>
-                <Badge variant="outline" className="text-muted-foreground hover-elevate cursor-pointer">
-                  Elegant
-                </Badge>
-                <Badge variant="outline" className="text-muted-foreground hover-elevate cursor-pointer">
-                  Warm
-                </Badge>
-                <Badge variant="outline" className="text-muted-foreground hover-elevate cursor-pointer">
-                  Minimal
-                </Badge>
+                {(Object.keys(THEME_STYLES) as ThemeStyle[]).map((key) => (
+                  <Badge 
+                    key={key}
+                    variant={themeStyle === key ? "secondary" : "outline"}
+                    className={`cursor-pointer transition-all ${
+                      themeStyle === key 
+                        ? `${theme.accentBg} text-white` 
+                        : `${theme.textSecondary} hover-elevate`
+                    }`}
+                    onClick={() => setThemeStyle(key)}
+                    data-testid={`button-theme-${key}`}
+                  >
+                    {THEME_STYLES[key].name}
+                  </Badge>
+                ))}
               </div>
             </div>
 
@@ -228,14 +313,14 @@ export default function ProjectDashboard() {
             >
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-2xl font-medium text-[#0B0B0B] dark:text-foreground">
+                  <h2 className={`text-2xl font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
                     {project.deliveryDeadline 
                       ? format(new Date(project.deliveryDeadline), "MMMM d, yyyy")
                       : "Set a deadline..."}
                   </h2>
-                  <Edit3 className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
                 </div>
-                <p className="text-muted-foreground">
+                <p className={`${theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
                   {project.deliveryDeadline 
                     ? "Delivery deadline" 
                     : "When do you need this gift by?"}
@@ -252,6 +337,10 @@ export default function ProjectDashboard() {
                 editable
                 onEdit={openEditRecipient}
                 testId="text-recipient-name"
+                themeCardBg={theme.cardBg}
+                themeTextPrimary={theme.textPrimary}
+                themeTextSecondary={theme.textSecondary}
+                themeBodyFont={theme.bodyFont}
               />
               
               <DetailRow 
@@ -261,6 +350,10 @@ export default function ProjectDashboard() {
                 editable
                 onEdit={openEditOccasion}
                 testId="text-occasion-type"
+                themeCardBg={theme.cardBg}
+                themeTextPrimary={theme.textPrimary}
+                themeTextSecondary={theme.textSecondary}
+                themeBodyFont={theme.bodyFont}
               />
               
               <DetailRow 
@@ -268,6 +361,10 @@ export default function ProjectDashboard() {
                 label="Videos received"
                 value={`${submissionCount} video${submissionCount !== 1 ? "s" : ""}`}
                 testId="text-submission-count"
+                themeCardBg={theme.cardBg}
+                themeTextPrimary={theme.textPrimary}
+                themeTextSecondary={theme.textSecondary}
+                themeBodyFont={theme.bodyFont}
               />
               
               <DetailRow 
@@ -275,14 +372,22 @@ export default function ProjectDashboard() {
                 label="Contributors"
                 value={inviteeCount > 0 ? `${inviteeCount} invited` : "Share link to invite"}
                 testId="text-invitee-count"
+                themeCardBg={theme.cardBg}
+                themeTextPrimary={theme.textPrimary}
+                themeTextSecondary={theme.textSecondary}
+                themeBodyFont={theme.bodyFont}
               />
 
               <DetailRow 
                 icon={<Link2 className="w-5 h-5" />}
                 label="Share link"
+                themeCardBg={theme.cardBg}
+                themeTextPrimary={theme.textPrimary}
+                themeTextSecondary={theme.textSecondary}
+                themeBodyFont={theme.bodyFont}
                 value={
                   <div className="flex items-center gap-2">
-                    <code className="text-sm bg-white dark:bg-muted px-2 py-1 rounded">
+                    <code className={`text-sm ${theme.cardBg} dark:bg-muted px-2 py-1 rounded`}>
                       {shareLink.replace(window.location.origin, "").slice(0, 20)}...
                     </code>
                     <Button 
@@ -301,6 +406,10 @@ export default function ProjectDashboard() {
               <DetailRow 
                 icon={<MessageSquare className="w-5 h-5" />}
                 label="AI Group Texts"
+                themeCardBg={theme.cardBg}
+                themeTextPrimary={theme.textPrimary}
+                themeTextSecondary={theme.textSecondary}
+                themeBodyFont={theme.bodyFont}
                 value={
                   project.smsGroupEnabled ? (
                     <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
@@ -356,10 +465,10 @@ export default function ProjectDashboard() {
 
             {/* Message Preview */}
             {project.message && (
-              <Card className="bg-white dark:bg-card border-border/40">
+              <Card className={`${theme.cardBg} dark:bg-card border-border/40 transition-colors duration-300`}>
                 <CardContent className="pt-6">
-                  <p className="text-muted-foreground text-sm mb-2">Your message to contributors:</p>
-                  <p className="text-[#0B0B0B] dark:text-foreground italic" data-testid="text-why-message">
+                  <p className={`${theme.textSecondary} ${theme.bodyFont} text-sm mb-2 transition-all duration-300`}>Your message to contributors:</p>
+                  <p className={`${theme.textPrimary} ${theme.bodyFont} dark:text-foreground italic transition-all duration-300`} data-testid="text-why-message">
                     "{project.message}"
                   </p>
                 </CardContent>
@@ -368,22 +477,22 @@ export default function ProjectDashboard() {
 
             {/* Submissions List */}
             <div>
-              <h3 className="text-lg font-medium text-[#0B0B0B] dark:text-foreground mb-4">Recent Submissions</h3>
+              <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground mb-4 transition-all duration-300`}>Recent Submissions</h3>
               {project.submissions?.length > 0 ? (
                 <div className="space-y-3">
                   {project.submissions.slice(0, 5).map((sub: any) => (
                     <div 
                       key={sub.id} 
-                      className="flex items-center justify-between p-4 rounded-xl bg-white dark:bg-card border border-border/40"
+                      className={`flex items-center justify-between p-4 rounded-xl ${theme.cardBg} dark:bg-card border border-border/40 transition-colors duration-300`}
                       data-testid={`submission-${sub.id}`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-[#C9A36A] flex items-center justify-center">
+                        <div className={`w-10 h-10 rounded-full ${theme.accentBg} flex items-center justify-center`}>
                           <Play className="h-4 w-4 text-white fill-white" />
                         </div>
                         <div>
-                          <p className="font-medium text-[#0B0B0B] dark:text-foreground">{sub.contributorName}</p>
-                          <p className="text-sm text-muted-foreground">
+                          <p className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>{sub.contributorName}</p>
+                          <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
                             {format(new Date(sub.createdAt), "MMM d, h:mm a")}
                           </p>
                         </div>
@@ -396,12 +505,12 @@ export default function ProjectDashboard() {
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-8 px-4 rounded-xl bg-white/50 dark:bg-muted/20 border border-dashed border-border/60">
-                  <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-muted flex items-center justify-center">
-                    <Video className="w-6 h-6 text-muted-foreground" />
+                <div className={`text-center py-8 px-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-dashed border-border/60 transition-colors duration-300`}>
+                  <div className={`w-12 h-12 mx-auto mb-3 rounded-full ${theme.cardBg} flex items-center justify-center`}>
+                    <Video className={`w-6 h-6 ${theme.textSecondary}`} />
                   </div>
-                  <p className="text-muted-foreground mb-1">No videos yet</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className={`${theme.textSecondary} ${theme.bodyFont} mb-1 transition-all duration-300`}>No videos yet</p>
+                  <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
                     Share your invite link to start collecting
                   </p>
                 </div>
@@ -417,19 +526,19 @@ export default function ProjectDashboard() {
             transition={{ delay: 0.1 }}
           >
             {/* Visual Preview Card */}
-            <Card className="overflow-hidden border-border/40 bg-white dark:bg-card">
-              <div className="aspect-[4/5] bg-gradient-to-br from-[#F7F3ED] to-[#E8E4DE] dark:from-muted dark:to-muted/50 relative flex items-center justify-center">
+            <Card className={`overflow-hidden border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
+              <div className={`aspect-[4/5] ${theme.bg} dark:from-muted dark:to-muted/50 relative flex items-center justify-center transition-colors duration-300`}>
                 <div className="text-center px-6">
-                  <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-[#C9A36A]/20 flex items-center justify-center">
-                    <Heart className="w-10 h-10 text-[#C9A36A]" />
+                  <div className={`w-20 h-20 mx-auto mb-4 rounded-full ${theme.accentBgLight} flex items-center justify-center`}>
+                    <Heart className={`w-10 h-10 ${theme.accent}`} />
                   </div>
-                  <p className="text-xl font-medium text-[#0B0B0B] dark:text-foreground mb-1">
+                  <p className={`text-xl font-medium ${theme.textPrimary} ${theme.titleFont} dark:text-foreground mb-1 transition-all duration-300`}>
                     For {project.recipientFullName}
                   </p>
-                  <p className="text-sm text-muted-foreground mb-2">
+                  <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont} mb-2 transition-all duration-300`}>
                     {project.occasionType || "A Special Gift"}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className={`text-xs ${theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
                     {submissionCount} video{submissionCount !== 1 ? "s" : ""} collected
                   </p>
                 </div>
@@ -682,7 +791,11 @@ function DetailRow({
   value, 
   editable,
   onEdit,
-  testId
+  testId,
+  themeCardBg,
+  themeTextPrimary,
+  themeTextSecondary,
+  themeBodyFont,
 }: { 
   icon: ReactNode; 
   label: string; 
@@ -690,16 +803,20 @@ function DetailRow({
   editable?: boolean;
   onEdit?: () => void;
   testId?: string;
+  themeCardBg?: string;
+  themeTextPrimary?: string;
+  themeTextSecondary?: string;
+  themeBodyFont?: string;
 }) {
   return (
     <div className="flex items-center gap-4 py-2 group">
-      <div className="w-10 h-10 rounded-full bg-white dark:bg-muted flex items-center justify-center text-muted-foreground flex-shrink-0">
+      <div className={`w-10 h-10 rounded-full ${themeCardBg || 'bg-white'} dark:bg-muted flex items-center justify-center ${themeTextSecondary || 'text-muted-foreground'} flex-shrink-0 transition-colors duration-300`}>
         {icon}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className={`text-sm ${themeTextSecondary || 'text-muted-foreground'} ${themeBodyFont || ''} transition-all duration-300`}>{label}</p>
         <div 
-          className="text-[#0B0B0B] dark:text-foreground font-medium truncate"
+          className={`${themeTextPrimary || 'text-[#0B0B0B]'} ${themeBodyFont || ''} dark:text-foreground font-medium truncate transition-all duration-300`}
           data-testid={testId}
         >
           {value}
@@ -709,7 +826,7 @@ function DetailRow({
         <Button 
           size="sm" 
           variant="ghost" 
-          className="h-8 px-2 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+          className={`h-8 px-2 ${themeTextSecondary || 'text-muted-foreground'} opacity-0 group-hover:opacity-100 transition-opacity`}
           onClick={onEdit}
           data-testid={`button-edit-${testId?.replace('text-', '')}`}
         >
