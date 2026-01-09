@@ -36,7 +36,7 @@ const OCCASION_OPTIONS = [
   "Special Occasion",
 ];
 
-type ThemeStyle = "classic" | "elegant" | "warm" | "minimal";
+type ThemeStyle = "classic" | "elegant";
 
 const THEME_STYLES: Record<ThemeStyle, {
   name: string;
@@ -82,36 +82,6 @@ const THEME_STYLES: Record<ThemeStyle, {
     cardBgLight: "bg-[#16213e]/50",
     textPrimary: "text-white",
     textSecondary: "text-gray-300",
-  },
-  warm: {
-    name: "Warm",
-    bg: "bg-[#FFF5E6]",
-    headerBg: "bg-white/80",
-    accent: "text-[#E07A5F]",
-    accentBg: "bg-[#E07A5F]",
-    accentBgLight: "bg-[#E07A5F]/10",
-    accentBorder: "border-[#E07A5F]/30",
-    titleFont: "font-sans font-bold",
-    bodyFont: "font-sans",
-    cardBg: "bg-white",
-    cardBgLight: "bg-white/50",
-    textPrimary: "text-[#3D405B]",
-    textSecondary: "text-[#81B29A]",
-  },
-  minimal: {
-    name: "Minimal",
-    bg: "bg-white",
-    headerBg: "bg-gray-50/80",
-    accent: "text-black",
-    accentBg: "bg-black",
-    accentBgLight: "bg-black/10",
-    accentBorder: "border-black/30",
-    titleFont: "font-mono uppercase tracking-widest",
-    bodyFont: "font-mono",
-    cardBg: "bg-gray-50",
-    cardBgLight: "bg-gray-100/50",
-    textPrimary: "text-black",
-    textSecondary: "text-gray-500",
   },
 };
 
