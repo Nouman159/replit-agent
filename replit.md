@@ -83,4 +83,13 @@ Projects progress through: `collecting` → `ready_to_finalize` → `compiling` 
 ### Planned Integrations (hooks prepared)
 - **Resend**: Transactional email service
 - **Twilio**: SMS notifications (optional, disabled by default)
+  - NOTE: Twilio integration not yet configured. To enable AI-powered group texts, set up Twilio via Replit integrations or manually add TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_PHONE_NUMBER as secrets.
 - **File Storage**: Prepared for S3/Supabase storage integration
+
+### SMS Group Feature
+The platform includes an AI-powered group text messaging feature that:
+- Sends welcome messages when group is created
+- Notifies group when someone submits a video (FOMO updates)
+- Sends deadline reminders automatically
+- Database tables: `sms_group_members`, `sms_messages`
+- Requires Twilio integration to send actual messages (currently logs to console)
