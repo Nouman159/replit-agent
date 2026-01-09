@@ -1,11 +1,11 @@
 import { db } from "./db";
 import {
   profiles, projects, projectTokens, invitees, promptQuestions, submissions, 
-  messageLog, adminTasks, projectAssets,
+  messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages,
   type Profile, type Project, type ProjectToken, type Invitee, type PromptQuestion,
-  type Submission, type AdminTask, type MessageLog,
+  type Submission, type AdminTask, type MessageLog, type SmsGroupMember, type SmsMessage,
   type InsertProfile, type InsertProject, type InsertInvitee, type InsertSubmission,
-  type InsertAdminTask
+  type InsertAdminTask, type InsertSmsGroupMember
 } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -35,6 +35,11 @@ export interface IStorage {
   
   // Admin
   getAdminTasks(): Promise<AdminTask[]>;
+  
+  // SMS Groups
+  enableSmsGroup(projectId: string): Promise<void>;
+  addSmsGroupMember(member: InsertSmsGroupMember): Promise<SmsGroupMember>;
+  getSmsGroupMembers(projectId: string): Promise<SmsGroupMember[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -112,6 +117,19 @@ export class DatabaseStorage implements IStorage {
 
   async getAdminTasks(): Promise<AdminTask[]> {
     return db.select().from(adminTasks).orderBy(desc(adminTasks.createdAt));
+  }
+
+  async enableSmsGroup(projectId: string): Promise<void> {
+    await db.update(projects).set({ smsGroupEnabled: true }).where(eq(projects.id, projectId));
+  }
+
+  async addSmsGroupMember(member: InsertSmsGroupMember): Promise<SmsGroupMember> {
+    const [newMember] = await db.insert(smsGroupMembers).values(member).returning();
+    return newMember;
+  }
+
+  async getSmsGroupMembers(projectId: string): Promise<SmsGroupMember[]> {
+    return db.select().from(smsGroupMembers).where(eq(smsGroupMembers.projectId, projectId));
   }
 }
 

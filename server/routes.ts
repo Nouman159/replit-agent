@@ -92,14 +92,65 @@ export async function registerRoutes(
     
     const submissions = await storage.getSubmissions(project.id);
     const invitees = await storage.getInvitees(project.id);
+    const smsGroupMembers = await storage.getSmsGroupMembers(project.id);
     
-    res.json({ ...project, submissions, invitees });
+    res.json({ ...project, submissions, invitees, smsGroupMembers });
   });
 
   // === Admin ===
   app.get(api.admin.listProjects.path, async (req, res) => {
     const projects = await storage.getAllProjects();
     res.json(projects);
+  });
+
+  // === SMS Group ===
+  app.post("/api/projects/:id/sms-group", async (req, res) => {
+    try {
+      const projectId = req.params.id;
+      const project = await storage.getProject(projectId);
+      if (!project) return res.status(404).json({ message: "Project not found" });
+
+      const { members } = req.body as { members: { name: string; phone: string }[] };
+      
+      if (!members || !Array.isArray(members) || members.length === 0) {
+        return res.status(400).json({ message: "At least one member is required" });
+      }
+
+      // Enable SMS group on the project
+      await storage.enableSmsGroup(projectId);
+
+      // Add members
+      const addedMembers = [];
+      for (const member of members) {
+        const cleanPhone = member.phone.replace(/\D/g, "");
+        if (cleanPhone.length >= 10) {
+          const newMember = await storage.addSmsGroupMember({
+            projectId,
+            name: member.name.trim(),
+            phone: cleanPhone
+          });
+          addedMembers.push(newMember);
+        }
+      }
+
+      // TODO: Integrate Twilio to send welcome messages
+      console.log(`[SMS] Created SMS group for project ${projectId} with ${addedMembers.length} members`);
+
+      res.status(201).json({ success: true, memberCount: addedMembers.length });
+    } catch (err) {
+      console.error("SMS group creation error:", err);
+      res.status(500).json({ message: "Failed to create SMS group" });
+    }
+  });
+
+  app.get("/api/projects/:id/sms-group", async (req, res) => {
+    try {
+      const projectId = req.params.id;
+      const members = await storage.getSmsGroupMembers(projectId);
+      res.json(members);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to get SMS group" });
+    }
   });
   
   // Seed function
