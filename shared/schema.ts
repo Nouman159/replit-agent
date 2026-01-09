@@ -74,6 +74,7 @@ export const submissions = pgTable("submissions", {
   videoUrl: text("video_url"),
   thumbnailUrl: text("thumbnail_url"),
   durationSeconds: integer("duration_seconds"),
+  displayOrder: integer("display_order").default(0),
   status: submissionStatusEnum("status").default("received"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -164,7 +165,7 @@ export const projectTokensRelations = relations(projectTokens, ({ one }) => ({
 export const insertProfileSchema = createInsertSchema(profiles).omit({ id: true, createdAt: true });
 export const insertProjectSchema = createInsertSchema(projects).omit({ id: true, createdAt: true, status: true });
 export const insertInviteeSchema = createInsertSchema(invitees).omit({ id: true, createdAt: true, lastRemindedAt: true, inviteStatus: true });
-export const insertSubmissionSchema = createInsertSchema(submissions).omit({ id: true, createdAt: true, status: true, videoUrl: true, thumbnailUrl: true });
+export const insertSubmissionSchema = createInsertSchema(submissions).omit({ id: true, createdAt: true, status: true, thumbnailUrl: true });
 export const insertAdminTaskSchema = createInsertSchema(adminTasks).omit({ id: true, createdAt: true });
 export const insertSmsGroupMemberSchema = createInsertSchema(smsGroupMembers).omit({ id: true, createdAt: true, consentStatus: true, hasSubmitted: true, lastMessageAt: true });
 

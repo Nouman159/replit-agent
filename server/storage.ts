@@ -7,7 +7,7 @@ import {
   type InsertProfile, type InsertProject, type InsertInvitee, type InsertSubmission,
   type InsertAdminTask, type InsertSmsGroupMember
 } from "@shared/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, sql, asc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -33,6 +33,9 @@ export interface IStorage {
   // Submissions
   createSubmission(submission: InsertSubmission): Promise<Submission>;
   getSubmissions(projectId: string): Promise<Submission[]>;
+  getNextDisplayOrder(projectId: string): Promise<number>;
+  updateSubmissionOrder(submissionId: string, displayOrder: number): Promise<void>;
+  updateSubmissionVideo(submissionId: string, videoPath: string, videoUrl: string, durationSeconds?: number): Promise<Submission | undefined>;
   
   // Admin
   getAdminTasks(): Promise<AdminTask[]>;
@@ -137,7 +140,34 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getSubmissions(projectId: string): Promise<Submission[]> {
-    return db.select().from(submissions).where(eq(submissions.projectId, projectId));
+    return db.select().from(submissions)
+      .where(eq(submissions.projectId, projectId))
+      .orderBy(asc(submissions.displayOrder), asc(submissions.createdAt));
+  }
+
+  async getNextDisplayOrder(projectId: string): Promise<number> {
+    const result = await db.select({ maxOrder: sql<number>`COALESCE(MAX(${submissions.displayOrder}), 0)` })
+      .from(submissions)
+      .where(eq(submissions.projectId, projectId));
+    return (result[0]?.maxOrder ?? 0) + 1;
+  }
+
+  async updateSubmissionOrder(submissionId: string, displayOrder: number): Promise<void> {
+    await db.update(submissions)
+      .set({ displayOrder })
+      .where(eq(submissions.id, submissionId));
+  }
+
+  async updateSubmissionVideo(submissionId: string, videoPath: string, videoUrl: string, durationSeconds?: number): Promise<Submission | undefined> {
+    const updateData: Record<string, any> = { videoPath, videoUrl };
+    if (durationSeconds !== undefined) {
+      updateData.durationSeconds = durationSeconds;
+    }
+    const [updated] = await db.update(submissions)
+      .set(updateData)
+      .where(eq(submissions.id, submissionId))
+      .returning();
+    return updated;
   }
 
   async getAdminTasks(): Promise<AdminTask[]> {

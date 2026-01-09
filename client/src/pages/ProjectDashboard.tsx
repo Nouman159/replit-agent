@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { 
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
-  MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2
+  MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
@@ -158,6 +158,59 @@ export default function ProjectDashboard() {
         toast({ title: "Image uploaded!", description: "Your card image has been set" });
       };
       reader.readAsDataURL(file);
+    }
+  };
+
+  // Video management state
+  const [isCompiling, setIsCompiling] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  const handleCompilePreview = async () => {
+    if (!id || isCompiling) return;
+    setIsCompiling(true);
+    try {
+      const response = await fetch(`/api/projects/${id}/compile-preview`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Compilation failed");
+      }
+      const result = await response.json();
+      setPreviewUrl(result.previewUrl);
+      toast({ title: "Preview compiled!", description: `Combined ${result.videoCount} videos` });
+    } catch (err: any) {
+      toast({ title: "Compilation failed", description: err.message, variant: "destructive" });
+    } finally {
+      setIsCompiling(false);
+    }
+  };
+
+  const moveSubmission = async (submissionId: string, direction: 'up' | 'down') => {
+    if (!project?.submissions) return;
+    
+    const submissions = [...project.submissions];
+    const currentIndex = submissions.findIndex((s: any) => s.id === submissionId);
+    if (currentIndex === -1) return;
+    
+    const newIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    if (newIndex < 0 || newIndex >= submissions.length) return;
+    
+    // Swap positions
+    [submissions[currentIndex], submissions[newIndex]] = [submissions[newIndex], submissions[currentIndex]];
+    
+    // Update order on backend
+    const newOrder = submissions.map((s: any, i: number) => ({
+      submissionId: s.id,
+      displayOrder: i + 1
+    }));
+    
+    try {
+      await apiRequest("PATCH", `/api/projects/${id}/submissions/order`, { order: newOrder });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+    } catch (err) {
+      toast({ title: "Failed to reorder", variant: "destructive" });
     }
   };
 
@@ -463,31 +516,102 @@ export default function ProjectDashboard() {
 
             {/* Submissions List */}
             <div>
-              <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground mb-4 transition-all duration-300`}>Recent Submissions</h3>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
+                  Video Submissions ({project.submissions?.length || 0})
+                </h3>
+                {project.submissions?.length > 1 && (
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={handleCompilePreview}
+                    disabled={isCompiling}
+                    data-testid="button-compile-preview"
+                  >
+                    {isCompiling ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                        Compiling...
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-4 h-4 mr-1" />
+                        Compile Preview
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
+              
+              {previewUrl && (
+                <Card className="mb-4 overflow-hidden">
+                  <div className="p-3 bg-muted/50">
+                    <p className="text-sm font-medium">Preview Compilation</p>
+                  </div>
+                  <video 
+                    src={previewUrl} 
+                    controls 
+                    className="w-full aspect-video bg-black"
+                    data-testid="video-preview-compilation"
+                  />
+                </Card>
+              )}
+              
               {project.submissions?.length > 0 ? (
                 <div className="space-y-3">
-                  {project.submissions.slice(0, 5).map((sub: any) => (
-                    <div 
+                  {project.submissions.map((sub: any, index: number) => (
+                    <Card 
                       key={sub.id} 
-                      className={`flex items-center justify-between p-4 rounded-xl ${theme.cardBg} dark:bg-card border border-border/40 transition-colors duration-300`}
+                      className={`overflow-hidden ${theme.cardBg} dark:bg-card border-border/40 transition-colors duration-300`}
                       data-testid={`submission-${sub.id}`}
                     >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-full ${theme.accentBg} flex items-center justify-center`}>
-                          <Play className="h-4 w-4 text-white fill-white" />
+                      <div className="p-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="flex flex-col gap-1">
+                            <Button 
+                              size="icon" 
+                              variant="ghost" 
+                              className="h-6 w-6"
+                              disabled={index === 0}
+                              onClick={() => moveSubmission(sub.id, 'up')}
+                              data-testid={`button-move-up-${sub.id}`}
+                            >
+                              <ChevronUp className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              size="icon" 
+                              variant="ghost" 
+                              className="h-6 w-6"
+                              disabled={index === project.submissions.length - 1}
+                              onClick={() => moveSubmission(sub.id, 'down')}
+                              data-testid={`button-move-down-${sub.id}`}
+                            >
+                              <ChevronDown className="w-4 h-4" />
+                            </Button>
+                          </div>
+                          <span className={`text-sm font-medium ${theme.textSecondary} w-6`}>#{index + 1}</span>
+                          <div>
+                            <p className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>{sub.contributorName}</p>
+                            <p className={`text-xs ${theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
+                              {format(new Date(sub.createdAt), "MMM d, h:mm a")}
+                              {sub.durationSeconds && ` • ${Math.floor(sub.durationSeconds / 60)}:${(sub.durationSeconds % 60).toString().padStart(2, '0')}`}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <p className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>{sub.contributorName}</p>
-                          <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
-                            {format(new Date(sub.createdAt), "MMM d, h:mm a")}
-                          </p>
-                        </div>
+                        <Badge variant="outline" className="rounded-full">
+                          <CheckCircle className="h-3 w-3 mr-1 text-green-500" />
+                          Received
+                        </Badge>
                       </div>
-                      <Badge variant="outline" className="rounded-full">
-                        <CheckCircle className="h-3 w-3 mr-1 text-green-500" />
-                        Received
-                      </Badge>
-                    </div>
+                      {sub.videoUrl && (
+                        <video 
+                          src={sub.videoUrl} 
+                          controls 
+                          className="w-full aspect-video bg-black"
+                          data-testid={`video-player-${sub.id}`}
+                        />
+                      )}
+                    </Card>
                   ))}
                 </div>
               ) : (

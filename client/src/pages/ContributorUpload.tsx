@@ -40,11 +40,12 @@ export default function ContributorUpload() {
   });
 
   const submitMutation = useMutation({
-    mutationFn: async (data: { contributorName: string; contributorEmail?: string; videoPath: string }) => {
+    mutationFn: async (data: { contributorName: string; contributorEmail?: string; videoPath: string; videoUrl?: string; durationSeconds?: number }) => {
       return apiRequest("POST", buildUrl("/api/public/submissions/:token", { token: token! }), data);
     },
     onSuccess: () => {
       setStep("success");
+      setIsUploading(false);
     },
     onError: (error: Error) => {
       console.error("Submission error:", error);
@@ -53,6 +54,7 @@ export default function ContributorUpload() {
         description: error.message || "Please try again",
         variant: "destructive" 
       });
+      setIsUploading(false);
     },
   });
 
@@ -117,13 +119,49 @@ export default function ContributorUpload() {
     }
   };
 
-  const handleSubmit = () => {
-    if (!contributorName.trim()) return;
-    submitMutation.mutate({
-      contributorName: contributorName.trim(),
-      contributorEmail: contributorEmail.trim() || undefined,
-      videoPath: videoFile?.name || "uploaded_video.mp4",
-    });
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+
+  const handleSubmit = async () => {
+    if (!contributorName.trim() || !videoFile) return;
+    
+    setIsUploading(true);
+    setUploadProgress(0);
+    
+    try {
+      // First upload the video file
+      const formData = new FormData();
+      formData.append("video", videoFile);
+      
+      const uploadResponse = await fetch(`/api/public/upload/${token}`, {
+        method: "POST",
+        body: formData,
+      });
+      
+      if (!uploadResponse.ok) {
+        throw new Error("Failed to upload video");
+      }
+      
+      const uploadResult = await uploadResponse.json();
+      setUploadProgress(100);
+      
+      // Then submit the metadata
+      submitMutation.mutate({
+        contributorName: contributorName.trim(),
+        contributorEmail: contributorEmail.trim() || undefined,
+        videoPath: uploadResult.videoPath,
+        videoUrl: uploadResult.videoUrl,
+        durationSeconds: uploadResult.durationSeconds,
+      });
+    } catch (err) {
+      console.error("Upload error:", err);
+      toast({ 
+        title: "Upload failed", 
+        description: "Please try again",
+        variant: "destructive" 
+      });
+      setIsUploading(false);
+    }
   };
 
   const formatTime = (seconds: number) => {
@@ -428,10 +466,12 @@ export default function ContributorUpload() {
                   className="flex-1 h-14 text-base btn-primary-solid rounded-xl" 
                   size="lg"
                   onClick={handleSubmit}
-                  disabled={!contributorName.trim() || submitMutation.isPending}
+                  disabled={!contributorName.trim() || isUploading || submitMutation.isPending}
                   data-testid="button-submit"
                 >
-                  {submitMutation.isPending ? (
+                  {isUploading ? (
+                    "Uploading video..."
+                  ) : submitMutation.isPending ? (
                     "Submitting..."
                   ) : (
                     <>

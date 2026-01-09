@@ -7,6 +7,50 @@ import { promptQuestions } from "@shared/schema";
 import { db } from "./db";
 import { registerImageRoutes } from "./replit_integrations/image";
 import { generateImage } from "./replit_integrations/image/client";
+import multer from "multer";
+import path from "path";
+import { randomUUID } from "crypto";
+import fs from "fs";
+import ffmpeg from "fluent-ffmpeg";
+import ffmpegStatic from "ffmpeg-static";
+
+// Configure ffmpeg path
+if (ffmpegStatic) {
+  ffmpeg.setFfmpegPath(ffmpegStatic);
+}
+
+// Configure multer for video uploads
+const uploadDir = path.join(process.cwd(), "uploads");
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const videoStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    // Always upload to temp first, we'll move it after project lookup
+    const tempDir = path.join(uploadDir, "temp");
+    if (!fs.existsSync(tempDir)) {
+      fs.mkdirSync(tempDir, { recursive: true });
+    }
+    cb(null, tempDir);
+  },
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname) || ".webm";
+    cb(null, `${randomUUID()}${ext}`);
+  }
+});
+
+const upload = multer({
+  storage: videoStorage,
+  limits: { fileSize: 100 * 1024 * 1024 }, // 100MB limit
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith("video/")) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only video files are allowed"));
+    }
+  }
+});
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -40,31 +84,92 @@ export async function registerRoutes(
     });
   });
 
+  // Video upload endpoint
+  app.post("/api/public/upload/:token", upload.single("video"), async (req, res) => {
+    try {
+      const token = req.params.token;
+      const project = await storage.getProjectByToken(token);
+      if (!project) {
+        // Clean up temp file if project not found
+        if (req.file) fs.unlinkSync(req.file.path);
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({ message: "No video file provided" });
+      }
+
+      // Move file from temp to project directory
+      const projectDir = path.join(uploadDir, project.id);
+      if (!fs.existsSync(projectDir)) {
+        fs.mkdirSync(projectDir, { recursive: true });
+      }
+      
+      const newFilePath = path.join(projectDir, req.file.filename);
+      fs.renameSync(req.file.path, newFilePath);
+      
+      const videoPath = newFilePath;
+      const videoUrl = `/uploads/${project.id}/${req.file.filename}`;
+
+      // Try to get video duration using ffprobe
+      let durationSeconds: number | undefined;
+      try {
+        durationSeconds = await new Promise((resolve, reject) => {
+          ffmpeg.ffprobe(videoPath, (err, metadata) => {
+            if (err) reject(err);
+            else resolve(Math.round(metadata.format.duration || 0));
+          });
+        });
+      } catch (e) {
+        console.log("Could not determine video duration:", e);
+      }
+
+      res.json({ videoPath, videoUrl, durationSeconds });
+    } catch (err) {
+      console.error("Upload error:", err);
+      res.status(500).json({ message: "Upload failed" });
+    }
+  });
+
+  // Serve uploaded files
+  const express = await import("express");
+  app.use("/uploads", express.default.static(uploadDir));
+
   app.post(api.public.submitVideo.path, async (req, res) => {
     try {
       const token = req.params.token;
       const project = await storage.getProjectByToken(token);
       if (!project) return res.status(404).json({ message: "Project not found" });
 
-      const input = api.public.submitVideo.input.parse(req.body);
+      // Allow additional fields beyond the strict schema
+      const { contributorName, contributorEmail, videoPath, videoUrl, durationSeconds } = req.body;
       
-      // In a real app, handle file upload here (e.g. to S3/Supabase)
-      // For MVP we assume the client sent us a path or we generate one
+      if (!contributorName || !videoPath) {
+        return res.status(400).json({ message: "Missing required fields: contributorName and videoPath" });
+      }
+      
+      // Get next display order
+      const displayOrder = await storage.getNextDisplayOrder(project.id);
+      
       const submission = await storage.createSubmission({
-        ...input,
+        contributorName,
+        contributorEmail,
         projectId: project.id,
-        videoPath: input.videoPath || "placeholder_path.mp4"
+        videoPath,
+        videoUrl,
+        durationSeconds,
+        displayOrder,
       });
       
-      // TODO: Send email notification via Resend here
-      console.log(`[Email] New submission for ${project.recipientFullName} from ${input.contributorName}`);
+      console.log(`[Email] New submission for ${project.recipientFullName} from ${contributorName}`);
 
       res.status(201).json(submission);
     } catch (err) {
+      console.error("Submit error:", err);
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
       }
-      throw err;
+      res.status(500).json({ message: "Failed to submit video" });
     }
   });
 
@@ -143,6 +248,92 @@ export async function registerRoutes(
     } catch (err) {
       console.error("Project update error:", err);
       res.status(500).json({ message: "Failed to update project" });
+    }
+  });
+
+  // === Submission Management ===
+  app.patch("/api/projects/:id/submissions/order", async (req, res) => {
+    try {
+      const projectId = req.params.id;
+      if (!isValidUUID(projectId)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+      
+      const project = await storage.getProject(projectId);
+      if (!project) return res.status(404).json({ message: "Project not found" });
+
+      const { order } = req.body as { order: { submissionId: string; displayOrder: number }[] };
+      
+      for (const item of order) {
+        await storage.updateSubmissionOrder(item.submissionId, item.displayOrder);
+      }
+      
+      const submissions = await storage.getSubmissions(projectId);
+      res.json(submissions);
+    } catch (err) {
+      console.error("Order update error:", err);
+      res.status(500).json({ message: "Failed to update order" });
+    }
+  });
+
+  // Compile videos into preview
+  app.post("/api/projects/:id/compile-preview", async (req, res) => {
+    try {
+      const projectId = req.params.id;
+      if (!isValidUUID(projectId)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+      
+      const project = await storage.getProject(projectId);
+      if (!project) return res.status(404).json({ message: "Project not found" });
+
+      const submissions = await storage.getSubmissions(projectId);
+      if (submissions.length === 0) {
+        return res.status(400).json({ message: "No videos to compile" });
+      }
+
+      // Filter to only submissions with valid video files
+      const validSubmissions = submissions.filter(s => s.videoUrl && fs.existsSync(path.join(uploadDir, projectId, path.basename(s.videoUrl))));
+      
+      if (validSubmissions.length === 0) {
+        return res.status(400).json({ message: "No valid video files found" });
+      }
+
+      const outputFilename = `preview-${Date.now()}.mp4`;
+      const outputPath = path.join(uploadDir, projectId, outputFilename);
+      const outputUrl = `/uploads/${projectId}/${outputFilename}`;
+
+      // Create file list for ffmpeg concat
+      const fileListPath = path.join(uploadDir, projectId, `filelist-${Date.now()}.txt`);
+      const fileListContent = validSubmissions
+        .map(s => `file '${path.join(uploadDir, projectId, path.basename(s.videoUrl!))}'`)
+        .join("\n");
+      fs.writeFileSync(fileListPath, fileListContent);
+
+      await new Promise<void>((resolve, reject) => {
+        ffmpeg()
+          .input(fileListPath)
+          .inputOptions(["-f", "concat", "-safe", "0"])
+          .outputOptions(["-c", "copy"])
+          .output(outputPath)
+          .on("end", () => {
+            fs.unlinkSync(fileListPath); // Clean up file list
+            resolve();
+          })
+          .on("error", (err) => {
+            fs.unlinkSync(fileListPath); // Clean up file list
+            reject(err);
+          })
+          .run();
+      });
+
+      res.json({ 
+        previewUrl: outputUrl,
+        videoCount: validSubmissions.length 
+      });
+    } catch (err) {
+      console.error("Compilation error:", err);
+      res.status(500).json({ message: "Failed to compile videos" });
     }
   });
 
