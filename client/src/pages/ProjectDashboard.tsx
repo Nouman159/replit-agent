@@ -4,6 +4,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
@@ -89,7 +90,8 @@ export default function ProjectDashboard() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
-    const [selectedPackage, setSelectedPackage] = useState<"standard" | "pro">("standard");
+  const [selectedPackage, setSelectedPackage] = useState<"standard" | "pro" | "card">("standard");
+  const [readyToFinalize, setReadyToFinalize] = useState(false);
   const [themeStyle, setThemeStyle] = useState<ThemeStyle>("classic");
   const [cardImage, setCardImage] = useState<string | null>(null);
   const cardImageInputRef = React.useRef<HTMLInputElement>(null);
@@ -665,87 +667,103 @@ export default function ProjectDashboard() {
             {submissionCount > 0 && (
               <Card className="border-[#C9A36A]/30 bg-white dark:bg-card">
                 <CardContent className="pt-6 space-y-4">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Package className="w-5 h-5 text-[#C9A36A]" />
-                    <h3 className="font-medium text-[#0B0B0B] dark:text-foreground">Ready to finalize?</h3>
+                  <div className="flex items-center gap-3 mb-2">
+                    <Checkbox 
+                      id="ready-to-finalize"
+                      checked={readyToFinalize}
+                      onCheckedChange={(checked) => setReadyToFinalize(checked === true)}
+                      className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A]"
+                      data-testid="checkbox-ready-to-finalize"
+                    />
+                    <label 
+                      htmlFor="ready-to-finalize" 
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      <Package className="w-5 h-5 text-[#C9A36A]" />
+                      <span className="font-medium text-[#0B0B0B] dark:text-foreground">Ready to finalize?</span>
+                    </label>
                   </div>
 
-                  <div className="space-y-3">
-                    <PackageOption 
-                      selected={selectedPackage === "standard"}
-                      onClick={() => setSelectedPackage("standard")}
-                      title="Standard"
-                      price="$20"
-                      description="Vertical montage compilation"
-                      testId="button-select-standard"
-                    />
-                    <PackageOption 
-                      selected={selectedPackage === "pro"}
-                      onClick={() => setSelectedPackage("pro")}
-                      title="Pro Edit"
-                      price="$35"
-                      description="Captions, music & transitions"
-                      popular
-                      testId="button-select-pro"
-                    />
-                    <PackageOption 
-                      selected={selectedPackage === "card"}
-                      onClick={() => setSelectedPackage("card")}
-                      title="Physical Video Card"
-                      price="$100"
-                      description="Premium linen card with 1080p screen"
-                      testId="button-select-card"
-                    />
-                  </div>
+                  {readyToFinalize && (
+                    <>
+                      <div className="space-y-3">
+                        <PackageOption 
+                          selected={selectedPackage === "standard"}
+                          onClick={() => setSelectedPackage("standard")}
+                          title="Standard"
+                          price="$20"
+                          description="Vertical montage compilation"
+                          testId="button-select-standard"
+                        />
+                        <PackageOption 
+                          selected={selectedPackage === "pro"}
+                          onClick={() => setSelectedPackage("pro")}
+                          title="Pro Edit"
+                          price="$35"
+                          description="Captions, music & transitions"
+                          popular
+                          testId="button-select-pro"
+                        />
+                        <PackageOption 
+                          selected={selectedPackage === "card"}
+                          onClick={() => setSelectedPackage("card")}
+                          title="Physical Video Card"
+                          price="$100"
+                          description="Premium linen card with 1080p screen"
+                          testId="button-select-card"
+                        />
+                      </div>
 
-                  <div className="pt-2 space-y-2 text-sm text-muted-foreground">
-                    {selectedPackage === "card" && (
-                      <>
-                        <p className="flex items-center gap-2">
-                          <Check className="w-4 h-4 text-[#C9A36A]" />
-                          Includes Pro Edit (captions & music)
-                        </p>
-                        <p className="flex items-center gap-2">
-                          <Check className="w-4 h-4 text-[#C9A36A]" />
-                          1080p embedded screen
-                        </p>
-                        <p className="flex items-center gap-2">
-                          <Check className="w-4 h-4 text-[#C9A36A]" />
-                          Free shipping included
-                        </p>
-                      </>
-                    )}
-                    {selectedPackage === "pro" && (
-                      <p className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-[#C9A36A]" />
-                        Professional captions & background music
+                      <div className="pt-2 space-y-2 text-sm text-muted-foreground">
+                        {selectedPackage === "card" && (
+                          <>
+                            <p className="flex items-center gap-2">
+                              <Check className="w-4 h-4 text-[#C9A36A]" />
+                              Includes Pro Edit (captions & music)
+                            </p>
+                            <p className="flex items-center gap-2">
+                              <Check className="w-4 h-4 text-[#C9A36A]" />
+                              1080p embedded screen
+                            </p>
+                            <p className="flex items-center gap-2">
+                              <Check className="w-4 h-4 text-[#C9A36A]" />
+                              Free shipping included
+                            </p>
+                          </>
+                        )}
+                        {selectedPackage === "pro" && (
+                          <p className="flex items-center gap-2">
+                            <Check className="w-4 h-4 text-[#C9A36A]" />
+                            Professional captions & background music
+                          </p>
+                        )}
+                        {selectedPackage === "standard" && (
+                          <p className="flex items-center gap-2">
+                            <Check className="w-4 h-4 text-[#C9A36A]" />
+                            Digital download ready to share
+                          </p>
+                        )}
+                      </div>
+
+                      <Button 
+                        className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-xl h-12"
+                        onClick={() => {
+                          toast({
+                            title: "Payment coming soon",
+                            description: "Stripe checkout will be integrated here.",
+                          });
+                        }}
+                        data-testid="button-finalize-order"
+                      >
+                        <CreditCard className="mr-2 h-4 w-4" />
+                        Finalize & Pay
+                        <ArrowRight className="ml-2 h-4 w-4" />
+                      </Button>
+                      <p className="text-center text-xs text-muted-foreground">
+                        Secure checkout powered by Stripe
                       </p>
-                    )}
-                    {selectedPackage === "standard" && (
-                      <p className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-[#C9A36A]" />
-                        Digital download ready to share
-                      </p>
-                    )}
-                  </div>
-
-                  <Button 
-                    className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-xl h-12"
-                    onClick={() => {
-                      toast({
-                        title: "Payment coming soon",
-                        description: "Stripe checkout will be integrated here.",
-                      });
-                    }}
-                    data-testid="button-finalize-order"
-                  >
-                    <CreditCard className="mr-2 h-4 w-4" />
-                    Finalize & Pay
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                  <p className="text-center text-xs text-muted-foreground">
-                    Secure checkout powered by Stripe
-                  </p>
+                    </>
+                  )}
                 </CardContent>
               </Card>
             )}
