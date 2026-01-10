@@ -393,11 +393,6 @@ export default function ProjectDashboard() {
                   </h2>
                   <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
                 </div>
-                <p className={`${theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
-                  {project.deliveryDeadline 
-                    ? "Delivery deadline" 
-                    : "When do you need this gift by?"}
-                </p>
               </div>
             </button>
 
