@@ -675,7 +675,7 @@ export default function ProjectDashboard() {
                       selected={selectedPackage === "standard"}
                       onClick={() => setSelectedPackage("standard")}
                       title="Standard"
-                      price="$95 – $145"
+                      price="$20"
                       description="Vertical montage compilation"
                       testId="button-select-standard"
                     />
@@ -683,26 +683,50 @@ export default function ProjectDashboard() {
                       selected={selectedPackage === "pro"}
                       onClick={() => setSelectedPackage("pro")}
                       title="Pro Edit"
-                      price="$145 – $245"
+                      price="$35"
                       description="Captions, music & transitions"
                       popular
                       testId="button-select-pro"
                     />
+                    <PackageOption 
+                      selected={selectedPackage === "card"}
+                      onClick={() => setSelectedPackage("card")}
+                      title="Physical Video Card"
+                      price="$100"
+                      description="Premium linen card with 1080p screen"
+                      testId="button-select-card"
+                    />
                   </div>
 
                   <div className="pt-2 space-y-2 text-sm text-muted-foreground">
-                    <p className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-[#C9A36A]" />
-                      Premium linen video card
-                    </p>
-                    <p className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-[#C9A36A]" />
-                      1080p embedded screen
-                    </p>
-                    <p className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-[#C9A36A]" />
-                      Free shipping included
-                    </p>
+                    {selectedPackage === "card" && (
+                      <>
+                        <p className="flex items-center gap-2">
+                          <Check className="w-4 h-4 text-[#C9A36A]" />
+                          Includes Pro Edit (captions & music)
+                        </p>
+                        <p className="flex items-center gap-2">
+                          <Check className="w-4 h-4 text-[#C9A36A]" />
+                          1080p embedded screen
+                        </p>
+                        <p className="flex items-center gap-2">
+                          <Check className="w-4 h-4 text-[#C9A36A]" />
+                          Free shipping included
+                        </p>
+                      </>
+                    )}
+                    {selectedPackage === "pro" && (
+                      <p className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-[#C9A36A]" />
+                        Professional captions & background music
+                      </p>
+                    )}
+                    {selectedPackage === "standard" && (
+                      <p className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-[#C9A36A]" />
+                        Digital download ready to share
+                      </p>
+                    )}
                   </div>
 
                   <Button 

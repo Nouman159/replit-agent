@@ -46,7 +46,7 @@ export default function Pricing() {
             </p>
           </motion.div>
 
-          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+          <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
             <motion.div
               className="bg-card rounded-xl border border-border p-8"
               initial={{ opacity: 0, y: 30 }}
@@ -54,21 +54,20 @@ export default function Pricing() {
               transition={{ delay: 0.1 }}
             >
               <div className="mb-6">
-                <h2 className="text-2xl font-bold mb-2">Keepsake Video Card</h2>
-                <p className="text-muted-foreground text-sm">Everything you need for the perfect video gift.</p>
+                <h2 className="text-2xl font-bold mb-2">Standard</h2>
+                <p className="text-muted-foreground text-sm">Simple vertical montage compilation.</p>
               </div>
               
               <div className="mb-6">
-                <span className="text-4xl font-bold">$95–$195</span>
+                <span className="text-4xl font-bold">$20</span>
                 <span className="text-muted-foreground ml-2">one-time</span>
               </div>
 
               <ul className="space-y-3 mb-8">
                 {[
-                  "Premium linen video card with 1080p screen",
-                  "Simple navigation buttons",
+                  "Vertical montage compilation",
                   "One invite link for all contributors",
-                  "Vertical montage delivery-ready file",
+                  "Digital download ready to share",
                   "Support via text & email"
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-3 text-sm">
@@ -82,7 +81,7 @@ export default function Pricing() {
 
               <Link href="/create">
                 <Button className="w-full btn-primary-solid h-12">
-                  Buy Now
+                  Get Started
                   <ArrowRight className="ml-2 w-4 h-4" />
                 </Button>
               </Link>
@@ -99,18 +98,18 @@ export default function Pricing() {
               </div>
               
               <div className="mb-6">
-                <h2 className="text-2xl font-bold mb-2">Keepsake Card + Pro Edit</h2>
-                <p className="text-muted-foreground text-sm">Let us handle the editing for a polished result.</p>
+                <h2 className="text-2xl font-bold mb-2">Pro Edit</h2>
+                <p className="text-muted-foreground text-sm">Professional polish with captions & music.</p>
               </div>
               
               <div className="mb-6">
-                <span className="text-4xl font-bold">$145–$245</span>
+                <span className="text-4xl font-bold">$35</span>
                 <span className="text-muted-foreground ml-2">one-time</span>
               </div>
 
               <ul className="space-y-3 mb-8">
                 {[
-                  "Everything in Keepsake Video Card",
+                  "Everything in Standard",
                   "Professional captions added",
                   "Background music selection",
                   "Pacing and polish editing",
@@ -127,7 +126,48 @@ export default function Pricing() {
 
               <Link href="/create">
                 <Button className="w-full btn-primary-solid h-12">
-                  Buy Now
+                  Get Started
+                  <ArrowRight className="ml-2 w-4 h-4" />
+                </Button>
+              </Link>
+            </motion.div>
+
+            <motion.div
+              className="bg-card rounded-xl border border-border p-8"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+            >
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold mb-2">Physical Video Card</h2>
+                <p className="text-muted-foreground text-sm">The ultimate keepsake gift.</p>
+              </div>
+              
+              <div className="mb-6">
+                <span className="text-4xl font-bold">$100</span>
+                <span className="text-muted-foreground ml-2">one-time</span>
+              </div>
+
+              <ul className="space-y-3 mb-8">
+                {[
+                  "Everything in Pro Edit",
+                  "Premium linen video card",
+                  "1080p embedded screen",
+                  "Simple navigation buttons",
+                  "Free shipping included"
+                ].map((item, i) => (
+                  <li key={i} className="flex items-start gap-3 text-sm">
+                    <div className="w-5 h-5 rounded-full gold-bg flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <Check className="w-3 h-3 text-white" />
+                    </div>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <Link href="/create">
+                <Button className="w-full btn-primary-solid h-12">
+                  Get Started
                   <ArrowRight className="ml-2 w-4 h-4" />
                 </Button>
               </Link>
@@ -141,9 +181,8 @@ export default function Pricing() {
             viewport={{ once: true }}
           >
             <h3 className="text-xl font-semibold mb-6 text-center">Optional Add-ons</h3>
-            <div className="grid sm:grid-cols-3 gap-4">
+            <div className="grid sm:grid-cols-2 gap-4 max-w-lg mx-auto">
               {[
-                { name: "Pro Edit", desc: "Captions + music + polish", price: "+$50" },
                 { name: "Express Turnaround", desc: "Faster finalization", price: "+$25" },
                 { name: "Extra Storage", desc: "More space for longer videos", price: "+$15" }
               ].map((addon, i) => (
