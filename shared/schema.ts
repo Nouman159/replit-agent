@@ -63,6 +63,18 @@ export const promptQuestions = pgTable("prompt_questions", {
   order: integer("order").notNull(),
 });
 
+export const smsGroupMembers = pgTable("sms_group_members", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").references(() => projects.id),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  memberToken: text("member_token").unique(),
+  consentStatus: smsConsentStatusEnum("consent_status").default("pending"),
+  hasSubmitted: boolean("has_submitted").default(false),
+  lastMessageAt: timestamp("last_message_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const submissions = pgTable("submissions", {
   id: uuid("id").primaryKey().defaultRandom(),
   projectId: uuid("project_id").references(() => projects.id),
@@ -106,18 +118,6 @@ export const projectAssets = pgTable("project_assets", {
   projectId: uuid("project_id").references(() => projects.id),
   type: projectAssetTypeEnum("type").notNull(),
   assetPath: text("asset_path").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const smsGroupMembers = pgTable("sms_group_members", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  projectId: uuid("project_id").references(() => projects.id),
-  name: text("name").notNull(),
-  phone: text("phone").notNull(),
-  memberToken: text("member_token").unique(),
-  consentStatus: smsConsentStatusEnum("consent_status").default("pending"),
-  hasSubmitted: boolean("has_submitted").default(false),
-  lastMessageAt: timestamp("last_message_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

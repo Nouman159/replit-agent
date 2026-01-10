@@ -1,5 +1,5 @@
-import { useState, useRef, useCallback } from "react";
-import { useParams, Link } from "wouter";
+import { useState, useRef, useCallback, useMemo } from "react";
+import { useParams, Link, useSearch } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,11 @@ type Step = "intro" | "record" | "details" | "success";
 
 export default function ContributorUpload() {
   const { token } = useParams<{ token: string }>();
+  const searchString = useSearch();
+  const memberToken = useMemo(() => {
+    const params = new URLSearchParams(searchString);
+    return params.get("m") || undefined;
+  }, [searchString]);
   const { toast } = useToast();
   const [step, setStep] = useState<Step>("intro");
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -40,7 +45,7 @@ export default function ContributorUpload() {
   });
 
   const submitMutation = useMutation({
-    mutationFn: async (data: { contributorName: string; contributorEmail?: string; videoPath: string; videoUrl?: string; durationSeconds?: number }) => {
+    mutationFn: async (data: { contributorName: string; contributorEmail?: string; videoPath: string; videoUrl?: string; durationSeconds?: number; memberToken?: string }) => {
       return apiRequest("POST", buildUrl("/api/public/submissions/:token", { token: token! }), data);
     },
     onSuccess: () => {
@@ -152,6 +157,7 @@ export default function ContributorUpload() {
         videoPath: uploadResult.videoPath,
         videoUrl: uploadResult.videoUrl,
         durationSeconds: uploadResult.durationSeconds,
+        memberToken,
       });
     } catch (err) {
       console.error("Upload error:", err);
