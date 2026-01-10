@@ -145,14 +145,19 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Valid 6-digit code is required" });
       }
 
-      // Check verification code
-      const validCode = await storage.getValidVerificationCode(phone, code);
-      if (!validCode) {
-        return res.status(400).json({ message: "Invalid or expired verification code" });
-      }
+      // In development mode, accept test code "000000"
+      const isDev = process.env.NODE_ENV !== "production";
+      const isTestCode = isDev && code === "000000";
 
-      // Mark code as used
-      await storage.markVerificationCodeUsed(validCode.id);
+      if (!isTestCode) {
+        // Check verification code
+        const validCode = await storage.getValidVerificationCode(phone, code);
+        if (!validCode) {
+          return res.status(400).json({ message: "Invalid or expired verification code" });
+        }
+        // Mark code as used
+        await storage.markVerificationCodeUsed(validCode.id);
+      }
 
       // Get or create profile
       let profile = await storage.getProfileByPhone(phone);
