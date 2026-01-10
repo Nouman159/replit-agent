@@ -26,6 +26,7 @@ import React, { useState, useCallback } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useDropzone } from "react-dropzone";
 import { useAuth } from "@/hooks/use-auth";
+import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 
 const OCCASION_OPTIONS = [
   "Birthday",
@@ -1316,26 +1317,18 @@ function VideoPreviewPlayer({
             className="absolute inset-0 transition-opacity duration-500"
             style={{ opacity: titleCardOpacity }}
           >
-            {cardImage ? (
-              <img 
-                src={cardImage} 
-                alt="Title card"
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-            ) : (
-              <div className={`absolute inset-0 ${theme.bg} flex items-center justify-center`}>
-                <div className={`w-24 h-24 rounded-full ${theme.accentBgLight} flex items-center justify-center`}>
-                  <Heart className={`w-12 h-12 ${theme.accent}`} />
-                </div>
-              </div>
-            )}
+            <img 
+              src={cardImage || defaultTitleCard} 
+              alt="Title card"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
             
             <div className={`absolute inset-0 flex items-center justify-center`}>
-              <div className={`text-center px-6 relative z-10 ${cardImage ? 'bg-black/40 py-8 px-8 rounded-xl backdrop-blur-sm' : ''}`}>
-                <p className={`text-2xl font-bold ${cardImage ? 'text-white' : theme.textPrimary} ${theme.titleFont} dark:text-foreground mb-2 transition-all duration-300`} data-testid="text-occasion-message">
+              <div className="text-center px-6 relative z-10 bg-black/40 py-8 px-8 rounded-xl backdrop-blur-sm">
+                <p className="text-2xl font-bold text-white mb-2 transition-all duration-300" data-testid="text-occasion-message">
                   {occasionMessage}
                 </p>
-                <p className={`text-sm ${cardImage ? 'text-white/80' : theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
+                <p className="text-sm text-white/80 transition-all duration-300">
                   {videosWithUrls.length} video{videosWithUrls.length !== 1 ? 's' : ''} from friends & family
                 </p>
               </div>
