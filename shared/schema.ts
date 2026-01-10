@@ -67,6 +67,7 @@ export const submissions = pgTable("submissions", {
   id: uuid("id").primaryKey().defaultRandom(),
   projectId: uuid("project_id").references(() => projects.id),
   inviteeId: uuid("invitee_id").references(() => invitees.id),
+  smsMemberId: uuid("sms_member_id").references(() => smsGroupMembers.id),
   contributorName: text("contributor_name").notNull(),
   contributorEmail: text("contributor_email"),
   promptQuestionId: uuid("prompt_question_id").references(() => promptQuestions.id),
@@ -113,6 +114,7 @@ export const smsGroupMembers = pgTable("sms_group_members", {
   projectId: uuid("project_id").references(() => projects.id),
   name: text("name").notNull(),
   phone: text("phone").notNull(),
+  memberToken: text("member_token").unique(),
   consentStatus: smsConsentStatusEnum("consent_status").default("pending"),
   hasSubmitted: boolean("has_submitted").default(false),
   lastMessageAt: timestamp("last_message_at"),
@@ -167,7 +169,7 @@ export const insertProjectSchema = createInsertSchema(projects).omit({ id: true,
 export const insertInviteeSchema = createInsertSchema(invitees).omit({ id: true, createdAt: true, lastRemindedAt: true, inviteStatus: true });
 export const insertSubmissionSchema = createInsertSchema(submissions).omit({ id: true, createdAt: true, status: true, thumbnailUrl: true });
 export const insertAdminTaskSchema = createInsertSchema(adminTasks).omit({ id: true, createdAt: true });
-export const insertSmsGroupMemberSchema = createInsertSchema(smsGroupMembers).omit({ id: true, createdAt: true, consentStatus: true, hasSubmitted: true, lastMessageAt: true });
+export const insertSmsGroupMemberSchema = createInsertSchema(smsGroupMembers).omit({ id: true, createdAt: true, consentStatus: true, hasSubmitted: true, lastMessageAt: true, memberToken: true });
 
 // Types
 export type Profile = typeof profiles.$inferSelect;
