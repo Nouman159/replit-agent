@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -123,7 +124,7 @@ export default function ProjectDashboard() {
   });
 
   const updateProject = useMutation({
-    mutationFn: async (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string }) => {
+    mutationFn: async (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string; allowGifts?: boolean; partyMode?: boolean }) => {
       return apiRequest("PATCH", `/api/projects/${id}`, updates);
     },
     onSuccess: () => {
@@ -449,6 +450,35 @@ export default function ProjectDashboard() {
                   No prompts set yet. Add questions to guide contributors on what to say.
                 </p>
               )}
+            </div>
+
+            {/* Settings Section */}
+            <div className={`p-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-border/40`}>
+              <h3 className={`text-sm font-medium ${theme.textSecondary} ${theme.bodyFont} uppercase tracking-wide mb-4`}>Settings</h3>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>Allow Gifts</p>
+                    <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont}`}>Let participants contribute gift cards</p>
+                  </div>
+                  <Switch
+                    checked={project.allowGifts ?? true}
+                    onCheckedChange={(checked) => updateProject.mutate({ allowGifts: checked })}
+                    data-testid="switch-allow-gifts"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>Party Mode</p>
+                    <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont}`}>Let everyone watch as videos are added</p>
+                  </div>
+                  <Switch
+                    checked={project.partyMode ?? false}
+                    onCheckedChange={(checked) => updateProject.mutate({ partyMode: checked })}
+                    data-testid="switch-party-mode"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Share Link & SMS Invite */}

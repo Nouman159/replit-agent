@@ -461,6 +461,8 @@ export async function registerRoutes(
         occasionType?: string;
         deliveryDeadline?: string;
         message?: string;
+        allowGifts?: boolean;
+        partyMode?: boolean;
       };
 
       // Basic validation

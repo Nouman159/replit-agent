@@ -34,6 +34,8 @@ export const projects = pgTable("projects", {
   deliveryDeadline: date("delivery_deadline"),
   message: text("message"),
   smsGroupEnabled: boolean("sms_group_enabled").default(false),
+  allowGifts: boolean("allow_gifts").default(true),
+  partyMode: boolean("party_mode").default(false),
   status: projectStatusEnum("status").default("collecting"),
   createdAt: timestamp("created_at").defaultNow(),
 });
