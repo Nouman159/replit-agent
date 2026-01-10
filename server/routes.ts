@@ -348,6 +348,78 @@ export async function registerRoutes(
   const express = await import("express");
   app.use("/uploads", express.default.static(uploadDir));
 
+  // Dashboard media upload endpoint (for project owners)
+  app.post("/api/projects/:projectId/upload-media", upload.fields([
+    { name: "video", maxCount: 1 },
+    { name: "photo", maxCount: 1 }
+  ]), async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const { contributorName } = req.body;
+
+      if (!contributorName) {
+        return res.status(400).json({ message: "Contributor name is required" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      const files = req.files as { video?: Express.Multer.File[]; photo?: Express.Multer.File[] };
+      const uploadedFile = files.video?.[0] || files.photo?.[0];
+
+      if (!uploadedFile) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      // Move file to project directory
+      const projectDir = path.join(uploadDir, projectId);
+      if (!fs.existsSync(projectDir)) {
+        fs.mkdirSync(projectDir, { recursive: true });
+      }
+
+      const newFilePath = path.join(projectDir, uploadedFile.filename);
+      fs.renameSync(uploadedFile.path, newFilePath);
+
+      const fileUrl = `/uploads/${projectId}/${uploadedFile.filename}`;
+      const isVideo = files.video?.[0] !== undefined;
+
+      // Get next display order
+      const displayOrder = await storage.getNextDisplayOrder(projectId);
+
+      // Get video duration if it's a video
+      let durationSeconds: number | undefined;
+      if (isVideo) {
+        try {
+          durationSeconds = await new Promise((resolve, reject) => {
+            ffmpeg.ffprobe(newFilePath, (err, metadata) => {
+              if (err) reject(err);
+              else resolve(Math.round(metadata.format.duration || 0));
+            });
+          });
+        } catch (e) {
+          console.log("Could not determine video duration:", e);
+        }
+      }
+
+      const submission = await storage.createSubmission({
+        contributorName,
+        projectId,
+        videoPath: isVideo ? newFilePath : undefined,
+        videoUrl: isVideo ? fileUrl : undefined,
+        photoUrl: !isVideo ? fileUrl : undefined,
+        durationSeconds: isVideo ? durationSeconds : undefined,
+        displayOrder,
+      });
+
+      res.status(201).json(submission);
+    } catch (err) {
+      console.error("Dashboard upload error:", err);
+      res.status(500).json({ message: "Upload failed" });
+    }
+  });
+
   app.post(api.public.submitVideo.path, async (req, res) => {
     try {
       const token = req.params.token;

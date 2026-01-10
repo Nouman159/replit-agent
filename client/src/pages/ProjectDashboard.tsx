@@ -16,7 +16,7 @@ import {
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
   MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown,
-  Phone, Send, UserPlus
+  Phone, Send, UserPlus, Upload, Image, X
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
@@ -660,6 +660,15 @@ export default function ProjectDashboard() {
               className="hidden"
             />
 
+            {/* Video & Photo Collector */}
+            <MediaCollector 
+              projectId={project.id}
+              theme={theme}
+              onUploadComplete={() => {
+                queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+              }}
+            />
+
             {/* Package Selection - Only show when there are submissions */}
             {submissionCount > 0 && (
               <Card className="border-[#C9A36A]/30 bg-white dark:bg-card">
@@ -1001,6 +1010,197 @@ export default function ProjectDashboard() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function MediaCollector({
+  projectId,
+  theme,
+  onUploadComplete,
+}: {
+  projectId: string;
+  theme: {
+    bg: string;
+    accentBg: string;
+    accentBgLight: string;
+    accent: string;
+    textPrimary: string;
+    textSecondary: string;
+    cardBg: string;
+    bodyFont: string;
+  };
+  onUploadComplete: () => void;
+}) {
+  const { toast } = useToast();
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [contributorName, setContributorName] = useState("");
+  const [showNameInput, setShowNameInput] = useState<"video" | "photo" | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const videoInputRef = React.useRef<HTMLInputElement>(null);
+  const photoInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleFileSelect = (file: File, type: "video" | "photo") => {
+    setSelectedFile(file);
+    setShowNameInput(type);
+  };
+
+  const handleUpload = async () => {
+    if (!selectedFile || !contributorName.trim()) return;
+    
+    const isVideo = showNameInput === "video";
+    isVideo ? setUploadingVideo(true) : setUploadingPhoto(true);
+
+    try {
+      const formData = new FormData();
+      formData.append(isVideo ? "video" : "photo", selectedFile);
+      formData.append("contributorName", contributorName.trim());
+      formData.append("projectId", projectId);
+
+      const response = await fetch(`/api/projects/${projectId}/upload-media`, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Upload failed");
+      }
+
+      toast({
+        title: isVideo ? "Video uploaded" : "Photo uploaded",
+        description: `${contributorName}'s ${isVideo ? "video" : "photo"} has been added.`,
+      });
+
+      setContributorName("");
+      setSelectedFile(null);
+      setShowNameInput(null);
+      onUploadComplete();
+    } catch (error) {
+      toast({
+        title: "Upload failed",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploadingVideo(false);
+      setUploadingPhoto(false);
+    }
+  };
+
+  const cancelUpload = () => {
+    setSelectedFile(null);
+    setShowNameInput(null);
+    setContributorName("");
+  };
+
+  return (
+    <Card className={`border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
+      <CardContent className="p-4">
+        <p className={`text-sm font-medium ${theme.textPrimary} dark:text-foreground mb-3`}>
+          Add to collection
+        </p>
+        
+        {showNameInput ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
+              {showNameInput === "video" ? (
+                <Video className="w-4 h-4 text-muted-foreground" />
+              ) : (
+                <Image className="w-4 h-4 text-muted-foreground" />
+              )}
+              <span className="text-sm text-muted-foreground truncate flex-1">
+                {selectedFile?.name}
+              </span>
+              <Button 
+                size="icon" 
+                variant="ghost" 
+                className="h-6 w-6"
+                onClick={cancelUpload}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            <Input
+              placeholder="Contributor's name"
+              value={contributorName}
+              onChange={(e) => setContributorName(e.target.value)}
+              data-testid="input-contributor-name"
+            />
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="flex-1"
+                onClick={cancelUpload}
+              >
+                Cancel
+              </Button>
+              <Button 
+                size="sm" 
+                className="flex-1 bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+                onClick={handleUpload}
+                disabled={!contributorName.trim() || uploadingVideo || uploadingPhoto}
+                data-testid="button-confirm-upload"
+              >
+                {(uploadingVideo || uploadingPhoto) ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <Upload className="w-4 h-4 mr-1" />
+                    Upload
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            <input
+              type="file"
+              accept="video/*"
+              ref={videoInputRef}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFileSelect(file, "video");
+                e.target.value = "";
+              }}
+              className="hidden"
+            />
+            <input
+              type="file"
+              accept="image/*"
+              ref={photoInputRef}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFileSelect(file, "photo");
+                e.target.value = "";
+              }}
+              className="hidden"
+            />
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="flex-1"
+              onClick={() => videoInputRef.current?.click()}
+              data-testid="button-add-video"
+            >
+              <Video className="w-4 h-4 mr-1" />
+              Video
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="flex-1"
+              onClick={() => photoInputRef.current?.click()}
+              data-testid="button-add-photo"
+            >
+              <Image className="w-4 h-4 mr-1" />
+              Photo
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
