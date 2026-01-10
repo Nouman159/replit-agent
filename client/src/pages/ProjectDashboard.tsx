@@ -355,10 +355,6 @@ export default function ProjectDashboard() {
               </div>
             </button>
 
-            <div className="text-[#C9A36A] text-sm cursor-pointer hover:underline">
-              Can't decide when? Poll your guests
-            </div>
-
             <div className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 divide-y divide-white/10">
               <DetailRow 
                 icon={<Users className="w-5 h-5" />}
@@ -370,11 +366,6 @@ export default function ProjectDashboard() {
                 icon={<Video className="w-5 h-5" />}
                 label="Video submissions"
                 value={`${submissionCount} received`}
-              />
-              <DetailRow 
-                icon={<MessageSquare className="w-5 h-5" />}
-                label="Contributors"
-                value={`${project.smsGroupMembers?.length || 0} invited`}
               />
               <DetailRow 
                 icon={<Gift className="w-5 h-5" />}
