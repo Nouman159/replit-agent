@@ -17,7 +17,7 @@ import {
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
   MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown,
-  Phone, Send, UserPlus, Settings, Eye, Palette, Gift, PartyPopper, Plus
+  Phone, Send, UserPlus
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
@@ -40,15 +40,53 @@ const OCCASION_OPTIONS = [
   "Special Occasion",
 ];
 
-type ThemeStyle = "classic" | "eclectic" | "fancy" | "literary" | "digital" | "elegant";
+type ThemeStyle = "classic" | "elegant";
 
-const THEME_STYLES: Record<ThemeStyle, { name: string }> = {
-  classic: { name: "Classic" },
-  eclectic: { name: "Eclectic" },
-  fancy: { name: "Fancy" },
-  literary: { name: "Literary" },
-  digital: { name: "Digital" },
-  elegant: { name: "Elegant" },
+const THEME_STYLES: Record<ThemeStyle, {
+  name: string;
+  bg: string;
+  headerBg: string;
+  accent: string;
+  accentBg: string;
+  accentBgLight: string;
+  accentBorder: string;
+  titleFont: string;
+  bodyFont: string;
+  cardBg: string;
+  cardBgLight: string;
+  textPrimary: string;
+  textSecondary: string;
+}> = {
+  classic: {
+    name: "Classic",
+    bg: "bg-[#F7F3ED]",
+    headerBg: "bg-white/80",
+    accent: "text-[#C9A36A]",
+    accentBg: "bg-[#C9A36A]",
+    accentBgLight: "bg-[#C9A36A]/10",
+    accentBorder: "border-[#C9A36A]/30",
+    titleFont: "font-serif",
+    bodyFont: "font-sans",
+    cardBg: "bg-white",
+    cardBgLight: "bg-white/50",
+    textPrimary: "text-[#0B0B0B]",
+    textSecondary: "text-gray-600",
+  },
+  elegant: {
+    name: "Elegant",
+    bg: "bg-[#1a1a2e]",
+    headerBg: "bg-[#16213e]/80",
+    accent: "text-[#E8D5B7]",
+    accentBg: "bg-[#E8D5B7]",
+    accentBgLight: "bg-[#E8D5B7]/10",
+    accentBorder: "border-[#E8D5B7]/30",
+    titleFont: "font-serif italic",
+    bodyFont: "font-light",
+    cardBg: "bg-[#16213e]",
+    cardBgLight: "bg-[#16213e]/50",
+    textPrimary: "text-white",
+    textSecondary: "text-gray-300",
+  },
 };
 
 export default function ProjectDashboard() {
@@ -63,6 +101,9 @@ export default function ProjectDashboard() {
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
   const cardImageInputRef = React.useRef<HTMLInputElement>(null);
   
+  const theme = THEME_STYLES[themeStyle];
+  
+  // Edit dialog states
   const [editRecipientOpen, setEditRecipientOpen] = useState(false);
   const [editOccasionOpen, setEditOccasionOpen] = useState(false);
   const [editDeadlineOpen, setEditDeadlineOpen] = useState(false);
@@ -137,6 +178,7 @@ export default function ProjectDashboard() {
     }
   };
 
+  // Video management state
   const [isCompiling, setIsCompiling] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
@@ -172,8 +214,10 @@ export default function ProjectDashboard() {
     const newIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
     if (newIndex < 0 || newIndex >= submissions.length) return;
     
+    // Swap positions
     [submissions[currentIndex], submissions[newIndex]] = [submissions[newIndex], submissions[currentIndex]];
     
+    // Update order on backend
     const newOrder = submissions.map((s: any, i: number) => ({
       submissionId: s.id,
       displayOrder: i + 1
@@ -224,7 +268,7 @@ export default function ProjectDashboard() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#1a1a2e] via-[#16213e] to-[#0f0f1a]">
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F3ED] dark:bg-background">
         <motion.div 
           className="text-center"
           initial={{ opacity: 0, scale: 0.9 }}
@@ -233,7 +277,7 @@ export default function ProjectDashboard() {
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A] flex items-center justify-center">
             <Heart className="w-8 h-8 text-white animate-pulse" />
           </div>
-          <p className="text-white/60">Loading your project...</p>
+          <p className="text-muted-foreground">Loading your project...</p>
         </motion.div>
       </div>
     );
@@ -241,470 +285,618 @@ export default function ProjectDashboard() {
 
   if (error || !project) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#1a1a2e] via-[#16213e] to-[#0f0f1a]">
-        <div className="max-w-md w-full bg-white/10 backdrop-blur-xl rounded-2xl border border-white/10 p-6 text-center">
-          <h2 className="text-xl font-semibold mb-2 text-white">Project Not Found</h2>
-          <p className="text-white/60 mb-4">This project may not exist.</p>
-          <Link href="/">
-            <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">Go Home</Button>
-          </Link>
-        </div>
+      <div className="min-h-screen flex items-center justify-center p-4 bg-[#F7F3ED] dark:bg-background">
+        <Card className="max-w-md w-full">
+          <CardContent className="pt-6 text-center">
+            <h2 className="text-xl font-semibold mb-2">Project Not Found</h2>
+            <p className="text-muted-foreground mb-4">This project may not exist.</p>
+            <Link href="/">
+              <Button variant="outline">Go Home</Button>
+            </Link>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   const submissionCount = project.submissions?.length || 0;
+  const inviteeCount = project.invitees?.length || 0;
+
+  const statusLabels: Record<string, string> = {
+    collecting: "Collecting",
+    ready_to_finalize: "Ready to Finalize",
+    compiling: "Compiling",
+    completed: "Completed",
+  };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#2d1f3d] via-[#1a1a2e] to-[#0f1419] relative overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-pink-900/20 via-transparent to-transparent pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-orange-900/10 via-transparent to-transparent pointer-events-none" />
-      
-      <header className="sticky top-0 z-50 bg-black/20 backdrop-blur-xl border-b border-white/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
+    <div className={`min-h-screen transition-colors duration-300 ${theme.bg} dark:bg-background`}>
+      <header className={`${theme.headerBg} dark:bg-card/80 backdrop-blur-sm border-b border-border/40 sticky top-0 z-50 transition-colors duration-300`}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
           <Link href="/">
-            <span className="text-lg font-semibold tracking-tight text-white">103Legacy</span>
+            <span className={`text-xl font-semibold tracking-tight ${theme.textPrimary} dark:text-foreground`}>103Legacy</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <Badge 
-              variant="outline" 
-              className="bg-[#C9A36A]/10 text-[#C9A36A] border-[#C9A36A]/30"
-              data-testid="badge-status"
-            >
-              {project?.status === "collecting" ? "Collecting" : 
-               project?.status === "ready_to_finalize" ? "Ready to Finalize" :
-               project?.status === "compiling" ? "Compiling" :
-               project?.status === "completed" ? "Completed" : project?.status}
-            </Badge>
-            <Link href="/">
-              <Button variant="ghost" size="sm" className="text-white/70 hover:text-white hover:bg-white/10 rounded-full">
-                Home
-              </Button>
-            </Link>
-            <Link href="/login">
-              <Button variant="outline" size="sm" className="border-white/20 text-white hover:bg-white/10 rounded-full">
-                Login
-              </Button>
-            </Link>
-          </div>
+          <Badge 
+            variant="outline" 
+            className={`${theme.accentBgLight} ${theme.accent} ${theme.accentBorder}`}
+            data-testid="badge-status"
+          >
+            {statusLabels[project.status] || project.status}
+          </Badge>
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative">
-        <div className="flex gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+        <div className="grid lg:grid-cols-[1fr,400px] gap-8 lg:gap-12">
+          
+          {/* Left Column - Project Details */}
           <motion.div 
-            className="flex-1 max-w-2xl space-y-6"
+            className="space-y-8"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <div className="flex items-center gap-2 flex-wrap">
-              <button 
-                onClick={openEditRecipient}
-                className="group inline-flex items-center gap-1"
-                data-testid="button-edit-recipient-inline"
-              >
-                <h1 className="text-4xl sm:text-5xl font-bold text-white tracking-tight" data-testid="text-project-title">
-                  {project.recipientFullName}'s
-                </h1>
-                <Edit3 className="w-4 h-4 text-white/40 opacity-0 group-hover:opacity-100 transition-opacity" />
-              </button>
-              <button 
-                onClick={openEditOccasion}
-                className="group inline-flex items-center gap-1"
-                data-testid="button-edit-occasion-inline"
-              >
-                <h1 className="text-4xl sm:text-5xl font-bold text-[#C9A36A] tracking-tight">
-                  {project.occasionType || "Gift"}
-                </h1>
-                <Edit3 className="w-4 h-4 text-white/40 opacity-0 group-hover:opacity-100 transition-opacity" />
-              </button>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {(Object.keys(THEME_STYLES) as ThemeStyle[]).map((key) => (
-                <Badge 
-                  key={key}
-                  variant="outline"
-                  className={`cursor-pointer rounded-full px-4 py-1.5 text-sm transition-all border ${
-                    themeStyle === key 
-                      ? "bg-white text-[#1a1a2e] border-white" 
-                      : "bg-white/10 text-white border-white/20 hover:bg-white/20"
-                  }`}
-                  onClick={() => setThemeStyle(key)}
-                  data-testid={`button-theme-${key}`}
+            {/* Project Title - Combined Name + Occasion */}
+            <div>
+              <div className="flex items-center gap-2 flex-wrap mb-4">
+                <button 
+                  onClick={openEditRecipient}
+                  className="group inline-flex items-center gap-1"
+                  data-testid="button-edit-recipient-inline"
                 >
-                  {THEME_STYLES[key].name}
-                </Badge>
-              ))}
+                  <h1 className={`text-4xl sm:text-5xl font-bold ${theme.textPrimary} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`} data-testid="text-project-title">
+                    {project.recipientFullName}'s
+                  </h1>
+                  <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
+                </button>
+                <button 
+                  onClick={openEditOccasion}
+                  className="group inline-flex items-center gap-1"
+                  data-testid="button-edit-occasion-inline"
+                >
+                  <h1 className={`text-4xl sm:text-5xl font-bold ${theme.accent} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
+                    {project.occasionType || "Special Occasion"}
+                  </h1>
+                  <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
+                </button>
+                <h1 className={`text-4xl sm:text-5xl font-bold ${theme.textPrimary} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
+                  Gift
+                </h1>
+              </div>
+              
+              {/* Style Tabs */}
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(THEME_STYLES) as ThemeStyle[]).map((key) => (
+                  <Badge 
+                    key={key}
+                    variant={themeStyle === key ? "secondary" : "outline"}
+                    className={`cursor-pointer transition-all ${
+                      themeStyle === key 
+                        ? `${theme.accentBg} text-white` 
+                        : `${theme.textSecondary} hover-elevate`
+                    }`}
+                    onClick={() => setThemeStyle(key)}
+                    data-testid={`button-theme-${key}`}
+                  >
+                    {THEME_STYLES[key].name}
+                  </Badge>
+                ))}
+              </div>
             </div>
 
+            {/* Date Section - Clickable to edit */}
             <button 
               onClick={openEditDeadline}
-              className="text-left group"
+              className="text-left w-full group"
               data-testid="button-edit-deadline"
             >
-              <div className="text-2xl font-semibold text-white">
-                {project.deliveryDeadline 
-                  ? format(new Date(project.deliveryDeadline), "EEEE, MMM d")
-                  : "Set a deadline"}
-              </div>
-              <div className="text-white/60">
-                {project.deliveryDeadline 
-                  ? format(new Date(project.deliveryDeadline), "h:mm a")
-                  : "Click to set date"}
+              <div className="flex items-center gap-2">
+                <span className={`${theme.textSecondary} ${theme.bodyFont} text-lg`}>Submit by</span>
+                <h2 className={`text-2xl font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
+                  {project.deliveryDeadline 
+                    ? format(new Date(project.deliveryDeadline), "MMMM d, yyyy")
+                    : "Set a deadline..."}
+                </h2>
+                <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
               </div>
             </button>
 
-            <div className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 divide-y divide-white/10">
-              <DetailRow 
-                icon={<Gift className="w-5 h-5" />}
-                label="Allow Gifts"
-                value="Let participants contribute gift cards"
-                toggle
-                checked={project.allowGifts ?? true}
-                onToggle={(checked) => updateProject.mutate({ allowGifts: checked })}
-                testId="switch-allow-gifts"
-              />
-              <DetailRow 
-                icon={<PartyPopper className="w-5 h-5" />}
-                label="Party Mode"
-                value="Let everyone watch as videos are added"
-                toggle
-                checked={project.partyMode ?? false}
-                onToggle={(checked) => updateProject.mutate({ partyMode: checked })}
-                testId="switch-party-mode"
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <PillButton icon={<Link2 className="w-4 h-4" />} onClick={copyContributeLink}>
-                Link
-              </PillButton>
-              <PillButton icon={<MessageSquare className="w-4 h-4" />} onClick={() => setEditMessageOpen(true)}>
-                Message
-              </PillButton>
-              <PillButton icon={<Bell className="w-4 h-4" />}>
-                Reminders
-              </PillButton>
-              <PillButton icon={<Users className="w-4 h-4" />}>
-                Contributors
-              </PillButton>
-              <span className="text-white/40 text-sm self-center cursor-pointer hover:text-white/60">Show more</span>
-            </div>
-
-            <div className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-4">
-              <button 
-                onClick={() => {
-                  setEditMessageValue(project.message || "");
-                  setEditMessageOpen(true);
-                }}
-                className="w-full text-left"
-              >
-                <p className="text-white/40 text-sm">
-                  {project.message || "Add a description of your event"}
-                </p>
-              </button>
-            </div>
-
-            <div className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-4">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/60">
-                  <Link2 className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm text-white/50">Share link</p>
-                  <code className="text-white text-sm block truncate" data-testid="text-share-link">
-                    {shareLink}
-                  </code>
-                </div>
+            {/* Why Section - Message to contributors */}
+            <div className={`p-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-border/40`}>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className={`text-sm font-medium ${theme.textSecondary} ${theme.bodyFont} uppercase tracking-wide`}>Why we're making this video</h3>
                 <Button 
                   size="sm" 
                   variant="ghost" 
-                  onClick={copyContributeLink}
-                  className="text-white/60 hover:text-white hover:bg-white/10"
-                  data-testid="button-copy-link"
+                  className="h-7 px-2"
+                  onClick={() => {
+                    setEditMessageValue(project.message || "");
+                    setEditMessageOpen(true);
+                  }}
+                  data-testid="button-edit-why"
                 >
-                  {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+                  <Edit3 className="w-4 h-4" />
                 </Button>
               </div>
+              <p className={`${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`} data-testid="text-why-reason">
+                {project.message || "Add a message explaining why you're collecting videos..."}
+              </p>
+            </div>
+
+            {/* Prompt Questions Section */}
+            <div className={`p-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-border/40`}>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className={`text-sm font-medium ${theme.textSecondary} ${theme.bodyFont} uppercase tracking-wide`}>Prompt questions</h3>
+                <Button 
+                  size="sm" 
+                  variant="ghost" 
+                  className="h-7 px-2"
+                  onClick={() => setEditPromptsOpen(true)}
+                  data-testid="button-edit-prompts"
+                >
+                  <Edit3 className="w-4 h-4" />
+                </Button>
+              </div>
+              {project.promptQuestions && project.promptQuestions.length > 0 ? (
+                <ul className="space-y-2">
+                  {project.promptQuestions.map((prompt: any, index: number) => (
+                    <li key={prompt.id || index} className={`flex items-start gap-2 ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>
+                      <span className={`${theme.accent} font-medium`}>{index + 1}.</span>
+                      <span>{prompt.question}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={`${theme.textSecondary} ${theme.bodyFont} italic`}>
+                  No prompts set yet. Add questions to guide contributors on what to say.
+                </p>
+              )}
+            </div>
+
+            {/* Settings Section */}
+            <div className={`p-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-border/40`}>
+              <h3 className={`text-sm font-medium ${theme.textSecondary} ${theme.bodyFont} uppercase tracking-wide mb-4`}>Settings</h3>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>Allow Gifts</p>
+                    <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont}`}>Let participants contribute gift cards</p>
+                  </div>
+                  <Switch
+                    checked={project.allowGifts ?? true}
+                    onCheckedChange={(checked) => updateProject.mutate({ allowGifts: checked })}
+                    data-testid="switch-allow-gifts"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>Party Mode</p>
+                    <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont}`}>Let everyone watch as videos are added</p>
+                  </div>
+                  <Switch
+                    checked={project.partyMode ?? false}
+                    onCheckedChange={(checked) => updateProject.mutate({ partyMode: checked })}
+                    data-testid="switch-party-mode"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Share Link & SMS Invite */}
+            <div className="space-y-4">
+              <DetailRow 
+                icon={<Link2 className="w-5 h-5" />}
+                label="Share link"
+                themeCardBg={theme.cardBg}
+                themeTextPrimary={theme.textPrimary}
+                themeTextSecondary={theme.textSecondary}
+                themeBodyFont={theme.bodyFont}
+                value={
+                  <div className="flex items-center gap-2">
+                    <code className={`text-sm ${theme.cardBg} dark:bg-muted px-2 py-1 rounded`}>
+                      {shareLink.replace(window.location.origin, "").slice(0, 20)}...
+                    </code>
+                    <Button 
+                      size="sm" 
+                      variant="ghost" 
+                      onClick={copyContributeLink}
+                      className="h-7 px-2"
+                      data-testid="button-copy-link"
+                    >
+                      {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                }
+              />
+
+              {/* SMS Invite Form */}
+              <SmsInviteForm 
+                projectId={id!}
+                recipientName={project.recipientFullName}
+                inviterName="You"
+                themeCardBg={theme.cardBg}
+                themeTextPrimary={theme.textPrimary}
+                themeTextSecondary={theme.textSecondary}
+                themeBodyFont={theme.bodyFont}
+                themeAccent={theme.accent}
+                themeAccentBg={theme.accentBg}
+              />
+              
+              {/* Contributors List */}
+              <ContributorsList 
+                smsMembers={project.smsGroupMembers || []}
+                submissions={project.submissions || []}
+                themeCardBg={theme.cardBg}
+                themeTextPrimary={theme.textPrimary}
+                themeTextSecondary={theme.textSecondary}
+                themeBodyFont={theme.bodyFont}
+                themeAccent={theme.accent}
+              />
+            </div>
+
+            {/* Quick Actions */}
+            <div className="flex flex-wrap gap-2">
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="w-full border-white/20 text-white hover:bg-white/10"
+                className="rounded-full"
                 onClick={copyWithMessage}
                 data-testid="button-copy-with-message"
               >
                 <Copy className="w-4 h-4 mr-2" />
-                Copy Invite with Message
+                Copy Invite
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="rounded-full"
+                data-testid="button-send-reminders"
+              >
+                <Bell className="w-4 h-4 mr-2" />
+                Reminders
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="rounded-full"
+                data-testid="button-add-message"
+              >
+                <Mail className="w-4 h-4 mr-2" />
+                Add Message
               </Button>
             </div>
 
-            <SmsInviteForm 
-              projectId={id!}
-              recipientName={project.recipientFullName}
-            />
-            
-            <ContributorsList 
-              smsMembers={project.smsGroupMembers || []}
-              submissions={project.submissions || []}
-            />
-
-            <div className="pt-4">
-              <p className="text-white/60 text-sm mb-3">Quick actions for hosts</p>
-              <div className="flex flex-wrap gap-2">
-                <ActionButton icon={<Copy className="w-4 h-4" />} onClick={copyContributeLink} testId="button-copy-link-action">
-                  Copy Link
-                </ActionButton>
-                <ActionButton icon={<Bell className="w-4 h-4" />} testId="button-send-reminders">
-                  Reminders
-                </ActionButton>
-                <ActionButton icon={<Mail className="w-4 h-4" />} testId="button-add-message">
-                  Add Message
-                </ActionButton>
-              </div>
-            </div>
-
-            {submissionCount > 0 && (
-              <div className="pt-4">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-medium text-white">
-                    Submissions ({submissionCount})
-                  </h3>
-                  {submissionCount > 1 && (
-                    <Button 
-                      size="sm" 
-                      variant="outline"
-                      onClick={handleCompilePreview}
-                      disabled={isCompiling}
-                      className="border-white/20 text-white hover:bg-white/10"
-                      data-testid="button-compile-preview"
-                    >
-                      {isCompiling ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                          Compiling...
-                        </>
-                      ) : (
-                        <>
-                          <Play className="w-4 h-4 mr-1" />
-                          Preview
-                        </>
-                      )}
-                    </Button>
-                  )}
-                </div>
-                
-                {previewUrl && (
-                  <div className="mb-4 rounded-xl overflow-hidden border border-white/10">
-                    <video 
-                      src={previewUrl} 
-                      controls 
-                      className="w-full aspect-video bg-black"
-                      data-testid="video-preview-compilation"
-                    />
-                  </div>
+            {/* Submissions List */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
+                  Video Submissions ({project.submissions?.length || 0})
+                </h3>
+                {project.submissions?.length > 1 && (
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={handleCompilePreview}
+                    disabled={isCompiling}
+                    data-testid="button-compile-preview"
+                  >
+                    {isCompiling ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                        Compiling...
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-4 h-4 mr-1" />
+                        Compile Preview
+                      </>
+                    )}
+                  </Button>
                 )}
-                
-                <div className="space-y-2">
+              </div>
+              
+              {previewUrl && (
+                <Card className="mb-4 overflow-hidden">
+                  <div className="p-3 bg-muted/50">
+                    <p className="text-sm font-medium">Preview Compilation</p>
+                  </div>
+                  <video 
+                    src={previewUrl} 
+                    controls 
+                    className="w-full aspect-video bg-black"
+                    data-testid="video-preview-compilation"
+                  />
+                </Card>
+              )}
+              
+              {project.submissions?.length > 0 ? (
+                <div className="space-y-3">
                   {project.submissions.map((sub: any, index: number) => (
-                    <div 
-                      key={sub.id}
-                      className="flex items-center justify-between p-3 bg-white/5 backdrop-blur rounded-xl border border-white/10"
+                    <Card 
+                      key={sub.id} 
+                      className={`overflow-hidden ${theme.cardBg} dark:bg-card border-border/40 transition-colors duration-300`}
                       data-testid={`submission-${sub.id}`}
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="flex flex-col gap-0.5">
-                          <Button 
-                            size="icon" 
-                            variant="ghost" 
-                            className="h-5 w-5 text-white/40 hover:text-white hover:bg-white/10"
-                            disabled={index === 0}
-                            onClick={() => moveSubmission(sub.id, 'up')}
-                          >
-                            <ChevronUp className="w-3 h-3" />
-                          </Button>
-                          <Button 
-                            size="icon" 
-                            variant="ghost" 
-                            className="h-5 w-5 text-white/40 hover:text-white hover:bg-white/10"
-                            disabled={index === project.submissions.length - 1}
-                            onClick={() => moveSubmission(sub.id, 'down')}
-                          >
-                            <ChevronDown className="w-3 h-3" />
-                          </Button>
+                      <div className="p-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="flex flex-col gap-1">
+                            <Button 
+                              size="icon" 
+                              variant="ghost" 
+                              className="h-6 w-6"
+                              disabled={index === 0}
+                              onClick={() => moveSubmission(sub.id, 'up')}
+                              data-testid={`button-move-up-${sub.id}`}
+                            >
+                              <ChevronUp className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              size="icon" 
+                              variant="ghost" 
+                              className="h-6 w-6"
+                              disabled={index === project.submissions.length - 1}
+                              onClick={() => moveSubmission(sub.id, 'down')}
+                              data-testid={`button-move-down-${sub.id}`}
+                            >
+                              <ChevronDown className="w-4 h-4" />
+                            </Button>
+                          </div>
+                          <span className={`text-sm font-medium ${theme.textSecondary} w-6`}>#{index + 1}</span>
+                          <div>
+                            <p className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>{sub.contributorName}</p>
+                            <p className={`text-xs ${theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
+                              {format(new Date(sub.createdAt), "MMM d, h:mm a")}
+                              {sub.durationSeconds && ` • ${Math.floor(sub.durationSeconds / 60)}:${(sub.durationSeconds % 60).toString().padStart(2, '0')}`}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="font-medium text-white">{sub.contributorName}</p>
-                          <p className="text-xs text-white/50">
-                            {format(new Date(sub.createdAt), "MMM d, h:mm a")}
-                            {sub.durationSeconds && ` • ${Math.floor(sub.durationSeconds / 60)}:${(sub.durationSeconds % 60).toString().padStart(2, '0')}`}
-                          </p>
-                        </div>
+                        <Badge variant="outline" className="rounded-full">
+                          <CheckCircle className="h-3 w-3 mr-1 text-green-500" />
+                          Received
+                        </Badge>
                       </div>
-                      <Badge variant="outline" className="rounded-full border-green-500/30 text-green-400">
-                        <CheckCircle className="h-3 w-3 mr-1" />
-                        Received
-                      </Badge>
-                    </div>
+                      {sub.videoUrl && (
+                        <video 
+                          src={sub.videoUrl} 
+                          controls 
+                          className="w-full aspect-video bg-black"
+                          data-testid={`video-player-${sub.id}`}
+                        />
+                      )}
+                    </Card>
                   ))}
                 </div>
-              </div>
-            )}
+              ) : (
+                <div className={`text-center py-8 px-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-dashed border-border/60 transition-colors duration-300`}>
+                  <div className={`w-12 h-12 mx-auto mb-3 rounded-full ${theme.cardBg} flex items-center justify-center`}>
+                    <Video className={`w-6 h-6 ${theme.textSecondary}`} />
+                  </div>
+                  <p className={`${theme.textSecondary} ${theme.bodyFont} mb-1 transition-all duration-300`}>No videos yet</p>
+                  <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
+                    Share your invite link to start collecting
+                  </p>
+                </div>
+              )}
+            </div>
           </motion.div>
 
+          {/* Right Column - Preview Card */}
           <motion.div 
-            className="w-80 lg:w-96 space-y-4 flex-shrink-0"
+            className="space-y-6"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
           >
-            <div className="relative aspect-square rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-br from-blue-400/20 to-blue-600/20">
-              {cardImage ? (
-                <img 
-                  src={cardImage} 
-                  alt="Card preview"
-                  className="absolute inset-0 w-full h-full object-cover"
-                />
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center">
-                    <Heart className="w-16 h-16 text-white/30 mx-auto mb-4" />
-                    <p className="text-white/50">Preview image</p>
+            {/* Visual Preview Card */}
+            <Card className={`overflow-hidden border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
+              <div className={`aspect-[4/5] ${theme.bg} dark:from-muted dark:to-muted/50 relative flex items-center justify-center transition-colors duration-300`}>
+                {cardImage ? (
+                  <img 
+                    src={cardImage} 
+                    alt="Generated greeting card"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                ) : null}
+                
+                {/* Video Count Badge - Top Right */}
+                <div className="absolute top-4 right-4 z-20">
+                  <div className={`w-12 h-12 rounded-full ${theme.accentBg} flex items-center justify-center shadow-lg border-2 border-white dark:border-gray-800`}>
+                    <span className="text-white font-bold text-lg" data-testid="badge-video-count">
+                      {submissionCount}
+                    </span>
                   </div>
                 </div>
-              )}
-              
-              <div className="absolute top-3 right-3">
-                <Badge className="bg-green-500 text-white text-xs">New!</Badge>
-              </div>
-              
-              <div className="absolute top-3 left-1/2 -translate-x-1/2">
-                <Badge variant="outline" className="bg-black/40 backdrop-blur text-white border-white/20 text-xs">
-                  {submissionCount} videos
-                </Badge>
-              </div>
-              
-              <input
-                type="file"
-                accept="image/*"
-                ref={cardImageInputRef}
-                onChange={handleCardImageUpload}
-                className="hidden"
-              />
-              
-              <div className="absolute bottom-4 right-4">
-                <Button 
-                  size="sm"
-                  className="bg-white text-[#1a1a2e] hover:bg-white/90 rounded-full shadow-lg"
-                  onClick={() => cardImageInputRef.current?.click()}
-                  data-testid="button-upload-card-image"
-                >
-                  <Edit3 className="w-4 h-4 mr-1" />
-                  Edit
-                </Button>
-              </div>
-            </div>
-
-            {submissionCount > 0 && (
-              <div className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-4">
-                <div className="flex items-center gap-3 mb-4">
-                  <Checkbox 
-                    id="ready-to-finalize"
-                    checked={readyToFinalize}
-                    onCheckedChange={(checked) => setReadyToFinalize(checked === true)}
-                    className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A]"
-                    data-testid="checkbox-ready-to-finalize"
-                  />
-                  <label 
-                    htmlFor="ready-to-finalize" 
-                    className="flex items-center gap-2 cursor-pointer"
-                  >
-                    <Package className="w-5 h-5 text-[#C9A36A]" />
-                    <span className="font-medium text-white">Ready to finalize?</span>
-                  </label>
+                
+                <div className={`text-center px-6 relative z-10 ${cardImage ? 'bg-black/30 py-6 rounded-xl backdrop-blur-sm' : ''}`}>
+                  {!cardImage && (
+                    <div className={`w-20 h-20 mx-auto mb-4 rounded-full ${theme.accentBgLight} flex items-center justify-center`}>
+                      <Heart className={`w-10 h-10 ${theme.accent}`} />
+                    </div>
+                  )}
+                  <p className={`text-xl font-medium ${cardImage ? 'text-white' : theme.textPrimary} ${theme.titleFont} dark:text-foreground mb-1 transition-all duration-300`}>
+                    For {project.recipientFullName}
+                  </p>
+                  <p className={`text-sm ${cardImage ? 'text-white/80' : theme.textSecondary} ${theme.bodyFont} mb-2 transition-all duration-300`}>
+                    {project.occasionType || "A Special Gift"}
+                  </p>
                 </div>
                 
-                {readyToFinalize && (
-                  <>
-                    <div className="space-y-2">
-                      <PackageOption 
-                        selected={selectedPackage === "standard"}
-                        onClick={() => setSelectedPackage("standard")}
-                        title="Standard"
-                        price="$20"
-                        description="Vertical montage"
-                        testId="button-select-standard"
-                      />
-                      <PackageOption 
-                        selected={selectedPackage === "pro"}
-                        onClick={() => setSelectedPackage("pro")}
-                        title="Pro Edit"
-                        price="$35"
-                        description="Captions & music"
-                        popular
-                        testId="button-select-pro"
-                      />
-                      <PackageOption 
-                        selected={selectedPackage === "card"}
-                        onClick={() => setSelectedPackage("card")}
-                        title="Video Card"
-                        price="$100"
-                        description="Physical keepsake"
-                        testId="button-select-card"
-                      />
-                    </div>
-
-                    <Button 
-                      className="w-full mt-4 bg-[#C9A36A] hover:bg-[#B8925A] text-white rounded-xl h-11"
-                      onClick={() => {
-                        toast({
-                          title: "Payment coming soon",
-                          description: "Stripe checkout will be integrated here.",
-                        });
-                      }}
-                      data-testid="button-finalize-order"
-                    >
-                      <CreditCard className="mr-2 h-4 w-4" />
-                      Finalize & Pay
-                    </Button>
-                  </>
-                )}
+                <div className="absolute bottom-4 right-4 flex gap-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    ref={cardImageInputRef}
+                    onChange={handleCardImageUpload}
+                    className="hidden"
+                  />
+                  <Button 
+                    size="sm" 
+                    variant="secondary"
+                    className="rounded-full shadow-lg"
+                    onClick={() => cardImageInputRef.current?.click()}
+                    data-testid="button-upload-card-image"
+                  >
+                    <Edit3 className="w-4 h-4 mr-1" />
+                    {cardImage ? "Change Image" : "Upload Image"}
+                  </Button>
+                </div>
               </div>
+            </Card>
+
+            {/* Package Selection - Only show when there are submissions */}
+            {submissionCount > 0 && (
+              <Card className="border-[#C9A36A]/30 bg-white dark:bg-card">
+                <CardContent className="pt-6 space-y-4">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Checkbox 
+                      id="ready-to-finalize"
+                      checked={readyToFinalize}
+                      onCheckedChange={(checked) => setReadyToFinalize(checked === true)}
+                      className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A]"
+                      data-testid="checkbox-ready-to-finalize"
+                    />
+                    <label 
+                      htmlFor="ready-to-finalize" 
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      <Package className="w-5 h-5 text-[#C9A36A]" />
+                      <span className="font-medium text-[#0B0B0B] dark:text-foreground">Ready to finalize?</span>
+                    </label>
+                  </div>
+
+                  {readyToFinalize && (
+                    <>
+                      <div className="space-y-3">
+                        <PackageOption 
+                          selected={selectedPackage === "standard"}
+                          onClick={() => setSelectedPackage("standard")}
+                          title="Standard"
+                          price="$20"
+                          description="Vertical montage compilation"
+                          testId="button-select-standard"
+                        />
+                        <PackageOption 
+                          selected={selectedPackage === "pro"}
+                          onClick={() => setSelectedPackage("pro")}
+                          title="Pro Edit"
+                          price="$35"
+                          description="Captions, music & transitions"
+                          popular
+                          testId="button-select-pro"
+                        />
+                        <PackageOption 
+                          selected={selectedPackage === "card"}
+                          onClick={() => setSelectedPackage("card")}
+                          title="Physical Video Card"
+                          price="$100"
+                          description="Premium linen card with 1080p screen"
+                          testId="button-select-card"
+                        />
+                      </div>
+
+                      <div className="pt-2 space-y-2 text-sm text-muted-foreground">
+                        {selectedPackage === "card" && (
+                          <>
+                            <p className="flex items-center gap-2">
+                              <Check className="w-4 h-4 text-[#C9A36A]" />
+                              Includes Pro Edit (captions & music)
+                            </p>
+                            <p className="flex items-center gap-2">
+                              <Check className="w-4 h-4 text-[#C9A36A]" />
+                              1080p embedded screen
+                            </p>
+                            <p className="flex items-center gap-2">
+                              <Check className="w-4 h-4 text-[#C9A36A]" />
+                              Free shipping included
+                            </p>
+                          </>
+                        )}
+                        {selectedPackage === "pro" && (
+                          <p className="flex items-center gap-2">
+                            <Check className="w-4 h-4 text-[#C9A36A]" />
+                            Professional captions & background music
+                          </p>
+                        )}
+                        {selectedPackage === "standard" && (
+                          <p className="flex items-center gap-2">
+                            <Check className="w-4 h-4 text-[#C9A36A]" />
+                            Digital download ready to share
+                          </p>
+                        )}
+                      </div>
+
+                      <Button 
+                        className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-xl h-12"
+                        onClick={() => {
+                          toast({
+                            title: "Payment coming soon",
+                            description: "Stripe checkout will be integrated here.",
+                          });
+                        }}
+                        data-testid="button-finalize-order"
+                      >
+                        <CreditCard className="mr-2 h-4 w-4" />
+                        Finalize & Pay
+                        <ArrowRight className="ml-2 h-4 w-4" />
+                      </Button>
+                      <p className="text-center text-xs text-muted-foreground">
+                        Secure checkout powered by Stripe
+                      </p>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Prompt to collect more if no submissions */}
+            {submissionCount === 0 && (
+              <Card className="border-dashed border-2 border-[#C9A36A]/30 bg-[#C9A36A]/5 dark:bg-[#C9A36A]/10">
+                <CardContent className="pt-6 text-center">
+                  <p className="text-[#0B0B0B] dark:text-foreground font-medium mb-2">
+                    Start collecting videos
+                  </p>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Share your invite link and watch the videos come in
+                  </p>
+                  <Button 
+                    className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-xl"
+                    onClick={copyWithMessage}
+                    data-testid="button-share-invite"
+                  >
+                    <Copy className="mr-2 h-4 w-4" />
+                    Copy Invite Link
+                  </Button>
+                </CardContent>
+              </Card>
             )}
           </motion.div>
-
-          <div className="hidden xl:flex flex-col gap-2 w-16 items-center py-4">
-            <SidebarButton icon={<Palette className="w-5 h-5" />} label="Theme" active />
-            <SidebarButton icon={<Settings className="w-5 h-5" />} label="Settings" />
-            <SidebarButton icon={<Eye className="w-5 h-5" />} label="Preview" />
-          </div>
         </div>
       </div>
 
+      {/* Edit Recipient Dialog */}
       <Dialog open={editRecipientOpen} onOpenChange={setEditRecipientOpen}>
-        <DialogContent className="bg-[#1a1a2e] border-white/10 text-white">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Recipient Name</DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <Label htmlFor="recipient-name" className="text-white/70">Who is this gift for?</Label>
+            <Label htmlFor="recipient-name">Who is this gift for?</Label>
             <Input
               id="recipient-name"
               value={editRecipientValue}
               onChange={(e) => setEditRecipientValue(e.target.value)}
               placeholder="Enter recipient's name"
-              className="mt-2 bg-white/5 border-white/10 text-white placeholder:text-white/40"
+              className="mt-2"
               data-testid="input-edit-recipient"
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditRecipientOpen(false)} className="border-white/20 text-white hover:bg-white/10">
+            <Button variant="outline" onClick={() => setEditRecipientOpen(false)}>
               Cancel
             </Button>
             <Button 
               onClick={saveRecipient}
               disabled={updateProject.isPending}
-              className="bg-[#C9A36A] hover:bg-[#B8925A] text-white"
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
               data-testid="button-save-recipient"
             >
               {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
@@ -713,20 +905,21 @@ export default function ProjectDashboard() {
         </DialogContent>
       </Dialog>
 
+      {/* Edit Occasion Dialog */}
       <Dialog open={editOccasionOpen} onOpenChange={setEditOccasionOpen}>
-        <DialogContent className="bg-[#1a1a2e] border-white/10 text-white">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Occasion</DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <Label className="text-white/70">What's the occasion?</Label>
+            <Label>What's the occasion?</Label>
             <Select value={editOccasionValue} onValueChange={setEditOccasionValue}>
-              <SelectTrigger className="mt-2 bg-white/5 border-white/10 text-white" data-testid="select-occasion">
+              <SelectTrigger className="mt-2" data-testid="select-occasion">
                 <SelectValue placeholder="Select an occasion" />
               </SelectTrigger>
-              <SelectContent className="bg-[#1a1a2e] border-white/10">
+              <SelectContent>
                 {OCCASION_OPTIONS.map((occasion) => (
-                  <SelectItem key={occasion} value={occasion} className="text-white focus:bg-white/10">
+                  <SelectItem key={occasion} value={occasion}>
                     {occasion}
                   </SelectItem>
                 ))}
@@ -734,13 +927,13 @@ export default function ProjectDashboard() {
             </Select>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOccasionOpen(false)} className="border-white/20 text-white hover:bg-white/10">
+            <Button variant="outline" onClick={() => setEditOccasionOpen(false)}>
               Cancel
             </Button>
             <Button 
               onClick={saveOccasion}
               disabled={updateProject.isPending}
-              className="bg-[#C9A36A] hover:bg-[#B8925A] text-white"
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
               data-testid="button-save-occasion"
             >
               {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
@@ -749,37 +942,38 @@ export default function ProjectDashboard() {
         </DialogContent>
       </Dialog>
 
+      {/* Edit Deadline Dialog */}
       <Dialog open={editDeadlineOpen} onOpenChange={setEditDeadlineOpen}>
-        <DialogContent className="bg-[#1a1a2e] border-white/10 text-white">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Set Delivery Deadline</DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <Label className="text-white/70">When do you need this gift by?</Label>
+            <Label>When do you need this gift by?</Label>
             <div className="mt-2 flex justify-center">
               <Calendar
                 mode="single"
                 selected={editDeadlineValue}
                 onSelect={setEditDeadlineValue}
                 disabled={(date) => date < startOfDay(new Date())}
-                className="rounded-md border border-white/10 bg-white/5"
+                className="rounded-md border"
                 data-testid="calendar-deadline"
               />
             </div>
             {editDeadlineValue && (
-              <p className="text-center text-sm text-white/60 mt-2">
+              <p className="text-center text-sm text-muted-foreground mt-2">
                 Selected: {format(editDeadlineValue, "MMMM d, yyyy")}
               </p>
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditDeadlineOpen(false)} className="border-white/20 text-white hover:bg-white/10">
+            <Button variant="outline" onClick={() => setEditDeadlineOpen(false)}>
               Cancel
             </Button>
             <Button 
               onClick={saveDeadline}
               disabled={updateProject.isPending}
-              className="bg-[#C9A36A] hover:bg-[#B8925A] text-white"
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
               data-testid="button-save-deadline"
             >
               {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
@@ -788,24 +982,25 @@ export default function ProjectDashboard() {
         </DialogContent>
       </Dialog>
 
+      {/* Edit Message Dialog */}
       <Dialog open={editMessageOpen} onOpenChange={setEditMessageOpen}>
-        <DialogContent className="bg-[#1a1a2e] border-white/10 text-white">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Event Description</DialogTitle>
+            <DialogTitle>Why are we making this video?</DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <Label htmlFor="message" className="text-white/70">Share details with contributors</Label>
+            <Label htmlFor="message">Share the reason with contributors</Label>
             <Textarea
               id="message"
               value={editMessageValue}
               onChange={(e) => setEditMessageValue(e.target.value)}
-              placeholder="e.g., We're celebrating Mom's 60th birthday and want to surprise her with video messages!"
-              className="mt-2 min-h-[100px] bg-white/5 border-white/10 text-white placeholder:text-white/40"
+              placeholder="e.g., We're celebrating Mom's 60th birthday and want to surprise her with video messages from family and friends!"
+              className="mt-2 min-h-[100px]"
               data-testid="input-edit-message"
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditMessageOpen(false)} className="border-white/20 text-white hover:bg-white/10">
+            <Button variant="outline" onClick={() => setEditMessageOpen(false)}>
               Cancel
             </Button>
             <Button 
@@ -814,7 +1009,7 @@ export default function ProjectDashboard() {
                 setEditMessageOpen(false);
               }}
               disabled={updateProject.isPending}
-              className="bg-[#C9A36A] hover:bg-[#B8925A] text-white"
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
               data-testid="button-save-message"
             >
               {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
@@ -823,19 +1018,52 @@ export default function ProjectDashboard() {
         </DialogContent>
       </Dialog>
 
+      {/* Edit Prompts Dialog */}
+      <Dialog open={editPromptsOpen} onOpenChange={setEditPromptsOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Prompt Questions</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-muted-foreground mb-4">
+              These questions help guide contributors on what to say in their videos.
+            </p>
+            <div className="space-y-3">
+              <div className="p-3 bg-muted/50 rounded-lg">
+                <p className="text-sm font-medium">Example prompts:</p>
+                <ul className="text-sm text-muted-foreground mt-2 space-y-1">
+                  <li>- Share a favorite memory with the recipient</li>
+                  <li>- What do you wish for them in the coming year?</li>
+                  <li>- What makes them special to you?</li>
+                </ul>
+              </div>
+              <p className="text-sm text-muted-foreground italic">
+                Custom prompt editing coming soon. Default prompts will be shown to contributors.
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditPromptsOpen(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Signup Prompt Dialog */}
       <Dialog open={showSignupPrompt} onOpenChange={setShowSignupPrompt}>
-        <DialogContent className="bg-[#1a1a2e] border-white/10 text-white sm:max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Save your project</DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <p className="text-white/60 mb-4">
-              Create a free account to save your project and share the invite link.
+            <p className="text-muted-foreground mb-4">
+              Create a free account to save your project and share the invite link with contributors.
             </p>
             <div className="space-y-3">
               <Link href={`/signup?redirect=/p/${id}`}>
                 <Button 
-                  className="w-full bg-[#C9A36A] hover:bg-[#B8925A] text-white"
+                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
                   data-testid="button-signup-prompt"
                 >
                   Sign up to continue
@@ -844,7 +1072,7 @@ export default function ProjectDashboard() {
               <Link href={`/login?redirect=/p/${id}`}>
                 <Button 
                   variant="outline" 
-                  className="w-full border-white/20 text-white hover:bg-white/10"
+                  className="w-full"
                   data-testid="button-login-prompt"
                 >
                   Already have an account? Log in
@@ -862,82 +1090,51 @@ function DetailRow({
   icon, 
   label, 
   value, 
-  placeholder,
-  toggle,
-  checked,
-  onToggle,
+  editable,
+  onEdit,
   testId,
+  themeCardBg,
+  themeTextPrimary,
+  themeTextSecondary,
+  themeBodyFont,
 }: { 
   icon: ReactNode; 
   label: string; 
-  value: string;
-  placeholder?: string;
-  toggle?: boolean;
-  checked?: boolean;
-  onToggle?: (checked: boolean) => void;
+  value: ReactNode;
+  editable?: boolean;
+  onEdit?: () => void;
   testId?: string;
+  themeCardBg?: string;
+  themeTextPrimary?: string;
+  themeTextSecondary?: string;
+  themeBodyFont?: string;
 }) {
   return (
-    <div className="flex items-center gap-4 p-4">
-      <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/60 flex-shrink-0">
+    <div className="flex items-center gap-4 py-2 group">
+      <div className={`w-10 h-10 rounded-full ${themeCardBg || 'bg-white'} dark:bg-muted flex items-center justify-center ${themeTextSecondary || 'text-muted-foreground'} flex-shrink-0 transition-colors duration-300`}>
         {icon}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm text-white/50">{label}</p>
-        <p className="text-white truncate">{value}</p>
-      </div>
-      {toggle && (
-        <Switch 
-          checked={checked} 
-          onCheckedChange={onToggle}
-          className="data-[state=checked]:bg-blue-500"
+        <p className={`text-sm ${themeTextSecondary || 'text-muted-foreground'} ${themeBodyFont || ''} transition-all duration-300`}>{label}</p>
+        <div 
+          className={`${themeTextPrimary || 'text-[#0B0B0B]'} ${themeBodyFont || ''} dark:text-foreground font-medium truncate transition-all duration-300`}
           data-testid={testId}
-        />
+        >
+          {value}
+        </div>
+      </div>
+      {editable && onEdit && (
+        <Button 
+          size="sm" 
+          variant="ghost" 
+          className={`h-8 px-2 ${themeTextSecondary || 'text-muted-foreground'} opacity-0 group-hover:opacity-100 transition-opacity`}
+          onClick={onEdit}
+          data-testid={`button-edit-${testId?.replace('text-', '')}`}
+        >
+          <Edit3 className="w-4 h-4" />
+        </Button>
       )}
     </div>
-  );
-}
-
-function PillButton({ 
-  icon, 
-  children, 
-  onClick 
-}: { 
-  icon: ReactNode; 
-  children: ReactNode;
-  onClick?: () => void;
-}) {
-  return (
-    <button 
-      onClick={onClick}
-      className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white text-sm hover:bg-white/20 transition-colors"
-    >
-      <Plus className="w-4 h-4" />
-      {children}
-    </button>
-  );
-}
-
-function ActionButton({ 
-  icon, 
-  children,
-  onClick,
-  testId,
-}: { 
-  icon: ReactNode; 
-  children: ReactNode;
-  onClick?: () => void;
-  testId?: string;
-}) {
-  return (
-    <button 
-      onClick={onClick}
-      className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white text-sm hover:bg-white/20 transition-colors"
-      data-testid={testId}
-    >
-      {icon}
-      {children}
-    </button>
   );
 }
 
@@ -961,47 +1158,24 @@ function PackageOption({
   return (
     <button
       onClick={onClick}
-      className={`w-full p-3 rounded-xl border text-left transition-all ${
+      className={`w-full p-3 rounded-xl border-2 text-left transition-all ${
         selected 
-          ? "border-[#C9A36A] bg-[#C9A36A]/10" 
-          : "border-white/10 hover:border-white/30 bg-white/5"
+          ? "border-[#C9A36A] bg-[#C9A36A]/5" 
+          : "border-border hover:border-[#C9A36A]/50"
       }`}
       data-testid={testId}
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="font-medium text-white">{title}</span>
+          <span className="font-medium text-[#0B0B0B] dark:text-foreground">{title}</span>
           {popular && (
             <Badge className="bg-[#C9A36A] text-white text-xs h-5">Popular</Badge>
           )}
         </div>
-        {selected && <Check className="w-4 h-4 text-[#C9A36A]" />}
+        {selected && <Check className="w-5 h-5 text-[#C9A36A]" />}
       </div>
-      <p className="text-lg font-bold text-white">{price}</p>
-      <p className="text-sm text-white/50">{description}</p>
-    </button>
-  );
-}
-
-function SidebarButton({ 
-  icon, 
-  label, 
-  active 
-}: { 
-  icon: ReactNode; 
-  label: string; 
-  active?: boolean;
-}) {
-  return (
-    <button 
-      className={`flex flex-col items-center gap-1 p-3 rounded-xl transition-colors ${
-        active 
-          ? "bg-white/10 text-white" 
-          : "text-white/50 hover:text-white hover:bg-white/5"
-      }`}
-    >
-      {icon}
-      <span className="text-xs">{label}</span>
+      <p className="text-lg font-bold text-[#0B0B0B] dark:text-foreground">{price}</p>
+      <p className="text-sm text-muted-foreground">{description}</p>
     </button>
   );
 }
@@ -1009,9 +1183,23 @@ function SidebarButton({
 function SmsInviteForm({
   projectId,
   recipientName,
+  inviterName,
+  themeCardBg,
+  themeTextPrimary,
+  themeTextSecondary,
+  themeBodyFont,
+  themeAccent,
+  themeAccentBg,
 }: {
   projectId: string;
   recipientName: string;
+  inviterName: string;
+  themeCardBg?: string;
+  themeTextPrimary?: string;
+  themeTextSecondary?: string;
+  themeBodyFont?: string;
+  themeAccent?: string;
+  themeAccentBg?: string;
 }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -1028,6 +1216,7 @@ function SmsInviteForm({
       return;
     }
 
+    // Basic phone validation
     const cleanPhone = phone.replace(/\D/g, "");
     if (cleanPhone.length < 10) {
       toast({
@@ -1064,45 +1253,53 @@ function SmsInviteForm({
   };
 
   return (
-    <div className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-4">
+    <div className={`p-4 rounded-xl ${themeCardBg || 'bg-white'} dark:bg-card border border-border/40 transition-colors duration-300`}>
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/60">
+        <div className={`w-10 h-10 rounded-full ${themeCardBg || 'bg-white'} dark:bg-muted flex items-center justify-center ${themeTextSecondary || 'text-muted-foreground'} flex-shrink-0`}>
           <UserPlus className="w-5 h-5" />
         </div>
         <div>
-          <p className="font-medium text-white">Invite via Text</p>
-          <p className="text-sm text-white/50">Send an invite to record a video</p>
+          <p className={`font-medium ${themeTextPrimary || 'text-[#0B0B0B]'} dark:text-foreground ${themeBodyFont || ''}`}>
+            Invite via Text
+          </p>
+          <p className={`text-sm ${themeTextSecondary || 'text-muted-foreground'} ${themeBodyFont || ''}`}>
+            Send an invite to record a video
+          </p>
         </div>
       </div>
       
       <div className="space-y-3">
         <div>
-          <Label htmlFor="invite-name" className="text-sm text-white/50">Their Name</Label>
+          <Label htmlFor="invite-name" className={`text-sm ${themeTextSecondary || 'text-muted-foreground'}`}>
+            Their Name
+          </Label>
           <Input
             id="invite-name"
             placeholder="e.g. John"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="mt-1 bg-white/5 border-white/10 text-white placeholder:text-white/40"
+            className="mt-1"
             data-testid="input-invite-name"
           />
         </div>
         <div>
-          <Label htmlFor="invite-phone" className="text-sm text-white/50">Phone Number</Label>
+          <Label htmlFor="invite-phone" className={`text-sm ${themeTextSecondary || 'text-muted-foreground'}`}>
+            Phone Number
+          </Label>
           <Input
             id="invite-phone"
             placeholder="(555) 123-4567"
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="mt-1 bg-white/5 border-white/10 text-white placeholder:text-white/40"
+            className="mt-1"
             data-testid="input-invite-phone"
           />
         </div>
         <Button
           onClick={handleSendInvite}
           disabled={isSubmitting}
-          className="w-full bg-[#C9A36A] hover:bg-[#B8925A] text-white"
+          className={`w-full ${themeAccentBg || 'bg-[#C9A36A]'} hover:opacity-90 text-white`}
           data-testid="button-send-sms-invite"
         >
           {isSubmitting ? (
@@ -1114,7 +1311,7 @@ function SmsInviteForm({
         </Button>
       </div>
       
-      <p className="text-xs text-white/40 mt-3 text-center">
+      <p className={`text-xs ${themeTextSecondary || 'text-muted-foreground'} mt-3 text-center`}>
         They'll receive an opt-in text before getting the invite link
       </p>
     </div>
@@ -1124,9 +1321,19 @@ function SmsInviteForm({
 function ContributorsList({
   smsMembers,
   submissions,
+  themeCardBg,
+  themeTextPrimary,
+  themeTextSecondary,
+  themeBodyFont,
+  themeAccent,
 }: {
   smsMembers: Array<{ id: string; name: string; phone: string; hasSubmitted: boolean; consentStatus: string }>;
   submissions: Array<{ id: string; contributorName: string; smsMemberId?: string | null }>;
+  themeCardBg?: string;
+  themeTextPrimary?: string;
+  themeTextSecondary?: string;
+  themeBodyFont?: string;
+  themeAccent?: string;
 }) {
   const contributors: Array<{
     id: string;
@@ -1173,14 +1380,18 @@ function ContributorsList({
   };
 
   return (
-    <div className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-4">
+    <div className={`p-4 rounded-xl ${themeCardBg || 'bg-white'} dark:bg-card border border-border/40 transition-colors duration-300`}>
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white/60">
+        <div className={`w-10 h-10 rounded-full ${themeCardBg || 'bg-white'} dark:bg-muted flex items-center justify-center ${themeTextSecondary || 'text-muted-foreground'} flex-shrink-0`}>
           <Users className="w-5 h-5" />
         </div>
         <div>
-          <p className="font-medium text-white">Contributors ({contributors.length})</p>
-          <p className="text-sm text-white/50">{contributors.filter(c => c.hasSubmitted).length} videos received</p>
+          <p className={`font-medium ${themeTextPrimary || 'text-[#0B0B0B]'} dark:text-foreground ${themeBodyFont || ''}`}>
+            Contributors ({contributors.length})
+          </p>
+          <p className={`text-sm ${themeTextSecondary || 'text-muted-foreground'} ${themeBodyFont || ''}`}>
+            {contributors.filter(c => c.hasSubmitted).length} videos received
+          </p>
         </div>
       </div>
       
@@ -1188,16 +1399,18 @@ function ContributorsList({
         {contributors.map(contributor => (
           <div 
             key={contributor.id}
-            className={`flex items-center justify-between py-2 px-3 rounded-lg ${contributor.hasSubmitted ? 'bg-green-500/10' : 'bg-white/5'}`}
+            className={`flex items-center justify-between py-2 px-3 rounded-lg ${contributor.hasSubmitted ? 'bg-green-50 dark:bg-green-900/20' : 'bg-muted/30'}`}
             data-testid={`contributor-${contributor.id}`}
           >
             <div className="flex items-center gap-3">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${contributor.hasSubmitted ? 'bg-green-500/20 text-green-400' : 'bg-white/10 text-white/60'}`}>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${contributor.hasSubmitted ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300' : 'bg-muted text-muted-foreground'}`}>
                 {contributor.name.charAt(0).toUpperCase()}
               </div>
               <div>
-                <p className="font-medium text-sm text-white">{contributor.name}</p>
-                <p className="text-xs text-white/50">
+                <p className={`font-medium text-sm ${themeTextPrimary || 'text-[#0B0B0B]'} dark:text-foreground ${themeBodyFont || ''}`}>
+                  {contributor.name}
+                </p>
+                <p className={`text-xs ${themeTextSecondary || 'text-muted-foreground'}`}>
                   {contributor.source === "sms" ? (
                     <>Invited via text {contributor.phone && `· ${maskPhone(contributor.phone)}`}</>
                   ) : (
@@ -1208,12 +1421,14 @@ function ContributorsList({
             </div>
             <div>
               {contributor.hasSubmitted ? (
-                <span className="flex items-center gap-1 text-green-400 text-sm font-medium">
+                <span className="flex items-center gap-1 text-green-600 dark:text-green-400 text-sm font-medium">
                   <CheckCircle className="w-4 h-4" />
                   Submitted
                 </span>
               ) : (
-                <span className="text-sm text-white/50">Pending</span>
+                <span className={`text-sm ${themeTextSecondary || 'text-muted-foreground'}`}>
+                  Pending
+                </span>
               )}
             </div>
           </div>
