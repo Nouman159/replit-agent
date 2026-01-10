@@ -12,6 +12,9 @@ import CreateProject from "@/pages/CreateProject";
 import ContributorUpload from "@/pages/ContributorUpload";
 import ProjectDashboard from "@/pages/ProjectDashboard";
 import AdminDashboard from "@/pages/AdminDashboard";
+import Signup from "@/pages/Signup";
+import Login from "@/pages/Login";
+import Verify from "@/pages/Verify";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -26,6 +29,9 @@ function Router() {
       <Route path="/c/:token" component={ContributorUpload} />
       <Route path="/p/:id" component={ProjectDashboard} />
       <Route path="/admin" component={AdminDashboard} />
+      <Route path="/signup" component={Signup} />
+      <Route path="/login" component={Login} />
+      <Route path="/verify" component={Verify} />
       <Route component={NotFound} />
     </Switch>
   );

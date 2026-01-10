@@ -132,6 +132,16 @@ export const smsMessages = pgTable("sms_messages", {
   sentAt: timestamp("sent_at").defaultNow(),
 });
 
+// Phone verification codes for authentication
+export const verificationCodes = pgTable("verification_codes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  phone: text("phone").notNull(),
+  code: text("code").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  usedAt: timestamp("used_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const projectsRelations = relations(projects, ({ one, many }) => ({
   owner: one(profiles, { fields: [projects.ownerId], references: [profiles.id] }),
@@ -183,6 +193,7 @@ export type MessageLog = typeof messageLog.$inferSelect;
 export type ProjectAsset = typeof projectAssets.$inferSelect;
 export type SmsGroupMember = typeof smsGroupMembers.$inferSelect;
 export type SmsMessage = typeof smsMessages.$inferSelect;
+export type VerificationCode = typeof verificationCodes.$inferSelect;
 
 // Insert Types
 export type InsertProfile = z.infer<typeof insertProfileSchema>;

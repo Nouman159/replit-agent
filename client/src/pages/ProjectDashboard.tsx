@@ -23,6 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import React, { useState } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/use-auth";
 
 const OCCASION_OPTIONS = [
   "Birthday",
@@ -89,11 +90,13 @@ const THEME_STYLES: Record<ThemeStyle, {
 export default function ProjectDashboard() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const [copied, setCopied] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState<"standard" | "pro" | "card">("standard");
   const [readyToFinalize, setReadyToFinalize] = useState(false);
   const [themeStyle, setThemeStyle] = useState<ThemeStyle>("classic");
   const [cardImage, setCardImage] = useState<string | null>(null);
+  const [showSignupPrompt, setShowSignupPrompt] = useState(false);
   const cardImageInputRef = React.useRef<HTMLInputElement>(null);
   
   const theme = THEME_STYLES[themeStyle];
@@ -133,6 +136,10 @@ export default function ProjectDashboard() {
     : `${window.location.origin}/c/${id}`;
 
   const copyContributeLink = async () => {
+    if (!isAuthenticated) {
+      setShowSignupPrompt(true);
+      return;
+    }
     await navigator.clipboard.writeText(shareLink);
     setCopied(true);
     toast({ title: "Link copied!" });
@@ -140,6 +147,10 @@ export default function ProjectDashboard() {
   };
 
   const copyWithMessage = async () => {
+    if (!isAuthenticated) {
+      setShowSignupPrompt(true);
+      return;
+    }
     const message = project?.message 
       ? `${project.message}\n\nRecord your video here: ${shareLink}`
       : `You're invited to record a video for ${project?.recipientFullName}!\n\nRecord your video here: ${shareLink}`;
@@ -900,6 +911,39 @@ export default function ProjectDashboard() {
               {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Signup Prompt Dialog */}
+      <Dialog open={showSignupPrompt} onOpenChange={setShowSignupPrompt}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Save your project</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-muted-foreground mb-4">
+              Create a free account to save your project and share the invite link with contributors.
+            </p>
+            <div className="space-y-3">
+              <Link href={`/signup?redirect=/p/${id}`}>
+                <Button 
+                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+                  data-testid="button-signup-prompt"
+                >
+                  Sign up to continue
+                </Button>
+              </Link>
+              <Link href={`/login?redirect=/p/${id}`}>
+                <Button 
+                  variant="outline" 
+                  className="w-full"
+                  data-testid="button-login-prompt"
+                >
+                  Already have an account? Log in
+                </Button>
+              </Link>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

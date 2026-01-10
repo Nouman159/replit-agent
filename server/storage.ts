@@ -1,19 +1,27 @@
 import { db } from "./db";
 import {
   profiles, projects, projectTokens, invitees, promptQuestions, submissions, 
-  messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages,
+  messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes,
   type Profile, type Project, type ProjectToken, type Invitee, type PromptQuestion,
   type Submission, type AdminTask, type MessageLog, type SmsGroupMember, type SmsMessage,
+  type VerificationCode,
   type InsertProfile, type InsertProject, type InsertInvitee, type InsertSubmission,
   type InsertAdminTask, type InsertSmsGroupMember
 } from "@shared/schema";
-import { eq, desc, sql, asc } from "drizzle-orm";
+import { eq, desc, sql, asc, and, gt } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
   // Profiles
   createProfile(profile: InsertProfile): Promise<Profile>;
   getProfileByEmail(email: string): Promise<Profile | undefined>;
+  getProfileByPhone(phone: string): Promise<Profile | undefined>;
+  getProfileById(id: string): Promise<Profile | undefined>;
+  
+  // Verification Codes
+  createVerificationCode(phone: string, code: string, expiresAt: Date): Promise<VerificationCode>;
+  getValidVerificationCode(phone: string, code: string): Promise<VerificationCode | undefined>;
+  markVerificationCodeUsed(id: string): Promise<void>;
   
   // Projects
   createProject(project: InsertProject, ownerId: string): Promise<Project>;
@@ -57,6 +65,38 @@ export class DatabaseStorage implements IStorage {
   async getProfileByEmail(email: string): Promise<Profile | undefined> {
     const [profile] = await db.select().from(profiles).where(eq(profiles.email, email));
     return profile;
+  }
+
+  async getProfileByPhone(phone: string): Promise<Profile | undefined> {
+    const [profile] = await db.select().from(profiles).where(eq(profiles.phone, phone));
+    return profile;
+  }
+
+  async getProfileById(id: string): Promise<Profile | undefined> {
+    const [profile] = await db.select().from(profiles).where(eq(profiles.id, id));
+    return profile;
+  }
+
+  async createVerificationCode(phone: string, code: string, expiresAt: Date): Promise<VerificationCode> {
+    const [newCode] = await db.insert(verificationCodes).values({ phone, code, expiresAt }).returning();
+    return newCode;
+  }
+
+  async getValidVerificationCode(phone: string, code: string): Promise<VerificationCode | undefined> {
+    const [validCode] = await db.select().from(verificationCodes)
+      .where(and(
+        eq(verificationCodes.phone, phone),
+        eq(verificationCodes.code, code),
+        gt(verificationCodes.expiresAt, new Date()),
+        sql`${verificationCodes.usedAt} IS NULL`
+      ))
+      .orderBy(desc(verificationCodes.createdAt))
+      .limit(1);
+    return validCode;
+  }
+
+  async markVerificationCodeUsed(id: string): Promise<void> {
+    await db.update(verificationCodes).set({ usedAt: new Date() }).where(eq(verificationCodes.id, id));
   }
 
   async createProject(project: InsertProject, ownerId: string): Promise<Project> {

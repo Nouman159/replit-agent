@@ -1,5 +1,10 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import type { Server } from "http";
+import type { Session } from "express-session";
+
+interface AuthenticatedSession extends Session {
+  userId?: string;
+}
 import { storage } from "./storage";
 import { api, errorSchemas } from "@shared/routes";
 import { z } from "zod";
@@ -58,10 +63,180 @@ function isValidUUID(id: string): boolean {
   return UUID_REGEX.test(id);
 }
 
+// Generate a 6-digit verification code
+function generateVerificationCode(): string {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  // === Authentication ===
+  const phoneRegex = /^\+?[1-9]\d{6,14}$/;
+  
+  app.post("/api/auth/signup", async (req, res) => {
+    try {
+      const { name, phone } = req.body;
+      if (!name || typeof name !== "string" || name.trim().length < 1) {
+        return res.status(400).json({ message: "Valid name is required" });
+      }
+      if (!phone || typeof phone !== "string" || !phoneRegex.test(phone.replace(/[\s\-()]/g, ""))) {
+        return res.status(400).json({ message: "Valid phone number is required" });
+      }
+
+      // Check if user already exists
+      const existingProfile = await storage.getProfileByPhone(phone);
+      if (existingProfile) {
+        return res.status(400).json({ message: "An account with this phone number already exists. Please log in." });
+      }
+
+      // Generate and store verification code
+      const code = generateVerificationCode();
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+      await storage.createVerificationCode(phone, code, expiresAt);
+
+      // In production, send SMS here via Twilio
+      console.log(`[SMS] Verification code for ${phone}: ${code}`);
+
+      res.json({ success: true, message: "Verification code sent" });
+    } catch (error) {
+      console.error("Signup error:", error);
+      res.status(500).json({ message: "Failed to send verification code" });
+    }
+  });
+
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { phone } = req.body;
+      if (!phone || typeof phone !== "string" || !phoneRegex.test(phone.replace(/[\s\-()]/g, ""))) {
+        return res.status(400).json({ message: "Valid phone number is required" });
+      }
+
+      // Check if user exists
+      const profile = await storage.getProfileByPhone(phone);
+      if (!profile) {
+        return res.status(404).json({ message: "No account found with this phone number. Please sign up first." });
+      }
+
+      // Generate and store verification code
+      const code = generateVerificationCode();
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+      await storage.createVerificationCode(phone, code, expiresAt);
+
+      // In production, send SMS here via Twilio
+      console.log(`[SMS] Verification code for ${phone}: ${code}`);
+
+      res.json({ success: true, message: "Verification code sent" });
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Failed to send verification code" });
+    }
+  });
+
+  app.post("/api/auth/verify", async (req, res) => {
+    try {
+      const { phone, code, name } = req.body;
+      if (!phone || typeof phone !== "string") {
+        return res.status(400).json({ message: "Phone is required" });
+      }
+      if (!code || typeof code !== "string" || !/^\d{6}$/.test(code)) {
+        return res.status(400).json({ message: "Valid 6-digit code is required" });
+      }
+
+      // Check verification code
+      const validCode = await storage.getValidVerificationCode(phone, code);
+      if (!validCode) {
+        return res.status(400).json({ message: "Invalid or expired verification code" });
+      }
+
+      // Mark code as used
+      await storage.markVerificationCodeUsed(validCode.id);
+
+      // Get or create profile
+      let profile = await storage.getProfileByPhone(phone);
+      if (!profile) {
+        // Create new profile (signup flow)
+        const email = `${phone.replace(/\D/g, "")}@phone.local`;
+        profile = await storage.createProfile({
+          fullName: name || "User",
+          email,
+          phone,
+          role: "owner",
+        });
+      }
+
+      // Set session
+      (req.session as AuthenticatedSession).userId = profile.id;
+
+      res.json({ 
+        success: true, 
+        user: { id: profile.id, fullName: profile.fullName, phone: profile.phone }
+      });
+    } catch (error) {
+      console.error("Verify error:", error);
+      res.status(500).json({ message: "Verification failed" });
+    }
+  });
+
+  app.post("/api/auth/resend", async (req, res) => {
+    try {
+      const { phone } = req.body;
+      if (!phone || typeof phone !== "string" || !phoneRegex.test(phone.replace(/[\s\-()]/g, ""))) {
+        return res.status(400).json({ message: "Valid phone number is required" });
+      }
+
+      // Generate and store verification code
+      const code = generateVerificationCode();
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+      await storage.createVerificationCode(phone, code, expiresAt);
+
+      // In production, send SMS here via Twilio
+      console.log(`[SMS] Verification code for ${phone}: ${code}`);
+
+      res.json({ success: true, message: "Verification code sent" });
+    } catch (error) {
+      console.error("Resend error:", error);
+      res.status(500).json({ message: "Failed to resend verification code" });
+    }
+  });
+
+  app.get("/api/auth/me", async (req, res) => {
+    try {
+      const userId = (req.session as AuthenticatedSession)?.userId;
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const profile = await storage.getProfileById(userId);
+      if (!profile) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      res.json({ 
+        user: { id: profile.id, fullName: profile.fullName, phone: profile.phone }
+      });
+    } catch (error) {
+      console.error("Me error:", error);
+      res.status(500).json({ message: "Failed to get user" });
+    }
+  });
+
+  app.post("/api/auth/logout", async (req, res) => {
+    try {
+      req.session.destroy((err) => {
+        if (err) {
+          console.error("Logout error:", err);
+          return res.status(500).json({ message: "Failed to logout" });
+        }
+        res.json({ success: true });
+      });
+    } catch (error) {
+      console.error("Logout error:", error);
+      res.status(500).json({ message: "Failed to logout" });
+    }
+  });
 
   // === Public ===
   app.get(api.public.getProjectByToken.path, async (req, res) => {

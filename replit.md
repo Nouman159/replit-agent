@@ -46,12 +46,22 @@ Preferred communication style: Simple, everyday language.
 - **prompt_questions**: Configurable questions for contributors
 - **admin_tasks**: Workflow tasks for fulfillment operators
 - **message_log**: Email/SMS communication tracking
+- **verification_codes**: Phone verification codes for authentication
 
 ### API Structure
+- Auth routes (`/api/auth/*`): Phone-based signup, login, verification
 - Public routes (`/api/public/*`): Token-based access for contributors
 - Project routes (`/api/projects/*`): Owner project management
 - Admin routes (`/api/admin/*`): Dashboard and task management
 - Route definitions centralized in `shared/routes.ts` with Zod validation
+
+### Authentication System
+- **Phone-based auth**: Users sign up with name + phone number
+- **SMS verification**: 6-digit codes with 10-minute expiry (currently logs to console)
+- **Session management**: express-session with PostgreSQL store (connect-pg-simple)
+- **Protected actions**: Sharing project links requires authentication
+- **Auth pages**: /signup, /login, /verify with redirect support
+- **Auth hook**: `useAuth()` hook provides `user`, `isAuthenticated`, `isLoading`
 
 ### Project Status Workflow
 Projects progress through: `collecting` → `ready_to_finalize` → `compiling` → `review_sent` → `approved` → `shipped` → `completed`
