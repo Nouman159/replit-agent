@@ -144,7 +144,7 @@ export async function registerRoutes(
       if (!project) return res.status(404).json({ message: "Project not found" });
 
       // Allow additional fields beyond the strict schema
-      const { contributorName, contributorEmail, videoPath, videoUrl, durationSeconds } = req.body;
+      const { contributorName, contributorEmail, videoPath, videoUrl, durationSeconds, memberToken } = req.body;
       
       if (!contributorName || !videoPath) {
         return res.status(400).json({ message: "Missing required fields: contributorName and videoPath" });
@@ -152,6 +152,17 @@ export async function registerRoutes(
       
       // Get next display order
       const displayOrder = await storage.getNextDisplayOrder(project.id);
+      
+      // Check if there's an SMS member token to link
+      let smsMemberId: string | undefined;
+      if (memberToken) {
+        const smsMember = await storage.getSmsGroupMemberByToken(memberToken);
+        if (smsMember && smsMember.projectId === project.id) {
+          smsMemberId = smsMember.id;
+          // Mark the member as having submitted
+          await storage.markSmsGroupMemberSubmitted(smsMember.id);
+        }
+      }
       
       const submission = await storage.createSubmission({
         contributorName,
@@ -161,6 +172,7 @@ export async function registerRoutes(
         videoUrl,
         durationSeconds,
         displayOrder,
+        smsMemberId,
       });
       
       console.log(`[Email] New submission for ${project.recipientFullName} from ${contributorName}`);
