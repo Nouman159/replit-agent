@@ -15,6 +15,7 @@ import AdminDashboard from "@/pages/AdminDashboard";
 import Signup from "@/pages/Signup";
 import Login from "@/pages/Login";
 import Verify from "@/pages/Verify";
+import Projects from "@/pages/Projects";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -32,6 +33,7 @@ function Router() {
       <Route path="/signup" component={Signup} />
       <Route path="/login" component={Login} />
       <Route path="/verify" component={Verify} />
+      <Route path="/projects" component={Projects} />
       <Route component={NotFound} />
     </Switch>
   );

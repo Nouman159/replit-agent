@@ -147,15 +147,28 @@ export default function Home() {
           <span className="text-xl font-semibold tracking-tight text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="logo-header">
             103Legacy
           </span>
-          <Link href="/login">
-            <Button 
-              variant="ghost" 
-              className="text-[#0B0B0B] dark:text-[#F7F3ED] hover:bg-[#0B0B0B]/10 dark:hover:bg-[#F7F3ED]/10"
-              data-testid="button-login-header"
-            >
-              Log In
-            </Button>
-          </Link>
+          <div className="flex items-center gap-2">
+            {/* DEV ONLY - Remove before production */}
+            <Link href="/projects">
+              <Button 
+                variant="outline" 
+                size="sm"
+                className="text-xs border-dashed border-orange-400 text-orange-600 dark:text-orange-400"
+                data-testid="button-dev-projects"
+              >
+                [DEV] Projects
+              </Button>
+            </Link>
+            <Link href="/login">
+              <Button 
+                variant="ghost" 
+                className="text-[#0B0B0B] dark:text-[#F7F3ED] hover:bg-[#0B0B0B]/10 dark:hover:bg-[#F7F3ED]/10"
+                data-testid="button-login-header"
+              >
+                Log In
+              </Button>
+            </Link>
+          </div>
         </div>
       </header>
 
