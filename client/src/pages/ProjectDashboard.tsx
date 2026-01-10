@@ -5,7 +5,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -354,7 +353,7 @@ export default function ProjectDashboard() {
                   data-testid="button-edit-occasion-inline"
                 >
                   <h1 className={`text-4xl sm:text-5xl font-bold ${theme.accent} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
-                    {project.occasionType || "Special Occasion"}
+                    {project.occasionType || "Preview Video"}
                   </h1>
                   <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
                 </button>
@@ -657,7 +656,8 @@ export default function ProjectDashboard() {
                 
                 {/* Video Count Badge - Top Right */}
                 <div className="absolute top-4 right-4 z-20">
-                  <div className={`w-12 h-12 rounded-full ${theme.accentBg} flex items-center justify-center shadow-lg border-2 border-white dark:border-gray-800`}>
+                  <div className={`px-3 py-2 rounded-full ${theme.accentBg} flex items-center gap-1.5 shadow-lg border-2 border-white dark:border-gray-800`}>
+                    <Video className="w-4 h-4 text-white" />
                     <span className="text-white font-bold text-lg" data-testid="badge-video-count">
                       {submissionCount}
                     </span>
