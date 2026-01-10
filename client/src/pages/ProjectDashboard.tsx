@@ -1257,6 +1257,8 @@ function VideoPreviewPlayer({
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentVideoIndex, setCurrentVideoIndex] = useState(-1);
   const [showTitleCard, setShowTitleCard] = useState(true);
+  const [isFading, setIsFading] = useState(false);
+  const [titleCardOpacity, setTitleCardOpacity] = useState(1);
   const videoRef = React.useRef<HTMLVideoElement>(null);
 
   const videosWithUrls = submissions.filter(s => s.videoUrl);
@@ -1264,9 +1266,19 @@ function VideoPreviewPlayer({
 
   const handlePlay = () => {
     if (videosWithUrls.length === 0) return;
-    setShowTitleCard(false);
+    setIsFading(true);
     setCurrentVideoIndex(0);
-    setIsPlaying(true);
+    
+    setTimeout(() => {
+      setTitleCardOpacity(0);
+      
+      setTimeout(() => {
+        setShowTitleCard(false);
+        setIsPlaying(true);
+        setIsFading(false);
+        setTitleCardOpacity(1);
+      }, 500);
+    }, 1000);
   };
 
   const handleVideoEnd = () => {
@@ -1283,6 +1295,8 @@ function VideoPreviewPlayer({
     setIsPlaying(false);
     setShowTitleCard(true);
     setCurrentVideoIndex(-1);
+    setIsFading(false);
+    setTitleCardOpacity(1);
     if (videoRef.current) {
       videoRef.current.pause();
     }
@@ -1298,7 +1312,10 @@ function VideoPreviewPlayer({
     <Card className={`overflow-hidden border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
       <div className={`aspect-[9/16] ${theme.bg} dark:from-muted dark:to-muted/50 relative flex items-center justify-center transition-colors duration-300`}>
         {showTitleCard ? (
-          <>
+          <div 
+            className="absolute inset-0 transition-opacity duration-500"
+            style={{ opacity: titleCardOpacity }}
+          >
             {cardImage ? (
               <img 
                 src={cardImage} 
@@ -1313,13 +1330,15 @@ function VideoPreviewPlayer({
               </div>
             )}
             
-            <div className={`text-center px-6 relative z-10 ${cardImage ? 'bg-black/40 py-8 px-8 rounded-xl backdrop-blur-sm' : ''}`}>
-              <p className={`text-2xl font-bold ${cardImage ? 'text-white' : theme.textPrimary} ${theme.titleFont} dark:text-foreground mb-2 transition-all duration-300`} data-testid="text-occasion-message">
-                {occasionMessage}
-              </p>
-              <p className={`text-sm ${cardImage ? 'text-white/80' : theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
-                {videosWithUrls.length} video{videosWithUrls.length !== 1 ? 's' : ''} from friends & family
-              </p>
+            <div className={`absolute inset-0 flex items-center justify-center`}>
+              <div className={`text-center px-6 relative z-10 ${cardImage ? 'bg-black/40 py-8 px-8 rounded-xl backdrop-blur-sm' : ''}`}>
+                <p className={`text-2xl font-bold ${cardImage ? 'text-white' : theme.textPrimary} ${theme.titleFont} dark:text-foreground mb-2 transition-all duration-300`} data-testid="text-occasion-message">
+                  {occasionMessage}
+                </p>
+                <p className={`text-sm ${cardImage ? 'text-white/80' : theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
+                  {videosWithUrls.length} video{videosWithUrls.length !== 1 ? 's' : ''} from friends & family
+                </p>
+              </div>
             </div>
 
             <div className="absolute top-4 right-4 z-20">
@@ -1343,7 +1362,7 @@ function VideoPreviewPlayer({
                 {cardImage ? "Change" : "Add Photo"}
               </Button>
               
-              {videosWithUrls.length > 0 && (
+              {videosWithUrls.length > 0 && !isFading && (
                 <Button 
                   size="sm" 
                   className="rounded-full shadow-lg bg-white text-[#0B0B0B] hover:bg-white/90"
@@ -1355,7 +1374,7 @@ function VideoPreviewPlayer({
                 </Button>
               )}
             </div>
-          </>
+          </div>
         ) : (
           <>
             {currentVideoIndex >= 0 && videosWithUrls[currentVideoIndex]?.videoUrl && (
