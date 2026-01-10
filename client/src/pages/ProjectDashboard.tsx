@@ -452,35 +452,6 @@ export default function ProjectDashboard() {
               )}
             </div>
 
-            {/* Settings Section */}
-            <div className={`p-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-border/40`}>
-              <h3 className={`text-sm font-medium ${theme.textSecondary} ${theme.bodyFont} uppercase tracking-wide mb-4`}>Settings</h3>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>Allow Gifts</p>
-                    <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont}`}>Let participants contribute gift cards</p>
-                  </div>
-                  <Switch
-                    checked={project.allowGifts ?? true}
-                    onCheckedChange={(checked) => updateProject.mutate({ allowGifts: checked })}
-                    data-testid="switch-allow-gifts"
-                  />
-                </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>Party Mode</p>
-                    <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont}`}>Let everyone watch as videos are added</p>
-                  </div>
-                  <Switch
-                    checked={project.partyMode ?? false}
-                    onCheckedChange={(checked) => updateProject.mutate({ partyMode: checked })}
-                    data-testid="switch-party-mode"
-                  />
-                </div>
-              </div>
-            </div>
-
             {/* Share Link & SMS Invite */}
             <div className="space-y-4">
               <DetailRow 
@@ -508,19 +479,6 @@ export default function ProjectDashboard() {
                 }
               />
 
-              {/* SMS Invite Form */}
-              <SmsInviteForm 
-                projectId={id!}
-                recipientName={project.recipientFullName}
-                inviterName="You"
-                themeCardBg={theme.cardBg}
-                themeTextPrimary={theme.textPrimary}
-                themeTextSecondary={theme.textSecondary}
-                themeBodyFont={theme.bodyFont}
-                themeAccent={theme.accent}
-                themeAccentBg={theme.accentBg}
-              />
-              
               {/* Contributors List */}
               <ContributorsList 
                 smsMembers={project.smsGroupMembers || []}
@@ -1177,144 +1135,6 @@ function PackageOption({
       <p className="text-lg font-bold text-[#0B0B0B] dark:text-foreground">{price}</p>
       <p className="text-sm text-muted-foreground">{description}</p>
     </button>
-  );
-}
-
-function SmsInviteForm({
-  projectId,
-  recipientName,
-  inviterName,
-  themeCardBg,
-  themeTextPrimary,
-  themeTextSecondary,
-  themeBodyFont,
-  themeAccent,
-  themeAccentBg,
-}: {
-  projectId: string;
-  recipientName: string;
-  inviterName: string;
-  themeCardBg?: string;
-  themeTextPrimary?: string;
-  themeTextSecondary?: string;
-  themeBodyFont?: string;
-  themeAccent?: string;
-  themeAccentBg?: string;
-}) {
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const { toast } = useToast();
-
-  const handleSendInvite = async () => {
-    if (!name.trim() || !phone.trim()) {
-      toast({
-        title: "Please fill in all fields",
-        description: "Both name and phone number are required",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Basic phone validation
-    const cleanPhone = phone.replace(/\D/g, "");
-    if (cleanPhone.length < 10) {
-      toast({
-        title: "Invalid phone number",
-        description: "Please enter a valid phone number",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      await apiRequest("POST", `/api/projects/${projectId}/sms-invite`, {
-        name: name.trim(),
-        phone: cleanPhone,
-      });
-      
-      toast({
-        title: "Invite sent!",
-        description: `${name} will receive an opt-in request to join.`,
-      });
-      setName("");
-      setPhone("");
-      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId] });
-    } catch (error) {
-      toast({
-        title: "Failed to send invite",
-        description: "Please try again",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <div className={`p-4 rounded-xl ${themeCardBg || 'bg-white'} dark:bg-card border border-border/40 transition-colors duration-300`}>
-      <div className="flex items-center gap-3 mb-4">
-        <div className={`w-10 h-10 rounded-full ${themeCardBg || 'bg-white'} dark:bg-muted flex items-center justify-center ${themeTextSecondary || 'text-muted-foreground'} flex-shrink-0`}>
-          <UserPlus className="w-5 h-5" />
-        </div>
-        <div>
-          <p className={`font-medium ${themeTextPrimary || 'text-[#0B0B0B]'} dark:text-foreground ${themeBodyFont || ''}`}>
-            Invite via Text
-          </p>
-          <p className={`text-sm ${themeTextSecondary || 'text-muted-foreground'} ${themeBodyFont || ''}`}>
-            Send an invite to record a video
-          </p>
-        </div>
-      </div>
-      
-      <div className="space-y-3">
-        <div>
-          <Label htmlFor="invite-name" className={`text-sm ${themeTextSecondary || 'text-muted-foreground'}`}>
-            Their Name
-          </Label>
-          <Input
-            id="invite-name"
-            placeholder="e.g. John"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1"
-            data-testid="input-invite-name"
-          />
-        </div>
-        <div>
-          <Label htmlFor="invite-phone" className={`text-sm ${themeTextSecondary || 'text-muted-foreground'}`}>
-            Phone Number
-          </Label>
-          <Input
-            id="invite-phone"
-            placeholder="(555) 123-4567"
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="mt-1"
-            data-testid="input-invite-phone"
-          />
-        </div>
-        <Button
-          onClick={handleSendInvite}
-          disabled={isSubmitting}
-          className={`w-full ${themeAccentBg || 'bg-[#C9A36A]'} hover:opacity-90 text-white`}
-          data-testid="button-send-sms-invite"
-        >
-          {isSubmitting ? (
-            <Loader2 className="w-4 h-4 animate-spin mr-2" />
-          ) : (
-            <Send className="w-4 h-4 mr-2" />
-          )}
-          Send Invite
-        </Button>
-      </div>
-      
-      <p className={`text-xs ${themeTextSecondary || 'text-muted-foreground'} mt-3 text-center`}>
-        They'll receive an opt-in text before getting the invite link
-      </p>
-    </div>
   );
 }
 
