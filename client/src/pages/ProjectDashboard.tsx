@@ -357,17 +357,6 @@ export default function ProjectDashboard() {
 
             <div className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 divide-y divide-white/10">
               <DetailRow 
-                icon={<Users className="w-5 h-5" />}
-                label="Hosted by"
-                value={user?.fullName || "(your name)"}
-                placeholder="(optional) host nickname"
-              />
-              <DetailRow 
-                icon={<Video className="w-5 h-5" />}
-                label="Video submissions"
-                value={`${submissionCount} received`}
-              />
-              <DetailRow 
                 icon={<Gift className="w-5 h-5" />}
                 label="Allow Gifts"
                 value="Let participants contribute gift cards"
