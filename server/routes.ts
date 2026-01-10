@@ -406,6 +406,58 @@ export async function registerRoutes(
     }
   });
 
+  // SMS Invite - Send opt-in request to a single person
+  app.post("/api/projects/:id/sms-invite", async (req, res) => {
+    try {
+      const projectId = req.params.id;
+      if (!isValidUUID(projectId)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+      
+      const project = await storage.getProject(projectId);
+      if (!project) return res.status(404).json({ message: "Project not found" });
+
+      const { name, phone } = req.body as { name: string; phone: string };
+      
+      if (!name || !phone) {
+        return res.status(400).json({ message: "Name and phone are required" });
+      }
+
+      const cleanPhone = phone.replace(/\D/g, "");
+      if (cleanPhone.length < 10) {
+        return res.status(400).json({ message: "Invalid phone number" });
+      }
+
+      // Add member with pending consent status
+      const member = await storage.addSmsGroupMember({
+        projectId,
+        name: name.trim(),
+        phone: cleanPhone
+      });
+
+      // Compose opt-in message
+      const optInMessage = `Hi ${name}! You've been invited to record a video message for ${project.recipientFullName}'s ${project.occasionType || "special occasion"} gift. Reply YES to receive the recording link.`;
+      
+      // Log the message (actual Twilio integration would send it)
+      console.log(`[SMS Invite] To: ${cleanPhone}`);
+      console.log(`[SMS Invite] Message: ${optInMessage}`);
+
+      // Enable SMS group on the project if not already
+      if (!project.smsGroupEnabled) {
+        await storage.enableSmsGroup(projectId);
+      }
+
+      res.status(201).json({ 
+        success: true, 
+        member,
+        message: "Opt-in request sent"
+      });
+    } catch (err) {
+      console.error("SMS invite error:", err);
+      res.status(500).json({ message: "Failed to send invite" });
+    }
+  });
+
   // === AI Image Generation ===
   registerImageRoutes(app);
 

@@ -13,14 +13,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { 
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
-  MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown
+  MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown,
+  Phone, Send, UserPlus
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import React, { useState } from "react";
-import { SmsGroupSetup } from "@/components/SmsGroupSetup";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const OCCASION_OPTIONS = [
@@ -89,8 +89,7 @@ export default function ProjectDashboard() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
-  const [showSmsSetup, setShowSmsSetup] = useState(false);
-  const [selectedPackage, setSelectedPackage] = useState<"standard" | "pro">("standard");
+    const [selectedPackage, setSelectedPackage] = useState<"standard" | "pro">("standard");
   const [themeStyle, setThemeStyle] = useState<ThemeStyle>("classic");
   const [cardImage, setCardImage] = useState<string | null>(null);
   const cardImageInputRef = React.useRef<HTMLInputElement>(null);
@@ -318,11 +317,33 @@ export default function ProjectDashboard() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            {/* Project Title */}
+            {/* Project Title - Combined Name + Occasion */}
             <div>
-              <h1 className={`text-4xl sm:text-5xl font-bold ${theme.textPrimary} ${theme.titleFont} dark:text-foreground tracking-tight mb-4 transition-all duration-300`} data-testid="text-project-title">
-                {project.recipientFullName}'s Gift
-              </h1>
+              <div className="flex items-center gap-2 flex-wrap mb-4">
+                <button 
+                  onClick={openEditRecipient}
+                  className="group inline-flex items-center gap-1"
+                  data-testid="button-edit-recipient-inline"
+                >
+                  <h1 className={`text-4xl sm:text-5xl font-bold ${theme.textPrimary} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`} data-testid="text-project-title">
+                    {project.recipientFullName}'s
+                  </h1>
+                  <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
+                </button>
+                <button 
+                  onClick={openEditOccasion}
+                  className="group inline-flex items-center gap-1"
+                  data-testid="button-edit-occasion-inline"
+                >
+                  <h1 className={`text-4xl sm:text-5xl font-bold ${theme.accent} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
+                    {project.occasionType || "Special Occasion"}
+                  </h1>
+                  <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
+                </button>
+                <h1 className={`text-4xl sm:text-5xl font-bold ${theme.textPrimary} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
+                  Gift
+                </h1>
+              </div>
               
               {/* Style Tabs */}
               <div className="flex flex-wrap gap-2">
@@ -367,56 +388,8 @@ export default function ProjectDashboard() {
               </div>
             </button>
 
-            {/* Details List */}
+            {/* Share Link & SMS Invite */}
             <div className="space-y-4">
-              <DetailRow 
-                icon={<Heart className="w-5 h-5" />}
-                label="Created for"
-                value={project.recipientFullName}
-                editable
-                onEdit={openEditRecipient}
-                testId="text-recipient-name"
-                themeCardBg={theme.cardBg}
-                themeTextPrimary={theme.textPrimary}
-                themeTextSecondary={theme.textSecondary}
-                themeBodyFont={theme.bodyFont}
-              />
-              
-              <DetailRow 
-                icon={<CalendarIcon className="w-5 h-5" />}
-                label="Occasion"
-                value={project.occasionType || "Special Occasion"}
-                editable
-                onEdit={openEditOccasion}
-                testId="text-occasion-type"
-                themeCardBg={theme.cardBg}
-                themeTextPrimary={theme.textPrimary}
-                themeTextSecondary={theme.textSecondary}
-                themeBodyFont={theme.bodyFont}
-              />
-              
-              <DetailRow 
-                icon={<Video className="w-5 h-5" />}
-                label="Videos received"
-                value={`${submissionCount} video${submissionCount !== 1 ? "s" : ""}`}
-                testId="text-submission-count"
-                themeCardBg={theme.cardBg}
-                themeTextPrimary={theme.textPrimary}
-                themeTextSecondary={theme.textSecondary}
-                themeBodyFont={theme.bodyFont}
-              />
-              
-              <DetailRow 
-                icon={<Users className="w-5 h-5" />}
-                label="Contributors"
-                value={inviteeCount > 0 ? `${inviteeCount} invited` : "Share link to invite"}
-                testId="text-invitee-count"
-                themeCardBg={theme.cardBg}
-                themeTextPrimary={theme.textPrimary}
-                themeTextSecondary={theme.textSecondary}
-                themeBodyFont={theme.bodyFont}
-              />
-
               <DetailRow 
                 icon={<Link2 className="w-5 h-5" />}
                 label="Share link"
@@ -442,31 +415,17 @@ export default function ProjectDashboard() {
                 }
               />
 
-              <DetailRow 
-                icon={<MessageSquare className="w-5 h-5" />}
-                label="AI Group Texts"
+              {/* SMS Invite Form */}
+              <SmsInviteForm 
+                projectId={id!}
+                recipientName={project.recipientFullName}
+                inviterName="You"
                 themeCardBg={theme.cardBg}
                 themeTextPrimary={theme.textPrimary}
                 themeTextSecondary={theme.textSecondary}
                 themeBodyFont={theme.bodyFont}
-                value={
-                  project.smsGroupEnabled ? (
-                    <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
-                      <Check className="w-3 h-3 mr-1" />
-                      Enabled
-                    </Badge>
-                  ) : (
-                    <Button 
-                      size="sm" 
-                      variant="outline"
-                      onClick={() => setShowSmsSetup(true)}
-                      className="h-7"
-                      data-testid="button-enable-ai-texts"
-                    >
-                      Enable
-                    </Button>
-                  )
-                }
+                themeAccent={theme.accent}
+                themeAccentBg={theme.accentBg}
               />
             </div>
 
@@ -646,6 +605,15 @@ export default function ProjectDashboard() {
                   />
                 ) : null}
                 
+                {/* Video Count Badge - Top Right */}
+                <div className="absolute top-4 right-4 z-20">
+                  <div className={`w-12 h-12 rounded-full ${theme.accentBg} flex items-center justify-center shadow-lg border-2 border-white dark:border-gray-800`}>
+                    <span className="text-white font-bold text-lg" data-testid="badge-video-count">
+                      {submissionCount}
+                    </span>
+                  </div>
+                </div>
+                
                 <div className={`text-center px-6 relative z-10 ${cardImage ? 'bg-black/30 py-6 rounded-xl backdrop-blur-sm' : ''}`}>
                   {!cardImage && (
                     <div className={`w-20 h-20 mx-auto mb-4 rounded-full ${theme.accentBgLight} flex items-center justify-center`}>
@@ -657,9 +625,6 @@ export default function ProjectDashboard() {
                   </p>
                   <p className={`text-sm ${cardImage ? 'text-white/80' : theme.textSecondary} ${theme.bodyFont} mb-2 transition-all duration-300`}>
                     {project.occasionType || "A Special Gift"}
-                  </p>
-                  <p className={`text-xs ${cardImage ? 'text-white/70' : theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
-                    {submissionCount} video{submissionCount !== 1 ? "s" : ""} collected
                   </p>
                 </div>
                 
@@ -884,33 +849,6 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <AnimatePresence>
-        {showSmsSetup && (
-          <SmsGroupSetup
-            projectId={id!}
-            recipientName={project.recipientFullName}
-            onClose={() => setShowSmsSetup(false)}
-            onComplete={async (members) => {
-              try {
-                await apiRequest("POST", `/api/projects/${id}/sms-group`, { members });
-                queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
-                toast({
-                  title: "AI Group Texts enabled!",
-                  description: `${members.length} members added. We'll handle the reminders.`,
-                });
-                setShowSmsSetup(false);
-              } catch (error) {
-                toast({
-                  title: "Error",
-                  description: "Failed to enable AI texts. Please try again.",
-                  variant: "destructive",
-                });
-              }
-            }}
-          />
-        )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -1006,5 +944,143 @@ function PackageOption({
       <p className="text-lg font-bold text-[#0B0B0B] dark:text-foreground">{price}</p>
       <p className="text-sm text-muted-foreground">{description}</p>
     </button>
+  );
+}
+
+function SmsInviteForm({
+  projectId,
+  recipientName,
+  inviterName,
+  themeCardBg,
+  themeTextPrimary,
+  themeTextSecondary,
+  themeBodyFont,
+  themeAccent,
+  themeAccentBg,
+}: {
+  projectId: string;
+  recipientName: string;
+  inviterName: string;
+  themeCardBg?: string;
+  themeTextPrimary?: string;
+  themeTextSecondary?: string;
+  themeBodyFont?: string;
+  themeAccent?: string;
+  themeAccentBg?: string;
+}) {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+
+  const handleSendInvite = async () => {
+    if (!name.trim() || !phone.trim()) {
+      toast({
+        title: "Please fill in all fields",
+        description: "Both name and phone number are required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Basic phone validation
+    const cleanPhone = phone.replace(/\D/g, "");
+    if (cleanPhone.length < 10) {
+      toast({
+        title: "Invalid phone number",
+        description: "Please enter a valid phone number",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await apiRequest("POST", `/api/projects/${projectId}/sms-invite`, {
+        name: name.trim(),
+        phone: cleanPhone,
+      });
+      
+      toast({
+        title: "Invite sent!",
+        description: `${name} will receive an opt-in request to join.`,
+      });
+      setName("");
+      setPhone("");
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId] });
+    } catch (error) {
+      toast({
+        title: "Failed to send invite",
+        description: "Please try again",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className={`p-4 rounded-xl ${themeCardBg || 'bg-white'} dark:bg-card border border-border/40 transition-colors duration-300`}>
+      <div className="flex items-center gap-3 mb-4">
+        <div className={`w-10 h-10 rounded-full ${themeCardBg || 'bg-white'} dark:bg-muted flex items-center justify-center ${themeTextSecondary || 'text-muted-foreground'} flex-shrink-0`}>
+          <UserPlus className="w-5 h-5" />
+        </div>
+        <div>
+          <p className={`font-medium ${themeTextPrimary || 'text-[#0B0B0B]'} dark:text-foreground ${themeBodyFont || ''}`}>
+            Invite via Text
+          </p>
+          <p className={`text-sm ${themeTextSecondary || 'text-muted-foreground'} ${themeBodyFont || ''}`}>
+            Send an invite to record a video
+          </p>
+        </div>
+      </div>
+      
+      <div className="space-y-3">
+        <div>
+          <Label htmlFor="invite-name" className={`text-sm ${themeTextSecondary || 'text-muted-foreground'}`}>
+            Their Name
+          </Label>
+          <Input
+            id="invite-name"
+            placeholder="e.g. John"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="mt-1"
+            data-testid="input-invite-name"
+          />
+        </div>
+        <div>
+          <Label htmlFor="invite-phone" className={`text-sm ${themeTextSecondary || 'text-muted-foreground'}`}>
+            Phone Number
+          </Label>
+          <Input
+            id="invite-phone"
+            placeholder="(555) 123-4567"
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="mt-1"
+            data-testid="input-invite-phone"
+          />
+        </div>
+        <Button
+          onClick={handleSendInvite}
+          disabled={isSubmitting}
+          className={`w-full ${themeAccentBg || 'bg-[#C9A36A]'} hover:opacity-90 text-white`}
+          data-testid="button-send-sms-invite"
+        >
+          {isSubmitting ? (
+            <Loader2 className="w-4 h-4 animate-spin mr-2" />
+          ) : (
+            <Send className="w-4 h-4 mr-2" />
+          )}
+          Send Invite
+        </Button>
+      </div>
+      
+      <p className={`text-xs ${themeTextSecondary || 'text-muted-foreground'} mt-3 text-center`}>
+        They'll receive an opt-in text before getting the invite link
+      </p>
+    </div>
   );
 }
