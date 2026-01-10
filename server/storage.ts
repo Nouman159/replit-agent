@@ -42,8 +42,10 @@ export interface IStorage {
   
   // SMS Groups
   enableSmsGroup(projectId: string): Promise<void>;
-  addSmsGroupMember(member: InsertSmsGroupMember): Promise<SmsGroupMember>;
+  addSmsGroupMember(member: InsertSmsGroupMember, memberToken: string): Promise<SmsGroupMember>;
   getSmsGroupMembers(projectId: string): Promise<SmsGroupMember[]>;
+  getSmsGroupMemberByToken(memberToken: string): Promise<SmsGroupMember | undefined>;
+  markSmsGroupMemberSubmitted(memberId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -178,13 +180,22 @@ export class DatabaseStorage implements IStorage {
     await db.update(projects).set({ smsGroupEnabled: true }).where(eq(projects.id, projectId));
   }
 
-  async addSmsGroupMember(member: InsertSmsGroupMember): Promise<SmsGroupMember> {
-    const [newMember] = await db.insert(smsGroupMembers).values(member).returning();
+  async addSmsGroupMember(member: InsertSmsGroupMember, memberToken: string): Promise<SmsGroupMember> {
+    const [newMember] = await db.insert(smsGroupMembers).values({ ...member, memberToken }).returning();
     return newMember;
   }
 
   async getSmsGroupMembers(projectId: string): Promise<SmsGroupMember[]> {
     return db.select().from(smsGroupMembers).where(eq(smsGroupMembers.projectId, projectId));
+  }
+
+  async getSmsGroupMemberByToken(memberToken: string): Promise<SmsGroupMember | undefined> {
+    const [member] = await db.select().from(smsGroupMembers).where(eq(smsGroupMembers.memberToken, memberToken));
+    return member;
+  }
+
+  async markSmsGroupMemberSubmitted(memberId: string): Promise<void> {
+    await db.update(smsGroupMembers).set({ hasSubmitted: true }).where(eq(smsGroupMembers.id, memberId));
   }
 }
 
