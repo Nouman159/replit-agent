@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -105,9 +106,12 @@ export default function ProjectDashboard() {
   const [editRecipientOpen, setEditRecipientOpen] = useState(false);
   const [editOccasionOpen, setEditOccasionOpen] = useState(false);
   const [editDeadlineOpen, setEditDeadlineOpen] = useState(false);
+  const [editMessageOpen, setEditMessageOpen] = useState(false);
+  const [editPromptsOpen, setEditPromptsOpen] = useState(false);
   const [editRecipientValue, setEditRecipientValue] = useState("");
   const [editOccasionValue, setEditOccasionValue] = useState("");
   const [editDeadlineValue, setEditDeadlineValue] = useState<Date | undefined>(undefined);
+  const [editMessageValue, setEditMessageValue] = useState("");
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -119,7 +123,7 @@ export default function ProjectDashboard() {
   });
 
   const updateProject = useMutation({
-    mutationFn: async (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string }) => {
+    mutationFn: async (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string }) => {
       return apiRequest("PATCH", `/api/projects/${id}`, updates);
     },
     onSuccess: () => {
@@ -384,17 +388,68 @@ export default function ProjectDashboard() {
               className="text-left w-full group"
               data-testid="button-edit-deadline"
             >
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <h2 className={`text-2xl font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
-                    {project.deliveryDeadline 
-                      ? format(new Date(project.deliveryDeadline), "MMMM d, yyyy")
-                      : "Set a deadline..."}
-                  </h2>
-                  <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
-                </div>
+              <div className="flex items-center gap-2">
+                <span className={`${theme.textSecondary} ${theme.bodyFont} text-lg`}>Submit by</span>
+                <h2 className={`text-2xl font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
+                  {project.deliveryDeadline 
+                    ? format(new Date(project.deliveryDeadline), "MMMM d, yyyy")
+                    : "Set a deadline..."}
+                </h2>
+                <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
               </div>
             </button>
+
+            {/* Why Section - Message to contributors */}
+            <div className={`p-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-border/40`}>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className={`text-sm font-medium ${theme.textSecondary} ${theme.bodyFont} uppercase tracking-wide`}>Why we're making this video</h3>
+                <Button 
+                  size="sm" 
+                  variant="ghost" 
+                  className="h-7 px-2"
+                  onClick={() => {
+                    setEditMessageValue(project.message || "");
+                    setEditMessageOpen(true);
+                  }}
+                  data-testid="button-edit-why"
+                >
+                  <Edit3 className="w-4 h-4" />
+                </Button>
+              </div>
+              <p className={`${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`} data-testid="text-why-reason">
+                {project.message || "Add a message explaining why you're collecting videos..."}
+              </p>
+            </div>
+
+            {/* Prompt Questions Section */}
+            <div className={`p-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-border/40`}>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className={`text-sm font-medium ${theme.textSecondary} ${theme.bodyFont} uppercase tracking-wide`}>Prompt questions</h3>
+                <Button 
+                  size="sm" 
+                  variant="ghost" 
+                  className="h-7 px-2"
+                  onClick={() => setEditPromptsOpen(true)}
+                  data-testid="button-edit-prompts"
+                >
+                  <Edit3 className="w-4 h-4" />
+                </Button>
+              </div>
+              {project.promptQuestions && project.promptQuestions.length > 0 ? (
+                <ul className="space-y-2">
+                  {project.promptQuestions.map((prompt: any, index: number) => (
+                    <li key={prompt.id || index} className={`flex items-start gap-2 ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>
+                      <span className={`${theme.accent} font-medium`}>{index + 1}.</span>
+                      <span>{prompt.question}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={`${theme.textSecondary} ${theme.bodyFont} italic`}>
+                  No prompts set yet. Add questions to guide contributors on what to say.
+                </p>
+              )}
+            </div>
 
             {/* Share Link & SMS Invite */}
             <div className="space-y-4">
@@ -479,18 +534,6 @@ export default function ProjectDashboard() {
                 Add Message
               </Button>
             </div>
-
-            {/* Message Preview */}
-            {project.message && (
-              <Card className={`${theme.cardBg} dark:bg-card border-border/40 transition-colors duration-300`}>
-                <CardContent className="pt-6">
-                  <p className={`${theme.textSecondary} ${theme.bodyFont} text-sm mb-2 transition-all duration-300`}>Your message to contributors:</p>
-                  <p className={`${theme.textPrimary} ${theme.bodyFont} dark:text-foreground italic transition-all duration-300`} data-testid="text-why-message">
-                    "{project.message}"
-                  </p>
-                </CardContent>
-              </Card>
-            )}
 
             {/* Submissions List */}
             <div>
@@ -904,6 +947,74 @@ export default function ProjectDashboard() {
               data-testid="button-save-deadline"
             >
               {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Message Dialog */}
+      <Dialog open={editMessageOpen} onOpenChange={setEditMessageOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Why are we making this video?</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <Label htmlFor="message">Share the reason with contributors</Label>
+            <Textarea
+              id="message"
+              value={editMessageValue}
+              onChange={(e) => setEditMessageValue(e.target.value)}
+              placeholder="e.g., We're celebrating Mom's 60th birthday and want to surprise her with video messages from family and friends!"
+              className="mt-2 min-h-[100px]"
+              data-testid="input-edit-message"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditMessageOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => {
+                updateProject.mutate({ message: editMessageValue });
+                setEditMessageOpen(false);
+              }}
+              disabled={updateProject.isPending}
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+              data-testid="button-save-message"
+            >
+              {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Prompts Dialog */}
+      <Dialog open={editPromptsOpen} onOpenChange={setEditPromptsOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Prompt Questions</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-muted-foreground mb-4">
+              These questions help guide contributors on what to say in their videos.
+            </p>
+            <div className="space-y-3">
+              <div className="p-3 bg-muted/50 rounded-lg">
+                <p className="text-sm font-medium">Example prompts:</p>
+                <ul className="text-sm text-muted-foreground mt-2 space-y-1">
+                  <li>- Share a favorite memory with the recipient</li>
+                  <li>- What do you wish for them in the coming year?</li>
+                  <li>- What makes them special to you?</li>
+                </ul>
+              </div>
+              <p className="text-sm text-muted-foreground italic">
+                Custom prompt editing coming soon. Default prompts will be shown to contributors.
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditPromptsOpen(false)}>
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>
