@@ -22,8 +22,9 @@ import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useDropzone } from "react-dropzone";
 import { useAuth } from "@/hooks/use-auth";
 
 const OCCASION_OPTIONS = [
@@ -1096,9 +1097,7 @@ function MediaCollector({
   return (
     <Card className={`border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
       <CardContent className="p-4">
-        <p className={`text-sm font-medium ${theme.textPrimary} dark:text-foreground mb-3`}>
-          Add to collection
-        </p>
+        <p className={`text-sm font-medium ${theme.textPrimary} dark:text-foreground mb-3`}>Add to submissions</p>
         
         {showNameInput ? (
           <div className="space-y-3">
