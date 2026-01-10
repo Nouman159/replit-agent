@@ -674,7 +674,7 @@ export default function ProjectDashboard() {
                     For {project.recipientFullName}
                   </p>
                   <p className={`text-sm ${cardImage ? 'text-white/80' : theme.textSecondary} ${theme.bodyFont} mb-2 transition-all duration-300`}>
-                    {project.occasionType || "A Special Gift"}
+                    {project.occasionType || "Preview Video"}
                   </p>
                 </div>
                 
