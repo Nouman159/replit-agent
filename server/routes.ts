@@ -77,12 +77,34 @@ export async function registerRoutes(
     
     const questions = await storage.getQuestions();
     const submissions = await storage.getSubmissions(project.id);
+    const smsGroupMembers = await storage.getSmsGroupMembers(project.id);
+
+    // Build contributors list with privacy-safe info
+    const contributors = [
+      // SMS invitees
+      ...smsGroupMembers.map(member => ({
+        id: member.id,
+        name: member.name,
+        type: 'invited' as const,
+        hasSubmitted: member.hasSubmitted || false,
+      })),
+      // Direct submissions (not linked to SMS invitees)
+      ...submissions
+        .filter(s => !s.smsMemberId)
+        .map(s => ({
+          id: s.id,
+          name: s.contributorName,
+          type: 'link' as const,
+          hasSubmitted: true,
+        }))
+    ];
 
     res.json({
       project,
       questions,
       ownerName: "Project Owner", // Placeholder
-      submissionCount: submissions.length
+      submissionCount: submissions.length,
+      contributors
     });
   });
 

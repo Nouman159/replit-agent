@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
   Video, Upload, CheckCircle, AlertCircle, Play, Square, 
-  RotateCcw, Heart, Camera, ChevronRight, Star, Sparkles, Quote
+  RotateCcw, Heart, Camera, ChevronRight, Star, Sparkles, Quote, Users, Check, Clock
 } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { buildUrl } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
@@ -49,6 +49,8 @@ export default function ContributorUpload() {
       return apiRequest("POST", buildUrl("/api/public/submissions/:token", { token: token! }), data);
     },
     onSuccess: () => {
+      // Refetch project data to get updated contributors list
+      queryClient.invalidateQueries({ queryKey: ["/api/public/projects", token] });
       setStep("success");
       setIsUploading(false);
     },
@@ -545,10 +547,43 @@ export default function ContributorUpload() {
                 transition={{ delay: 0.4 }}
               >
                 <h2 className="text-2xl font-bold mb-2" data-testid="text-success">Thank you!</h2>
-                <p className="text-muted-foreground mb-8">
+                <p className="text-muted-foreground mb-6">
                   Your video for {project.recipientFullName} has been submitted.
                 </p>
               </motion.div>
+
+              {/* Contributors List */}
+              {projectData?.contributors && projectData.contributors.length > 0 && (
+                <motion.div 
+                  className="bg-card rounded-xl p-5 mb-6 border border-border/50 text-left"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.5 }}
+                >
+                  <div className="flex items-center gap-2 mb-4">
+                    <Users className="w-5 h-5 gold-accent" />
+                    <h3 className="font-semibold text-sm">Contributors</h3>
+                  </div>
+                  <ul className="space-y-2">
+                    {projectData.contributors.map((contributor: { id: string; name: string; hasSubmitted: boolean; type: string }) => (
+                      <li key={contributor.id} className="flex items-center justify-between text-sm">
+                        <span className="text-foreground">{contributor.name}</span>
+                        {contributor.hasSubmitted ? (
+                          <span className="flex items-center gap-1 text-green-600 dark:text-green-400 text-xs">
+                            <Check className="w-3 h-3" />
+                            Submitted
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-1 text-muted-foreground text-xs">
+                            <Clock className="w-3 h-3" />
+                            Pending
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </motion.div>
+              )}
 
               <motion.div 
                 className="bg-muted/30 rounded-xl p-6 text-sm text-muted-foreground border border-border/50"
