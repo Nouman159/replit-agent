@@ -643,62 +643,22 @@ export default function ProjectDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
           >
-            {/* Visual Preview Card */}
-            <Card className={`overflow-hidden border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
-              <div className={`aspect-[4/5] ${theme.bg} dark:from-muted dark:to-muted/50 relative flex items-center justify-center transition-colors duration-300`}>
-                {cardImage ? (
-                  <img 
-                    src={cardImage} 
-                    alt="Generated greeting card"
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                ) : null}
-                
-                {/* Video Count Badge - Top Right */}
-                <div className="absolute top-4 right-4 z-20">
-                  <div className={`px-3 py-2 rounded-full ${theme.accentBg} flex items-center gap-1.5 shadow-lg border-2 border-white dark:border-gray-800`}>
-                    <Video className="w-4 h-4 text-white" />
-                    <span className="text-white font-bold text-lg" data-testid="badge-video-count">
-                      {submissionCount}
-                    </span>
-                  </div>
-                </div>
-                
-                <div className={`text-center px-6 relative z-10 ${cardImage ? 'bg-black/30 py-6 rounded-xl backdrop-blur-sm' : ''}`}>
-                  {!cardImage && (
-                    <div className={`w-20 h-20 mx-auto mb-4 rounded-full ${theme.accentBgLight} flex items-center justify-center`}>
-                      <Heart className={`w-10 h-10 ${theme.accent}`} />
-                    </div>
-                  )}
-                  <p className={`text-xl font-medium ${cardImage ? 'text-white' : theme.textPrimary} ${theme.titleFont} dark:text-foreground mb-1 transition-all duration-300`}>
-                    For {project.recipientFullName}
-                  </p>
-                  <p className={`text-sm ${cardImage ? 'text-white/80' : theme.textSecondary} ${theme.bodyFont} mb-2 transition-all duration-300`}>
-                    {project.occasionType || "Preview Video"}
-                  </p>
-                </div>
-                
-                <div className="absolute bottom-4 right-4 flex gap-2">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    ref={cardImageInputRef}
-                    onChange={handleCardImageUpload}
-                    className="hidden"
-                  />
-                  <Button 
-                    size="sm" 
-                    variant="secondary"
-                    className="rounded-full shadow-lg"
-                    onClick={() => cardImageInputRef.current?.click()}
-                    data-testid="button-upload-card-image"
-                  >
-                    <Edit3 className="w-4 h-4 mr-1" />
-                    {cardImage ? "Change Image" : "Upload Image"}
-                  </Button>
-                </div>
-              </div>
-            </Card>
+            {/* Video Preview Player */}
+            <VideoPreviewPlayer
+              submissions={project.submissions || []}
+              recipientName={project.recipientFullName}
+              occasionType={project.occasionType}
+              cardImage={cardImage}
+              onUploadImage={() => cardImageInputRef.current?.click()}
+              theme={theme}
+            />
+            <input
+              type="file"
+              accept="image/*"
+              ref={cardImageInputRef}
+              onChange={handleCardImageUpload}
+              className="hidden"
+            />
 
             {/* Package Selection - Only show when there are submissions */}
             {submissionCount > 0 && (
@@ -1041,6 +1001,199 @@ export default function ProjectDashboard() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function generateOccasionMessage(occasionType: string | null, recipientName: string): string {
+  const name = recipientName || "You";
+  switch (occasionType) {
+    case "Birthday":
+      return `Happy Birthday, ${name}!`;
+    case "Anniversary":
+      return `Happy Anniversary, ${name}!`;
+    case "Graduation":
+      return `Congratulations, ${name}!`;
+    case "Retirement":
+      return `Happy Retirement, ${name}!`;
+    case "Wedding":
+      return `Congratulations on Your Wedding, ${name}!`;
+    case "Baby Shower":
+      return `Welcome Baby, ${name}!`;
+    case "Farewell":
+      return `We'll Miss You, ${name}!`;
+    case "Get Well Soon":
+      return `Get Well Soon, ${name}!`;
+    case "Thank You":
+      return `Thank You, ${name}!`;
+    default:
+      return `For ${name}`;
+  }
+}
+
+function VideoPreviewPlayer({
+  submissions,
+  recipientName,
+  occasionType,
+  cardImage,
+  onUploadImage,
+  theme,
+}: {
+  submissions: Array<{ id: string; videoUrl?: string; contributorName: string }>;
+  recipientName: string;
+  occasionType: string | null;
+  cardImage: string | null;
+  onUploadImage: () => void;
+  theme: {
+    bg: string;
+    accentBg: string;
+    accentBgLight: string;
+    accent: string;
+    textPrimary: string;
+    textSecondary: string;
+    titleFont: string;
+    bodyFont: string;
+    cardBg: string;
+  };
+}) {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentVideoIndex, setCurrentVideoIndex] = useState(-1);
+  const [showTitleCard, setShowTitleCard] = useState(true);
+  const videoRef = React.useRef<HTMLVideoElement>(null);
+
+  const videosWithUrls = submissions.filter(s => s.videoUrl);
+  const occasionMessage = generateOccasionMessage(occasionType, recipientName);
+
+  const handlePlay = () => {
+    if (videosWithUrls.length === 0) return;
+    setShowTitleCard(false);
+    setCurrentVideoIndex(0);
+    setIsPlaying(true);
+  };
+
+  const handleVideoEnd = () => {
+    if (currentVideoIndex < videosWithUrls.length - 1) {
+      setCurrentVideoIndex(currentVideoIndex + 1);
+    } else {
+      setIsPlaying(false);
+      setShowTitleCard(true);
+      setCurrentVideoIndex(-1);
+    }
+  };
+
+  const handleStop = () => {
+    setIsPlaying(false);
+    setShowTitleCard(true);
+    setCurrentVideoIndex(-1);
+    if (videoRef.current) {
+      videoRef.current.pause();
+    }
+  };
+
+  React.useEffect(() => {
+    if (isPlaying && videoRef.current && currentVideoIndex >= 0) {
+      videoRef.current.play().catch(() => {});
+    }
+  }, [currentVideoIndex, isPlaying]);
+
+  return (
+    <Card className={`overflow-hidden border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
+      <div className={`aspect-[9/16] ${theme.bg} dark:from-muted dark:to-muted/50 relative flex items-center justify-center transition-colors duration-300`}>
+        {showTitleCard ? (
+          <>
+            {cardImage ? (
+              <img 
+                src={cardImage} 
+                alt="Title card"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+            ) : (
+              <div className={`absolute inset-0 ${theme.bg} flex items-center justify-center`}>
+                <div className={`w-24 h-24 rounded-full ${theme.accentBgLight} flex items-center justify-center`}>
+                  <Heart className={`w-12 h-12 ${theme.accent}`} />
+                </div>
+              </div>
+            )}
+            
+            <div className={`text-center px-6 relative z-10 ${cardImage ? 'bg-black/40 py-8 px-8 rounded-xl backdrop-blur-sm' : ''}`}>
+              <p className={`text-2xl font-bold ${cardImage ? 'text-white' : theme.textPrimary} ${theme.titleFont} dark:text-foreground mb-2 transition-all duration-300`} data-testid="text-occasion-message">
+                {occasionMessage}
+              </p>
+              <p className={`text-sm ${cardImage ? 'text-white/80' : theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
+                {videosWithUrls.length} video{videosWithUrls.length !== 1 ? 's' : ''} from friends & family
+              </p>
+            </div>
+
+            <div className="absolute top-4 right-4 z-20">
+              <div className={`px-3 py-2 rounded-full ${theme.accentBg} flex items-center gap-1.5 shadow-lg border-2 border-white dark:border-gray-800`}>
+                <Video className="w-4 h-4 text-white" />
+                <span className="text-white font-bold text-lg" data-testid="badge-video-count">
+                  {videosWithUrls.length}
+                </span>
+              </div>
+            </div>
+
+            <div className="absolute bottom-4 left-4 right-4 flex justify-between z-20">
+              <Button 
+                size="sm" 
+                variant="secondary"
+                className="rounded-full shadow-lg"
+                onClick={onUploadImage}
+                data-testid="button-upload-card-image"
+              >
+                <Edit3 className="w-4 h-4 mr-1" />
+                {cardImage ? "Change" : "Add Photo"}
+              </Button>
+              
+              {videosWithUrls.length > 0 && (
+                <Button 
+                  size="sm" 
+                  className="rounded-full shadow-lg bg-white text-[#0B0B0B] hover:bg-white/90"
+                  onClick={handlePlay}
+                  data-testid="button-play-preview"
+                >
+                  <Play className="w-4 h-4 mr-1" />
+                  Play All
+                </Button>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            {currentVideoIndex >= 0 && videosWithUrls[currentVideoIndex]?.videoUrl && (
+              <video
+                ref={videoRef}
+                src={videosWithUrls[currentVideoIndex].videoUrl}
+                className="absolute inset-0 w-full h-full object-cover"
+                onEnded={handleVideoEnd}
+                playsInline
+                data-testid="video-preview-player"
+              />
+            )}
+            
+            <div className="absolute top-4 left-4 right-4 flex justify-between z-20">
+              <Badge className="bg-black/60 text-white border-0">
+                {currentVideoIndex + 1} / {videosWithUrls.length}
+              </Badge>
+              <Badge className="bg-black/60 text-white border-0">
+                {videosWithUrls[currentVideoIndex]?.contributorName}
+              </Badge>
+            </div>
+            
+            <div className="absolute bottom-4 right-4 z-20">
+              <Button 
+                size="sm" 
+                variant="secondary"
+                className="rounded-full shadow-lg"
+                onClick={handleStop}
+                data-testid="button-stop-preview"
+              >
+                Stop
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </Card>
   );
 }
 
