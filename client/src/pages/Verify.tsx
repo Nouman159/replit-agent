@@ -39,11 +39,11 @@ export default function Verify() {
         title: "Welcome!",
         description: "You're now signed in.",
       });
-      // Redirect to the original page or dashboard
+      // Redirect to the original page, user's project, or create page
       if (redirectUrl) {
         setLocation(redirectUrl);
-      } else if (data.pendingProjectId) {
-        setLocation(`/p/${data.pendingProjectId}`);
+      } else if (data.firstProjectId) {
+        setLocation(`/p/${data.firstProjectId}`);
       } else {
         setLocation("/create");
       }

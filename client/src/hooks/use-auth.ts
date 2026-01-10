@@ -7,8 +7,15 @@ interface User {
   phone: string | null;
 }
 
+interface UserProject {
+  id: string;
+  recipientFullName: string;
+  occasionType: string;
+}
+
 interface AuthState {
   user: User | null;
+  projects: UserProject[];
   isLoading: boolean;
   isAuthenticated: boolean;
 }
@@ -32,6 +39,7 @@ export function useAuth(): AuthState {
 
   return {
     user: data?.user ?? null,
+    projects: data?.projects ?? [],
     isLoading,
     isAuthenticated: !!data?.user,
   };

@@ -170,9 +170,14 @@ export async function registerRoutes(
       // Set session
       (req.session as AuthenticatedSession).userId = profile.id;
 
+      // Get user's projects to redirect to if they have any
+      const userProjects = await storage.getProjectsByOwnerId(profile.id);
+      const firstProjectId = userProjects.length > 0 ? userProjects[0].id : null;
+
       res.json({ 
         success: true, 
-        user: { id: profile.id, fullName: profile.fullName, phone: profile.phone }
+        user: { id: profile.id, fullName: profile.fullName, phone: profile.phone },
+        firstProjectId
       });
     } catch (error) {
       console.error("Verify error:", error);
@@ -214,8 +219,12 @@ export async function registerRoutes(
         return res.status(401).json({ message: "User not found" });
       }
 
+      // Get user's projects
+      const userProjects = await storage.getProjectsByOwnerId(userId);
+
       res.json({ 
-        user: { id: profile.id, fullName: profile.fullName, phone: profile.phone }
+        user: { id: profile.id, fullName: profile.fullName, phone: profile.phone },
+        projects: userProjects.map(p => ({ id: p.id, recipientFullName: p.recipientFullName, occasionType: p.occasionType }))
       });
     } catch (error) {
       console.error("Me error:", error);

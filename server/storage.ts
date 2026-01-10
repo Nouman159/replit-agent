@@ -27,6 +27,7 @@ export interface IStorage {
   createProject(project: InsertProject, ownerId: string): Promise<Project>;
   updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message'>>): Promise<Project | undefined>;
   getProject(id: string): Promise<Project | undefined>;
+  getProjectsByOwnerId(ownerId: string): Promise<Project[]>;
   getProjectByToken(token: string): Promise<Project | undefined>;
   getProjectToken(projectId: string): Promise<string | undefined>;
   getAllProjects(): Promise<(Project & { owner: Profile | null })[]>;
@@ -118,6 +119,10 @@ export class DatabaseStorage implements IStorage {
   async getProject(id: string): Promise<Project | undefined> {
     const [project] = await db.select().from(projects).where(eq(projects.id, id));
     return project;
+  }
+
+  async getProjectsByOwnerId(ownerId: string): Promise<Project[]> {
+    return db.select().from(projects).where(eq(projects.ownerId, ownerId)).orderBy(desc(projects.createdAt));
   }
 
   async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message'>>): Promise<Project | undefined> {

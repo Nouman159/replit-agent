@@ -143,10 +143,19 @@ export default function Home() {
   return (
     <div className="flex flex-col min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B]">
       <header className="fixed top-0 left-0 right-0 z-50 bg-[#F7F3ED]/90 dark:bg-[#0B0B0B]/90 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-center h-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
           <span className="text-xl font-semibold tracking-tight text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="logo-header">
             103Legacy
           </span>
+          <Link href="/login">
+            <Button 
+              variant="ghost" 
+              className="text-[#0B0B0B] dark:text-[#F7F3ED] hover:bg-[#0B0B0B]/10 dark:hover:bg-[#F7F3ED]/10"
+              data-testid="button-login-header"
+            >
+              Log In
+            </Button>
+          </Link>
         </div>
       </header>
 
