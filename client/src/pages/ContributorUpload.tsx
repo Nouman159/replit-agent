@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useMemo } from "react";
+import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import { useParams, Link, useSearch } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useDropzone } from "react-dropzone";
@@ -38,6 +38,43 @@ export default function ContributorUpload() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const [cameraReady, setCameraReady] = useState(false);
+
+  // Initialize camera when entering record step
+  useEffect(() => {
+    if (step === "record" && !streamRef.current) {
+      const initCameraOnMount = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, 
+            audio: true 
+          });
+          streamRef.current = stream;
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+          setCameraReady(true);
+        } catch (err) {
+          console.error("Failed to access camera:", err);
+          toast({
+            title: "Camera access denied",
+            description: "Please allow camera access to record a video",
+            variant: "destructive"
+          });
+        }
+      };
+      initCameraOnMount();
+    }
+    
+    // Cleanup when leaving record step
+    return () => {
+      if (step !== "record" && streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+        setCameraReady(false);
+      }
+    };
+  }, [step, toast]);
 
   const { data: projectData, isLoading, error } = useQuery({
     queryKey: ["/api/public/projects", token],
@@ -84,30 +121,9 @@ export default function ContributorUpload() {
     maxFiles: 1,
   });
 
-  // Initialize camera when entering record step
-  const initCamera = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, 
-        audio: true 
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
-    } catch (err) {
-      console.error("Failed to access camera:", err);
-      toast({
-        title: "Camera access denied",
-        description: "Please allow camera access to record a video",
-        variant: "destructive"
-      });
-    }
-  };
-
   // Start countdown then begin recording
   const startCountdown = () => {
-    if (!streamRef.current) return;
+    if (!cameraReady || !streamRef.current) return;
     
     setIsCountingDown(true);
     setCountdownValue(3);
@@ -152,6 +168,7 @@ export default function ContributorUpload() {
         streamRef.current.getTracks().forEach(track => track.stop());
         streamRef.current = null;
       }
+      setCameraReady(false);
       if (timerRef.current) clearInterval(timerRef.current);
     };
     
@@ -161,12 +178,6 @@ export default function ContributorUpload() {
     timerRef.current = setInterval(() => {
       setRecordingTime(t => t + 1);
     }, 1000);
-  };
-
-  // Legacy function name kept for compatibility
-  const startRecording = async () => {
-    await initCamera();
-    startCountdown();
   };
 
   const stopRecording = () => {
@@ -382,10 +393,7 @@ export default function ContributorUpload() {
                 <Button 
                   className="w-full h-14 text-base btn-primary-solid rounded-xl" 
                   size="lg"
-                  onClick={async () => {
-                    setStep("record");
-                    await initCamera();
-                  }}
+                  onClick={() => setStep("record")}
                   data-testid="button-start-recording"
                 >
                   <Camera className="mr-2 h-5 w-5" />
@@ -450,6 +458,7 @@ export default function ContributorUpload() {
                     setIsRecording(false);
                     setIsCountingDown(false);
                     setCountdownValue(null);
+                    setCameraReady(false);
                     setStep("intro");
                   }}
                   data-testid="button-back"
@@ -547,7 +556,7 @@ export default function ContributorUpload() {
                   {!isRecording && !isCountingDown ? (
                     <button
                       onClick={startCountdown}
-                      disabled={!streamRef.current}
+                      disabled={!cameraReady}
                       className="w-20 h-20 rounded-full bg-white/20 border-4 border-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
                       data-testid="button-start"
                     >
@@ -570,7 +579,7 @@ export default function ContributorUpload() {
               </div>
               
               {/* Camera loading state */}
-              {!streamRef.current && !isCountingDown && (
+              {!cameraReady && !isCountingDown && (
                 <div className="absolute inset-0 z-5 flex items-center justify-center bg-black">
                   <div className="text-center text-white">
                     <Camera className="w-16 h-16 mx-auto mb-4 opacity-50 animate-pulse" />
