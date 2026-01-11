@@ -623,10 +623,10 @@ export default function ProjectDashboard() {
                 size="sm" 
                 className="rounded-full"
                 onClick={copyWithMessage}
-                data-testid="button-copy-with-message"
+                data-testid="button-share-link"
               >
-                <Copy className="w-4 h-4 mr-2" />
-                Copy Invite
+                <Link2 className="w-4 h-4 mr-2" />
+                Share Link
               </Button>
               <Button 
                 variant="outline" 
