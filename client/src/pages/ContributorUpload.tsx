@@ -444,6 +444,42 @@ export default function ContributorUpload() {
                 style={{ transform: "scaleX(-1)" }}
               />
               
+              {/* 9:16 Framing Guidelines */}
+              {cameraReady && !isCountingDown && (
+                <div className="absolute inset-0 z-[5] pointer-events-none flex items-center justify-center">
+                  {/* Dimmed areas outside the frame */}
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    {/* Left dim */}
+                    <div className="absolute left-0 top-0 bottom-0 bg-black/40" style={{ width: 'calc((100% - min(56vh, 100vw - 2rem)) / 2)' }} />
+                    {/* Right dim */}
+                    <div className="absolute right-0 top-0 bottom-0 bg-black/40" style={{ width: 'calc((100% - min(56vh, 100vw - 2rem)) / 2)' }} />
+                  </div>
+                  
+                  {/* 9:16 Frame with corner brackets */}
+                  <div 
+                    className="relative border-2 border-[#C9A36A]/60 rounded-lg"
+                    style={{ 
+                      width: 'min(56vh, calc(100vw - 2rem))',
+                      height: 'min(100vh - 12rem, calc((100vw - 2rem) * 16 / 9))',
+                      maxHeight: 'calc(100vh - 12rem)'
+                    }}
+                  >
+                    {/* Corner brackets */}
+                    <div className="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-[3px] border-l-[3px] border-[#C9A36A] rounded-tl-lg" />
+                    <div className="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-[3px] border-r-[3px] border-[#C9A36A] rounded-tr-lg" />
+                    <div className="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-[3px] border-l-[3px] border-[#C9A36A] rounded-bl-lg" />
+                    <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-[3px] border-r-[3px] border-[#C9A36A] rounded-br-lg" />
+                    
+                    {/* Guidance text at bottom of frame */}
+                    <div className="absolute -bottom-8 left-0 right-0 text-center">
+                      <p className="text-xs text-white/70 drop-shadow">
+                        Stay within the gold frame
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
               {/* Top overlay with back button, timer, and hide question */}
               <div className="relative z-10 flex items-center justify-between px-4 pt-4">
                 <Button
