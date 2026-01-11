@@ -238,14 +238,6 @@ export default function ContributorUpload() {
               className="space-y-8"
             >
               <div className="text-center">
-                <motion.div 
-                  className="w-20 h-20 mx-auto mb-6 rounded-full gold-bg flex items-center justify-center"
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ type: "spring", delay: 0.1 }}
-                >
-                  <Heart className="w-10 h-10 text-white" />
-                </motion.div>
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
