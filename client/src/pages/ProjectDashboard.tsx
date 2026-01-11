@@ -16,7 +16,7 @@ import {
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
   MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown,
-  Phone, Send, UserPlus, Upload, Image, X, RefreshCw
+  Phone, Send, UserPlus, Upload, Image, X, RefreshCw, Plus
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
@@ -130,6 +130,7 @@ export default function ProjectDashboard() {
   const [textBlastOpen, setTextBlastOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [selectedPrompts, setSelectedPrompts] = useState<string[]>([]);
+  const [customPromptInput, setCustomPromptInput] = useState("");
   const [customInviteMessage, setCustomInviteMessage] = useState("");
   const [aiSummaryLoading, setAiSummaryLoading] = useState(false);
   const [aiSummaryError, setAiSummaryError] = useState(false);
@@ -1114,6 +1115,58 @@ export default function ProjectDashboard() {
                   <span className="text-sm">{prompt}</span>
                 </div>
               ))}
+              
+              {/* Custom prompts that were added */}
+              {selectedPrompts.filter(p => !PREDEFINED_PROMPTS.includes(p)).map((prompt) => (
+                <div 
+                  key={prompt}
+                  className="flex items-center gap-3 p-3 rounded-lg border-2 border-[#C9A36A] bg-[#C9A36A]/10 cursor-pointer transition-all"
+                  onClick={() => setSelectedPrompts(selectedPrompts.filter(p => p !== prompt))}
+                  data-testid={`prompt-option-custom-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
+                >
+                  <Checkbox checked={true} onCheckedChange={() => setSelectedPrompts(selectedPrompts.filter(p => p !== prompt))} />
+                  <span className="text-sm">{prompt}</span>
+                  <Badge variant="secondary" className="text-xs ml-auto">Custom</Badge>
+                </div>
+              ))}
+              
+              {/* Create your own... */}
+              <div className="pt-2 border-t border-border/50">
+                <p className="text-xs text-muted-foreground mb-2">Create your own...</p>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Write a custom prompt"
+                    value={customPromptInput}
+                    onChange={(e) => setCustomPromptInput(e.target.value)}
+                    className="flex-1 text-sm"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && customPromptInput.trim()) {
+                        e.preventDefault();
+                        if (!selectedPrompts.includes(customPromptInput.trim())) {
+                          setSelectedPrompts([...selectedPrompts, customPromptInput.trim()]);
+                        }
+                        setCustomPromptInput("");
+                      }
+                    }}
+                    data-testid="input-custom-prompt"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (customPromptInput.trim() && !selectedPrompts.includes(customPromptInput.trim())) {
+                        setSelectedPrompts([...selectedPrompts, customPromptInput.trim()]);
+                        setCustomPromptInput("");
+                      }
+                    }}
+                    disabled={!customPromptInput.trim()}
+                    data-testid="button-add-custom-prompt"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
             </div>
             {selectedPrompts.length > 0 && (
               <p className="text-sm text-[#C9A36A] mt-3 font-medium">
