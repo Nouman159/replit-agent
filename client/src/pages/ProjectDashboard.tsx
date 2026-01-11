@@ -186,6 +186,13 @@ export default function ProjectDashboard() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const copyLinkOnly = async () => {
+    await navigator.clipboard.writeText(shareLink);
+    setCopied(true);
+    toast({ title: "Link copied!", description: "Share this link with contributors" });
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   const fetchAiSummary = async () => {
     if (!project?.message || !id) return;
     setAiSummaryLoading(true);
@@ -622,7 +629,7 @@ export default function ProjectDashboard() {
                 variant="outline" 
                 size="sm" 
                 className="rounded-full"
-                onClick={copyWithMessage}
+                onClick={copyLinkOnly}
                 data-testid="button-share-link"
               >
                 <Link2 className="w-4 h-4 mr-2" />
