@@ -32,6 +32,8 @@ export default function ContributorUpload() {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const [selectedPromptIndex, setSelectedPromptIndex] = useState(0);
+  const [countdownValue, setCountdownValue] = useState<number | "Go!" | null>(null);
+  const [isCountingDown, setIsCountingDown] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -82,7 +84,8 @@ export default function ContributorUpload() {
     maxFiles: 1,
   });
 
-  const startRecording = async () => {
+  // Initialize camera when entering record step
+  const initCamera = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ 
         video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, 
@@ -92,32 +95,78 @@ export default function ContributorUpload() {
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
       }
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-      const chunks: Blob[] = [];
-      
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunks.push(e.data);
-      };
-      
-      mediaRecorder.onstop = () => {
-        const blob = new Blob(chunks, { type: "video/webm" });
-        setVideoFile(new File([blob], "recording.webm", { type: "video/webm" }));
-        setVideoPreview(URL.createObjectURL(blob));
-        setStep("details");
-        stream.getTracks().forEach(track => track.stop());
-        if (timerRef.current) clearInterval(timerRef.current);
-      };
-      
-      mediaRecorder.start();
-      setIsRecording(true);
-      setRecordingTime(0);
-      timerRef.current = setInterval(() => {
-        setRecordingTime(t => t + 1);
-      }, 1000);
     } catch (err) {
-      console.error("Failed to start recording:", err);
+      console.error("Failed to access camera:", err);
+      toast({
+        title: "Camera access denied",
+        description: "Please allow camera access to record a video",
+        variant: "destructive"
+      });
     }
+  };
+
+  // Start countdown then begin recording
+  const startCountdown = () => {
+    if (!streamRef.current) return;
+    
+    setIsCountingDown(true);
+    setCountdownValue(3);
+    
+    const countdownInterval = setInterval(() => {
+      setCountdownValue(prev => {
+        if (prev === 3) return 2;
+        if (prev === 2) return 1;
+        if (prev === 1) {
+          clearInterval(countdownInterval);
+          // Show "Go!" briefly then start recording
+          setTimeout(() => {
+            setCountdownValue(null);
+            setIsCountingDown(false);
+            actuallyStartRecording();
+          }, 600);
+          return "Go!";
+        }
+        return null;
+      });
+    }, 1000);
+  };
+
+  // Actually start the recording after countdown
+  const actuallyStartRecording = () => {
+    if (!streamRef.current) return;
+    
+    const mediaRecorder = new MediaRecorder(streamRef.current);
+    mediaRecorderRef.current = mediaRecorder;
+    const chunks: Blob[] = [];
+    
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data.size > 0) chunks.push(e.data);
+    };
+    
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(chunks, { type: "video/webm" });
+      setVideoFile(new File([blob], "recording.webm", { type: "video/webm" }));
+      setVideoPreview(URL.createObjectURL(blob));
+      setStep("details");
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+      }
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+    
+    mediaRecorder.start();
+    setIsRecording(true);
+    setRecordingTime(0);
+    timerRef.current = setInterval(() => {
+      setRecordingTime(t => t + 1);
+    }, 1000);
+  };
+
+  // Legacy function name kept for compatibility
+  const startRecording = async () => {
+    await initCamera();
+    startCountdown();
   };
 
   const stopRecording = () => {
@@ -333,7 +382,10 @@ export default function ContributorUpload() {
                 <Button 
                   className="w-full h-14 text-base btn-primary-solid rounded-xl" 
                   size="lg"
-                  onClick={() => setStep("record")}
+                  onClick={async () => {
+                    setStep("record");
+                    await initCamera();
+                  }}
                   data-testid="button-start-recording"
                 >
                   <Camera className="mr-2 h-5 w-5" />
@@ -369,79 +421,163 @@ export default function ContributorUpload() {
           {step === "record" && (
             <motion.div
               key="record"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="space-y-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 bg-black flex flex-col"
             >
-              <div className="text-center mb-4">
-                <p className="text-sm text-muted-foreground italic">"{currentPrompt}"</p>
+              {/* Full screen video */}
+              <video 
+                ref={videoRef} 
+                autoPlay 
+                muted 
+                playsInline
+                className="absolute inset-0 w-full h-full object-cover"
+                style={{ transform: "scaleX(-1)" }}
+              />
+              
+              {/* Top overlay with back button, timer, and hide question */}
+              <div className="relative z-10 flex items-center justify-between px-4 pt-4">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-white hover:bg-white/20"
+                  onClick={() => {
+                    if (streamRef.current) {
+                      streamRef.current.getTracks().forEach(track => track.stop());
+                      streamRef.current = null;
+                    }
+                    setIsRecording(false);
+                    setIsCountingDown(false);
+                    setCountdownValue(null);
+                    setStep("intro");
+                  }}
+                  data-testid="button-back"
+                >
+                  <ChevronDown className="w-6 h-6 rotate-90" />
+                </Button>
+                
+                {/* Timer display */}
+                <div className="bg-black/60 px-4 py-1.5 rounded-full">
+                  <span className="text-white font-medium text-sm">
+                    {formatTime(recordingTime)}
+                  </span>
+                </div>
+                
+                <div className="w-10" /> {/* Spacer for alignment */}
               </div>
               
-              <div className="bg-card rounded-xl border border-border overflow-hidden">
-                <div className="aspect-[9/16] sm:aspect-video bg-black relative">
-                  <video 
-                    ref={videoRef} 
-                    autoPlay 
-                    muted 
-                    playsInline
-                    className="w-full h-full object-cover"
-                    style={{ transform: "scaleX(-1)" }}
-                  />
-                  
-                  {isRecording && (
-                    <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-red-500 text-white px-4 py-2 rounded-full text-sm font-medium">
-                      <span className="w-2 h-2 bg-white rounded-full animate-pulse"></span>
-                      REC {formatTime(recordingTime)}
+              {/* Prompt text at top */}
+              <div className="relative z-10 px-4 pt-2">
+                <p className="text-white text-lg font-medium leading-relaxed drop-shadow-lg">
+                  {currentPrompt}
+                </p>
+              </div>
+              
+              {/* Countdown overlay */}
+              <AnimatePresence>
+                {isCountingDown && countdownValue && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="absolute inset-0 z-20 flex items-center justify-center bg-black/40"
+                  >
+                    <div className="relative flex items-center justify-center">
+                      {/* Countdown ring animation */}
+                      <svg className="w-32 h-32 -rotate-90" viewBox="0 0 100 100">
+                        <circle
+                          cx="50"
+                          cy="50"
+                          r="45"
+                          fill="none"
+                          stroke="rgba(255,255,255,0.2)"
+                          strokeWidth="4"
+                        />
+                        <motion.circle
+                          cx="50"
+                          cy="50"
+                          r="45"
+                          fill="none"
+                          stroke="#86efac"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                          strokeDasharray={283}
+                          initial={{ strokeDashoffset: 0 }}
+                          animate={{ strokeDashoffset: 283 }}
+                          transition={{ duration: 1, ease: "linear" }}
+                          key={countdownValue}
+                        />
+                      </svg>
+                      {/* Countdown number/text */}
+                      <motion.span
+                        key={countdownValue}
+                        initial={{ scale: 0.5, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 1.5, opacity: 0 }}
+                        className="absolute text-5xl font-bold text-white drop-shadow-lg"
+                      >
+                        {countdownValue}
+                      </motion.span>
                     </div>
-                  )}
-                  
-                  {!isRecording && !streamRef.current && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                      <div className="text-center text-white">
-                        <Camera className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                        <p className="text-sm opacity-70">Camera preview</p>
-                      </div>
-                    </div>
-                  )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              
+              {/* Recording indicator */}
+              {isRecording && (
+                <div className="absolute top-20 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2">
+                  <span className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
+                  <span className="text-white text-sm font-medium">REC</span>
                 </div>
-
-                <div className="p-4 flex items-center justify-center gap-4 bg-muted/30">
-                  {!isRecording ? (
-                    <Button 
-                      size="lg"
-                      className="h-16 w-16 rounded-full bg-red-500 hover:bg-red-600"
-                      onClick={startRecording}
+              )}
+              
+              {/* Bottom controls */}
+              <div className="relative z-10 mt-auto pb-8">
+                {/* Info text */}
+                <div className="flex items-center justify-center gap-2 text-white/80 text-sm mb-6">
+                  <Clock className="w-4 h-4" />
+                  <span>30 seconds max</span>
+                  <span className="mx-1">•</span>
+                  <span>Unlimited redos</span>
+                </div>
+                
+                {/* Record button */}
+                <div className="flex items-center justify-center">
+                  {!isRecording && !isCountingDown ? (
+                    <button
+                      onClick={startCountdown}
+                      disabled={!streamRef.current}
+                      className="w-20 h-20 rounded-full bg-white/20 border-4 border-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
                       data-testid="button-start"
                     >
-                      <div className="w-6 h-6 rounded-full bg-white" />
-                    </Button>
-                  ) : (
-                    <Button 
-                      size="lg"
-                      className="h-16 w-16 rounded-full bg-red-500 hover:bg-red-600"
+                      <div className="w-14 h-14 rounded-full bg-red-500" />
+                    </button>
+                  ) : isRecording ? (
+                    <button
                       onClick={stopRecording}
+                      className="w-20 h-20 rounded-full bg-white/20 border-4 border-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
                       data-testid="button-stop"
                     >
-                      <Square className="w-6 h-6 fill-white text-white" />
-                    </Button>
+                      <Square className="w-8 h-8 fill-white text-white" />
+                    </button>
+                  ) : (
+                    <div className="w-20 h-20 rounded-full bg-white/10 border-4 border-white/50 flex items-center justify-center">
+                      <div className="w-14 h-14 rounded-full bg-red-500/50" />
+                    </div>
                   )}
                 </div>
               </div>
-
-              <Button 
-                variant="ghost" 
-                className="w-full text-muted-foreground"
-                onClick={() => {
-                  if (streamRef.current) {
-                    streamRef.current.getTracks().forEach(track => track.stop());
-                    streamRef.current = null;
-                  }
-                  setStep("intro");
-                }}
-              >
-                Cancel
-              </Button>
+              
+              {/* Camera loading state */}
+              {!streamRef.current && !isCountingDown && (
+                <div className="absolute inset-0 z-5 flex items-center justify-center bg-black">
+                  <div className="text-center text-white">
+                    <Camera className="w-16 h-16 mx-auto mb-4 opacity-50 animate-pulse" />
+                    <p className="text-lg opacity-70">Loading camera...</p>
+                  </div>
+                </div>
+              )}
             </motion.div>
           )}
 
