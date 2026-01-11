@@ -1323,7 +1323,7 @@ function VideoPreviewPlayer({
               className="absolute inset-0 w-full h-full object-cover"
             />
             
-            <div className={`absolute inset-0 flex items-center justify-center`}>
+            <div className={`absolute inset-0 flex flex-col items-center justify-center`}>
               <div className="text-center px-6 relative z-10 bg-black/40 py-8 px-8 rounded-xl backdrop-blur-sm">
                 <p className="text-2xl font-bold text-white mb-2 transition-all duration-300" data-testid="text-occasion-message">
                   {occasionMessage}
@@ -1332,6 +1332,17 @@ function VideoPreviewPlayer({
                   {videosWithUrls.length} video{videosWithUrls.length !== 1 ? 's' : ''} from friends & family
                 </p>
               </div>
+              
+              {videosWithUrls.length > 0 && !isFading && (
+                <Button 
+                  size="lg"
+                  className="mt-6 rounded-full shadow-lg bg-white/90 text-[#0B0B0B] hover:bg-white w-16 h-16"
+                  onClick={handlePlay}
+                  data-testid="button-play-preview"
+                >
+                  <Play className="w-8 h-8 ml-1" fill="#0B0B0B" />
+                </Button>
+              )}
             </div>
 
             <div className="absolute top-4 right-4 z-20">
@@ -1343,7 +1354,7 @@ function VideoPreviewPlayer({
               </div>
             </div>
 
-            <div className="absolute bottom-4 left-4 right-4 flex justify-between z-20">
+            <div className="absolute bottom-4 left-4 z-20">
               <Button 
                 size="sm" 
                 variant="secondary"
@@ -1354,18 +1365,6 @@ function VideoPreviewPlayer({
                 <Edit3 className="w-4 h-4 mr-1" />
                 {cardImage ? "Change" : "Add Photo"}
               </Button>
-              
-              {videosWithUrls.length > 0 && !isFading && (
-                <Button 
-                  size="sm" 
-                  className="rounded-full shadow-lg bg-white text-[#0B0B0B] hover:bg-white/90"
-                  onClick={handlePlay}
-                  data-testid="button-play-preview"
-                >
-                  <Play className="w-4 h-4 mr-1" />
-                  Play All
-                </Button>
-              )}
             </div>
           </div>
         ) : (
