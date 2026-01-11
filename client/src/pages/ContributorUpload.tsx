@@ -217,7 +217,7 @@ export default function ContributorUpload() {
   }
 
   const { project, questions, submissionCount = 0 } = projectData;
-  const whyMessage = project.message || questions?.[0]?.questionText || "Share a favorite memory or heartfelt message!";
+  const whyMessage = project.message || questions?.[0]?.questionText || "Say happy birthday! Then share your favorite thing about them -OR- Your favorite memory with them";
 
   return (
     <div className="min-h-screen bg-background">
