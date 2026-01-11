@@ -49,10 +49,20 @@ const upload = multer({
   storage: videoStorage,
   limits: { fileSize: 100 * 1024 * 1024 }, // 100MB limit
   fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith("video/")) {
+    // Accept video files - check mimetype and also accept common video extensions
+    const videoMimeTypes = ['video/', 'application/octet-stream'];
+    const videoExtensions = ['.mp4', '.webm', '.mov', '.avi', '.mkv', '.m4v'];
+    const ext = path.extname(file.originalname).toLowerCase();
+    
+    const isVideoMime = videoMimeTypes.some(type => file.mimetype.startsWith(type));
+    const isVideoExt = videoExtensions.includes(ext);
+    
+    console.log(`Upload file filter: name=${file.originalname}, mimetype=${file.mimetype}, ext=${ext}`);
+    
+    if (isVideoMime || isVideoExt) {
       cb(null, true);
     } else {
-      cb(new Error("Only video files are allowed"));
+      cb(new Error(`Only video files are allowed. Received: ${file.mimetype}`));
     }
   }
 });
