@@ -172,7 +172,7 @@ export default function ContributorUpload() {
       if (timerRef.current) clearInterval(timerRef.current);
     };
     
-    mediaRecorder.start();
+    mediaRecorder.start(1000); // Request data every 1 second for better compatibility
     setIsRecording(true);
     setRecordingTime(0);
     timerRef.current = setInterval(() => {
@@ -611,8 +611,16 @@ export default function ContributorUpload() {
                   <video 
                     src={videoPreview} 
                     controls 
+                    playsInline
+                    autoPlay
+                    muted
                     className="w-full aspect-video"
                     data-testid="video-preview"
+                    onLoadedData={(e) => {
+                      // Unmute after autoplay starts
+                      const video = e.currentTarget;
+                      video.muted = false;
+                    }}
                   />
                 </div>
               )}
