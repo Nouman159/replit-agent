@@ -11,7 +11,7 @@ import { z } from "zod";
 import { promptQuestions } from "@shared/schema";
 import { db } from "./db";
 import { registerImageRoutes } from "./replit_integrations/image";
-import { generateImage } from "./replit_integrations/image/client";
+import { generateImage, ai } from "./replit_integrations/image/client";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
@@ -548,6 +548,48 @@ export async function registerRoutes(
     } catch (err) {
       console.error("Project update error:", err);
       res.status(500).json({ message: "Failed to update project" });
+    }
+  });
+
+  // AI-generated invite summary
+  app.post("/api/projects/:id/invite-summary", async (req, res) => {
+    try {
+      const { id } = req.params;
+      if (!isValidUUID(id)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+      
+      const project = await storage.getProject(id);
+      if (!project) return res.status(404).json({ message: "Project not found" });
+      
+      if (!project.message) {
+        return res.status(400).json({ message: "No 'why' message to generate from" });
+      }
+      
+      const prompt = `You are helping someone invite friends and family to record video messages for a special occasion. 
+      
+The occasion is: ${project.occasionType || 'a special celebration'}
+The recipient's name is: ${project.recipientFullName}
+
+Here's why they're collecting videos: "${project.message}"
+
+Write a brief, warm, and personal 1-sentence addition to an invite message that captures the spirit of why this video collection matters. Keep it under 50 words. Do not use quotes. Just output the sentence directly.`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+      });
+      
+      const text = response.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+      
+      if (!text) {
+        return res.status(500).json({ message: "Failed to generate summary" });
+      }
+      
+      res.json({ summary: text });
+    } catch (err) {
+      console.error("AI summary error:", err);
+      res.status(500).json({ message: "Failed to generate summary" });
     }
   });
 

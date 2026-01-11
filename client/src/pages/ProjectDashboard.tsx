@@ -16,7 +16,7 @@ import {
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
   MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown,
-  Phone, Send, UserPlus, Upload, Image, X
+  Phone, Send, UserPlus, Upload, Image, X, RefreshCw
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
@@ -131,6 +131,8 @@ export default function ProjectDashboard() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [selectedPrompts, setSelectedPrompts] = useState<string[]>([]);
   const [customInviteMessage, setCustomInviteMessage] = useState("");
+  const [aiSummaryLoading, setAiSummaryLoading] = useState(false);
+  const [aiSummaryError, setAiSummaryError] = useState(false);
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -182,6 +184,38 @@ export default function ProjectDashboard() {
     setCopied(true);
     toast({ title: "Message & link copied!", description: "Paste this into your group chat" });
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const fetchAiSummary = async () => {
+    if (!project?.message || !id) return;
+    setAiSummaryLoading(true);
+    setAiSummaryError(false);
+    try {
+      const response = await fetch(`/api/projects/${id}/invite-summary`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data.summary) {
+          setCustomInviteMessage(data.summary);
+        }
+      } else {
+        setAiSummaryError(true);
+      }
+    } catch (err) {
+      console.error("Failed to fetch AI summary:", err);
+      setAiSummaryError(true);
+    } finally {
+      setAiSummaryLoading(false);
+    }
+  };
+
+  const handleOpenInvite = () => {
+    setInviteOpen(true);
+    if (project?.message && !customInviteMessage) {
+      fetchAiSummary();
+    }
   };
 
   const handleCardImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -366,7 +400,7 @@ export default function ProjectDashboard() {
           </div>
           
           <button
-            onClick={() => setInviteOpen(true)}
+            onClick={handleOpenInvite}
             className="flex flex-col items-center p-2 rounded-lg hover:bg-white/20 transition-colors text-white"
             data-testid="button-floating-invite"
           >
@@ -561,7 +595,7 @@ export default function ProjectDashboard() {
                       size="sm" 
                       className={isReady ? 'bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white' : ''}
                       variant={isReady ? 'default' : 'outline'}
-                      onClick={() => setInviteOpen(true)}
+                      onClick={handleOpenInvite}
                       data-testid="button-copy-link"
                     >
                       <Send className="w-4 h-4 mr-2" />
@@ -1159,15 +1193,34 @@ export default function ProjectDashboard() {
               <div className="text-sm">
                 <p className="mb-2">Hey [Name], {user?.fullName || 'You'} invited you to record a video for {project?.recipientFullName}'s {project?.occasionType?.toLowerCase() || 'special occasion'}!</p>
                 <div className="border-l-2 border-[#C9A36A] pl-3 my-3">
-                  <Textarea
-                    value={customInviteMessage}
-                    onChange={(e) => setCustomInviteMessage(e.target.value)}
-                    placeholder="(Optional) Add a custom note..."
-                    className="min-h-[80px] bg-transparent border-0 p-0 resize-none focus-visible:ring-0"
-                    maxLength={480}
-                    data-testid="input-custom-invite-message"
-                  />
+                  {aiSummaryLoading ? (
+                    <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Generating a personalized message...
+                    </div>
+                  ) : (
+                    <Textarea
+                      value={customInviteMessage}
+                      onChange={(e) => setCustomInviteMessage(e.target.value)}
+                      placeholder="(Optional) Add a custom note..."
+                      className="min-h-[80px] bg-transparent border-0 p-0 resize-none focus-visible:ring-0"
+                      maxLength={480}
+                      data-testid="input-custom-invite-message"
+                    />
+                  )}
                 </div>
+                {project?.message && !aiSummaryLoading && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={fetchAiSummary}
+                    className="text-xs text-[#C9A36A] hover:text-[#C9A36A]/80"
+                    data-testid="button-regenerate-ai"
+                  >
+                    <RefreshCw className="w-3 h-3 mr-1" />
+                    Regenerate with AI
+                  </Button>
+                )}
                 <p className="text-muted-foreground">Record at {shareLink.replace(window.location.origin, '[link]')}</p>
               </div>
               <p className="text-xs text-muted-foreground mt-2 text-right">
