@@ -1205,7 +1205,7 @@ function MediaCollector({
 }
 
 function generateOccasionMessage(occasionType: string | null, recipientName: string): string {
-  const name = recipientName || "You";
+  const name = recipientName ? recipientName.split(' ')[0] : "You";
   switch (occasionType) {
     case "Birthday":
       return `Happy Birthday, ${name}!`;
