@@ -147,11 +147,33 @@ export default function ContributorUpload() {
     }, 1000);
   };
 
+  // Get the best supported MIME type for recording
+  const getSupportedMimeType = () => {
+    const types = [
+      'video/mp4',
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm',
+    ];
+    for (const type of types) {
+      if (MediaRecorder.isTypeSupported(type)) {
+        return type;
+      }
+    }
+    return 'video/webm'; // fallback
+  };
+
   // Actually start the recording after countdown
   const actuallyStartRecording = () => {
     if (!streamRef.current) return;
     
-    const mediaRecorder = new MediaRecorder(streamRef.current);
+    const mimeType = getSupportedMimeType();
+    const options: MediaRecorderOptions = {};
+    if (MediaRecorder.isTypeSupported(mimeType)) {
+      options.mimeType = mimeType;
+    }
+    
+    const mediaRecorder = new MediaRecorder(streamRef.current, options);
     mediaRecorderRef.current = mediaRecorder;
     const chunks: Blob[] = [];
     
@@ -160,8 +182,10 @@ export default function ContributorUpload() {
     };
     
     mediaRecorder.onstop = () => {
-      const blob = new Blob(chunks, { type: "video/webm" });
-      setVideoFile(new File([blob], "recording.webm", { type: "video/webm" }));
+      const actualMimeType = mediaRecorder.mimeType || mimeType;
+      const blob = new Blob(chunks, { type: actualMimeType });
+      const extension = actualMimeType.includes('mp4') ? 'mp4' : 'webm';
+      setVideoFile(new File([blob], `recording.${extension}`, { type: actualMimeType }));
       setVideoPreview(URL.createObjectURL(blob));
       setStep("details");
       if (streamRef.current) {
@@ -643,21 +667,17 @@ export default function ContributorUpload() {
               </div>
 
               {videoPreview && (
-                <div className="bg-card rounded-xl border border-border overflow-hidden">
+                <div className="bg-card rounded-xl border border-border overflow-hidden relative">
                   <video 
                     src={videoPreview} 
                     controls 
                     playsInline
-                    autoPlay
-                    muted
                     className="w-full aspect-video"
                     data-testid="video-preview"
-                    onLoadedData={(e) => {
-                      // Unmute after autoplay starts
-                      const video = e.currentTarget;
-                      video.muted = false;
-                    }}
                   />
+                  <p className="text-xs text-center text-muted-foreground py-2">
+                    Tap to play your video
+                  </p>
                 </div>
               )}
 
