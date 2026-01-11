@@ -561,11 +561,11 @@ export default function ProjectDashboard() {
                       size="sm" 
                       className={isReady ? 'bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white' : ''}
                       variant={isReady ? 'default' : 'outline'}
-                      onClick={copyContributeLink}
+                      onClick={() => setInviteOpen(true)}
                       data-testid="button-copy-link"
                     >
-                      {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4 mr-2" />}
-                      {copied ? 'Copied!' : 'Copy Link'}
+                      <Send className="w-4 h-4 mr-2" />
+                      Invite
                     </Button>
                   </div>
                   {!isReady && (
