@@ -41,6 +41,17 @@ const OCCASION_OPTIONS = [
   "Special Occasion",
 ];
 
+const PREDEFINED_PROMPTS = [
+  "Share why you love them",
+  "Share what you admire about them",
+  "Share how they have impacted you",
+  "Share your favorite memory with them",
+  "Share a story that shows your relationship",
+  "Wish them congratulations",
+];
+
+const DEFAULT_WHY_MESSAGE = "We're collecting heartfelt video messages from friends and family to celebrate this special occasion. Your video will be compiled into a beautiful keepsake gift they'll treasure forever!";
+
 type ThemeStyle = "classic" | "elegant";
 
 const THEME_STYLES: Record<ThemeStyle, {
@@ -114,6 +125,12 @@ export default function ProjectDashboard() {
   const [editOccasionValue, setEditOccasionValue] = useState("");
   const [editDeadlineValue, setEditDeadlineValue] = useState<Date | undefined>(undefined);
   const [editMessageValue, setEditMessageValue] = useState("");
+  
+  // New dialog states
+  const [textBlastOpen, setTextBlastOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [selectedPrompts, setSelectedPrompts] = useState<string[]>([]);
+  const [customInviteMessage, setCustomInviteMessage] = useState("");
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -326,6 +343,39 @@ export default function ProjectDashboard() {
           </Badge>
         </div>
       </header>
+
+      {/* Floating Action Tab - Right Side */}
+      <div className="fixed right-0 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col items-center">
+        <div className="bg-[#C9A36A]/90 backdrop-blur-sm rounded-l-xl shadow-xl py-3 px-2 space-y-1">
+          <button
+            onClick={() => setTextBlastOpen(true)}
+            className="flex flex-col items-center p-2 rounded-lg hover:bg-white/20 transition-colors text-white"
+            data-testid="button-floating-text-blast"
+          >
+            <Send className="w-5 h-5 mb-1" />
+            <span className="text-xs font-medium">Text Blast</span>
+          </button>
+          
+          <div className="flex flex-col items-center p-2">
+            <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-lg">
+              <div className="text-center">
+                <span className="text-lg font-bold text-[#0B0B0B]">{(project?.smsGroupMembers?.length || 0) + (project?.submissions?.filter((s: any) => !s.smsMemberId)?.length || 0)}</span>
+              </div>
+            </div>
+            <span className="text-xs font-medium text-white mt-1">Loved Ones</span>
+          </div>
+          
+          <button
+            onClick={() => setInviteOpen(true)}
+            className="flex flex-col items-center p-2 rounded-lg hover:bg-white/20 transition-colors text-white"
+            data-testid="button-floating-invite"
+          >
+            <UserPlus className="w-5 h-5 mb-1" />
+            <span className="text-xs font-medium">Invite</span>
+          </button>
+        </div>
+      </div>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
         <div className="grid lg:grid-cols-[1fr,400px] gap-8 lg:gap-12">
           
@@ -401,83 +451,133 @@ export default function ProjectDashboard() {
             </button>
 
             {/* Why Section - Message to contributors */}
-            <div className={`p-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-border/40`}>
-              <div className="flex items-center justify-between mb-2">
-                <h3 className={`text-sm font-medium ${theme.textSecondary} ${theme.bodyFont} uppercase tracking-wide`}>Why we're making this video</h3>
-                <Button 
-                  size="sm" 
-                  variant="ghost" 
-                  className="h-7 px-2"
-                  onClick={() => {
-                    setEditMessageValue(project.message || "");
-                    setEditMessageOpen(true);
-                  }}
-                  data-testid="button-edit-why"
-                >
-                  <Edit3 className="w-4 h-4" />
-                </Button>
+            <div className={`p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors ${
+              project.message ? 'border-green-500/50' : 'border-red-400/50'
+            }`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className={`w-5 h-5 rounded-full flex items-center justify-center ${project.message ? 'bg-green-500' : 'bg-red-400'}`}>
+                    {project.message ? <Check className="w-3 h-3 text-white" /> : <span className="text-white text-xs font-bold">!</span>}
+                  </div>
+                  <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Why we're making this video</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  {!project.message && (
+                    <Button 
+                      size="sm" 
+                      variant="ghost" 
+                      className="h-6 px-2 text-xs"
+                      onClick={() => {
+                        updateProject.mutate({ message: DEFAULT_WHY_MESSAGE });
+                      }}
+                      data-testid="button-use-default-why"
+                    >
+                      Use Default
+                    </Button>
+                  )}
+                  <Button 
+                    size="sm" 
+                    variant="ghost" 
+                    className="h-6 px-2"
+                    onClick={() => {
+                      setEditMessageValue(project.message || "");
+                      setEditMessageOpen(true);
+                    }}
+                    data-testid="button-edit-why"
+                  >
+                    <Edit3 className="w-3 h-3" />
+                  </Button>
+                </div>
               </div>
-              <p className={`${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`} data-testid="text-why-reason">
-                {project.message || "Add a message explaining why you're collecting videos..."}
-              </p>
-            </div>
-
-            {/* Prompt Questions Section */}
-            <div className={`p-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-border/40`}>
-              <div className="flex items-center justify-between mb-2">
-                <h3 className={`text-sm font-medium ${theme.textSecondary} ${theme.bodyFont} uppercase tracking-wide`}>Prompt questions</h3>
-                <Button 
-                  size="sm" 
-                  variant="ghost" 
-                  className="h-7 px-2"
-                  onClick={() => setEditPromptsOpen(true)}
-                  data-testid="button-edit-prompts"
-                >
-                  <Edit3 className="w-4 h-4" />
-                </Button>
-              </div>
-              {project.promptQuestions && project.promptQuestions.length > 0 ? (
-                <ul className="space-y-2">
-                  {project.promptQuestions.map((prompt: any, index: number) => (
-                    <li key={prompt.id || index} className={`flex items-start gap-2 ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>
-                      <span className={`${theme.accent} font-medium`}>{index + 1}.</span>
-                      <span>{prompt.question}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className={`${theme.textSecondary} ${theme.bodyFont} italic`}>
-                  No prompts set yet. Add questions to guide contributors on what to say.
+              {project.message && (
+                <p className={`text-sm mt-2 ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground line-clamp-2`} data-testid="text-why-reason">
+                  {project.message}
                 </p>
               )}
             </div>
 
-            {/* Share Link & SMS Invite */}
-            <div className="space-y-4">
-              <DetailRow 
-                icon={<Link2 className="w-5 h-5" />}
-                label="Share link"
-                themeCardBg={theme.cardBg}
-                themeTextPrimary={theme.textPrimary}
-                themeTextSecondary={theme.textSecondary}
-                themeBodyFont={theme.bodyFont}
-                value={
-                  <div className="flex items-center gap-2">
-                    <code className={`text-sm ${theme.cardBg} dark:bg-muted px-2 py-1 rounded`}>
-                      {shareLink.replace(window.location.origin, "").slice(0, 20)}...
-                    </code>
+            {/* Prompt Questions Section */}
+            <div className={`p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors ${
+              project.promptQuestions && project.promptQuestions.length > 0 ? 'border-green-500/50' : 'border-red-400/50'
+            }`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className={`w-5 h-5 rounded-full flex items-center justify-center ${project.promptQuestions && project.promptQuestions.length > 0 ? 'bg-green-500' : 'bg-red-400'}`}>
+                    {project.promptQuestions && project.promptQuestions.length > 0 ? <Check className="w-3 h-3 text-white" /> : <span className="text-white text-xs font-bold">!</span>}
+                  </div>
+                  <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Prompt questions</span>
+                  {project.promptQuestions && project.promptQuestions.length > 0 && (
+                    <Badge variant="secondary" className="text-xs h-5">{project.promptQuestions.length} selected</Badge>
+                  )}
+                </div>
+                <Button 
+                  size="sm" 
+                  variant="ghost" 
+                  className="h-6 px-2"
+                  onClick={() => {
+                    const currentPrompts = project.promptQuestions?.map((p: any) => p.question) || [];
+                    setSelectedPrompts(currentPrompts);
+                    setEditPromptsOpen(true);
+                  }}
+                  data-testid="button-edit-prompts"
+                >
+                  <Edit3 className="w-3 h-3" />
+                </Button>
+              </div>
+              {project.promptQuestions && project.promptQuestions.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {project.promptQuestions.slice(0, 3).map((prompt: any, index: number) => (
+                    <Badge key={prompt.id || index} variant="outline" className="text-xs">
+                      {prompt.question.length > 25 ? prompt.question.slice(0, 25) + "..." : prompt.question}
+                    </Badge>
+                  ))}
+                  {project.promptQuestions.length > 3 && (
+                    <Badge variant="outline" className="text-xs">+{project.promptQuestions.length - 3} more</Badge>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Share Link - Highlighted when ready */}
+            {(() => {
+              const isReady = project.message && project.promptQuestions && project.promptQuestions.length > 0;
+              return (
+                <div className={`p-3 rounded-lg transition-all ${isReady ? 'bg-[#C9A36A]/10 border-2 border-[#C9A36A] shadow-lg' : 'bg-muted/20 border border-border/40'}`}>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${isReady ? 'bg-[#C9A36A]' : 'bg-muted'}`}>
+                        <Link2 className={`w-4 h-4 ${isReady ? 'text-white' : 'text-muted-foreground'}`} />
+                      </div>
+                      <div>
+                        <p className={`text-sm font-medium ${isReady ? 'text-[#C9A36A]' : theme.textSecondary}`}>
+                          {isReady ? 'Ready to Share!' : 'Share Link'}
+                        </p>
+                        <code className="text-xs text-muted-foreground">
+                          {shareLink.replace(window.location.origin, "").slice(0, 25)}...
+                        </code>
+                      </div>
+                    </div>
                     <Button 
                       size="sm" 
-                      variant="ghost" 
+                      className={isReady ? 'bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white' : ''}
+                      variant={isReady ? 'default' : 'outline'}
                       onClick={copyContributeLink}
-                      className="h-7 px-2"
                       data-testid="button-copy-link"
                     >
-                      {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                      {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4 mr-2" />}
+                      {copied ? 'Copied!' : 'Copy Link'}
                     </Button>
                   </div>
-                }
-              />
+                  {!isReady && (
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Complete the "Why" message and prompts above to unlock sharing
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
+
+            <div className="space-y-4">
 
               {/* Contributors List */}
               <ContributorsList 
@@ -941,33 +1041,173 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {/* Edit Prompts Dialog */}
+      {/* Edit Prompts Dialog - Multi-select */}
       <Dialog open={editPromptsOpen} onOpenChange={setEditPromptsOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Prompt Questions</DialogTitle>
+            <DialogTitle>Select Prompt Questions</DialogTitle>
           </DialogHeader>
           <div className="py-4">
             <p className="text-sm text-muted-foreground mb-4">
-              These questions help guide contributors on what to say in their videos.
+              Choose questions to guide contributors on what to say. Select multiple options.
+            </p>
+            <div className="space-y-2">
+              {PREDEFINED_PROMPTS.map((prompt) => (
+                <div 
+                  key={prompt}
+                  className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
+                    selectedPrompts.includes(prompt) 
+                      ? 'border-[#C9A36A] bg-[#C9A36A]/10' 
+                      : 'border-border hover:border-[#C9A36A]/50'
+                  }`}
+                  onClick={() => {
+                    if (selectedPrompts.includes(prompt)) {
+                      setSelectedPrompts(selectedPrompts.filter(p => p !== prompt));
+                    } else {
+                      setSelectedPrompts([...selectedPrompts, prompt]);
+                    }
+                  }}
+                  data-testid={`prompt-option-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
+                >
+                  <Checkbox 
+                    checked={selectedPrompts.includes(prompt)}
+                    onCheckedChange={(checked) => {
+                      if (checked) {
+                        setSelectedPrompts([...selectedPrompts, prompt]);
+                      } else {
+                        setSelectedPrompts(selectedPrompts.filter(p => p !== prompt));
+                      }
+                    }}
+                  />
+                  <span className="text-sm">{prompt}</span>
+                </div>
+              ))}
+            </div>
+            {selectedPrompts.length > 0 && (
+              <p className="text-sm text-[#C9A36A] mt-3 font-medium">
+                {selectedPrompts.length} prompt{selectedPrompts.length !== 1 ? 's' : ''} selected
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditPromptsOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={async () => {
+                const promptQuestions = selectedPrompts.map((q, i) => ({
+                  id: `prompt-${i}`,
+                  question: q,
+                  order: i + 1
+                }));
+                await apiRequest("PATCH", `/api/projects/${id}`, { promptQuestions });
+                queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                setEditPromptsOpen(false);
+                toast({ title: "Prompts saved!" });
+              }}
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+              data-testid="button-save-prompts"
+            >
+              Save Prompts
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Text Blast Dialog */}
+      <Dialog open={textBlastOpen} onOpenChange={setTextBlastOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Text Blast</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-muted-foreground mb-4">
+              Set up auto-invites and notifications via SMS to keep contributors engaged.
             </p>
             <div className="space-y-3">
-              <div className="p-3 bg-muted/50 rounded-lg">
-                <p className="text-sm font-medium">Example prompts:</p>
-                <ul className="text-sm text-muted-foreground mt-2 space-y-1">
-                  <li>- Share a favorite memory with the recipient</li>
-                  <li>- What do you wish for them in the coming year?</li>
-                  <li>- What makes them special to you?</li>
-                </ul>
+              <div className="p-4 bg-muted/30 rounded-lg border">
+                <div className="flex items-center gap-3 mb-3">
+                  <Phone className="w-5 h-5 text-[#C9A36A]" />
+                  <span className="font-medium">SMS Notifications</span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Automatically send reminders and updates to contributors who have joined via SMS.
+                </p>
               </div>
-              <p className="text-sm text-muted-foreground italic">
-                Custom prompt editing coming soon. Default prompts will be shown to contributors.
+              <p className="text-xs text-muted-foreground">
+                Twilio integration required. Contact support to enable SMS features.
               </p>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditPromptsOpen(false)}>
+            <Button variant="outline" onClick={() => setTextBlastOpen(false)}>
               Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Invite Dialog - Message Crafting */}
+      <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Craft Your Invite</DialogTitle>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="p-4 bg-muted/30 rounded-lg">
+              <p className="text-sm font-medium mb-2">Message Preview</p>
+              <div className="text-sm">
+                <p className="mb-2">Hey [Name], {user?.fullName || 'You'} invited you to record a video for {project?.recipientFullName}'s {project?.occasionType?.toLowerCase() || 'special occasion'}!</p>
+                <div className="border-l-2 border-[#C9A36A] pl-3 my-3">
+                  <Textarea
+                    value={customInviteMessage}
+                    onChange={(e) => setCustomInviteMessage(e.target.value)}
+                    placeholder="(Optional) Add a custom note..."
+                    className="min-h-[80px] bg-transparent border-0 p-0 resize-none focus-visible:ring-0"
+                    maxLength={480}
+                    data-testid="input-custom-invite-message"
+                  />
+                </div>
+                <p className="text-muted-foreground">Record at {shareLink.replace(window.location.origin, '[link]')}</p>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2 text-right">
+                {customInviteMessage.length}/480
+              </p>
+            </div>
+
+            <div className="p-4 bg-muted/30 rounded-lg">
+              <p className="text-sm font-medium mb-2">Invitees ({project?.smsGroupMembers?.length || 0})</p>
+              {project?.smsGroupMembers && project.smsGroupMembers.length > 0 ? (
+                <div className="space-y-2 max-h-32 overflow-y-auto">
+                  {project.smsGroupMembers.map((member: any) => (
+                    <div key={member.id} className="flex items-center gap-2 text-sm">
+                      <div className="w-6 h-6 rounded-full bg-[#C9A36A]/20 flex items-center justify-center text-xs font-medium">
+                        {member.name.charAt(0)}
+                      </div>
+                      <span>{member.name}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No invitees added yet</p>
+              )}
+            </div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setInviteOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              variant="outline"
+              onClick={async () => {
+                const fullMessage = `Hey, ${user?.fullName || 'We'} invited you to record a video for ${project?.recipientFullName}'s ${project?.occasionType?.toLowerCase() || 'special occasion'}!${customInviteMessage ? '\n\n' + customInviteMessage : ''}\n\nRecord at ${shareLink}`;
+                await navigator.clipboard.writeText(fullMessage);
+                toast({ title: "Message copied!", description: "Paste it in your group chat or text" });
+              }}
+              data-testid="button-copy-invite"
+            >
+              <Copy className="w-4 h-4 mr-2" />
+              Copy Message
             </Button>
           </DialogFooter>
         </DialogContent>

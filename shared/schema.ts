@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, date, pgEnum, uuid } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, date, pgEnum, uuid, jsonb } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -33,6 +33,7 @@ export const projects = pgTable("projects", {
   occasionDate: date("occasion_date"),
   deliveryDeadline: date("delivery_deadline"),
   message: text("message"),
+  promptQuestions: jsonb("prompt_questions").$type<Array<{ id: string; question: string; order: number }>>(),
   smsGroupEnabled: boolean("sms_group_enabled").default(false),
   allowGifts: boolean("allow_gifts").default(true),
   partyMode: boolean("party_mode").default(false),

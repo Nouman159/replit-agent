@@ -535,6 +535,7 @@ export async function registerRoutes(
         message?: string;
         allowGifts?: boolean;
         partyMode?: boolean;
+        promptQuestions?: Array<{ id: string; question: string; order: number }>;
       };
 
       // Basic validation
