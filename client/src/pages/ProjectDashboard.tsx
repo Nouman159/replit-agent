@@ -484,10 +484,17 @@ export default function ProjectDashboard() {
               </div>
             </button>
 
-            {/* Why Section - Message to contributors */}
-            <div className={`p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors ${
-              project.message ? 'border-green-500/50' : 'border-red-400/50'
-            }`}>
+            {/* Why Section - Message to contributors - Clickable */}
+            <button
+              onClick={() => {
+                setEditMessageValue(project.message || "");
+                setEditMessageOpen(true);
+              }}
+              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md ${
+                project.message ? 'border-green-500/50' : 'border-red-400/50'
+              }`}
+              data-testid="button-edit-why"
+            >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className={`w-5 h-5 rounded-full flex items-center justify-center ${project.message ? 'bg-green-500' : 'bg-red-400'}`}>
@@ -497,30 +504,18 @@ export default function ProjectDashboard() {
                 </div>
                 <div className="flex items-center gap-1">
                   {!project.message && (
-                    <Button 
-                      size="sm" 
-                      variant="ghost" 
-                      className="h-6 px-2 text-xs"
-                      onClick={() => {
+                    <span 
+                      className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
+                      onClick={(e) => {
+                        e.stopPropagation();
                         updateProject.mutate({ message: DEFAULT_WHY_MESSAGE });
                       }}
                       data-testid="button-use-default-why"
                     >
                       Use Default
-                    </Button>
+                    </span>
                   )}
-                  <Button 
-                    size="sm" 
-                    variant="ghost" 
-                    className="h-6 px-2"
-                    onClick={() => {
-                      setEditMessageValue(project.message || "");
-                      setEditMessageOpen(true);
-                    }}
-                    data-testid="button-edit-why"
-                  >
-                    <Edit3 className="w-3 h-3" />
-                  </Button>
+                  <Edit3 className={`w-3 h-3 ${theme.textSecondary}`} />
                 </div>
               </div>
               {project.message && (
@@ -528,12 +523,20 @@ export default function ProjectDashboard() {
                   {project.message}
                 </p>
               )}
-            </div>
+            </button>
 
-            {/* Prompt Questions Section */}
-            <div className={`p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors ${
-              project.promptQuestions && project.promptQuestions.length > 0 ? 'border-green-500/50' : 'border-red-400/50'
-            }`}>
+            {/* Prompt Questions Section - Clickable */}
+            <button
+              onClick={() => {
+                const currentPrompts = project.promptQuestions?.map((p: any) => p.question) || [];
+                setSelectedPrompts(currentPrompts);
+                setEditPromptsOpen(true);
+              }}
+              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md ${
+                project.promptQuestions && project.promptQuestions.length > 0 ? 'border-green-500/50' : 'border-red-400/50'
+              }`}
+              data-testid="button-edit-prompts"
+            >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className={`w-5 h-5 rounded-full flex items-center justify-center ${project.promptQuestions && project.promptQuestions.length > 0 ? 'bg-green-500' : 'bg-red-400'}`}>
@@ -544,19 +547,7 @@ export default function ProjectDashboard() {
                     <Badge variant="secondary" className="text-xs h-5">{project.promptQuestions.length} selected</Badge>
                   )}
                 </div>
-                <Button 
-                  size="sm" 
-                  variant="ghost" 
-                  className="h-6 px-2"
-                  onClick={() => {
-                    const currentPrompts = project.promptQuestions?.map((p: any) => p.question) || [];
-                    setSelectedPrompts(currentPrompts);
-                    setEditPromptsOpen(true);
-                  }}
-                  data-testid="button-edit-prompts"
-                >
-                  <Edit3 className="w-3 h-3" />
-                </Button>
+                <Edit3 className={`w-3 h-3 ${theme.textSecondary}`} />
               </div>
               {project.promptQuestions && project.promptQuestions.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-2">
@@ -570,7 +561,7 @@ export default function ProjectDashboard() {
                   )}
                 </div>
               )}
-            </div>
+            </button>
 
             {/* Share Link - Highlighted when ready */}
             {(() => {
