@@ -497,11 +497,16 @@ export default function ProjectDashboard() {
                 setEditMessageValue(project.message || "");
                 setEditMessageOpen(true);
               }}
-              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border border-border/40 transition-colors cursor-pointer hover:shadow-md`}
+              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md ${
+                project.message ? 'border-green-500/50' : 'border-red-400/50'
+              }`}
               data-testid="button-edit-why"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
+                  <div className={`w-5 h-5 rounded-full flex items-center justify-center ${project.message ? 'bg-green-500' : 'bg-red-400'}`}>
+                    {project.message ? <Check className="w-3 h-3 text-white" /> : <span className="text-white text-xs font-bold">!</span>}
+                  </div>
                   <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Why we're making this video</span>
                 </div>
                 <div className="flex items-center gap-1">
@@ -534,11 +539,16 @@ export default function ProjectDashboard() {
                 setSelectedPrompts(currentPrompts);
                 setEditPromptsOpen(true);
               }}
-              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border border-border/40 transition-colors cursor-pointer hover:shadow-md`}
+              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md ${
+                project.promptQuestions && project.promptQuestions.length > 0 ? 'border-green-500/50' : 'border-red-400/50'
+              }`}
               data-testid="button-edit-prompts"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
+                  <div className={`w-5 h-5 rounded-full flex items-center justify-center ${project.promptQuestions && project.promptQuestions.length > 0 ? 'bg-green-500' : 'bg-red-400'}`}>
+                    {project.promptQuestions && project.promptQuestions.length > 0 ? <Check className="w-3 h-3 text-white" /> : <span className="text-white text-xs font-bold">!</span>}
+                  </div>
                   <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Prompt questions</span>
                   {project.promptQuestions && project.promptQuestions.length > 0 && (
                     <Badge variant="secondary" className="text-xs h-5">{project.promptQuestions.length} selected</Badge>
