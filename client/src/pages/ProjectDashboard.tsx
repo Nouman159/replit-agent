@@ -326,7 +326,6 @@ export default function ProjectDashboard() {
           </Badge>
         </div>
       </header>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
         <div className="grid lg:grid-cols-[1fr,400px] gap-8 lg:gap-12">
           
@@ -391,7 +390,7 @@ export default function ProjectDashboard() {
               data-testid="button-edit-deadline"
             >
               <div className="flex items-center gap-2">
-                <span className={`${theme.textSecondary} ${theme.bodyFont} text-lg`}>Submit by</span>
+                <span className={`${theme.textSecondary} ${theme.bodyFont} text-lg`}>Submit videos by</span>
                 <h2 className={`text-2xl font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
                   {project.deliveryDeadline 
                     ? format(new Date(project.deliveryDeadline), "MMMM d, yyyy")
@@ -800,7 +799,6 @@ export default function ProjectDashboard() {
           </motion.div>
         </div>
       </div>
-
       {/* Edit Recipient Dialog */}
       <Dialog open={editRecipientOpen} onOpenChange={setEditRecipientOpen}>
         <DialogContent>
@@ -833,7 +831,6 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Edit Occasion Dialog */}
       <Dialog open={editOccasionOpen} onOpenChange={setEditOccasionOpen}>
         <DialogContent>
@@ -870,7 +867,6 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Edit Deadline Dialog */}
       <Dialog open={editDeadlineOpen} onOpenChange={setEditDeadlineOpen}>
         <DialogContent>
@@ -910,7 +906,6 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Edit Message Dialog */}
       <Dialog open={editMessageOpen} onOpenChange={setEditMessageOpen}>
         <DialogContent>
@@ -946,7 +941,6 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Edit Prompts Dialog */}
       <Dialog open={editPromptsOpen} onOpenChange={setEditPromptsOpen}>
         <DialogContent>
@@ -978,7 +972,6 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Signup Prompt Dialog */}
       <Dialog open={showSignupPrompt} onOpenChange={setShowSignupPrompt}>
         <DialogContent className="sm:max-w-md">
