@@ -4,9 +4,10 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Video, Upload, CheckCircle, AlertCircle, Play, Square, 
-  RotateCcw, Heart, Camera, ChevronRight, Star, Sparkles, Quote, Users, Check, Clock
+  RotateCcw, Heart, Camera, ChevronRight, Star, Sparkles, Quote, Users, Check, Clock, ChevronDown
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { buildUrl } from "@shared/routes";
@@ -30,6 +31,7 @@ export default function ContributorUpload() {
   const [contributorEmail, setContributorEmail] = useState("");
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
+  const [selectedPromptIndex, setSelectedPromptIndex] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -217,7 +219,13 @@ export default function ContributorUpload() {
   }
 
   const { project, questions, submissionCount = 0 } = projectData;
-  const whyMessage = project.message || questions?.[0]?.questionText || "Say happy birthday! Then share your favorite thing about them -OR- Your favorite memory with them";
+  
+  // Get selected prompts from project.promptQuestions (JSONB array)
+  const selectedPrompts: { id: string; question: string }[] = project.promptQuestions || [];
+  const hasMultiplePrompts = selectedPrompts.length > 1;
+  const currentPrompt = selectedPrompts[selectedPromptIndex]?.question || 
+    project.message || 
+    "Say happy birthday! Then share your favorite thing about them -OR- Your favorite memory with them";
 
   return (
     <div className="min-h-screen bg-background">
@@ -248,9 +256,31 @@ export default function ContributorUpload() {
                     <Quote className="w-3 h-3 text-white" />
                   </div>
                 </div>
-                <p className="text-foreground leading-relaxed italic pt-2" data-testid="text-why-message">
-                  "{whyMessage}"
-                </p>
+                
+                {hasMultiplePrompts ? (
+                  <div className="pt-2 space-y-3">
+                    <p className="text-sm text-muted-foreground">Choose a prompt to answer:</p>
+                    <Select 
+                      value={selectedPromptIndex.toString()} 
+                      onValueChange={(val) => setSelectedPromptIndex(parseInt(val))}
+                    >
+                      <SelectTrigger className="w-full" data-testid="select-prompt">
+                        <SelectValue placeholder="Select a prompt" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {selectedPrompts.map((prompt, index) => (
+                          <SelectItem key={prompt.id || index} value={index.toString()}>
+                            {prompt.question}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : (
+                  <p className="text-foreground leading-relaxed italic pt-2" data-testid="text-why-message">
+                    "{currentPrompt}"
+                  </p>
+                )}
               </motion.div>
 
               <motion.div
@@ -345,7 +375,7 @@ export default function ContributorUpload() {
               className="space-y-4"
             >
               <div className="text-center mb-4">
-                <p className="text-sm text-muted-foreground italic">"{whyMessage}"</p>
+                <p className="text-sm text-muted-foreground italic">"{currentPrompt}"</p>
               </div>
               
               <div className="bg-card rounded-xl border border-border overflow-hidden">
