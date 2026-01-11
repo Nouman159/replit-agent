@@ -237,22 +237,6 @@ export default function ContributorUpload() {
               exit={{ opacity: 0, y: -20 }}
               className="space-y-8"
             >
-              <div className="text-center">
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.2 }}
-                >
-                  <p className="text-sm gold-accent font-medium mb-2 uppercase tracking-wide">You're invited</p>
-                  <h1 className="text-3xl sm:text-4xl font-bold mb-3" data-testid="text-recipient-name">
-                    {project.recipientFullName}'s
-                  </h1>
-                  <p className="text-xl text-muted-foreground">
-                    {project.occasionType} Video Gift
-                  </p>
-                </motion.div>
-              </div>
-
               <motion.div 
                 className="relative bg-gradient-to-br from-muted/50 to-muted/30 rounded-2xl p-6 border border-border/50"
                 initial={{ opacity: 0, y: 20 }}
