@@ -135,6 +135,13 @@ export default function ProjectDashboard() {
   const [customInviteMessage, setCustomInviteMessage] = useState("");
   const [aiSummaryLoading, setAiSummaryLoading] = useState(false);
   const [aiSummaryError, setAiSummaryError] = useState(false);
+  
+  // Valentine template states
+  const [valentineDismissed, setValentineDismissed] = useState(false);
+  const [valentinePreviewOpen, setValentinePreviewOpen] = useState(false);
+  const [valentineUploadOpen, setValentineUploadOpen] = useState(false);
+  const [valentineVideos, setValentineVideos] = useState<File[]>([]);
+  const [valentineUploading, setValentineUploading] = useState(false);
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -655,8 +662,8 @@ export default function ProjectDashboard() {
               </Button>
             </div>
 
-            {/* Valentine's Template Card - Only shows for Valentines occasion */}
-            {project.occasionType === "Valentines" && (
+            {/* Valentine's Template Card - Only shows for Valentines occasion and not dismissed */}
+            {project.occasionType === "Valentines" && !valentineDismissed && !project.useValentineTemplate && (
               <Card className="border-2 border-pink-400/50 bg-gradient-to-r from-pink-50 to-red-50 dark:from-pink-950/30 dark:to-red-950/30 overflow-hidden">
                 <CardContent className="p-4">
                   <div className="flex items-start gap-4">
@@ -672,7 +679,7 @@ export default function ProjectDashboard() {
                         Create a music-synced love video
                       </h4>
                       <p className="text-sm text-muted-foreground mb-3">
-                        Each contributor uploads a quick clip, picks their best 1.5-second moment, and we sync it all to a romantic soundtrack. Perfect for Valentine's Day!
+                        Upload 13 short clips from your camera roll. We'll sync them to a romantic soundtrack and create a beautiful 20-second love montage!
                       </p>
                       
                       {/* Preview visualization */}
@@ -685,8 +692,75 @@ export default function ProjectDashboard() {
                           {Array.from({ length: 13 }).map((_, i) => (
                             <div 
                               key={i} 
+                              className="h-8 flex-1 rounded bg-gray-300 dark:bg-gray-600"
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <Button 
+                          size="sm"
+                          variant="outline"
+                          className="border-pink-400 text-pink-600"
+                          onClick={() => setValentinePreviewOpen(true)}
+                          data-testid="button-show-preview"
+                        >
+                          <Play className="w-4 h-4 mr-1" />
+                          Show Preview
+                        </Button>
+                        <Button 
+                          size="sm"
+                          className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
+                          onClick={() => setValentineUploadOpen(true)}
+                          data-testid="button-use-valentine-template"
+                        >
+                          <Music className="w-4 h-4 mr-1" />
+                          Use This Template
+                        </Button>
+                        <Button 
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setValentineDismissed(true)}
+                          data-testid="button-create-own"
+                        >
+                          Create My Own
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+            
+            {/* Valentine Template Active Card */}
+            {project.useValentineTemplate && (
+              <Card className="border-2 border-pink-400/50 bg-gradient-to-r from-pink-50 to-red-50 dark:from-pink-950/30 dark:to-red-950/30 overflow-hidden">
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-pink-500 to-red-500 flex items-center justify-center flex-shrink-0">
+                      <Heart className="w-6 h-6 text-white" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Badge className="bg-pink-500 text-white">
+                          <Check className="w-3 h-3 mr-1" />
+                          Valentine Template Active
+                        </Badge>
+                      </div>
+                      
+                      {/* Progress visualization */}
+                      <div className="bg-black/10 dark:bg-white/10 rounded-lg p-3 mb-3">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Music className="w-4 h-4 text-pink-500" />
+                          <span className="text-xs font-medium text-pink-600 dark:text-pink-400">~20 seconds • 13 beat-synced clips</span>
+                        </div>
+                        <div className="flex gap-1">
+                          {Array.from({ length: 13 }).map((_, i) => (
+                            <div 
+                              key={i} 
                               className={`h-8 flex-1 rounded ${
-                                i < (project.submissions?.length || 0) 
+                                i < (project.submissions?.length || 0)
                                   ? 'bg-gradient-to-b from-pink-400 to-red-400' 
                                   : 'bg-gray-300 dark:bg-gray-600'
                               }`}
@@ -694,91 +768,69 @@ export default function ProjectDashboard() {
                           ))}
                         </div>
                         <p className="text-xs text-center mt-2 text-muted-foreground">
-                          {project.submissions?.length || 0} / 13 clips collected
+                          {project.submissions?.length || 0} / 13 clips uploaded
                         </p>
                       </div>
 
                       <div className="flex flex-wrap gap-2">
-                        {project.useValentineTemplate ? (
-                          <>
-                            <Badge className="bg-pink-500 text-white">
-                              <Check className="w-3 h-3 mr-1" />
-                              Template Active
-                            </Badge>
-                            {project.submissions?.filter((s: any) => s.trimStartMs !== null).length >= 2 && (
-                              <Button 
-                                size="sm"
-                                className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
-                                onClick={async () => {
-                                  setIsCompiling(true);
-                                  try {
-                                    const response = await fetch(`/api/projects/${project.id}/compile-valentine`, {
-                                      method: "POST",
-                                    });
-                                    const data = await response.json();
-                                    if (response.ok) {
-                                      setPreviewUrl(data.previewUrl);
-                                      toast({ 
-                                        title: "Valentine video compiled!", 
-                                        description: `${data.videoCount} clips • ${data.totalDuration}s total` 
-                                      });
-                                    } else {
-                                      toast({ title: "Compilation failed", description: data.message, variant: "destructive" });
-                                    }
-                                  } catch (err) {
-                                    toast({ title: "Compilation failed", variant: "destructive" });
-                                  } finally {
-                                    setIsCompiling(false);
-                                  }
-                                }}
-                                disabled={isCompiling}
-                                data-testid="button-compile-valentine"
-                              >
-                                {isCompiling ? (
-                                  <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                                ) : (
-                                  <Play className="w-4 h-4 mr-1" />
-                                )}
-                                Compile Valentine Video
-                              </Button>
+                        <Button 
+                          size="sm"
+                          className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
+                          onClick={() => setValentineUploadOpen(true)}
+                          data-testid="button-add-clips"
+                        >
+                          <Upload className="w-4 h-4 mr-1" />
+                          {(project.submissions?.length || 0) > 0 ? "Add More Clips" : "Upload Clips"}
+                        </Button>
+                        {(project.submissions?.length || 0) >= 2 && (
+                          <Button 
+                            size="sm"
+                            variant="outline"
+                            className="border-pink-400 text-pink-600"
+                            onClick={async () => {
+                              setIsCompiling(true);
+                              try {
+                                const response = await fetch(`/api/projects/${project.id}/compile-valentine`, {
+                                  method: "POST",
+                                });
+                                const data = await response.json();
+                                if (response.ok) {
+                                  setPreviewUrl(data.previewUrl);
+                                  toast({ 
+                                    title: "Valentine video compiled!", 
+                                    description: `${data.videoCount} clips • ${data.totalDuration}s total` 
+                                  });
+                                } else {
+                                  toast({ title: "Compilation failed", description: data.message, variant: "destructive" });
+                                }
+                              } catch (err) {
+                                toast({ title: "Compilation failed", variant: "destructive" });
+                              } finally {
+                                setIsCompiling(false);
+                              }
+                            }}
+                            disabled={isCompiling}
+                            data-testid="button-compile-valentine"
+                          >
+                            {isCompiling ? (
+                              <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                            ) : (
+                              <Play className="w-4 h-4 mr-1" />
                             )}
-                            <Button 
-                              size="sm"
-                              variant="ghost"
-                              className="text-pink-600"
-                              onClick={() => {
-                                updateProject.mutate({ useValentineTemplate: false });
-                              }}
-                              data-testid="button-disable-template"
-                            >
-                              Disable Template
-                            </Button>
-                          </>
-                        ) : (
-                          <>
-                            <Button 
-                              size="sm"
-                              className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
-                              onClick={() => {
-                                updateProject.mutate({ useValentineTemplate: true });
-                              }}
-                              data-testid="button-use-valentine-template"
-                            >
-                              <Music className="w-4 h-4 mr-1" />
-                              Use This Template
-                            </Button>
-                            <Button 
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                updateProject.mutate({ useValentineTemplate: false });
-                              }}
-                              data-testid="button-create-own"
-                            >
-                              Create My Own
-                            </Button>
-                          </>
+                            Compile Video
+                          </Button>
                         )}
+                        <Button 
+                          size="sm"
+                          variant="ghost"
+                          className="text-pink-600"
+                          onClick={() => {
+                            updateProject.mutate({ useValentineTemplate: false });
+                          }}
+                          data-testid="button-disable-template"
+                        >
+                          Disable Template
+                        </Button>
                       </div>
                     </div>
                   </div>
@@ -1455,6 +1507,206 @@ export default function ProjectDashboard() {
                 </Button>
               </Link>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Valentine Preview Dialog */}
+      <Dialog open={valentinePreviewOpen} onOpenChange={setValentinePreviewOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Heart className="w-5 h-5 text-pink-500" />
+              Valentine's Template Preview
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="aspect-[9/16] bg-gradient-to-b from-pink-100 to-red-100 dark:from-pink-950 dark:to-red-950 rounded-lg flex items-center justify-center relative overflow-hidden">
+              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+                <Music className="w-12 h-12 text-pink-500 mb-4" />
+                <h3 className="text-lg font-semibold text-pink-600 dark:text-pink-400 mb-2">Music-Synced Montage</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  13 clips • 1.5 seconds each • Set to romantic music
+                </p>
+                <div className="flex gap-1 mb-4">
+                  {Array.from({ length: 13 }).map((_, i) => (
+                    <motion.div 
+                      key={i}
+                      className="w-4 h-12 rounded bg-gradient-to-b from-pink-400 to-red-400"
+                      initial={{ scaleY: 0.5 }}
+                      animate={{ scaleY: [0.5, 1, 0.5] }}
+                      transition={{ 
+                        duration: 1.5, 
+                        repeat: Infinity, 
+                        delay: i * 0.1,
+                        ease: "easeInOut"
+                      }}
+                    />
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Each clip captures a special moment synced to the beat
+                </p>
+              </div>
+            </div>
+            <Button 
+              className="w-full bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
+              onClick={() => {
+                setValentinePreviewOpen(false);
+                setValentineUploadOpen(true);
+              }}
+              data-testid="button-use-template-from-preview"
+            >
+              <Music className="w-4 h-4 mr-2" />
+              Use This Template
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Valentine Upload Dialog */}
+      <Dialog open={valentineUploadOpen} onOpenChange={setValentineUploadOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Heart className="w-5 h-5 text-pink-500" />
+              Upload Your Valentine Clips
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Select up to 13 short video clips from your camera roll. Each will be trimmed to 1.5 seconds and synced to romantic music.
+            </p>
+            
+            {/* Upload progress */}
+            <div className="bg-muted/50 rounded-lg p-3">
+              <div className="flex items-center gap-2 mb-2">
+                <Music className="w-4 h-4 text-pink-500" />
+                <span className="text-sm font-medium">{valentineVideos.length} / 13 clips</span>
+              </div>
+              <div className="flex gap-1">
+                {Array.from({ length: 13 }).map((_, i) => (
+                  <div 
+                    key={i} 
+                    className={`h-6 flex-1 rounded ${
+                      i < valentineVideos.length 
+                        ? 'bg-gradient-to-b from-pink-400 to-red-400' 
+                        : 'bg-gray-300 dark:bg-gray-600'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* File input area */}
+            <div 
+              className="border-2 border-dashed border-pink-300 dark:border-pink-700 rounded-lg p-8 text-center cursor-pointer hover:bg-pink-50 dark:hover:bg-pink-950/30 transition-colors"
+              onClick={() => document.getElementById('valentine-video-input')?.click()}
+            >
+              <Upload className="w-10 h-10 mx-auto mb-3 text-pink-400" />
+              <p className="text-sm font-medium mb-1">Tap to select videos</p>
+              <p className="text-xs text-muted-foreground">Choose from your camera roll</p>
+              <input 
+                id="valentine-video-input"
+                type="file"
+                accept="video/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files || []);
+                  const remaining = 13 - valentineVideos.length;
+                  const newVideos = files.slice(0, remaining);
+                  setValentineVideos(prev => [...prev, ...newVideos]);
+                  if (files.length > remaining) {
+                    toast({ title: `Added ${remaining} clips`, description: "Maximum 13 clips allowed" });
+                  }
+                  e.target.value = '';
+                }}
+                data-testid="input-valentine-videos"
+              />
+            </div>
+
+            {/* Preview thumbnails */}
+            {valentineVideos.length > 0 && (
+              <div className="grid grid-cols-4 gap-2">
+                {valentineVideos.map((video, i) => (
+                  <div key={i} className="relative aspect-square bg-muted rounded-lg overflow-hidden">
+                    <video 
+                      src={URL.createObjectURL(video)} 
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      className="absolute top-1 right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white"
+                      onClick={() => setValentineVideos(prev => prev.filter((_, idx) => idx !== i))}
+                      data-testid={`button-remove-clip-${i}`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                    <span className="absolute bottom-1 left-1 text-xs bg-black/60 text-white px-1 rounded">
+                      {i + 1}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <DialogFooter className="gap-2">
+              <Button 
+                variant="outline" 
+                onClick={() => setValentineUploadOpen(false)}
+                disabled={valentineUploading}
+              >
+                Cancel
+              </Button>
+              <Button 
+                className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
+                disabled={valentineVideos.length === 0 || valentineUploading}
+                onClick={async () => {
+                  setValentineUploading(true);
+                  try {
+                    // Upload each video as a submission
+                    for (let i = 0; i < valentineVideos.length; i++) {
+                      const video = valentineVideos[i];
+                      const formData = new FormData();
+                      formData.append("video", video);
+                      formData.append("contributorName", "Valentine Clip");
+                      formData.append("trimStartMs", "0");
+                      formData.append("trimDurationMs", "1500");
+                      
+                      await fetch(`/api/projects/${id}/submissions`, {
+                        method: "POST",
+                        body: formData,
+                      });
+                    }
+                    
+                    // Enable the template
+                    await apiRequest("PATCH", `/api/projects/${id}`, { useValentineTemplate: true });
+                    
+                    queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                    setValentineUploadOpen(false);
+                    setValentineVideos([]);
+                    toast({ 
+                      title: "Valentine template activated!", 
+                      description: `${valentineVideos.length} clips uploaded successfully` 
+                    });
+                  } catch (err) {
+                    toast({ title: "Upload failed", variant: "destructive" });
+                  } finally {
+                    setValentineUploading(false);
+                  }
+                }}
+                data-testid="button-confirm-valentine-template"
+              >
+                {valentineUploading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Uploading...
+                  </>
+                ) : (
+                  "Confirm & Use Template"
+                )}
+              </Button>
+            </DialogFooter>
           </div>
         </DialogContent>
       </Dialog>

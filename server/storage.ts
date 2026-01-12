@@ -25,7 +25,7 @@ export interface IStorage {
   
   // Projects
   createProject(project: InsertProject, ownerId: string): Promise<Project>;
-  updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions'>>): Promise<Project | undefined>;
+  updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode'>>): Promise<Project | undefined>;
   getProject(id: string): Promise<Project | undefined>;
   getProjectsByOwnerId(ownerId: string): Promise<Project[]>;
   getProjectByToken(token: string): Promise<Project | undefined>;
@@ -125,7 +125,7 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(projects).where(eq(projects.ownerId, ownerId)).orderBy(desc(projects.createdAt));
   }
 
-  async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions'>>): Promise<Project | undefined> {
+  async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode'>>): Promise<Project | undefined> {
     const updateData: Record<string, any> = {};
     
     if (updates.recipientFullName !== undefined) {
@@ -142,6 +142,15 @@ export class DatabaseStorage implements IStorage {
     }
     if (updates.promptQuestions !== undefined) {
       updateData.promptQuestions = updates.promptQuestions;
+    }
+    if (updates.useValentineTemplate !== undefined) {
+      updateData.useValentineTemplate = updates.useValentineTemplate;
+    }
+    if (updates.allowGifts !== undefined) {
+      updateData.allowGifts = updates.allowGifts;
+    }
+    if (updates.partyMode !== undefined) {
+      updateData.partyMode = updates.partyMode;
     }
     
     if (Object.keys(updateData).length === 0) {
