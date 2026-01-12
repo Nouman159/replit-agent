@@ -505,9 +505,6 @@ export default function ProjectDashboard() {
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className={`w-5 h-5 rounded-full flex items-center justify-center ${project.message ? 'bg-green-500' : 'bg-red-400'}`}>
-                    {project.message ? <Check className="w-3 h-3 text-white" /> : <span className="text-white text-xs font-bold">!</span>}
-                  </div>
                   <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Why we're making this video</span>
                 </div>
                 <div className="flex items-center gap-1">
@@ -547,9 +544,6 @@ export default function ProjectDashboard() {
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className={`w-5 h-5 rounded-full flex items-center justify-center ${project.promptQuestions && project.promptQuestions.length > 0 ? 'bg-green-500' : 'bg-red-400'}`}>
-                    {project.promptQuestions && project.promptQuestions.length > 0 ? <Check className="w-3 h-3 text-white" /> : <span className="text-white text-xs font-bold">!</span>}
-                  </div>
                   <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Prompt questions</span>
                   {project.promptQuestions && project.promptQuestions.length > 0 && (
                     <Badge variant="secondary" className="text-xs h-5">{project.promptQuestions.length} selected</Badge>
