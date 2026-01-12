@@ -26,6 +26,7 @@ import React, { useState, useCallback } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useDropzone } from "react-dropzone";
 import { useAuth } from "@/hooks/use-auth";
+import { VideoTrimmer } from "@/components/VideoTrimmer";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 import valentinePreviewVideo from "@assets/Vid_2_1768253191183.mp4";
 
@@ -143,6 +144,11 @@ export default function ProjectDashboard() {
   const [valentineUploadOpen, setValentineUploadOpen] = useState(false);
   const [valentineVideos, setValentineVideos] = useState<File[]>([]);
   const [valentineUploading, setValentineUploading] = useState(false);
+  
+  // Trimming queue states
+  const [trimQueue, setTrimQueue] = useState<{ id: string; videoUrl: string; name: string; duration: number }[]>([]);
+  const [trimDialogOpen, setTrimDialogOpen] = useState(false);
+  const [currentTrimIndex, setCurrentTrimIndex] = useState(0);
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -1655,14 +1661,14 @@ export default function ProjectDashboard() {
                 onClick={async () => {
                   setValentineUploading(true);
                   try {
+                    const uploadedSubmissions: { id: string; videoUrl: string; name: string; duration: number }[] = [];
+                    
                     // Upload each video using the upload-media endpoint
                     for (let i = 0; i < valentineVideos.length; i++) {
                       const video = valentineVideos[i];
                       const formData = new FormData();
                       formData.append("video", video);
                       formData.append("contributorName", `Valentine Clip ${i + 1}`);
-                      formData.append("trimStartMs", "0");
-                      formData.append("trimDurationMs", "1500");
                       
                       const response = await fetch(`/api/projects/${id}/upload-media`, {
                         method: "POST",
@@ -1672,6 +1678,14 @@ export default function ProjectDashboard() {
                       if (!response.ok) {
                         throw new Error(`Upload failed for clip ${i + 1}`);
                       }
+                      
+                      const submission = await response.json();
+                      uploadedSubmissions.push({
+                        id: submission.id,
+                        videoUrl: submission.videoUrl,
+                        name: `Clip ${i + 1}`,
+                        duration: submission.durationSeconds || 5,
+                      });
                     }
                     
                     // Enable the template
@@ -1680,10 +1694,17 @@ export default function ProjectDashboard() {
                     queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
                     setValentineUploadOpen(false);
                     setValentineVideos([]);
-                    toast({ 
-                      title: "Valentine template activated!", 
-                      description: `${valentineVideos.length} clips uploaded successfully` 
-                    });
+                    
+                    // Open trim dialog with uploaded submissions
+                    if (uploadedSubmissions.length > 0) {
+                      setTrimQueue(uploadedSubmissions);
+                      setCurrentTrimIndex(0);
+                      setTrimDialogOpen(true);
+                      toast({ 
+                        title: "Videos uploaded!", 
+                        description: "Now select the best 1 second from each clip" 
+                      });
+                    }
                   } catch (err) {
                     console.error("Valentine upload error:", err);
                     toast({ title: "Upload failed", description: "Please try again", variant: "destructive" });
@@ -1704,6 +1725,70 @@ export default function ProjectDashboard() {
               </Button>
             </DialogFooter>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Trim Dialog */}
+      <Dialog open={trimDialogOpen} onOpenChange={(open) => {
+        if (!open) {
+          setTrimDialogOpen(false);
+          setTrimQueue([]);
+          setCurrentTrimIndex(0);
+        }
+      }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between">
+              <span className="flex items-center gap-2">
+                <Heart className="w-5 h-5 text-pink-500" />
+                Select Your Moment
+              </span>
+              <Badge variant="secondary">
+                {currentTrimIndex + 1} / {trimQueue.length}
+              </Badge>
+            </DialogTitle>
+          </DialogHeader>
+          
+          {trimQueue[currentTrimIndex] && (
+            <VideoTrimmer
+              videoUrl={trimQueue[currentTrimIndex].videoUrl}
+              videoDuration={trimQueue[currentTrimIndex].duration}
+              clipDuration={1000}
+              onTrimConfirm={async (trimStartMs) => {
+                try {
+                  await fetch(`/api/submissions/${trimQueue[currentTrimIndex].id}/trim`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ trimStartMs, trimDurationMs: 1000 }),
+                  });
+                  
+                  if (currentTrimIndex < trimQueue.length - 1) {
+                    setCurrentTrimIndex(prev => prev + 1);
+                  } else {
+                    setTrimDialogOpen(false);
+                    setTrimQueue([]);
+                    setCurrentTrimIndex(0);
+                    queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                    toast({ 
+                      title: "All clips trimmed!", 
+                      description: "Your Valentine video is ready to compile" 
+                    });
+                  }
+                } catch (err) {
+                  toast({ title: "Failed to save trim", variant: "destructive" });
+                }
+              }}
+              onCancel={() => {
+                if (currentTrimIndex < trimQueue.length - 1) {
+                  setCurrentTrimIndex(prev => prev + 1);
+                } else {
+                  setTrimDialogOpen(false);
+                  setTrimQueue([]);
+                  setCurrentTrimIndex(0);
+                }
+              }}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </div>
