@@ -103,3 +103,14 @@ The platform includes an AI-powered group text messaging feature that:
 - Sends deadline reminders automatically
 - Database tables: `sms_group_members`, `sms_messages`
 - Requires Twilio integration to send actual messages (currently logs to console)
+
+### Valentine's Day Template Feature
+Special music-synced video template for Valentine's Day projects:
+- Activated when occasion is "Valentines" - project owners can opt-in via dashboard
+- Contributors upload videos, then use VideoTrimmer component to select their best 1.5-second moment
+- Schema: `useValentineTemplate` (boolean) on projects, `trimStartMs`/`trimDurationMs` on submissions
+- FFmpeg compilation endpoint: `POST /api/projects/:id/compile-valentine`
+  - Trims each clip to selected 1.5s segment
+  - Normalizes to 720x1280 (9:16 portrait)
+  - Concatenates clips into final video
+- Future enhancement: Add romantic soundtrack audio file to mix with concatenated clips
