@@ -7,14 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Video, Upload, CheckCircle, AlertCircle, Play, Square, 
-  RotateCcw, Heart, Camera, ChevronRight, Star, Sparkles, Quote, Users, Check, Clock, ChevronDown
+  RotateCcw, Heart, Camera, ChevronRight, Star, Sparkles, Quote, Users, Check, Clock, ChevronDown, Music
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { buildUrl } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
+import { VideoTrimmer } from "@/components/VideoTrimmer";
 
-type Step = "intro" | "record" | "details" | "success";
+type Step = "intro" | "record" | "trim" | "details" | "success";
 
 export default function ContributorUpload() {
   const { token } = useParams<{ token: string }>();
@@ -27,6 +28,8 @@ export default function ContributorUpload() {
   const [step, setStep] = useState<Step>("intro");
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
+  const [videoDuration, setVideoDuration] = useState<number>(0);
+  const [trimStartMs, setTrimStartMs] = useState<number | null>(null);
   const [contributorName, setContributorName] = useState("");
   const [contributorEmail, setContributorEmail] = useState("");
   const [isRecording, setIsRecording] = useState(false);
@@ -86,7 +89,7 @@ export default function ContributorUpload() {
   });
 
   const submitMutation = useMutation({
-    mutationFn: async (data: { contributorName: string; contributorEmail?: string; videoPath: string; videoUrl?: string; durationSeconds?: number; memberToken?: string }) => {
+    mutationFn: async (data: { contributorName: string; contributorEmail?: string; videoPath: string; videoUrl?: string; durationSeconds?: number; memberToken?: string; trimStartMs?: number; trimDurationMs?: number }) => {
       return apiRequest("POST", buildUrl("/api/public/submissions/:token", { token: token! }), data);
     },
     onSuccess: () => {
@@ -110,10 +113,28 @@ export default function ContributorUpload() {
     const file = acceptedFiles[0];
     if (file) {
       setVideoFile(file);
-      setVideoPreview(URL.createObjectURL(file));
-      setStep("details");
+      const previewUrl = URL.createObjectURL(file);
+      setVideoPreview(previewUrl);
+      
+      const videoEl = document.createElement("video");
+      videoEl.src = previewUrl;
+      videoEl.onloadedmetadata = () => {
+        setVideoDuration(videoEl.duration);
+        if (projectData?.useValentineTemplate) {
+          setStep("trim");
+        } else {
+          setStep("details");
+        }
+      };
+      videoEl.onerror = () => {
+        if (projectData?.useValentineTemplate) {
+          setStep("trim");
+        } else {
+          setStep("details");
+        }
+      };
     }
-  }, []);
+  }, [projectData?.useValentineTemplate]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
@@ -186,8 +207,27 @@ export default function ContributorUpload() {
       const blob = new Blob(chunks, { type: actualMimeType });
       const extension = actualMimeType.includes('mp4') ? 'mp4' : 'webm';
       setVideoFile(new File([blob], `recording.${extension}`, { type: actualMimeType }));
-      setVideoPreview(URL.createObjectURL(blob));
-      setStep("details");
+      const previewUrl = URL.createObjectURL(blob);
+      setVideoPreview(previewUrl);
+      
+      const videoEl = document.createElement("video");
+      videoEl.src = previewUrl;
+      videoEl.onloadedmetadata = () => {
+        setVideoDuration(videoEl.duration);
+        if (projectData?.useValentineTemplate) {
+          setStep("trim");
+        } else {
+          setStep("details");
+        }
+      };
+      videoEl.onerror = () => {
+        if (projectData?.useValentineTemplate) {
+          setStep("trim");
+        } else {
+          setStep("details");
+        }
+      };
+      
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
         streamRef.current = null;
@@ -246,6 +286,10 @@ export default function ContributorUpload() {
         videoUrl: uploadResult.videoUrl,
         durationSeconds: uploadResult.durationSeconds,
         memberToken,
+        ...(projectData?.useValentineTemplate && trimStartMs !== null ? {
+          trimStartMs,
+          trimDurationMs: 1500,
+        } : {}),
       });
     } catch (err) {
       console.error("Upload error:", err);
@@ -650,6 +694,39 @@ export default function ContributorUpload() {
             </motion.div>
           )}
 
+          {step === "trim" && videoPreview && (
+            <motion.div
+              key="trim"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="space-y-4"
+            >
+              <div className="text-center mb-4">
+                <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-gradient-to-br from-pink-500 to-red-500 flex items-center justify-center">
+                  <Music className="h-7 w-7 text-white" />
+                </div>
+                <h2 className="text-xl font-bold">Valentine's Template</h2>
+                <p className="text-sm text-muted-foreground">Pick your best 1.5 seconds</p>
+              </div>
+
+              <VideoTrimmer
+                videoUrl={videoPreview}
+                videoDuration={videoDuration || 10}
+                clipDuration={1500}
+                onTrimConfirm={(startMs) => {
+                  setTrimStartMs(startMs);
+                  setStep("details");
+                }}
+                onCancel={() => {
+                  setVideoFile(null);
+                  setVideoPreview(null);
+                  setStep("intro");
+                }}
+              />
+            </motion.div>
+          )}
+
           {step === "details" && (
             <motion.div
               key="details"
@@ -666,7 +743,7 @@ export default function ContributorUpload() {
                 <p className="text-sm text-muted-foreground">Add your name to finish</p>
               </div>
 
-              {videoPreview && (
+              {videoPreview && !projectData?.useValentineTemplate && (
                 <div className="bg-card rounded-xl border border-border overflow-hidden relative">
                   <video 
                     src={videoPreview} 
@@ -678,6 +755,30 @@ export default function ContributorUpload() {
                   <p className="text-xs text-center text-muted-foreground py-2">
                     Tap to play your video
                   </p>
+                </div>
+              )}
+
+              {videoPreview && projectData?.useValentineTemplate && trimStartMs !== null && (
+                <div className="bg-gradient-to-r from-pink-50 to-red-50 dark:from-pink-950/30 dark:to-red-950/30 rounded-xl border-2 border-pink-400/50 p-4">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-pink-500 to-red-500 flex items-center justify-center">
+                      <Check className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-pink-600 dark:text-pink-400">Clip Selected</p>
+                      <p className="text-sm text-muted-foreground">
+                        {(trimStartMs / 1000).toFixed(1)}s - {((trimStartMs + 1500) / 1000).toFixed(1)}s
+                      </p>
+                    </div>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="w-full mt-2"
+                    onClick={() => setStep("trim")}
+                  >
+                    Change Selection
+                  </Button>
                 </div>
               )}
 

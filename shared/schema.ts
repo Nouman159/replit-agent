@@ -37,6 +37,7 @@ export const projects = pgTable("projects", {
   smsGroupEnabled: boolean("sms_group_enabled").default(false),
   allowGifts: boolean("allow_gifts").default(true),
   partyMode: boolean("party_mode").default(false),
+  useValentineTemplate: boolean("use_valentine_template").default(false),
   status: projectStatusEnum("status").default("collecting"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -91,6 +92,8 @@ export const submissions = pgTable("submissions", {
   photoUrl: text("photo_url"),
   thumbnailUrl: text("thumbnail_url"),
   durationSeconds: integer("duration_seconds"),
+  trimStartMs: integer("trim_start_ms"),
+  trimDurationMs: integer("trim_duration_ms").default(1500),
   displayOrder: integer("display_order").default(0),
   status: submissionStatusEnum("status").default("received"),
   createdAt: timestamp("created_at").defaultNow(),

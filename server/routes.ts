@@ -437,7 +437,7 @@ export async function registerRoutes(
       if (!project) return res.status(404).json({ message: "Project not found" });
 
       // Allow additional fields beyond the strict schema
-      const { contributorName, contributorEmail, videoPath, videoUrl, durationSeconds, memberToken } = req.body;
+      const { contributorName, contributorEmail, videoPath, videoUrl, durationSeconds, memberToken, trimStartMs, trimDurationMs } = req.body;
       
       if (!contributorName || !videoPath) {
         return res.status(400).json({ message: "Missing required fields: contributorName and videoPath" });
@@ -466,6 +466,8 @@ export async function registerRoutes(
         durationSeconds,
         displayOrder,
         smsMemberId,
+        trimStartMs: trimStartMs !== undefined ? trimStartMs : null,
+        trimDurationMs: trimDurationMs !== undefined ? trimDurationMs : null,
       });
       
       console.log(`[Email] New submission for ${project.recipientFullName} from ${contributorName}`);
@@ -545,6 +547,7 @@ export async function registerRoutes(
         message?: string;
         allowGifts?: boolean;
         partyMode?: boolean;
+        useValentineTemplate?: boolean;
         promptQuestions?: Array<{ id: string; question: string; order: number }>;
       };
 
@@ -693,6 +696,131 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     } catch (err) {
       console.error("Compilation error:", err);
       res.status(500).json({ message: "Failed to compile videos" });
+    }
+  });
+
+  // Compile Valentine template video (trimmed clips synced to beat)
+  app.post("/api/projects/:id/compile-valentine", async (req, res) => {
+    try {
+      const projectId = req.params.id;
+      if (!isValidUUID(projectId)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+      
+      const project = await storage.getProject(projectId);
+      if (!project) return res.status(404).json({ message: "Project not found" });
+      
+      if (!project.useValentineTemplate) {
+        return res.status(400).json({ message: "Project is not using Valentine template" });
+      }
+
+      const submissions = await storage.getSubmissions(projectId);
+      if (submissions.length === 0) {
+        return res.status(400).json({ message: "No videos to compile" });
+      }
+
+      // Filter to only submissions with valid video files and trim data
+      const validSubmissions = submissions.filter(s => 
+        s.videoUrl && 
+        s.trimStartMs !== null && 
+        fs.existsSync(path.join(uploadDir, projectId, path.basename(s.videoUrl)))
+      );
+      
+      if (validSubmissions.length === 0) {
+        return res.status(400).json({ message: "No valid trimmed video clips found" });
+      }
+
+      const outputFilename = `valentine-${Date.now()}.mp4`;
+      const outputPath = path.join(uploadDir, projectId, outputFilename);
+      const outputUrl = `/uploads/${projectId}/${outputFilename}`;
+      
+      // Create temp directory for trimmed clips
+      const tempDir = path.join(uploadDir, projectId, 'temp_valentine');
+      if (!fs.existsSync(tempDir)) {
+        fs.mkdirSync(tempDir, { recursive: true });
+      }
+
+      const clipDurationSec = 1.5;
+      const trimmedClipPaths: string[] = [];
+
+      // Step 1: Trim each clip to the selected segment
+      for (let i = 0; i < validSubmissions.length; i++) {
+        const sub = validSubmissions[i];
+        const inputPath = path.join(uploadDir, projectId, path.basename(sub.videoUrl!));
+        const trimmedPath = path.join(tempDir, `clip_${i}.mp4`);
+        const startTime = (sub.trimStartMs || 0) / 1000;
+
+        await new Promise<void>((resolve, reject) => {
+          ffmpeg(inputPath)
+            .setStartTime(startTime)
+            .setDuration(clipDurationSec)
+            .outputOptions([
+              '-vf', 'scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2',
+              '-c:v', 'libx264',
+              '-c:a', 'aac',
+              '-ar', '44100',
+              '-preset', 'fast',
+              '-crf', '23'
+            ])
+            .output(trimmedPath)
+            .on('end', () => {
+              trimmedClipPaths.push(trimmedPath);
+              resolve();
+            })
+            .on('error', (err) => reject(err))
+            .run();
+        });
+      }
+
+      // Step 2: Concatenate all trimmed clips
+      await new Promise<void>((resolve, reject) => {
+        let command = ffmpeg();
+        
+        trimmedClipPaths.forEach(clipPath => {
+          command = command.input(clipPath);
+        });
+        
+        const filterInputs = trimmedClipPaths.map((_, i) => `[${i}:v:0][${i}:a:0]`).join("");
+        const filterComplex = `${filterInputs}concat=n=${trimmedClipPaths.length}:v=1:a=1[outv][outa]`;
+        
+        command
+          .complexFilter(filterComplex)
+          .outputOptions([
+            "-map", "[outv]",
+            "-map", "[outa]",
+            "-c:v", "libx264",
+            "-c:a", "aac",
+            "-preset", "fast",
+            "-crf", "23"
+          ])
+          .output(outputPath)
+          .on("end", () => resolve())
+          .on("error", (err) => reject(err))
+          .run();
+      });
+
+      // Clean up temp files
+      try {
+        for (const clipPath of trimmedClipPaths) {
+          if (fs.existsSync(clipPath)) {
+            fs.unlinkSync(clipPath);
+          }
+        }
+        if (fs.existsSync(tempDir)) {
+          fs.rmdirSync(tempDir);
+        }
+      } catch (e) {
+        console.log("Temp cleanup warning:", e);
+      }
+
+      res.json({ 
+        previewUrl: outputUrl,
+        videoCount: validSubmissions.length,
+        totalDuration: validSubmissions.length * clipDurationSec
+      });
+    } catch (err) {
+      console.error("Valentine compilation error:", err);
+      res.status(500).json({ message: "Failed to compile Valentine video" });
     }
   });
 
