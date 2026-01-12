@@ -906,27 +906,7 @@ export default function ProjectDashboard() {
               </Card>
             )}
 
-            {/* Prompt to collect more if no submissions */}
-            {submissionCount === 0 && (
-              <Card className="border-dashed border-2 border-[#C9A36A]/30 bg-[#C9A36A]/5 dark:bg-[#C9A36A]/10">
-                <CardContent className="pt-6 text-center">
-                  <p className="text-[#0B0B0B] dark:text-foreground font-medium mb-2">
-                    Start collecting videos
-                  </p>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Share your invite link and watch the videos come in
-                  </p>
-                  <Button 
-                    className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-xl"
-                    onClick={copyWithMessage}
-                    data-testid="button-share-invite"
-                  >
-                    <Copy className="mr-2 h-4 w-4" />
-                    Copy Invite Link
-                  </Button>
-                </CardContent>
-              </Card>
-            )}
+            
           </motion.div>
         </div>
       </div>
