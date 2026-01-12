@@ -31,6 +31,7 @@ import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_176808
 const OCCASION_OPTIONS = [
   "Birthday",
   "Anniversary", 
+  "Valentines",
   "Graduation",
   "Retirement",
   "Wedding",
@@ -1575,6 +1576,8 @@ function generateOccasionMessage(occasionType: string | null, recipientName: str
       return `Happy Birthday, ${name}!`;
     case "Anniversary":
       return `Happy Anniversary, ${name}!`;
+    case "Valentines":
+      return `Happy Valentine's Day, ${name}!`;
     case "Graduation":
       return `Congratulations, ${name}!`;
     case "Retirement":
