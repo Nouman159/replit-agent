@@ -1734,6 +1734,8 @@ export default function ProjectDashboard() {
           setTrimDialogOpen(false);
           setTrimQueue([]);
           setCurrentTrimIndex(0);
+          // Refresh to show any saved trims
+          queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
         }
       }}>
         <DialogContent className="max-w-md">
@@ -1756,29 +1758,39 @@ export default function ProjectDashboard() {
               clipDuration={1000}
               onTrimConfirm={async (trimStartMs) => {
                 try {
-                  await fetch(`/api/submissions/${trimQueue[currentTrimIndex].id}/trim`, {
+                  const response = await fetch(`/api/submissions/${trimQueue[currentTrimIndex].id}/trim`, {
                     method: "PATCH",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ trimStartMs, trimDurationMs: 1000 }),
                   });
                   
+                  if (!response.ok) {
+                    throw new Error("Failed to save trim");
+                  }
+                  
+                  // Invalidate after each successful trim
+                  queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                  
                   if (currentTrimIndex < trimQueue.length - 1) {
                     setCurrentTrimIndex(prev => prev + 1);
+                    toast({ title: `Clip ${currentTrimIndex + 1} saved!`, description: `${trimQueue.length - currentTrimIndex - 1} clips remaining` });
                   } else {
                     setTrimDialogOpen(false);
                     setTrimQueue([]);
                     setCurrentTrimIndex(0);
-                    queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
                     toast({ 
                       title: "All clips trimmed!", 
                       description: "Your Valentine video is ready to compile" 
                     });
                   }
                 } catch (err) {
-                  toast({ title: "Failed to save trim", variant: "destructive" });
+                  toast({ title: "Failed to save trim", description: "Please try again", variant: "destructive" });
                 }
               }}
               onCancel={() => {
+                // Invalidate to show any already-saved trims
+                queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                
                 if (currentTrimIndex < trimQueue.length - 1) {
                   setCurrentTrimIndex(prev => prev + 1);
                 } else {
