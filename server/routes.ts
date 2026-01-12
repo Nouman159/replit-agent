@@ -365,7 +365,7 @@ export async function registerRoutes(
   ]), async (req, res) => {
     try {
       const { projectId } = req.params;
-      const { contributorName } = req.body;
+      const { contributorName, manualContributorKey } = req.body;
 
       if (!contributorName) {
         return res.status(400).json({ message: "Contributor name is required" });
@@ -416,6 +416,7 @@ export async function registerRoutes(
       const submission = await storage.createSubmission({
         contributorName,
         projectId,
+        manualContributorKey: manualContributorKey || undefined,
         videoPath: isVideo ? newFilePath : undefined,
         videoUrl: isVideo ? fileUrl : undefined,
         photoUrl: !isVideo ? fileUrl : undefined,

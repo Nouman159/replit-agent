@@ -85,6 +85,7 @@ export const submissions = pgTable("submissions", {
   projectId: uuid("project_id").references(() => projects.id),
   inviteeId: uuid("invitee_id").references(() => invitees.id),
   smsMemberId: uuid("sms_member_id").references(() => smsGroupMembers.id),
+  manualContributorKey: text("manual_contributor_key"),
   contributorName: text("contributor_name").notNull(),
   contributorEmail: text("contributor_email"),
   promptQuestionId: uuid("prompt_question_id").references(() => promptQuestions.id),

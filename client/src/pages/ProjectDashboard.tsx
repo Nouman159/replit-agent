@@ -144,6 +144,7 @@ export default function ProjectDashboard() {
   const [valentineUploadOpen, setValentineUploadOpen] = useState(false);
   const [valentineVideos, setValentineVideos] = useState<File[]>([]);
   const [valentineUploading, setValentineUploading] = useState(false);
+  const [valentineContributorMode, setValentineContributorMode] = useState<"single" | "multiple" | null>(null);
   
   // Trimming queue states
   const [trimQueue, setTrimQueue] = useState<{ id: string; videoUrl: string; name: string; duration: number }[]>([]);
@@ -416,7 +417,23 @@ export default function ProjectDashboard() {
           <div className="flex flex-col items-center p-2">
             <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-lg">
               <div className="text-center">
-                <span className="text-lg font-bold text-[#0B0B0B]">{(project?.smsGroupMembers?.length || 0) + (project?.submissions?.filter((s: any) => !s.smsMemberId)?.length || 0)}</span>
+                <span className="text-lg font-bold text-[#0B0B0B]">{(() => {
+                  // Count SMS group members
+                  const smsCount = project?.smsGroupMembers?.length || 0;
+                  
+                  // Get unique contributors from submissions (excluding SMS members)
+                  const submissions = project?.submissions?.filter((s: any) => !s.smsMemberId) || [];
+                  
+                  // Collect unique contributor keys
+                  const uniqueKeys = new Set<string>();
+                  for (const sub of submissions) {
+                    // Use manualContributorKey if available, otherwise use submission id
+                    const key = sub.manualContributorKey || sub.id;
+                    uniqueKeys.add(key);
+                  }
+                  
+                  return smsCount + uniqueKeys.size;
+                })()}</span>
               </div>
             </div>
             <span className="text-xs font-medium text-white mt-1">Loved Ones</span>
@@ -1565,7 +1582,13 @@ export default function ProjectDashboard() {
       </Dialog>
 
       {/* Valentine Upload Dialog */}
-      <Dialog open={valentineUploadOpen} onOpenChange={setValentineUploadOpen}>
+      <Dialog open={valentineUploadOpen} onOpenChange={(open) => {
+        setValentineUploadOpen(open);
+        if (!open) {
+          setValentineContributorMode(null);
+          setValentineVideos([]);
+        }
+      }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -1574,181 +1597,243 @@ export default function ProjectDashboard() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            {(() => {
-              const existingClips = project?.submissions?.length || 0;
-              const totalClips = existingClips + valentineVideos.length;
-              const remainingSlots = 13 - existingClips - valentineVideos.length;
-              
-              return (
-                <>
-                  <p className="text-sm text-muted-foreground">
-                    Select up to {13 - existingClips} short video clips from your camera roll. Each will be trimmed to 1.5 seconds and synced to romantic music.
-                  </p>
-                  
-                  {/* Upload progress */}
-                  <div className="bg-muted/50 rounded-lg p-3">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Music className="w-4 h-4 text-pink-500" />
-                      <span className="text-sm font-medium">{totalClips} / 13 clips</span>
+            {/* Step 1: Ask about contributor count */}
+            {!valentineContributorMode ? (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Are these clips from one person or multiple people?
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    className="p-4 rounded-lg border-2 border-pink-300 hover:border-pink-500 hover:bg-pink-50 dark:hover:bg-pink-950/30 transition-all text-center"
+                    onClick={() => setValentineContributorMode("single")}
+                    data-testid="button-contributor-single"
+                  >
+                    <div className="w-10 h-10 mx-auto mb-2 rounded-full bg-pink-100 dark:bg-pink-900/50 flex items-center justify-center">
+                      <Users className="w-5 h-5 text-pink-500" />
                     </div>
-                    <div className="flex gap-1">
-                      {Array.from({ length: 13 }).map((_, i) => (
-                        <div 
-                          key={i} 
-                          className={`h-6 flex-1 rounded ${
-                            i < existingClips
-                              ? 'bg-gradient-to-b from-pink-600 to-red-600'
-                              : i < totalClips
-                                ? 'bg-gradient-to-b from-pink-400 to-red-400' 
-                                : 'bg-gray-300 dark:bg-gray-600'
-                          }`}
-                        />
-                      ))}
+                    <p className="font-medium text-sm">One Person</p>
+                    <p className="text-xs text-muted-foreground mt-1">All clips are from me</p>
+                  </button>
+                  <button
+                    className="p-4 rounded-lg border-2 border-pink-300 hover:border-pink-500 hover:bg-pink-50 dark:hover:bg-pink-950/30 transition-all text-center"
+                    onClick={() => setValentineContributorMode("multiple")}
+                    data-testid="button-contributor-multiple"
+                  >
+                    <div className="w-10 h-10 mx-auto mb-2 rounded-full bg-pink-100 dark:bg-pink-900/50 flex items-center justify-center">
+                      <Users className="w-5 h-5 text-pink-500" />
                     </div>
-                    {existingClips > 0 && (
-                      <p className="text-xs text-muted-foreground mt-2">
-                        {existingClips} clip{existingClips !== 1 ? 's' : ''} already uploaded
+                    <p className="font-medium text-sm">Multiple People</p>
+                    <p className="text-xs text-muted-foreground mt-1">Each clip is from different people</p>
+                  </button>
+                </div>
+              </>
+            ) : (
+              /* Step 2: Upload clips */
+              (() => {
+                const existingClips = project?.submissions?.length || 0;
+                const totalClips = existingClips + valentineVideos.length;
+                const remainingSlots = 13 - existingClips - valentineVideos.length;
+                
+                return (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm text-muted-foreground">
+                        Select up to {13 - existingClips} short video clips from your camera roll.
                       </p>
-                    )}
-                  </div>
-
-                  {/* File input area */}
-                  {remainingSlots > 0 ? (
-                    <div 
-                      className="border-2 border-dashed border-pink-300 dark:border-pink-700 rounded-lg p-8 text-center cursor-pointer hover:bg-pink-50 dark:hover:bg-pink-950/30 transition-colors"
-                      onClick={() => document.getElementById('valentine-video-input')?.click()}
-                    >
-                      <Upload className="w-10 h-10 mx-auto mb-3 text-pink-400" />
-                      <p className="text-sm font-medium mb-1">Tap to select videos</p>
-                      <p className="text-xs text-muted-foreground">Choose from your camera roll ({remainingSlots} slot{remainingSlots !== 1 ? 's' : ''} available)</p>
-                      <input 
-                        id="valentine-video-input"
-                        type="file"
-                        accept="video/*"
-                        multiple
-                        className="hidden"
-                        onChange={(e) => {
-                          const files = Array.from(e.target.files || []);
-                          const maxNew = 13 - existingClips - valentineVideos.length;
-                          const newVideos = files.slice(0, maxNew);
-                          setValentineVideos(prev => [...prev, ...newVideos]);
-                          if (files.length > maxNew) {
-                            toast({ title: `Added ${newVideos.length} clips`, description: `Maximum ${13 - existingClips} new clips allowed` });
-                          }
-                          e.target.value = '';
-                        }}
-                        data-testid="input-valentine-videos"
-                      />
+                      <button 
+                        className="text-xs text-pink-500 hover:underline"
+                        onClick={() => setValentineContributorMode(null)}
+                      >
+                        Change
+                      </button>
                     </div>
-                  ) : (
-                    <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg p-4 text-center">
-                      <p className="text-sm text-green-700 dark:text-green-300 font-medium">All 13 slots filled!</p>
+                    <div className="text-xs text-muted-foreground bg-muted/50 rounded px-2 py-1 inline-block">
+                      {valentineContributorMode === "single" ? "All clips from one person" : "Each clip from a different person"}
                     </div>
-                  )}
-
-                  {/* Preview thumbnails of newly selected videos */}
-                  {valentineVideos.length > 0 && (
-                    <div className="grid grid-cols-4 gap-2">
-                      {valentineVideos.map((video, i) => (
-                        <div key={i} className="relative aspect-square bg-muted rounded-lg overflow-hidden">
-                          <video 
-                            src={URL.createObjectURL(video)} 
-                            className="w-full h-full object-cover"
+                    
+                    {/* Upload progress */}
+                    <div className="bg-muted/50 rounded-lg p-3">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Music className="w-4 h-4 text-pink-500" />
+                        <span className="text-sm font-medium">{totalClips} / 13 clips</span>
+                      </div>
+                      <div className="flex gap-1">
+                        {Array.from({ length: 13 }).map((_, i) => (
+                          <div 
+                            key={i} 
+                            className={`h-6 flex-1 rounded ${
+                              i < existingClips
+                                ? 'bg-gradient-to-b from-pink-600 to-red-600'
+                                : i < totalClips
+                                  ? 'bg-gradient-to-b from-pink-400 to-red-400' 
+                                  : 'bg-gray-300 dark:bg-gray-600'
+                            }`}
                           />
-                          <button
-                            className="absolute top-1 right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white"
-                            onClick={() => setValentineVideos(prev => prev.filter((_, idx) => idx !== i))}
-                            data-testid={`button-remove-clip-${i}`}
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                          <span className="absolute bottom-1 left-1 text-xs bg-black/60 text-white px-1 rounded">
-                            {existingClips + i + 1}
-                          </span>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
+                      {existingClips > 0 && (
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {existingClips} clip{existingClips !== 1 ? 's' : ''} already uploaded
+                        </p>
+                      )}
                     </div>
-                  )}
-                </>
-              );
-            })()}
+
+                    {/* File input area */}
+                    {remainingSlots > 0 ? (
+                      <div 
+                        className="border-2 border-dashed border-pink-300 dark:border-pink-700 rounded-lg p-8 text-center cursor-pointer hover:bg-pink-50 dark:hover:bg-pink-950/30 transition-colors"
+                        onClick={() => document.getElementById('valentine-video-input')?.click()}
+                      >
+                        <Upload className="w-10 h-10 mx-auto mb-3 text-pink-400" />
+                        <p className="text-sm font-medium mb-1">Tap to select videos</p>
+                        <p className="text-xs text-muted-foreground">Choose from your camera roll ({remainingSlots} slot{remainingSlots !== 1 ? 's' : ''} available)</p>
+                        <input 
+                          id="valentine-video-input"
+                          type="file"
+                          accept="video/*"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => {
+                            const files = Array.from(e.target.files || []);
+                            const maxNew = 13 - existingClips - valentineVideos.length;
+                            const newVideos = files.slice(0, maxNew);
+                            setValentineVideos(prev => [...prev, ...newVideos]);
+                            if (files.length > maxNew) {
+                              toast({ title: `Added ${newVideos.length} clips`, description: `Maximum ${13 - existingClips} new clips allowed` });
+                            }
+                            e.target.value = '';
+                          }}
+                          data-testid="input-valentine-videos"
+                        />
+                      </div>
+                    ) : (
+                      <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg p-4 text-center">
+                        <p className="text-sm text-green-700 dark:text-green-300 font-medium">All 13 slots filled!</p>
+                      </div>
+                    )}
+
+                    {/* Preview thumbnails of newly selected videos */}
+                    {valentineVideos.length > 0 && (
+                      <div className="grid grid-cols-4 gap-2">
+                        {valentineVideos.map((video, i) => (
+                          <div key={i} className="relative aspect-square bg-muted rounded-lg overflow-hidden">
+                            <video 
+                              src={URL.createObjectURL(video)} 
+                              className="w-full h-full object-cover"
+                            />
+                            <button
+                              className="absolute top-1 right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white"
+                              onClick={() => setValentineVideos(prev => prev.filter((_, idx) => idx !== i))}
+                              data-testid={`button-remove-clip-${i}`}
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                            <span className="absolute bottom-1 left-1 text-xs bg-black/60 text-white px-1 rounded">
+                              {existingClips + i + 1}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                );
+              })()
+            )}
 
             <DialogFooter className="gap-2">
               <Button 
                 variant="outline" 
-                onClick={() => setValentineUploadOpen(false)}
+                onClick={() => {
+                  setValentineUploadOpen(false);
+                  setValentineContributorMode(null);
+                  setValentineVideos([]);
+                }}
                 disabled={valentineUploading}
               >
                 Cancel
               </Button>
-              <Button 
-                className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
-                disabled={valentineVideos.length === 0 || valentineUploading}
-                onClick={async () => {
-                  setValentineUploading(true);
-                  try {
-                    const uploadedSubmissions: { id: string; videoUrl: string; name: string; duration: number }[] = [];
-                    
-                    // Upload each video using the upload-media endpoint
-                    for (let i = 0; i < valentineVideos.length; i++) {
-                      const video = valentineVideos[i];
-                      const formData = new FormData();
-                      formData.append("video", video);
-                      formData.append("contributorName", `Valentine Clip ${i + 1}`);
+              {valentineContributorMode && (
+                <Button 
+                  className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
+                  disabled={valentineVideos.length === 0 || valentineUploading}
+                  onClick={async () => {
+                    setValentineUploading(true);
+                    try {
+                      const uploadedSubmissions: { id: string; videoUrl: string; name: string; duration: number }[] = [];
                       
-                      const response = await fetch(`/api/projects/${id}/upload-media`, {
-                        method: "POST",
-                        body: formData,
-                      });
+                      // Generate a single contributor key for single-contributor mode
+                      const batchKey = valentineContributorMode === "single" 
+                        ? crypto.randomUUID() 
+                        : null;
                       
-                      if (!response.ok) {
-                        throw new Error(`Upload failed for clip ${i + 1}`);
+                      // Upload each video using the upload-media endpoint
+                      for (let i = 0; i < valentineVideos.length; i++) {
+                        const video = valentineVideos[i];
+                        const formData = new FormData();
+                        formData.append("video", video);
+                        formData.append("contributorName", `Valentine Clip ${i + 1}`);
+                        
+                        // For single contributor mode, all clips share the same key
+                        // For multiple contributor mode, each clip gets its own key
+                        const contributorKey = batchKey || crypto.randomUUID();
+                        formData.append("manualContributorKey", contributorKey);
+                        
+                        const response = await fetch(`/api/projects/${id}/upload-media`, {
+                          method: "POST",
+                          body: formData,
+                        });
+                        
+                        if (!response.ok) {
+                          throw new Error(`Upload failed for clip ${i + 1}`);
+                        }
+                        
+                        const submission = await response.json();
+                        uploadedSubmissions.push({
+                          id: submission.id,
+                          videoUrl: submission.videoUrl,
+                          name: `Clip ${i + 1}`,
+                          duration: submission.durationSeconds || 5,
+                        });
                       }
                       
-                      const submission = await response.json();
-                      uploadedSubmissions.push({
-                        id: submission.id,
-                        videoUrl: submission.videoUrl,
-                        name: `Clip ${i + 1}`,
-                        duration: submission.durationSeconds || 5,
-                      });
+                      // Enable the template
+                      await apiRequest("PATCH", `/api/projects/${id}`, { useValentineTemplate: true });
+                      
+                      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                      setValentineUploadOpen(false);
+                      setValentineVideos([]);
+                      setValentineContributorMode(null);
+                      
+                      // Open trim dialog with uploaded submissions
+                      if (uploadedSubmissions.length > 0) {
+                        setTrimQueue(uploadedSubmissions);
+                        setCurrentTrimIndex(0);
+                        setTrimDialogOpen(true);
+                        toast({ 
+                          title: "Videos uploaded!", 
+                          description: "Now select the best 1 second from each clip" 
+                        });
+                      }
+                    } catch (err) {
+                      console.error("Valentine upload error:", err);
+                      toast({ title: "Upload failed", description: "Please try again", variant: "destructive" });
+                    } finally {
+                      setValentineUploading(false);
                     }
-                    
-                    // Enable the template
-                    await apiRequest("PATCH", `/api/projects/${id}`, { useValentineTemplate: true });
-                    
-                    queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
-                    setValentineUploadOpen(false);
-                    setValentineVideos([]);
-                    
-                    // Open trim dialog with uploaded submissions
-                    if (uploadedSubmissions.length > 0) {
-                      setTrimQueue(uploadedSubmissions);
-                      setCurrentTrimIndex(0);
-                      setTrimDialogOpen(true);
-                      toast({ 
-                        title: "Videos uploaded!", 
-                        description: "Now select the best 1 second from each clip" 
-                      });
-                    }
-                  } catch (err) {
-                    console.error("Valentine upload error:", err);
-                    toast({ title: "Upload failed", description: "Please try again", variant: "destructive" });
-                  } finally {
-                    setValentineUploading(false);
-                  }
-                }}
-                data-testid="button-confirm-valentine-template"
-              >
-                {valentineUploading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Uploading...
-                  </>
-                ) : (
-                  "Confirm & Use Template"
-                )}
-              </Button>
+                  }}
+                  data-testid="button-confirm-valentine-template"
+                >
+                  {valentineUploading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Uploading...
+                    </>
+                  ) : (
+                    "Confirm & Use Template"
+                  )}
+                </Button>
+              )}
             </DialogFooter>
           </div>
         </DialogContent>
