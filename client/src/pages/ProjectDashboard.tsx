@@ -1694,7 +1694,7 @@ function VideoPreviewPlayer({
                 data-testid="button-upload-card-image"
               >
                 <Edit3 className="w-4 h-4 mr-1" />
-                {cardImage ? "Change" : "Add Photo"}
+                Change Cover Photo
               </Button>
             </div>
           </div>
