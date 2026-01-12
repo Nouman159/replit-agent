@@ -545,9 +545,9 @@ export default function ContributorUpload() {
                 <div className="w-10" /> {/* Spacer for alignment */}
               </div>
               
-              {/* Prompt text - centered and large */}
-              <div className="absolute inset-0 z-10 flex items-center justify-center px-6 pointer-events-none">
-                <p className="text-white text-3xl md:text-4xl font-bold leading-tight text-center drop-shadow-lg max-w-md">
+              {/* Prompt text - at top below timer */}
+              <div className="relative z-10 flex justify-center px-6 pt-4 pointer-events-none">
+                <p className="text-white/90 text-sm font-medium leading-snug text-center drop-shadow-md max-w-xs">
                   {currentPrompt}
                 </p>
               </div>
