@@ -442,7 +442,11 @@ export default function ProjectDashboard() {
                 </button>
                 <button 
                   onClick={openEditOccasion}
-                  className="group inline-flex items-center gap-1"
+                  className={`group inline-flex items-center gap-1 px-2 py-1 rounded-lg transition-all ${
+                    project.occasionType === "Special Occasion" || !project.occasionType 
+                      ? 'border-2 border-amber-400 bg-amber-50 dark:bg-amber-900/20' 
+                      : ''
+                  }`}
                   data-testid="button-edit-occasion-inline"
                 >
                   <h1 className={`text-4xl sm:text-5xl font-bold ${theme.accent} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
