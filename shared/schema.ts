@@ -38,6 +38,7 @@ export const projects = pgTable("projects", {
   allowGifts: boolean("allow_gifts").default(true),
   partyMode: boolean("party_mode").default(false),
   useValentineTemplate: boolean("use_valentine_template").default(false),
+  compiledVideoUrl: text("compiled_video_url"),
   status: projectStatusEnum("status").default("collecting"),
   createdAt: timestamp("created_at").defaultNow(),
 });
