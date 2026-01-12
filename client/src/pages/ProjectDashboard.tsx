@@ -1354,8 +1354,37 @@ function MediaCollector({
   const [contributorName, setContributorName] = useState("");
   const [showNameInput, setShowNameInput] = useState<"video" | "photo" | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const videoInputRef = React.useRef<HTMLInputElement>(null);
   const photoInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      const type = file.type.startsWith("video/") ? "video" : file.type.startsWith("image/") ? "photo" : null;
+      if (type) {
+        handleFileSelect(file, type);
+      } else {
+        toast({
+          title: "Invalid file type",
+          description: "Please drop a video or image file.",
+          variant: "destructive",
+        });
+      }
+    }
+  };
 
   const handleFileSelect = (file: File, type: "video" | "photo") => {
     setSelectedFile(file);
@@ -1469,49 +1498,69 @@ function MediaCollector({
             </div>
           </div>
         ) : (
-          <div className="flex gap-2">
-            <input
-              type="file"
-              accept="video/*"
-              ref={videoInputRef}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileSelect(file, "video");
-                e.target.value = "";
-              }}
-              className="hidden"
-            />
-            <input
-              type="file"
-              accept="image/*"
-              ref={photoInputRef}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileSelect(file, "photo");
-                e.target.value = "";
-              }}
-              className="hidden"
-            />
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="flex-1"
+          <div className="space-y-3">
+            <div className="flex gap-2">
+              <input
+                type="file"
+                accept="video/*"
+                ref={videoInputRef}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleFileSelect(file, "video");
+                  e.target.value = "";
+                }}
+                className="hidden"
+              />
+              <input
+                type="file"
+                accept="image/*"
+                ref={photoInputRef}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleFileSelect(file, "photo");
+                  e.target.value = "";
+                }}
+                className="hidden"
+              />
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="flex-1"
+                onClick={() => videoInputRef.current?.click()}
+                data-testid="button-add-video"
+              >
+                <Video className="w-4 h-4 mr-1" />
+                Video
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="flex-1"
+                onClick={() => photoInputRef.current?.click()}
+                data-testid="button-add-photo"
+              >
+                <Image className="w-4 h-4 mr-1" />
+                Photo
+              </Button>
+            </div>
+            
+            <div 
+              className={`border-2 border-dashed rounded-lg p-4 text-center transition-all cursor-pointer ${
+                isDragging 
+                  ? 'border-[#C9A36A] bg-[#C9A36A]/10' 
+                  : 'border-border/60 hover:border-[#C9A36A]/50'
+              }`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
               onClick={() => videoInputRef.current?.click()}
-              data-testid="button-add-video"
+              data-testid="dropzone"
             >
-              <Video className="w-4 h-4 mr-1" />
-              Video
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="flex-1"
-              onClick={() => photoInputRef.current?.click()}
-              data-testid="button-add-photo"
-            >
-              <Image className="w-4 h-4 mr-1" />
-              Photo
-            </Button>
+              <Upload className={`w-6 h-6 mx-auto mb-2 ${isDragging ? 'text-[#C9A36A]' : 'text-muted-foreground'}`} />
+              <p className={`text-sm ${isDragging ? 'text-[#C9A36A]' : 'text-muted-foreground'}`}>
+                {isDragging ? 'Drop file here' : 'Or drag and drop files here'}
+              </p>
+            </div>
           </div>
         )}
       </CardContent>
