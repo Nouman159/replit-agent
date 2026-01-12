@@ -1574,81 +1574,104 @@ export default function ProjectDashboard() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Select up to 13 short video clips from your camera roll. Each will be trimmed to 1.5 seconds and synced to romantic music.
-            </p>
-            
-            {/* Upload progress */}
-            <div className="bg-muted/50 rounded-lg p-3">
-              <div className="flex items-center gap-2 mb-2">
-                <Music className="w-4 h-4 text-pink-500" />
-                <span className="text-sm font-medium">{valentineVideos.length} / 13 clips</span>
-              </div>
-              <div className="flex gap-1">
-                {Array.from({ length: 13 }).map((_, i) => (
-                  <div 
-                    key={i} 
-                    className={`h-6 flex-1 rounded ${
-                      i < valentineVideos.length 
-                        ? 'bg-gradient-to-b from-pink-400 to-red-400' 
-                        : 'bg-gray-300 dark:bg-gray-600'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* File input area */}
-            <div 
-              className="border-2 border-dashed border-pink-300 dark:border-pink-700 rounded-lg p-8 text-center cursor-pointer hover:bg-pink-50 dark:hover:bg-pink-950/30 transition-colors"
-              onClick={() => document.getElementById('valentine-video-input')?.click()}
-            >
-              <Upload className="w-10 h-10 mx-auto mb-3 text-pink-400" />
-              <p className="text-sm font-medium mb-1">Tap to select videos</p>
-              <p className="text-xs text-muted-foreground">Choose from your camera roll</p>
-              <input 
-                id="valentine-video-input"
-                type="file"
-                accept="video/*"
-                multiple
-                className="hidden"
-                onChange={(e) => {
-                  const files = Array.from(e.target.files || []);
-                  const remaining = 13 - valentineVideos.length;
-                  const newVideos = files.slice(0, remaining);
-                  setValentineVideos(prev => [...prev, ...newVideos]);
-                  if (files.length > remaining) {
-                    toast({ title: `Added ${remaining} clips`, description: "Maximum 13 clips allowed" });
-                  }
-                  e.target.value = '';
-                }}
-                data-testid="input-valentine-videos"
-              />
-            </div>
-
-            {/* Preview thumbnails */}
-            {valentineVideos.length > 0 && (
-              <div className="grid grid-cols-4 gap-2">
-                {valentineVideos.map((video, i) => (
-                  <div key={i} className="relative aspect-square bg-muted rounded-lg overflow-hidden">
-                    <video 
-                      src={URL.createObjectURL(video)} 
-                      className="w-full h-full object-cover"
-                    />
-                    <button
-                      className="absolute top-1 right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white"
-                      onClick={() => setValentineVideos(prev => prev.filter((_, idx) => idx !== i))}
-                      data-testid={`button-remove-clip-${i}`}
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                    <span className="absolute bottom-1 left-1 text-xs bg-black/60 text-white px-1 rounded">
-                      {i + 1}
-                    </span>
+            {(() => {
+              const existingClips = project?.submissions?.length || 0;
+              const totalClips = existingClips + valentineVideos.length;
+              const remainingSlots = 13 - existingClips - valentineVideos.length;
+              
+              return (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    Select up to {13 - existingClips} short video clips from your camera roll. Each will be trimmed to 1.5 seconds and synced to romantic music.
+                  </p>
+                  
+                  {/* Upload progress */}
+                  <div className="bg-muted/50 rounded-lg p-3">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Music className="w-4 h-4 text-pink-500" />
+                      <span className="text-sm font-medium">{totalClips} / 13 clips</span>
+                    </div>
+                    <div className="flex gap-1">
+                      {Array.from({ length: 13 }).map((_, i) => (
+                        <div 
+                          key={i} 
+                          className={`h-6 flex-1 rounded ${
+                            i < existingClips
+                              ? 'bg-gradient-to-b from-pink-600 to-red-600'
+                              : i < totalClips
+                                ? 'bg-gradient-to-b from-pink-400 to-red-400' 
+                                : 'bg-gray-300 dark:bg-gray-600'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    {existingClips > 0 && (
+                      <p className="text-xs text-muted-foreground mt-2">
+                        {existingClips} clip{existingClips !== 1 ? 's' : ''} already uploaded
+                      </p>
+                    )}
                   </div>
-                ))}
-              </div>
-            )}
+
+                  {/* File input area */}
+                  {remainingSlots > 0 ? (
+                    <div 
+                      className="border-2 border-dashed border-pink-300 dark:border-pink-700 rounded-lg p-8 text-center cursor-pointer hover:bg-pink-50 dark:hover:bg-pink-950/30 transition-colors"
+                      onClick={() => document.getElementById('valentine-video-input')?.click()}
+                    >
+                      <Upload className="w-10 h-10 mx-auto mb-3 text-pink-400" />
+                      <p className="text-sm font-medium mb-1">Tap to select videos</p>
+                      <p className="text-xs text-muted-foreground">Choose from your camera roll ({remainingSlots} slot{remainingSlots !== 1 ? 's' : ''} available)</p>
+                      <input 
+                        id="valentine-video-input"
+                        type="file"
+                        accept="video/*"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files || []);
+                          const maxNew = 13 - existingClips - valentineVideos.length;
+                          const newVideos = files.slice(0, maxNew);
+                          setValentineVideos(prev => [...prev, ...newVideos]);
+                          if (files.length > maxNew) {
+                            toast({ title: `Added ${newVideos.length} clips`, description: `Maximum ${13 - existingClips} new clips allowed` });
+                          }
+                          e.target.value = '';
+                        }}
+                        data-testid="input-valentine-videos"
+                      />
+                    </div>
+                  ) : (
+                    <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg p-4 text-center">
+                      <p className="text-sm text-green-700 dark:text-green-300 font-medium">All 13 slots filled!</p>
+                    </div>
+                  )}
+
+                  {/* Preview thumbnails of newly selected videos */}
+                  {valentineVideos.length > 0 && (
+                    <div className="grid grid-cols-4 gap-2">
+                      {valentineVideos.map((video, i) => (
+                        <div key={i} className="relative aspect-square bg-muted rounded-lg overflow-hidden">
+                          <video 
+                            src={URL.createObjectURL(video)} 
+                            className="w-full h-full object-cover"
+                          />
+                          <button
+                            className="absolute top-1 right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white"
+                            onClick={() => setValentineVideos(prev => prev.filter((_, idx) => idx !== i))}
+                            data-testid={`button-remove-clip-${i}`}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                          <span className="absolute bottom-1 left-1 text-xs bg-black/60 text-white px-1 rounded">
+                            {existingClips + i + 1}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
             <DialogFooter className="gap-2">
               <Button 
