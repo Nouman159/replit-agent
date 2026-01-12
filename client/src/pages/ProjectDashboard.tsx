@@ -27,6 +27,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useDropzone } from "react-dropzone";
 import { useAuth } from "@/hooks/use-auth";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
+import valentinePreviewVideo from "@assets/Vid_2_1768253191183.mp4";
 
 const OCCASION_OPTIONS = [
   "Birthday",
@@ -1521,33 +1522,17 @@ export default function ProjectDashboard() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="aspect-[9/16] bg-gradient-to-b from-pink-100 to-red-100 dark:from-pink-950 dark:to-red-950 rounded-lg flex items-center justify-center relative overflow-hidden">
-              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-                <Music className="w-12 h-12 text-pink-500 mb-4" />
-                <h3 className="text-lg font-semibold text-pink-600 dark:text-pink-400 mb-2">Music-Synced Montage</h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                  13 clips • 1.5 seconds each • Set to romantic music
-                </p>
-                <div className="flex gap-1 mb-4">
-                  {Array.from({ length: 13 }).map((_, i) => (
-                    <motion.div 
-                      key={i}
-                      className="w-4 h-12 rounded bg-gradient-to-b from-pink-400 to-red-400"
-                      initial={{ scaleY: 0.5 }}
-                      animate={{ scaleY: [0.5, 1, 0.5] }}
-                      transition={{ 
-                        duration: 1.5, 
-                        repeat: Infinity, 
-                        delay: i * 0.1,
-                        ease: "easeInOut"
-                      }}
-                    />
-                  ))}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Each clip captures a special moment synced to the beat
-                </p>
-              </div>
+            <div className="aspect-[9/16] bg-black rounded-lg overflow-hidden">
+              <video 
+                src={valentinePreviewVideo} 
+                controls 
+                autoPlay 
+                loop
+                muted
+                playsInline
+                className="w-full h-full object-contain"
+                data-testid="video-valentine-preview"
+              />
             </div>
             <Button 
               className="w-full bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
