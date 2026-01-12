@@ -126,6 +126,15 @@ export default function ProjectDashboard() {
   
   const theme = THEME_STYLES[themeStyle];
   
+  // Auth guard helper - wraps any action and shows auth modal if not authenticated
+  const requireAuth = (action: () => void | Promise<void>) => {
+    if (!isAuthenticated) {
+      setShowSignupPrompt(true);
+      return;
+    }
+    return action();
+  };
+  
   // Edit dialog states
   const [editRecipientOpen, setEditRecipientOpen] = useState(false);
   const [editOccasionOpen, setEditOccasionOpen] = useState(false);
@@ -243,12 +252,12 @@ export default function ProjectDashboard() {
     }
   };
 
-  const handleOpenInvite = () => {
+  const handleOpenInvite = () => requireAuth(() => {
     setInviteOpen(true);
     if (project?.message && !customInviteMessage) {
       fetchAiSummary();
     }
-  };
+  });
 
   const handleCardImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -266,7 +275,7 @@ export default function ProjectDashboard() {
   const [isCompiling, setIsCompiling] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  const handleCompilePreview = async () => {
+  const handleCompilePreview = () => requireAuth(async () => {
     if (!id || isCompiling) return;
     setIsCompiling(true);
     try {
@@ -286,9 +295,9 @@ export default function ProjectDashboard() {
     } finally {
       setIsCompiling(false);
     }
-  };
+  });
 
-  const moveSubmission = async (submissionId: string, direction: 'up' | 'down') => {
+  const moveSubmission = (submissionId: string, direction: 'up' | 'down') => requireAuth(async () => {
     if (!project?.submissions) return;
     
     const submissions = [...project.submissions];
@@ -313,22 +322,22 @@ export default function ProjectDashboard() {
     } catch (err) {
       toast({ title: "Failed to reorder", variant: "destructive" });
     }
-  };
+  });
 
-  const openEditRecipient = () => {
+  const openEditRecipient = () => requireAuth(() => {
     setEditRecipientValue(project?.recipientFullName || "");
     setEditRecipientOpen(true);
-  };
+  });
 
-  const openEditOccasion = () => {
+  const openEditOccasion = () => requireAuth(() => {
     setEditOccasionValue(project?.occasionType || "Special Occasion");
     setEditOccasionOpen(true);
-  };
+  });
 
-  const openEditDeadline = () => {
+  const openEditDeadline = () => requireAuth(() => {
     setEditDeadlineValue(project?.deliveryDeadline ? new Date(project.deliveryDeadline) : undefined);
     setEditDeadlineOpen(true);
-  };
+  });
 
   const saveRecipient = async () => {
     if (editRecipientValue.trim().length < 2) {
@@ -414,7 +423,7 @@ export default function ProjectDashboard() {
       <div className="fixed right-0 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col items-center">
         <div className="bg-[#C9A36A]/90 backdrop-blur-sm rounded-l-xl shadow-xl py-3 px-2 space-y-1">
           <button
-            onClick={() => setTextBlastOpen(true)}
+            onClick={() => requireAuth(() => setTextBlastOpen(true))}
             className="flex flex-col items-center justify-center w-full p-2 rounded-lg hover:bg-white/20 transition-colors text-white"
             data-testid="button-floating-text-blast"
           >
@@ -595,7 +604,7 @@ export default function ProjectDashboard() {
                           <Button 
                             size="sm"
                             className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
-                            onClick={() => setValentineUploadOpen(true)}
+                            onClick={() => requireAuth(() => setValentineUploadOpen(true))}
                             data-testid="button-use-valentine-template"
                           >
                             <Music className="w-4 h-4 mr-1" />
@@ -605,7 +614,7 @@ export default function ProjectDashboard() {
                             size="sm"
                             variant="outline"
                             className="border-pink-400 text-pink-600"
-                            onClick={() => setValentinePreviewOpen(true)}
+                            onClick={() => requireAuth(() => setValentinePreviewOpen(true))}
                             data-testid="button-show-preview"
                           >
                             <Play className="w-4 h-4 mr-1" />
@@ -661,7 +670,7 @@ export default function ProjectDashboard() {
                         <Button 
                           size="sm"
                           className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
-                          onClick={() => setValentineUploadOpen(true)}
+                          onClick={() => requireAuth(() => setValentineUploadOpen(true))}
                           data-testid="button-add-clips"
                         >
                           <Upload className="w-4 h-4 mr-1" />
@@ -672,7 +681,7 @@ export default function ProjectDashboard() {
                             size="sm"
                             variant="outline"
                             className="border-pink-400 text-pink-600"
-                            onClick={async () => {
+                            onClick={() => requireAuth(async () => {
                               setIsCompiling(true);
                               try {
                                 const response = await fetch(`/api/projects/${id}/compile-valentine`, { method: "POST" });
@@ -689,7 +698,7 @@ export default function ProjectDashboard() {
                               } finally {
                                 setIsCompiling(false);
                               }
-                            }}
+                            })}
                             disabled={isCompiling}
                             data-testid="button-compile-valentine"
                           >
@@ -705,9 +714,9 @@ export default function ProjectDashboard() {
                           size="sm"
                           variant="ghost"
                           className="text-pink-600"
-                          onClick={() => {
+                          onClick={() => requireAuth(() => {
                             updateProject.mutate({ useValentineTemplate: false });
-                          }}
+                          })}
                           data-testid="button-disable-template"
                         >
                           Disable Template
@@ -721,10 +730,10 @@ export default function ProjectDashboard() {
 
             {/* Why Section - Message to contributors - Clickable */}
             <button
-              onClick={() => {
+              onClick={() => requireAuth(() => {
                 setEditMessageValue(project.message || "");
                 setEditMessageOpen(true);
-              }}
+              })}
               className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md ${
                 project.message ? 'border-green-500/50' : 'border-red-400/50'
               }`}
@@ -740,7 +749,7 @@ export default function ProjectDashboard() {
                       className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
                       onClick={(e) => {
                         e.stopPropagation();
-                        updateProject.mutate({ message: DEFAULT_WHY_MESSAGE });
+                        requireAuth(() => updateProject.mutate({ message: DEFAULT_WHY_MESSAGE }));
                       }}
                       data-testid="button-use-default-why"
                     >
@@ -759,11 +768,11 @@ export default function ProjectDashboard() {
 
             {/* Prompt Questions Section - Clickable */}
             <button
-              onClick={() => {
+              onClick={() => requireAuth(() => {
                 const currentPrompts = project.promptQuestions?.map((p: any) => p.question) || [];
                 setSelectedPrompts(currentPrompts);
                 setEditPromptsOpen(true);
-              }}
+              })}
               className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md ${
                 project.promptQuestions && project.promptQuestions.length > 0 ? 'border-green-500/50' : 'border-red-400/50'
               }`}
