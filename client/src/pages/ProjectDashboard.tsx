@@ -107,7 +107,7 @@ const THEME_STYLES: Record<ThemeStyle, {
 export default function ProjectDashboard() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authStateLoading } = useAuth();
   const [copied, setCopied] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState<"standard" | "pro" | "card">("standard");
   const [readyToFinalize, setReadyToFinalize] = useState(false);
@@ -115,6 +115,14 @@ export default function ProjectDashboard() {
   const [cardImage, setCardImage] = useState<string | null>(null);
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
   const cardImageInputRef = React.useRef<HTMLInputElement>(null);
+  
+  // Auth modal states
+  const [authStep, setAuthStep] = useState<"info" | "verify">("info");
+  const [authName, setAuthName] = useState("");
+  const [authPhone, setAuthPhone] = useState("");
+  const [authCode, setAuthCode] = useState("");
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authError, setAuthError] = useState("");
   
   const theme = THEME_STYLES[themeStyle];
   
@@ -1511,35 +1519,182 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {/* Signup Prompt Dialog */}
-      <Dialog open={showSignupPrompt} onOpenChange={setShowSignupPrompt}>
+      {/* Auth Modal - Inline signup/login */}
+      <Dialog open={showSignupPrompt} onOpenChange={(open) => {
+        setShowSignupPrompt(open);
+        if (!open) {
+          setAuthStep("info");
+          setAuthName("");
+          setAuthPhone("");
+          setAuthCode("");
+          setAuthError("");
+        }
+      }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Save your project</DialogTitle>
+            <DialogTitle>
+              {authStep === "info" ? "Create your account" : "Enter verification code"}
+            </DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <p className="text-muted-foreground mb-4">
-              Create a free account to save your project and share the invite link with contributors.
-            </p>
-            <div className="space-y-3">
-              <Link href={`/signup?redirect=/p/${id}`}>
-                <Button 
+            {authStep === "info" ? (
+              <div className="space-y-4">
+                <p className="text-muted-foreground text-sm">
+                  Enter your name and phone number to save your project.
+                </p>
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="auth-name">Your name</Label>
+                    <Input
+                      id="auth-name"
+                      placeholder="Enter your name"
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      data-testid="input-auth-name"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="auth-phone">Phone number</Label>
+                    <Input
+                      id="auth-phone"
+                      type="tel"
+                      placeholder="+1 (555) 123-4567"
+                      value={authPhone}
+                      onChange={(e) => setAuthPhone(e.target.value)}
+                      data-testid="input-auth-phone"
+                    />
+                  </div>
+                </div>
+                {authError && (
+                  <p className="text-destructive text-sm">{authError}</p>
+                )}
+                <Button
                   className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
-                  data-testid="button-signup-prompt"
+                  disabled={authSubmitting || !authName.trim() || !authPhone.trim()}
+                  onClick={async () => {
+                    setAuthSubmitting(true);
+                    setAuthError("");
+                    try {
+                      // Try signup first
+                      let response = await fetch("/api/auth/signup", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ name: authName.trim(), phone: authPhone.trim() }),
+                      });
+                      
+                      if (!response.ok) {
+                        const data = await response.json();
+                        // If user exists, try login instead
+                        if (data.message?.includes("already exists")) {
+                          response = await fetch("/api/auth/login", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ phone: authPhone.trim() }),
+                          });
+                          if (!response.ok) {
+                            const loginData = await response.json();
+                            throw new Error(loginData.message || "Failed to send code");
+                          }
+                        } else {
+                          throw new Error(data.message || "Failed to send code");
+                        }
+                      }
+                      
+                      setAuthStep("verify");
+                    } catch (err: any) {
+                      setAuthError(err.message || "Something went wrong");
+                    } finally {
+                      setAuthSubmitting(false);
+                    }
+                  }}
+                  data-testid="button-auth-continue"
                 >
-                  Sign up to continue
+                  {authSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Sending code...
+                    </>
+                  ) : (
+                    "Continue"
+                  )}
                 </Button>
-              </Link>
-              <Link href={`/login?redirect=/p/${id}`}>
-                <Button 
-                  variant="outline" 
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-muted-foreground text-sm">
+                  Enter the 6-digit code sent to {authPhone}
+                </p>
+                <p className="text-xs text-muted-foreground bg-muted/50 p-2 rounded">
+                  Hint: The code is <span className="font-mono font-bold">000000</span> until SMS is configured
+                </p>
+                <div>
+                  <Label htmlFor="auth-code">Verification code</Label>
+                  <Input
+                    id="auth-code"
+                    placeholder="000000"
+                    value={authCode}
+                    onChange={(e) => setAuthCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    maxLength={6}
+                    className="text-center text-2xl tracking-widest font-mono"
+                    data-testid="input-auth-code"
+                  />
+                </div>
+                {authError && (
+                  <p className="text-destructive text-sm">{authError}</p>
+                )}
+                <Button
+                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+                  disabled={authSubmitting || authCode.length !== 6}
+                  onClick={async () => {
+                    setAuthSubmitting(true);
+                    setAuthError("");
+                    try {
+                      const response = await fetch("/api/auth/verify", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ 
+                          phone: authPhone.trim(), 
+                          code: authCode,
+                          name: authName.trim()
+                        }),
+                      });
+                      
+                      if (!response.ok) {
+                        const data = await response.json();
+                        throw new Error(data.message || "Invalid code");
+                      }
+                      
+                      // Success! Refresh auth state and close dialog
+                      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+                      setShowSignupPrompt(false);
+                      toast({ title: "Welcome!", description: "You're now logged in" });
+                    } catch (err: any) {
+                      setAuthError(err.message || "Invalid code");
+                    } finally {
+                      setAuthSubmitting(false);
+                    }
+                  }}
+                  data-testid="button-auth-verify"
+                >
+                  {authSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Verifying...
+                    </>
+                  ) : (
+                    "Verify & Continue"
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
                   className="w-full"
-                  data-testid="button-login-prompt"
+                  onClick={() => setAuthStep("info")}
+                  data-testid="button-auth-back"
                 >
-                  Already have an account? Log in
+                  Back
                 </Button>
-              </Link>
-            </div>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>

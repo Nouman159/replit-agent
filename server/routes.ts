@@ -74,7 +74,12 @@ function isValidUUID(id: string): boolean {
 }
 
 // Generate a 6-digit verification code
+// Returns "000000" when Twilio is not configured (for development/testing)
 function generateVerificationCode(): string {
+  const hasTwilio = process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER;
+  if (!hasTwilio) {
+    return "000000";
+  }
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
@@ -486,20 +491,16 @@ export async function registerRoutes(
   // === Projects ===
   app.post(api.projects.create.path, async (req, res) => {
     try {
+      // Require authentication
+      const userId = (req.session as AuthenticatedSession)?.userId;
+      if (!userId) {
+        return res.status(401).json({ message: "Please log in to create a project" });
+      }
+      
       const input = api.projects.create.input.parse(req.body);
       
-      // Get or create owner profile
-      const email = input.ownerEmail || `guest_${Date.now()}@103legacy.local`;
-      let owner = await storage.getProfileByEmail(email);
-      if (!owner) {
-        owner = await storage.createProfile({ 
-          email: email, 
-          fullName: "Project Owner",
-          role: "owner" 
-        });
-      }
-
-      const project = await storage.createProject(input, owner.id);
+      // Use the authenticated user's ID as the owner
+      const project = await storage.createProject(input, userId);
       res.status(201).json(project);
     } catch (err) {
        if (err instanceof z.ZodError) {
