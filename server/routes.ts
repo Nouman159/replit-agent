@@ -631,6 +631,32 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  // Update submission trim data
+  app.patch("/api/submissions/:id/trim", async (req, res) => {
+    try {
+      const submissionId = req.params.id;
+      if (!isValidUUID(submissionId)) {
+        return res.status(400).json({ message: "Invalid submission ID format" });
+      }
+      
+      const { trimStartMs, trimDurationMs } = req.body as { trimStartMs: number; trimDurationMs?: number };
+      
+      if (typeof trimStartMs !== "number" || trimStartMs < 0) {
+        return res.status(400).json({ message: "Invalid trimStartMs value" });
+      }
+      
+      const submission = await storage.updateSubmissionTrim(submissionId, trimStartMs, trimDurationMs || 1000);
+      if (!submission) {
+        return res.status(404).json({ message: "Submission not found" });
+      }
+      
+      res.json(submission);
+    } catch (err) {
+      console.error("Trim update error:", err);
+      res.status(500).json({ message: "Failed to update trim" });
+    }
+  });
+
   // Compile videos into preview
   app.post("/api/projects/:id/compile-preview", async (req, res) => {
     try {

@@ -45,6 +45,7 @@ export interface IStorage {
   getNextDisplayOrder(projectId: string): Promise<number>;
   updateSubmissionOrder(submissionId: string, displayOrder: number): Promise<void>;
   updateSubmissionVideo(submissionId: string, videoPath: string, videoUrl: string, durationSeconds?: number): Promise<Submission | undefined>;
+  updateSubmissionTrim(submissionId: string, trimStartMs: number, trimDurationMs: number): Promise<Submission | undefined>;
   
   // Admin
   getAdminTasks(): Promise<AdminTask[]>;
@@ -224,6 +225,14 @@ export class DatabaseStorage implements IStorage {
     }
     const [updated] = await db.update(submissions)
       .set(updateData)
+      .where(eq(submissions.id, submissionId))
+      .returning();
+    return updated;
+  }
+
+  async updateSubmissionTrim(submissionId: string, trimStartMs: number, trimDurationMs: number): Promise<Submission | undefined> {
+    const [updated] = await db.update(submissions)
+      .set({ trimStartMs, trimDurationMs })
       .where(eq(submissions.id, submissionId))
       .returning();
     return updated;
