@@ -563,6 +563,15 @@ export default function ProjectDashboard() {
                         <div className="flex flex-wrap gap-2">
                           <Button 
                             size="sm"
+                            className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
+                            onClick={() => setValentineUploadOpen(true)}
+                            data-testid="button-use-valentine-template"
+                          >
+                            <Music className="w-4 h-4 mr-1" />
+                            Use This Template
+                          </Button>
+                          <Button 
+                            size="sm"
                             variant="outline"
                             className="border-pink-400 text-pink-600"
                             onClick={() => setValentinePreviewOpen(true)}
@@ -570,15 +579,6 @@ export default function ProjectDashboard() {
                           >
                             <Play className="w-4 h-4 mr-1" />
                             Show Preview
-                          </Button>
-                          <Button 
-                            size="sm"
-                            className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
-                            onClick={() => setValentineUploadOpen(true)}
-                            data-testid="button-use-valentine-template"
-                          >
-                            <Music className="w-4 h-4 mr-1" />
-                            Use This Template
                           </Button>
                         </div>
                       </div>
