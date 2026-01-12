@@ -538,12 +538,6 @@ export default function ContributorUpload() {
                     <div className="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-[3px] border-l-[3px] border-[#C9A36A] rounded-bl-lg" />
                     <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-[3px] border-r-[3px] border-[#C9A36A] rounded-br-lg" />
                     
-                    {/* Guidance text at bottom of frame */}
-                    <div className="absolute -bottom-8 left-0 right-0 text-center">
-                      <p className="text-xs text-white/70 drop-shadow">
-                        Stay within the gold frame
-                      </p>
-                    </div>
                   </div>
                 </div>
               )}
