@@ -1666,7 +1666,7 @@ function VideoPreviewPlayer({
                   {occasionMessage}
                 </p>
                 <p className="text-sm text-white/80 transition-all duration-300">
-                  {videosWithUrls.length} video{videosWithUrls.length !== 1 ? 's' : ''} submitted
+                  {videosWithUrls.length} video{videosWithUrls.length !== 1 ? 's' : ''} submitted so far
                 </p>
               </div>
               
