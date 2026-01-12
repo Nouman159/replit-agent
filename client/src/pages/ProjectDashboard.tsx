@@ -634,7 +634,7 @@ export default function ProjectDashboard() {
                 data-testid="button-share-link"
               >
                 <Link2 className="w-4 h-4 mr-2" />
-                Share Link
+                Copy Link
               </Button>
               <Button 
                 variant="outline" 
