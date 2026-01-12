@@ -1649,19 +1649,23 @@ export default function ProjectDashboard() {
                 onClick={async () => {
                   setValentineUploading(true);
                   try {
-                    // Upload each video as a submission
+                    // Upload each video using the upload-media endpoint
                     for (let i = 0; i < valentineVideos.length; i++) {
                       const video = valentineVideos[i];
                       const formData = new FormData();
                       formData.append("video", video);
-                      formData.append("contributorName", "Valentine Clip");
+                      formData.append("contributorName", `Valentine Clip ${i + 1}`);
                       formData.append("trimStartMs", "0");
                       formData.append("trimDurationMs", "1500");
                       
-                      await fetch(`/api/projects/${id}/submissions`, {
+                      const response = await fetch(`/api/projects/${id}/upload-media`, {
                         method: "POST",
                         body: formData,
                       });
+                      
+                      if (!response.ok) {
+                        throw new Error(`Upload failed for clip ${i + 1}`);
+                      }
                     }
                     
                     // Enable the template
@@ -1675,7 +1679,8 @@ export default function ProjectDashboard() {
                       description: `${valentineVideos.length} clips uploaded successfully` 
                     });
                   } catch (err) {
-                    toast({ title: "Upload failed", variant: "destructive" });
+                    console.error("Valentine upload error:", err);
+                    toast({ title: "Upload failed", description: "Please try again", variant: "destructive" });
                   } finally {
                     setValentineUploading(false);
                   }
