@@ -107,10 +107,13 @@ The platform includes an AI-powered group text messaging feature that:
 ### Valentine's Day Template Feature
 Special music-synced video template for Valentine's Day projects:
 - Activated when occasion is "Valentines" - project owners can opt-in via dashboard
-- Contributors upload videos, then use VideoTrimmer component to select their best 1.5-second moment
-- Schema: `useValentineTemplate` (boolean) on projects, `trimStartMs`/`trimDurationMs` on submissions
+- Project owners upload videos from camera roll, then use VideoTrimmer to select 1-second highlight moments
+- Schema: `useValentineTemplate` (boolean) on projects, `trimStartMs`/`trimDurationMs` on submissions, `compiledVideoUrl` on projects
 - FFmpeg compilation endpoint: `POST /api/projects/:id/compile-valentine`
-  - Trims each clip to selected 1.5s segment
+  - Trims each clip to selected 1-second segment (muted, video only)
   - Normalizes to 720x1280 (9:16 portrait)
-  - Concatenates clips into final video
-- Future enhancement: Add romantic soundtrack audio file to mix with concatenated clips
+  - Concatenates clips into silent video
+  - Overlays fixed 21-second audio track (trimmed to match video length)
+  - Saves compiled video URL to project
+- Audio track: `attached_assets/ssstik.io_1766178598829_1768257551088.mp3`
+- VideoPreviewPlayer: Hides play button until compiled, then plays the compiled video
