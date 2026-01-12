@@ -653,8 +653,9 @@ export default function ProjectDashboard() {
                                 const response = await fetch(`/api/projects/${id}/compile-valentine`, { method: "POST" });
                                 const data = await response.json();
                                 if (response.ok) {
-                                  setPreviewUrl(data.outputUrl);
-                                  toast({ title: "Valentine compilation complete!" });
+                                  setPreviewUrl(data.previewUrl);
+                                  queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                                  toast({ title: "Valentine compilation complete!", description: "Click play on the cover to watch it" });
                                 } else {
                                   toast({ title: "Compilation failed", description: data.message, variant: "destructive" });
                                 }
@@ -672,7 +673,7 @@ export default function ProjectDashboard() {
                             ) : (
                               <Play className="w-4 h-4 mr-1" />
                             )}
-                            Compile Video
+                            {project.compiledVideoUrl ? "Recompile Video" : "Compile Video"}
                           </Button>
                         )}
                         <Button 
@@ -980,6 +981,8 @@ export default function ProjectDashboard() {
               cardImage={cardImage}
               onUploadImage={() => cardImageInputRef.current?.click()}
               theme={theme}
+              useValentineTemplate={project.useValentineTemplate || false}
+              compiledVideoUrl={project.compiledVideoUrl}
             />
             <input
               type="file"
@@ -2080,6 +2083,8 @@ function VideoPreviewPlayer({
   cardImage,
   onUploadImage,
   theme,
+  useValentineTemplate,
+  compiledVideoUrl,
 }: {
   submissions: Array<{ id: string; videoUrl?: string; contributorName: string }>;
   recipientName: string;
@@ -2097,21 +2102,36 @@ function VideoPreviewPlayer({
     bodyFont: string;
     cardBg: string;
   };
+  useValentineTemplate?: boolean;
+  compiledVideoUrl?: string | null;
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentVideoIndex, setCurrentVideoIndex] = useState(-1);
   const [showTitleCard, setShowTitleCard] = useState(true);
   const [isFading, setIsFading] = useState(false);
   const [titleCardOpacity, setTitleCardOpacity] = useState(1);
+  const [playingCompiled, setPlayingCompiled] = useState(false);
   const videoRef = React.useRef<HTMLVideoElement>(null);
 
   const videosWithUrls = submissions.filter(s => s.videoUrl);
   const occasionMessage = generateOccasionMessage(occasionType, recipientName);
+  
+  // For Valentine template: only show play if compiled video exists
+  // For regular projects: show play if any videos exist
+  const canPlay = useValentineTemplate 
+    ? Boolean(compiledVideoUrl) 
+    : videosWithUrls.length > 0;
 
   const handlePlay = () => {
-    if (videosWithUrls.length === 0) return;
+    if (!canPlay) return;
     setIsFading(true);
-    setCurrentVideoIndex(0);
+    
+    if (useValentineTemplate && compiledVideoUrl) {
+      // Play compiled video
+      setPlayingCompiled(true);
+    } else {
+      setCurrentVideoIndex(0);
+    }
     
     setTimeout(() => {
       setTitleCardOpacity(0);
@@ -2126,7 +2146,12 @@ function VideoPreviewPlayer({
   };
 
   const handleVideoEnd = () => {
-    if (currentVideoIndex < videosWithUrls.length - 1) {
+    if (playingCompiled) {
+      // Compiled video ended
+      setIsPlaying(false);
+      setShowTitleCard(true);
+      setPlayingCompiled(false);
+    } else if (currentVideoIndex < videosWithUrls.length - 1) {
       setCurrentVideoIndex(currentVideoIndex + 1);
     } else {
       setIsPlaying(false);
@@ -2139,6 +2164,7 @@ function VideoPreviewPlayer({
     setIsPlaying(false);
     setShowTitleCard(true);
     setCurrentVideoIndex(-1);
+    setPlayingCompiled(false);
     setIsFading(false);
     setTitleCardOpacity(1);
     if (videoRef.current) {
@@ -2147,10 +2173,10 @@ function VideoPreviewPlayer({
   };
 
   React.useEffect(() => {
-    if (isPlaying && videoRef.current && currentVideoIndex >= 0) {
+    if (isPlaying && videoRef.current) {
       videoRef.current.play().catch(() => {});
     }
-  }, [currentVideoIndex, isPlaying]);
+  }, [isPlaying, playingCompiled, currentVideoIndex]);
 
   return (
     <Card className={`overflow-hidden border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
@@ -2176,7 +2202,7 @@ function VideoPreviewPlayer({
                 </p>
               </div>
               
-              {videosWithUrls.length > 0 && !isFading && (
+              {canPlay && !isFading && (
                 <Button 
                   size="lg"
                   className="mt-6 rounded-full shadow-lg bg-white/90 text-[#0B0B0B] hover:bg-white w-16 h-16"
@@ -2212,7 +2238,16 @@ function VideoPreviewPlayer({
           </div>
         ) : (
           <>
-            {currentVideoIndex >= 0 && videosWithUrls[currentVideoIndex]?.videoUrl && (
+            {playingCompiled && compiledVideoUrl ? (
+              <video
+                ref={videoRef}
+                src={compiledVideoUrl}
+                className="absolute inset-0 w-full h-full object-cover"
+                onEnded={handleVideoEnd}
+                playsInline
+                data-testid="video-preview-player"
+              />
+            ) : currentVideoIndex >= 0 && videosWithUrls[currentVideoIndex]?.videoUrl && (
               <video
                 ref={videoRef}
                 src={videosWithUrls[currentVideoIndex].videoUrl}
@@ -2224,12 +2259,20 @@ function VideoPreviewPlayer({
             )}
             
             <div className="absolute top-4 left-4 right-4 flex justify-between z-20">
-              <Badge className="bg-black/60 text-white border-0">
-                {currentVideoIndex + 1} / {videosWithUrls.length}
-              </Badge>
-              <Badge className="bg-black/60 text-white border-0">
-                {videosWithUrls[currentVideoIndex]?.contributorName}
-              </Badge>
+              {playingCompiled ? (
+                <Badge className="bg-black/60 text-white border-0">
+                  Valentine Video
+                </Badge>
+              ) : (
+                <>
+                  <Badge className="bg-black/60 text-white border-0">
+                    {currentVideoIndex + 1} / {videosWithUrls.length}
+                  </Badge>
+                  <Badge className="bg-black/60 text-white border-0">
+                    {videosWithUrls[currentVideoIndex]?.contributorName}
+                  </Badge>
+                </>
+              )}
             </div>
             
             <div className="absolute bottom-4 right-4 z-20">

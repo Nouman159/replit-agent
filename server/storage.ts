@@ -25,7 +25,7 @@ export interface IStorage {
   
   // Projects
   createProject(project: InsertProject, ownerId: string): Promise<Project>;
-  updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode'>>): Promise<Project | undefined>;
+  updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl'>>): Promise<Project | undefined>;
   getProject(id: string): Promise<Project | undefined>;
   getProjectsByOwnerId(ownerId: string): Promise<Project[]>;
   getProjectByToken(token: string): Promise<Project | undefined>;
@@ -126,7 +126,7 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(projects).where(eq(projects.ownerId, ownerId)).orderBy(desc(projects.createdAt));
   }
 
-  async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode'>>): Promise<Project | undefined> {
+  async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl'>>): Promise<Project | undefined> {
     const updateData: Record<string, any> = {};
     
     if (updates.recipientFullName !== undefined) {
@@ -152,6 +152,9 @@ export class DatabaseStorage implements IStorage {
     }
     if (updates.partyMode !== undefined) {
       updateData.partyMode = updates.partyMode;
+    }
+    if (updates.compiledVideoUrl !== undefined) {
+      updateData.compiledVideoUrl = updates.compiledVideoUrl;
     }
     
     if (Object.keys(updateData).length === 0) {

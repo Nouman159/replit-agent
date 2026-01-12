@@ -725,7 +725,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
-  // Compile Valentine template video (trimmed clips synced to beat)
+  // Compile Valentine template video (trimmed clips synced to beat with audio track)
   app.post("/api/projects/:id/compile-valentine", async (req, res) => {
     try {
       const projectId = req.params.id;
@@ -766,10 +766,14 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         fs.mkdirSync(tempDir, { recursive: true });
       }
 
-      const clipDurationSec = 1.5;
+      // Audio track path (fixed audio for Valentine template)
+      const audioTrackPath = path.join(process.cwd(), 'attached_assets', 'ssstik.io_1766178598829_1768257551088.mp3');
+      
+      const clipDurationSec = 1; // 1 second per clip
       const trimmedClipPaths: string[] = [];
+      const totalVideoDuration = validSubmissions.length * clipDurationSec;
 
-      // Step 1: Trim each clip to the selected segment
+      // Step 1: Trim each clip to the selected segment (muted - video only)
       for (let i = 0; i < validSubmissions.length; i++) {
         const sub = validSubmissions[i];
         const inputPath = path.join(uploadDir, projectId, path.basename(sub.videoUrl!));
@@ -783,8 +787,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
             .outputOptions([
               '-vf', 'scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2',
               '-c:v', 'libx264',
-              '-c:a', 'aac',
-              '-ar', '44100',
+              '-an', // No audio - mute video clips
               '-preset', 'fast',
               '-crf', '23'
             ])
@@ -798,7 +801,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         });
       }
 
-      // Step 2: Concatenate all trimmed clips
+      // Step 2: Concatenate all trimmed clips (video only)
+      const silentVideoPath = path.join(tempDir, 'silent_video.mp4');
       await new Promise<void>((resolve, reject) => {
         let command = ffmpeg();
         
@@ -806,18 +810,35 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           command = command.input(clipPath);
         });
         
-        const filterInputs = trimmedClipPaths.map((_, i) => `[${i}:v:0][${i}:a:0]`).join("");
-        const filterComplex = `${filterInputs}concat=n=${trimmedClipPaths.length}:v=1:a=1[outv][outa]`;
+        const filterInputs = trimmedClipPaths.map((_, i) => `[${i}:v:0]`).join("");
+        const filterComplex = `${filterInputs}concat=n=${trimmedClipPaths.length}:v=1:a=0[outv]`;
         
         command
           .complexFilter(filterComplex)
           .outputOptions([
             "-map", "[outv]",
-            "-map", "[outa]",
             "-c:v", "libx264",
-            "-c:a", "aac",
             "-preset", "fast",
             "-crf", "23"
+          ])
+          .output(silentVideoPath)
+          .on("end", () => resolve())
+          .on("error", (err) => reject(err))
+          .run();
+      });
+
+      // Step 3: Add audio track (trimmed to video length)
+      await new Promise<void>((resolve, reject) => {
+        ffmpeg()
+          .input(silentVideoPath)
+          .input(audioTrackPath)
+          .outputOptions([
+            "-c:v", "copy",
+            "-c:a", "aac",
+            "-t", String(totalVideoDuration), // Trim audio to video length
+            "-map", "0:v:0",
+            "-map", "1:a:0",
+            "-shortest"
           ])
           .output(outputPath)
           .on("end", () => resolve())
@@ -832,6 +853,9 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
             fs.unlinkSync(clipPath);
           }
         }
+        if (fs.existsSync(silentVideoPath)) {
+          fs.unlinkSync(silentVideoPath);
+        }
         if (fs.existsSync(tempDir)) {
           fs.rmdirSync(tempDir);
         }
@@ -839,10 +863,13 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         console.log("Temp cleanup warning:", e);
       }
 
+      // Save compiled video URL to project
+      await storage.updateProject(projectId, { compiledVideoUrl: outputUrl });
+
       res.json({ 
         previewUrl: outputUrl,
         videoCount: validSubmissions.length,
-        totalDuration: validSubmissions.length * clipDurationSec
+        totalDuration: totalVideoDuration
       });
     } catch (err) {
       console.error("Valentine compilation error:", err);
