@@ -407,14 +407,14 @@ export default function ProjectDashboard() {
         <div className="bg-[#C9A36A]/90 backdrop-blur-sm rounded-l-xl shadow-xl py-3 px-2 space-y-1">
           <button
             onClick={() => setTextBlastOpen(true)}
-            className="flex flex-col items-center p-2 rounded-lg hover:bg-white/20 transition-colors text-white"
+            className="flex flex-col items-center justify-center w-full p-2 rounded-lg hover:bg-white/20 transition-colors text-white"
             data-testid="button-floating-text-blast"
           >
             <Send className="w-5 h-5 mb-1" />
             <span className="text-xs font-medium">Text Blast</span>
           </button>
           
-          <div className="flex flex-col items-center p-2">
+          <div className="flex flex-col items-center justify-center w-full p-2">
             <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-lg">
               <div className="text-center">
                 <span className="text-lg font-bold text-[#0B0B0B]">{(() => {
@@ -441,7 +441,7 @@ export default function ProjectDashboard() {
           
           <button
             onClick={handleOpenInvite}
-            className="flex flex-col items-center p-2 rounded-lg hover:bg-white/20 transition-colors text-white"
+            className="flex flex-col items-center justify-center w-full p-2 rounded-lg hover:bg-white/20 transition-colors text-white"
             data-testid="button-floating-invite"
           >
             <UserPlus className="w-5 h-5 mb-1" />
