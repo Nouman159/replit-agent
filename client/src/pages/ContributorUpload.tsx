@@ -38,10 +38,14 @@ export default function ContributorUpload() {
   const [countdownValue, setCountdownValue] = useState<number | "Go!" | null>(null);
   const [isCountingDown, setIsCountingDown] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const canvasStreamRef = useRef<MediaStream | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
+  const [beautyFilterEnabled, setBeautyFilterEnabled] = useState(false);
 
   // Initialize camera when entering record step
   useEffect(() => {
@@ -184,9 +188,85 @@ export default function ContributorUpload() {
     return 'video/webm'; // fallback
   };
 
+  // Start canvas rendering for beauty filter
+  const startCanvasRendering = useCallback(() => {
+    if (!videoRef.current || !canvasRef.current || !streamRef.current) return;
+    
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    
+    const initializeCanvas = () => {
+      // Set canvas size to match video dimensions
+      const width = video.videoWidth || 1280;
+      const height = video.videoHeight || 720;
+      canvas.width = width;
+      canvas.height = height;
+      
+      const renderFrame = () => {
+        if (!videoRef.current || !ctx) return;
+        
+        // Clear canvas each frame
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // Apply beauty filter effect before drawing if enabled
+        if (beautyFilterEnabled) {
+          ctx.filter = 'brightness(1.05) contrast(0.95) saturate(1.08)';
+        } else {
+          ctx.filter = 'none';
+        }
+        
+        // Draw video frame (with or without filter applied)
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // Reset filter for next operations
+        ctx.filter = 'none';
+        
+        animationFrameRef.current = requestAnimationFrame(renderFrame);
+      };
+      
+      renderFrame();
+      
+      // Create canvas stream and combine with cloned audio track
+      const canvasStream = canvas.captureStream(30);
+      const audioTracks = streamRef.current?.getAudioTracks();
+      if (audioTracks && audioTracks.length > 0) {
+        // Clone the audio track to avoid mutating the source stream
+        const clonedAudioTrack = audioTracks[0].clone();
+        canvasStream.addTrack(clonedAudioTrack);
+      }
+      canvasStreamRef.current = canvasStream;
+    };
+    
+    // Wait for video metadata if not ready
+    if (video.videoWidth > 0 && video.videoHeight > 0) {
+      initializeCanvas();
+    } else {
+      video.addEventListener('loadedmetadata', initializeCanvas, { once: true });
+    }
+  }, [beautyFilterEnabled]);
+
+  // Stop canvas rendering
+  const stopCanvasRendering = useCallback(() => {
+    if (animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
+    if (canvasStreamRef.current) {
+      canvasStreamRef.current.getTracks().forEach(track => track.stop());
+      canvasStreamRef.current = null;
+    }
+  }, []);
+
   // Actually start the recording after countdown
   const actuallyStartRecording = () => {
     if (!streamRef.current) return;
+    
+    // Start canvas rendering for filtered video
+    if (beautyFilterEnabled && canvasRef.current) {
+      startCanvasRendering();
+    }
     
     const mimeType = getSupportedMimeType();
     const options: MediaRecorderOptions = {};
@@ -194,7 +274,12 @@ export default function ContributorUpload() {
       options.mimeType = mimeType;
     }
     
-    const mediaRecorder = new MediaRecorder(streamRef.current, options);
+    // Use canvas stream if beauty filter is enabled, otherwise use direct stream
+    const recordingStream = (beautyFilterEnabled && canvasStreamRef.current) 
+      ? canvasStreamRef.current 
+      : streamRef.current;
+    
+    const mediaRecorder = new MediaRecorder(recordingStream, options);
     mediaRecorderRef.current = mediaRecorder;
     const chunks: Blob[] = [];
     
@@ -248,6 +333,7 @@ export default function ContributorUpload() {
     if (mediaRecorderRef.current) {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
+      stopCanvasRendering();
       if (timerRef.current) clearInterval(timerRef.current);
     }
   };
@@ -655,11 +741,20 @@ export default function ContributorUpload() {
                 muted 
                 playsInline
                 className="absolute inset-0 w-full h-full object-cover"
+                style={{ 
+                  transform: "scaleX(-1)",
+                  filter: beautyFilterEnabled ? "brightness(1.05) contrast(0.95) saturate(1.08) blur(0.3px)" : "none"
+                }}
+              />
+              
+              {/* Hidden canvas for filtered recording */}
+              <canvas 
+                ref={canvasRef} 
+                className="hidden"
                 style={{ transform: "scaleX(-1)" }}
               />
               
-              
-              {/* Top overlay with back button, timer, and hide question */}
+              {/* Top overlay with back button, timer, and beauty filter toggle */}
               <div className="relative z-10 flex items-center justify-between px-4 pt-4">
                 <Button
                   variant="ghost"
@@ -670,6 +765,7 @@ export default function ContributorUpload() {
                       streamRef.current.getTracks().forEach(track => track.stop());
                       streamRef.current = null;
                     }
+                    stopCanvasRendering();
                     setIsRecording(false);
                     setIsCountingDown(false);
                     setCountdownValue(null);
@@ -688,7 +784,17 @@ export default function ContributorUpload() {
                   </span>
                 </div>
                 
-                <div className="w-10" /> {/* Spacer for alignment */}
+                {/* Beauty filter toggle */}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={`text-white hover:bg-white/20 ${beautyFilterEnabled ? 'bg-white/30' : ''}`}
+                  onClick={() => setBeautyFilterEnabled(!beautyFilterEnabled)}
+                  disabled={isRecording}
+                  data-testid="button-beauty-filter"
+                >
+                  <Sparkles className={`w-5 h-5 ${beautyFilterEnabled ? 'text-pink-400' : 'text-white'}`} />
+                </Button>
               </div>
               
               {/* Prompt text - at top below timer */}
