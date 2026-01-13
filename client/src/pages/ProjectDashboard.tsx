@@ -16,7 +16,7 @@ import {
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
   MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown,
-  Phone, Send, UserPlus, Upload, Image, X, RefreshCw, Plus, Music, Sparkles, User, LogOut
+  Phone, Send, UserPlus, Upload, Image, X, RefreshCw, Plus, Music, Sparkles, User, LogOut, GripVertical, Trash2
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
@@ -173,6 +173,10 @@ export default function ProjectDashboard() {
   const [trimQueue, setTrimQueue] = useState<{ id: string; videoUrl: string; name: string; duration: number }[]>([]);
   const [trimDialogOpen, setTrimDialogOpen] = useState(false);
   const [currentTrimIndex, setCurrentTrimIndex] = useState(0);
+  
+  // Reorder mode for Valentine clips
+  const [reorderMode, setReorderMode] = useState(false);
+  const [draggedClipId, setDraggedClipId] = useState<string | null>(null);
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -203,6 +207,48 @@ export default function ProjectDashboard() {
     onError: () => {
       setSaveStatus("error");
       toast({ title: "Failed to save", variant: "destructive" });
+    },
+  });
+
+  // Reorder submissions mutation with optimistic update
+  const reorderSubmissions = useMutation({
+    mutationFn: async (orderUpdates: { submissionId: string; displayOrder: number }[]) => {
+      return apiRequest("PATCH", `/api/projects/${id}/submissions/order`, { order: orderUpdates });
+    },
+    onMutate: async (orderUpdates) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ["/api/projects", id] });
+      
+      // Snapshot current data
+      const previousProject = queryClient.getQueryData(["/api/projects", id]);
+      
+      // Optimistically update the cache
+      queryClient.setQueryData(["/api/projects", id], (old: any) => {
+        if (!old?.submissions) return old;
+        
+        const updatedSubmissions = old.submissions.map((sub: any) => {
+          const update = orderUpdates.find(u => u.submissionId === sub.id);
+          return update ? { ...sub, displayOrder: update.displayOrder } : sub;
+        });
+        
+        return { ...old, submissions: updatedSubmissions };
+      });
+      
+      return { previousProject };
+    },
+    onError: (_err, _variables, context) => {
+      // Rollback on error
+      if (context?.previousProject) {
+        queryClient.setQueryData(["/api/projects", id], context.previousProject);
+      }
+      toast({ title: "Failed to reorder", variant: "destructive" });
+    },
+    onSuccess: () => {
+      toast({ title: "Clips reordered" });
+    },
+    onSettled: () => {
+      // Always refetch after mutation settles
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
     },
   });
 
@@ -730,24 +776,135 @@ export default function ProjectDashboard() {
                       </div>
                       
                       <div className="bg-black/10 dark:bg-white/10 rounded-lg p-3 mb-3">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Music className="w-4 h-4 text-pink-500" />
-                          <span className="text-xs font-medium text-pink-600 dark:text-pink-400">~20 seconds • 13 beat-synced clips</span>
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <Music className="w-4 h-4 text-pink-500" />
+                            <span className="text-xs font-medium text-pink-600 dark:text-pink-400">~20 seconds • 13 beat-synced clips</span>
+                          </div>
+                          {(project.submissions?.length || 0) > 1 && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 px-2 text-xs text-pink-600"
+                              onClick={() => setReorderMode(!reorderMode)}
+                              disabled={reorderSubmissions.isPending}
+                              data-testid="button-toggle-reorder"
+                            >
+                              {reorderSubmissions.isPending ? (
+                                <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                              ) : (
+                                <GripVertical className="w-3 h-3 mr-1" />
+                              )}
+                              {reorderMode ? "Done" : "Reorder"}
+                            </Button>
+                          )}
                         </div>
-                        <div className="flex gap-1">
-                          {Array.from({ length: 13 }).map((_, i) => (
-                            <div 
-                              key={i} 
-                              className={`h-8 flex-1 rounded ${
-                                i < (project.submissions?.length || 0)
-                                  ? 'bg-gradient-to-b from-pink-400 to-red-400' 
-                                  : 'bg-gray-300 dark:bg-gray-600'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                        <p className="text-xs text-center mt-2 text-muted-foreground">
+                        
+                        {/* Clips Grid - Draggable when in reorder mode */}
+                        {(project.submissions?.length || 0) > 0 ? (
+                          <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 mb-2">
+                            {[...project.submissions]
+                              .sort((a: any, b: any) => (a.displayOrder || 0) - (b.displayOrder || 0))
+                              .map((sub: any, index: number) => (
+                                <div
+                                  key={sub.id}
+                                  draggable={reorderMode}
+                                  onDragStart={() => setDraggedClipId(sub.id)}
+                                  onDragEnd={() => setDraggedClipId(null)}
+                                  onDragOver={(e) => {
+                                    e.preventDefault();
+                                    if (draggedClipId && draggedClipId !== sub.id) {
+                                      e.currentTarget.classList.add('ring-2', 'ring-pink-500');
+                                    }
+                                  }}
+                                  onDragLeave={(e) => {
+                                    e.currentTarget.classList.remove('ring-2', 'ring-pink-500');
+                                  }}
+                                  onDrop={(e) => {
+                                    e.preventDefault();
+                                    e.currentTarget.classList.remove('ring-2', 'ring-pink-500');
+                                    if (!draggedClipId || draggedClipId === sub.id || reorderSubmissions.isPending) return;
+                                    
+                                    const sortedSubs = [...project.submissions].sort((a: any, b: any) => (a.displayOrder || 0) - (b.displayOrder || 0));
+                                    const draggedIndex = sortedSubs.findIndex((s: any) => s.id === draggedClipId);
+                                    const targetIndex = sortedSubs.findIndex((s: any) => s.id === sub.id);
+                                    
+                                    if (draggedIndex === -1 || targetIndex === -1) return;
+                                    
+                                    const newOrder = [...sortedSubs];
+                                    const [removed] = newOrder.splice(draggedIndex, 1);
+                                    newOrder.splice(targetIndex, 0, removed);
+                                    
+                                    const orderUpdates = newOrder.map((s: any, i: number) => ({
+                                      submissionId: s.id,
+                                      displayOrder: i + 1
+                                    }));
+                                    
+                                    reorderSubmissions.mutate(orderUpdates);
+                                    setDraggedClipId(null);
+                                  }}
+                                  className={`relative aspect-square rounded-lg overflow-hidden bg-black/20 ${
+                                    reorderMode ? 'cursor-grab active:cursor-grabbing' : ''
+                                  } ${draggedClipId === sub.id ? 'opacity-50' : ''}`}
+                                  data-testid={`clip-${index}`}
+                                >
+                                  {sub.videoUrl && (
+                                    <video
+                                      src={sub.videoUrl}
+                                      className="w-full h-full object-cover"
+                                      muted
+                                      playsInline
+                                      onMouseEnter={(e) => !reorderMode && e.currentTarget.play()}
+                                      onMouseLeave={(e) => {
+                                        e.currentTarget.pause();
+                                        e.currentTarget.currentTime = (sub.trimStartMs || 0) / 1000;
+                                      }}
+                                      onLoadedMetadata={(e) => {
+                                        e.currentTarget.currentTime = (sub.trimStartMs || 0) / 1000;
+                                      }}
+                                    />
+                                  )}
+                                  <div className="absolute bottom-1 left-1 bg-black/60 text-white text-xs px-1.5 py-0.5 rounded">
+                                    {index + 1}
+                                  </div>
+                                  {reorderMode && (
+                                    <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                                      <GripVertical className="w-6 h-6 text-white" />
+                                    </div>
+                                  )}
+                                  {sub.trimStartMs !== null && sub.trimStartMs !== undefined && (
+                                    <div className="absolute top-1 right-1">
+                                      <Check className="w-3 h-3 text-green-400 drop-shadow" />
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                            {/* Empty slots */}
+                            {Array.from({ length: Math.max(0, 13 - (project.submissions?.length || 0)) }).map((_, i) => (
+                              <div
+                                key={`empty-${i}`}
+                                className="aspect-square rounded-lg bg-gray-200/50 dark:bg-gray-700/30 border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center"
+                              >
+                                <span className="text-xs text-muted-foreground">
+                                  {(project.submissions?.length || 0) + i + 1}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="flex gap-1">
+                            {Array.from({ length: 13 }).map((_, i) => (
+                              <div 
+                                key={i} 
+                                className="h-8 flex-1 rounded bg-gray-300 dark:bg-gray-600"
+                              />
+                            ))}
+                          </div>
+                        )}
+                        
+                        <p className="text-xs text-center text-muted-foreground">
                           {project.submissions?.length || 0} / 13 clips uploaded
+                          {reorderMode && " • Drag to reorder"}
                         </p>
                       </div>
 
