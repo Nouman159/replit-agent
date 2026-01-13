@@ -26,6 +26,7 @@ import React, { useState, useCallback } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useDropzone } from "react-dropzone";
 import { useAuth, useLogout } from "@/hooks/use-auth";
+import { useDebouncedCallback } from "@/hooks/use-debounce";
 import { VideoTrimmer } from "@/components/VideoTrimmer";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 import valentinePreviewVideo from "@assets/Vid_2_1768253191183.mp4";
@@ -117,6 +118,10 @@ export default function ProjectDashboard() {
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
   const cardImageInputRef = React.useRef<HTMLInputElement>(null);
   
+  // Auto-save status
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const saveStatusTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+  
   // Auth modal states
   const [authStep, setAuthStep] = useState<"info" | "verify">("info");
   const [authName, setAuthName] = useState("");
@@ -182,14 +187,33 @@ export default function ProjectDashboard() {
     mutationFn: async (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string; allowGifts?: boolean; partyMode?: boolean; useValentineTemplate?: boolean }) => {
       return apiRequest("PATCH", `/api/projects/${id}`, updates);
     },
+    onMutate: () => {
+      setSaveStatus("saving");
+      if (saveStatusTimeoutRef.current) {
+        clearTimeout(saveStatusTimeoutRef.current);
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
-      toast({ title: "Updated successfully" });
+      setSaveStatus("saved");
+      saveStatusTimeoutRef.current = setTimeout(() => {
+        setSaveStatus("idle");
+      }, 2000);
     },
     onError: () => {
-      toast({ title: "Failed to update", variant: "destructive" });
+      setSaveStatus("error");
+      toast({ title: "Failed to save", variant: "destructive" });
     },
   });
+
+  // Debounced auto-save function
+  const debouncedSave = useDebouncedCallback(
+    (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string }) => {
+      if (!isAuthenticated) return;
+      updateProject.mutate(updates);
+    },
+    600
+  );
 
   const shareLink = project?.token 
     ? `${window.location.origin}/c/${project.token}`
@@ -415,6 +439,29 @@ export default function ProjectDashboard() {
             <span className={`text-xl font-semibold tracking-tight ${theme.textPrimary} dark:text-foreground`}>103Legacy</span>
           </Link>
           <div className="flex items-center gap-3">
+            {/* Auto-save status indicator */}
+            {saveStatus !== "idle" && (
+              <div className="flex items-center gap-1.5 text-xs" data-testid="save-status">
+                {saveStatus === "saving" && (
+                  <>
+                    <Loader2 className="w-3 h-3 animate-spin text-[#C9A36A]" />
+                    <span className="text-muted-foreground">Saving...</span>
+                  </>
+                )}
+                {saveStatus === "saved" && (
+                  <>
+                    <Check className="w-3 h-3 text-green-500" />
+                    <span className="text-green-600 dark:text-green-400">Saved</span>
+                  </>
+                )}
+                {saveStatus === "error" && (
+                  <>
+                    <X className="w-3 h-3 text-red-500" />
+                    <span className="text-red-600 dark:text-red-400">Error</span>
+                  </>
+                )}
+              </div>
+            )}
             <Badge 
               variant="outline" 
               className={`${theme.accentBgLight} ${theme.accent} ${theme.accentBorder}`}
@@ -1193,23 +1240,19 @@ export default function ProjectDashboard() {
             <Input
               id="recipient-name"
               value={editRecipientValue}
-              onChange={(e) => setEditRecipientValue(e.target.value)}
+              onChange={(e) => {
+                setEditRecipientValue(e.target.value);
+                debouncedSave({ recipientFullName: e.target.value });
+              }}
               placeholder="Enter recipient's name"
               className="mt-2"
               data-testid="input-edit-recipient"
             />
+            <p className="text-xs text-muted-foreground mt-2">Changes save automatically</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditRecipientOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              onClick={saveRecipient}
-              disabled={updateProject.isPending}
-              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
-              data-testid="button-save-recipient"
-            >
-              {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
+              Done
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1222,7 +1265,13 @@ export default function ProjectDashboard() {
           </DialogHeader>
           <div className="py-4">
             <Label>What's the occasion?</Label>
-            <Select value={editOccasionValue} onValueChange={setEditOccasionValue}>
+            <Select 
+              value={editOccasionValue} 
+              onValueChange={(value) => {
+                setEditOccasionValue(value);
+                updateProject.mutate({ occasionType: value });
+              }}
+            >
               <SelectTrigger className="mt-2" data-testid="select-occasion">
                 <SelectValue placeholder="Select an occasion" />
               </SelectTrigger>
@@ -1234,18 +1283,11 @@ export default function ProjectDashboard() {
                 ))}
               </SelectContent>
             </Select>
+            <p className="text-xs text-muted-foreground mt-2">Changes save automatically</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditOccasionOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              onClick={saveOccasion}
-              disabled={updateProject.isPending}
-              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
-              data-testid="button-save-occasion"
-            >
-              {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
+              Done
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1262,7 +1304,12 @@ export default function ProjectDashboard() {
               <Calendar
                 mode="single"
                 selected={editDeadlineValue}
-                onSelect={setEditDeadlineValue}
+                onSelect={(date) => {
+                  setEditDeadlineValue(date);
+                  if (date) {
+                    updateProject.mutate({ deliveryDeadline: date.toISOString() });
+                  }
+                }}
                 disabled={(date) => date < startOfDay(new Date())}
                 className="rounded-md border"
                 data-testid="calendar-deadline"
@@ -1273,18 +1320,11 @@ export default function ProjectDashboard() {
                 Selected: {format(editDeadlineValue, "MMMM d, yyyy")}
               </p>
             )}
+            <p className="text-xs text-muted-foreground mt-2 text-center">Changes save automatically</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditDeadlineOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              onClick={saveDeadline}
-              disabled={updateProject.isPending}
-              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
-              data-testid="button-save-deadline"
-            >
-              {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
+              Done
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1300,26 +1340,19 @@ export default function ProjectDashboard() {
             <Textarea
               id="message"
               value={editMessageValue}
-              onChange={(e) => setEditMessageValue(e.target.value)}
+              onChange={(e) => {
+                setEditMessageValue(e.target.value);
+                debouncedSave({ message: e.target.value });
+              }}
               placeholder="e.g., We're celebrating Mom's 60th birthday and want to surprise her with video messages from family and friends!"
               className="mt-2 min-h-[100px]"
               data-testid="input-edit-message"
             />
+            <p className="text-xs text-muted-foreground mt-2">Changes save automatically</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditMessageOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              onClick={() => {
-                updateProject.mutate({ message: editMessageValue });
-                setEditMessageOpen(false);
-              }}
-              disabled={updateProject.isPending}
-              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
-              data-testid="button-save-message"
-            >
-              {updateProject.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
+              Done
             </Button>
           </DialogFooter>
         </DialogContent>
