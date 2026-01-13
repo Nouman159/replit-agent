@@ -479,7 +479,6 @@ export default function VocalRecorder() {
                 ref={previewVideoRef}
                 src={videoUrl || undefined}
                 className="w-full aspect-[9/16] max-h-[60vh] object-cover"
-                style={{ transform: "scaleX(-1)" }}
                 controls
                 playsInline
               />
