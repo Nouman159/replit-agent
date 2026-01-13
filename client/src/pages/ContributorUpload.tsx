@@ -346,7 +346,50 @@ export default function ContributorUpload() {
     );
   }
 
-  const { project, questions, submissionCount = 0, ownerName } = projectData;
+  const { project, questions, submissionCount = 0, ownerName, contributors = [] } = projectData;
+  
+  // Get first names of contributors who have submitted
+  const submittedContributors = contributors
+    .filter((c: { hasSubmitted: boolean; name: string }) => c.hasSubmitted)
+    .map((c: { name: string }) => c.name.split(" ")[0]); // First names only
+  
+  // Generate FOMO message based on submission count
+  const getFomoMessage = () => {
+    const expected = project.expectedContributors || 0;
+    const remaining = expected - submissionCount;
+    
+    if (submissionCount === 0) {
+      return { type: "first", message: "Be the first to record!" };
+    }
+    // Check urgency FIRST - near full takes priority
+    if (expected > 0 && remaining > 0 && remaining <= 3) {
+      return { type: "urgency", message: `Only ${remaining} spot${remaining === 1 ? "" : "s"} left!` };
+    }
+    if (submissionCount === 1 && submittedContributors[0]) {
+      return { type: "join", message: `Join ${submittedContributors[0]}` };
+    }
+    if (submissionCount >= 2 && submissionCount <= 3) {
+      // Guard against missing names
+      const availableNames = submittedContributors.filter(Boolean).slice(0, 2);
+      if (availableNames.length >= 2) {
+        return { type: "group", message: `${availableNames.join(" and ")} are in` };
+      } else if (availableNames.length === 1) {
+        return { type: "join", message: `Join ${availableNames[0]} and ${submissionCount - 1} other${submissionCount - 1 > 1 ? "s" : ""}` };
+      }
+    }
+    if (submissionCount >= 4) {
+      const availableNames = submittedContributors.filter(Boolean).slice(0, 2);
+      const others = submissionCount - availableNames.length;
+      if (availableNames.length >= 2) {
+        return { type: "momentum", message: `${availableNames.join(", ")} and ${others} others` };
+      } else if (availableNames.length === 1) {
+        return { type: "momentum", message: `${availableNames[0]} and ${others} others` };
+      }
+    }
+    return { type: "count", message: `${submissionCount} ${submissionCount === 1 ? "person has" : "people have"} already contributed` };
+  };
+  
+  const fomoData = getFomoMessage();
   
   // Get selected prompts from project.promptQuestions (JSONB array)
   const selectedPrompts: { id: string; question: string }[] = project.promptQuestions || [];
@@ -513,21 +556,48 @@ export default function ContributorUpload() {
                   </div>
                 </div>
 
-                {/* Social Proof */}
-                <div className="flex justify-center pt-1">
-                  {submissionCount === 0 ? (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
-                      <Star className="w-4 h-4 gold-accent" />
-                      <span className="text-sm font-medium gold-accent" data-testid="text-be-first">Be the first to record!</span>
-                    </div>
-                  ) : (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
-                      <Users className="w-4 h-4 gold-accent" />
-                      <span className="text-sm text-muted-foreground" data-testid="text-submission-count">
-                        {submissionCount} {submissionCount === 1 ? "person has" : "people have"} already contributed
-                      </span>
+                {/* Social Proof with Progress Bar */}
+                <div className="space-y-3 pt-1">
+                  {/* Progress Bar (only show if expectedContributors is set) */}
+                  {project.expectedContributors && project.expectedContributors > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="text-muted-foreground">Progress</span>
+                        <span className="font-medium gold-accent" data-testid="text-progress-count">
+                          {submissionCount}/{project.expectedContributors} clips
+                        </span>
+                      </div>
+                      <div className="h-2 bg-muted/30 rounded-full overflow-hidden">
+                        <div 
+                          className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500"
+                          style={{ width: `${Math.min(100, (submissionCount / project.expectedContributors) * 100)}%` }}
+                          data-testid="progress-bar-fill"
+                        />
+                      </div>
                     </div>
                   )}
+                  
+                  {/* FOMO Message */}
+                  <div className="flex justify-center">
+                    {fomoData.type === "first" ? (
+                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
+                        <Star className="w-4 h-4 gold-accent" />
+                        <span className="text-sm font-medium gold-accent" data-testid="text-be-first">{fomoData.message}</span>
+                      </div>
+                    ) : fomoData.type === "urgency" ? (
+                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-500/20">
+                        <Clock className="w-4 h-4 text-red-500" />
+                        <span className="text-sm font-medium text-red-500" data-testid="text-urgency">{fomoData.message}</span>
+                      </div>
+                    ) : (
+                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
+                        <Users className="w-4 h-4 gold-accent" />
+                        <span className="text-sm text-muted-foreground" data-testid="text-fomo-message">
+                          {fomoData.message}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </motion.div>
 
