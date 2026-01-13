@@ -949,23 +949,49 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const totalVideoDuration = validSubmissions.length * clipDurationSec;
 
       // Step 1: Trim each clip to the selected segment (muted - video only)
+      // For slow motion clips: grab 2.5s of footage, apply optical flow interpolation, slow to 40% speed
       for (let i = 0; i < validSubmissions.length; i++) {
         const sub = validSubmissions[i];
         const inputPath = path.join(uploadDir, projectId, path.basename(sub.videoUrl!));
         const trimmedPath = path.join(tempDir, `clip_${i}.mp4`);
         const startTime = (sub.trimStartMs || 0) / 1000;
+        const isSlowMotion = sub.slowMotion === true;
+
+        // For slow motion: need 2.5x source duration (2.5s) to output 1s at 40% speed
+        const sourceDuration = isSlowMotion ? 2.5 : clipDurationSec;
+        
+        // Build video filter chain
+        let videoFilter: string;
+        if (isSlowMotion) {
+          // Optical flow frame interpolation for smooth slow motion, then slowdown, then scale
+          videoFilter = [
+            'minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1',
+            'setpts=2.5*PTS',
+            'scale=720:1280:force_original_aspect_ratio=decrease',
+            'pad=720:1280:(ow-iw)/2:(oh-ih)/2'
+          ].join(',');
+        } else {
+          videoFilter = 'scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2';
+        }
 
         await new Promise<void>((resolve, reject) => {
-          ffmpeg(inputPath)
+          const command = ffmpeg(inputPath)
             .setStartTime(startTime)
-            .setDuration(clipDurationSec)
+            .setDuration(sourceDuration)
             .outputOptions([
-              '-vf', 'scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2',
+              '-vf', videoFilter,
               '-c:v', 'libx264',
               '-an', // No audio - mute video clips
               '-preset', 'fast',
               '-crf', '23'
-            ])
+            ]);
+          
+          // For slow motion, trim output to exactly 1 second after processing
+          if (isSlowMotion) {
+            command.outputOptions(['-t', String(clipDurationSec)]);
+          }
+          
+          command
             .output(trimmedPath)
             .on('end', () => {
               trimmedClipPaths.push(trimmedPath);
