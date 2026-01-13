@@ -96,6 +96,7 @@ export const submissions = pgTable("submissions", {
   durationSeconds: integer("duration_seconds"),
   trimStartMs: integer("trim_start_ms"),
   trimDurationMs: integer("trim_duration_ms").default(1500),
+  slowMotion: boolean("slow_motion").default(false),
   displayOrder: integer("display_order").default(0),
   status: submissionStatusEnum("status").default("received"),
   createdAt: timestamp("created_at").defaultNow(),
