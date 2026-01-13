@@ -846,8 +846,8 @@ export default function ContributorUpload() {
                     className="mb-6 rounded-xl border-[#C9A36A] text-[#C9A36A] hover:bg-[#C9A36A]/10"
                     data-testid="button-view-project"
                   >
-                    <Users className="w-4 h-4 mr-2" />
-                    View Project
+                    <Video className="w-4 h-4 mr-2" />
+                    Watch other submissions
                   </Button>
                 </Link>
               </motion.div>
