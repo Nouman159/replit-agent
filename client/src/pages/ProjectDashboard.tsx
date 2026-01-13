@@ -116,7 +116,6 @@ export default function ProjectDashboard() {
   const [themeStyle, setThemeStyle] = useState<ThemeStyle>("classic");
   const [cardImage, setCardImage] = useState<string | null>(null);
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
-  const [hasShownInitialAuthPrompt, setHasShownInitialAuthPrompt] = useState(false);
   const cardImageInputRef = React.useRef<HTMLInputElement>(null);
   
   // Auto-save status
@@ -389,14 +388,6 @@ export default function ProjectDashboard() {
     await updateProject.mutateAsync({ deliveryDeadline: deadline });
     setEditDeadlineOpen(false);
   };
-
-  // Show auth prompt immediately for unauthenticated users after project loads
-  React.useEffect(() => {
-    if (!authStateLoading && !isAuthenticated && project && !hasShownInitialAuthPrompt) {
-      setShowSignupPrompt(true);
-      setHasShownInitialAuthPrompt(true);
-    }
-  }, [authStateLoading, isAuthenticated, project, hasShownInitialAuthPrompt]);
 
   if (isLoading || authStateLoading) {
     return (
