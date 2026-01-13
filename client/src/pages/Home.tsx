@@ -1,5 +1,5 @@
-import { useState, useRef } from "react";
-import { Link } from "wouter";
+import { useState, useRef, useEffect } from "react";
+import { Link, useLocation } from "wouter";
 import { 
   ArrowRight, Video, Gift, Users, Star, Play, 
   Heart, Check, Mail, Phone, ChevronDown, ChevronUp,
@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "@/hooks/use-auth";
 
 const pressLogos = [
   { name: "USA Today", text: "USA TODAY" },
@@ -126,9 +127,18 @@ const howItWorks = [
 ];
 
 export default function Home() {
+  const [, setLocation] = useLocation();
+  const { isAuthenticated, projects, isLoading: authLoading } = useAuth();
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
   const [showPromoBar, setShowPromoBar] = useState(true);
   const pricingRef = useRef<HTMLDivElement>(null);
+
+  // Redirect authenticated users to their project
+  useEffect(() => {
+    if (!authLoading && isAuthenticated && projects.length > 0) {
+      setLocation(`/p/${projects[0].id}`);
+    }
+  }, [authLoading, isAuthenticated, projects, setLocation]);
 
   const scrollToPricing = () => {
     pricingRef.current?.scrollIntoView({ behavior: 'smooth' });

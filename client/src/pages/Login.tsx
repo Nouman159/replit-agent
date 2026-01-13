@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useLocation, Link, useSearch } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { X, ChevronDown, Loader2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
+import { useAuth } from "@/hooks/use-auth";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,6 +34,7 @@ const countryCodes: CountryCode[] = [
 
 export default function Login() {
   const [, setLocation] = useLocation();
+  const { isAuthenticated, projects, isLoading: authLoading } = useAuth();
   const searchString = useSearch();
   const redirectUrl = useMemo(() => {
     const params = new URLSearchParams(searchString);
@@ -41,6 +43,19 @@ export default function Login() {
   const { toast } = useToast();
   const [phone, setPhone] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<CountryCode>(countryCodes[0]);
+
+  // Redirect already authenticated users to their project
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      if (redirectUrl) {
+        setLocation(redirectUrl);
+      } else if (projects.length > 0) {
+        setLocation(`/p/${projects[0].id}`);
+      } else {
+        setLocation("/create");
+      }
+    }
+  }, [authLoading, isAuthenticated, projects, redirectUrl, setLocation]);
 
   const loginMutation = useMutation({
     mutationFn: async (data: { phone: string }) => {
