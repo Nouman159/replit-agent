@@ -403,41 +403,12 @@ export default function ContributorUpload() {
                 <h1 className="text-2xl font-bold text-foreground" data-testid="text-recipient-name">
                   For {project.recipientFullName}'s {project.occasionType}
                 </h1>
+                <p className="text-sm text-muted-foreground" data-testid="text-invited-due">
+                  {ownerName && `Invited by ${ownerName}`}
+                  {ownerName && formattedDeadline && " · "}
+                  {formattedDeadline && `Due ${formattedDeadline}`}
+                </p>
               </motion.div>
-
-              {/* Countdown Timer & Deadline */}
-              {(countdown || formattedDeadline) && (
-                <motion.div
-                  className="flex justify-center"
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.15 }}
-                >
-                  {countdown && !countdown.expired ? (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-orange-500/10 to-red-500/10 border border-orange-500/20">
-                      <Clock className="w-4 h-4 text-orange-500" />
-                      <span className="text-sm font-medium text-orange-600 dark:text-orange-400" data-testid="text-countdown">
-                        {countdown.days > 0 ? `${countdown.days} day${countdown.days === 1 ? '' : 's'}` : `${countdown.hours} hour${countdown.hours === 1 ? '' : 's'}`} left
-                        {formattedDeadline && <span className="text-muted-foreground font-normal"> (Due {formattedDeadline})</span>}
-                      </span>
-                    </div>
-                  ) : countdown?.expired ? (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
-                      <Clock className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-sm text-muted-foreground" data-testid="text-deadline-passed">
-                        Deadline passed — you can still submit!
-                      </span>
-                    </div>
-                  ) : formattedDeadline ? (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
-                      <Clock className="w-4 h-4 gold-accent" />
-                      <span className="text-sm text-muted-foreground" data-testid="text-deadline">
-                        Due {formattedDeadline}
-                      </span>
-                    </div>
-                  ) : null}
-                </motion.div>
-              )}
 
               {/* What You're Making - Visual Preview */}
               <motion.div 
