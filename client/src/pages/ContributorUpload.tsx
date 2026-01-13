@@ -482,6 +482,28 @@ export default function ContributorUpload() {
                     </div>
                   </div>
                 )}
+                
+                {/* FOMO Message */}
+                <div className="flex justify-center pt-2">
+                  {fomoData.type === "first" ? (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
+                      <Star className="w-4 h-4 gold-accent" />
+                      <span className="text-sm font-medium gold-accent" data-testid="text-be-first">{fomoData.message}</span>
+                    </div>
+                  ) : fomoData.type === "urgency" ? (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-500/20">
+                      <Clock className="w-4 h-4 text-red-500" />
+                      <span className="text-sm font-medium text-red-500" data-testid="text-urgency">{fomoData.message}</span>
+                    </div>
+                  ) : (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
+                      <Users className="w-4 h-4 gold-accent" />
+                      <span className="text-sm text-muted-foreground" data-testid="text-fomo-message">
+                        {fomoData.message}
+                      </span>
+                    </div>
+                  )}
+                </div>
               </motion.div>
 
               {/* Prompt Section */}
@@ -560,28 +582,6 @@ export default function ContributorUpload() {
                     <Upload className="mr-2 h-5 w-5" />
                     {isDragActive ? "Drop your video here!" : "Upload from device"}
                   </Button>
-                </div>
-
-                {/* FOMO Message */}
-                <div className="flex justify-center pt-2">
-                  {fomoData.type === "first" ? (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
-                      <Star className="w-4 h-4 gold-accent" />
-                      <span className="text-sm font-medium gold-accent" data-testid="text-be-first">{fomoData.message}</span>
-                    </div>
-                  ) : fomoData.type === "urgency" ? (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-500/20">
-                      <Clock className="w-4 h-4 text-red-500" />
-                      <span className="text-sm font-medium text-red-500" data-testid="text-urgency">{fomoData.message}</span>
-                    </div>
-                  ) : (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
-                      <Users className="w-4 h-4 gold-accent" />
-                      <span className="text-sm text-muted-foreground" data-testid="text-fomo-message">
-                        {fomoData.message}
-                      </span>
-                    </div>
-                  )}
                 </div>
 
                 {/* 3-Step Visual Flow */}
