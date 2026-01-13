@@ -7,13 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Video, Upload, CheckCircle, AlertCircle, Play, Square, 
-  RotateCcw, Heart, Camera, ChevronRight, Star, Sparkles, Quote, Users, Check, Clock, ChevronDown, Music, Gift, Film, Send, Lightbulb
+  RotateCcw, Heart, Camera, ChevronRight, Star, Sparkles, Quote, Users, Check, Clock, ChevronDown, Music, Gift, Film, Send, Lightbulb, Loader2
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { buildUrl } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { VideoTrimmer } from "@/components/VideoTrimmer";
+import { loadFaceMeshModel, extractFaceRegions, applyBeautyFilter, getFaceDetector } from "@/lib/faceMesh";
+import type { FaceLandmarksDetector } from '@tensorflow-models/face-landmarks-detection';
 
 type Step = "intro" | "record" | "trim" | "details" | "success";
 
@@ -46,6 +48,10 @@ export default function ContributorUpload() {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
   const [beautyFilterEnabled, setBeautyFilterEnabled] = useState(false);
+  const [isLoadingFaceModel, setIsLoadingFaceModel] = useState(false);
+  const [faceModelLoaded, setFaceModelLoaded] = useState(false);
+  const faceDetectorRef = useRef<FaceLandmarksDetector | null>(null);
+  const tempCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Initialize camera when entering record step
   useEffect(() => {
@@ -188,6 +194,20 @@ export default function ContributorUpload() {
     return 'video/webm'; // fallback
   };
 
+  // Load face mesh model when beauty filter is enabled
+  useEffect(() => {
+    if (beautyFilterEnabled && !faceModelLoaded && !isLoadingFaceModel) {
+      setIsLoadingFaceModel(true);
+      loadFaceMeshModel().then((detector) => {
+        if (detector) {
+          faceDetectorRef.current = detector;
+          setFaceModelLoaded(true);
+        }
+        setIsLoadingFaceModel(false);
+      });
+    }
+  }, [beautyFilterEnabled, faceModelLoaded, isLoadingFaceModel]);
+
   // Start canvas rendering for beauty filter
   const startCanvasRendering = useCallback(() => {
     if (!videoRef.current || !canvasRef.current || !streamRef.current) return;
@@ -197,31 +217,68 @@ export default function ContributorUpload() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     
+    // Create temp canvas for face mesh processing
+    if (!tempCanvasRef.current) {
+      tempCanvasRef.current = document.createElement('canvas');
+    }
+    const tempCanvas = tempCanvasRef.current;
+    const tempCtx = tempCanvas.getContext('2d');
+    
     const initializeCanvas = () => {
-      // Set canvas size to match video dimensions
       const width = video.videoWidth || 1280;
       const height = video.videoHeight || 720;
       canvas.width = width;
       canvas.height = height;
+      tempCanvas.width = width;
+      tempCanvas.height = height;
       
-      const renderFrame = () => {
+      let lastFaceDetectionTime = 0;
+      let cachedRegions: ReturnType<typeof extractFaceRegions> = null;
+      
+      const renderFrame = async () => {
         if (!videoRef.current || !ctx) return;
         
-        // Clear canvas each frame
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         
-        // Apply beauty filter effect before drawing if enabled
-        if (beautyFilterEnabled) {
-          ctx.filter = 'brightness(1.05) contrast(0.95) saturate(1.08)';
-        } else {
-          ctx.filter = 'none';
-        }
-        
-        // Draw video frame (with or without filter applied)
+        // Draw base video frame
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         
-        // Reset filter for next operations
-        ctx.filter = 'none';
+        // Apply face mesh beauty filter if enabled and model loaded
+        if (beautyFilterEnabled && faceDetectorRef.current) {
+          const now = Date.now();
+          
+          // Run face detection every 100ms to save performance
+          if (now - lastFaceDetectionTime > 100) {
+            lastFaceDetectionTime = now;
+            try {
+              const faces = await faceDetectorRef.current.estimateFaces(video, {
+                flipHorizontal: false,
+              });
+              
+              if (faces.length > 0 && faces[0].keypoints) {
+                cachedRegions = extractFaceRegions(faces[0].keypoints);
+              }
+            } catch (e) {
+              // Face detection failed, continue with cached regions
+            }
+          }
+          
+          // Apply beauty filter to detected face regions
+          if (cachedRegions) {
+            // Copy current canvas to temp canvas
+            if (tempCtx) {
+              tempCtx.drawImage(canvas, 0, 0);
+              applyBeautyFilter(ctx, tempCanvas, cachedRegions, 4);
+            }
+          } else {
+            // Fallback: apply simple global filter if no face detected
+            ctx.filter = 'brightness(1.03) saturate(1.05)';
+            ctx.globalAlpha = 0.3;
+            ctx.drawImage(canvas, 0, 0);
+            ctx.filter = 'none';
+            ctx.globalAlpha = 1;
+          }
+        }
         
         animationFrameRef.current = requestAnimationFrame(renderFrame);
       };
@@ -232,7 +289,6 @@ export default function ContributorUpload() {
       const canvasStream = canvas.captureStream(30);
       const audioTracks = streamRef.current?.getAudioTracks();
       if (audioTracks && audioTracks.length > 0) {
-        // Clone the audio track to avoid mutating the source stream
         const clonedAudioTrack = audioTracks[0].clone();
         canvasStream.addTrack(clonedAudioTrack);
       }
@@ -785,16 +841,32 @@ export default function ContributorUpload() {
                 </div>
                 
                 {/* Beauty filter toggle */}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={`text-white hover:bg-white/20 ${beautyFilterEnabled ? 'bg-white/30' : ''}`}
-                  onClick={() => setBeautyFilterEnabled(!beautyFilterEnabled)}
-                  disabled={isRecording}
-                  data-testid="button-beauty-filter"
-                >
-                  <Sparkles className={`w-5 h-5 ${beautyFilterEnabled ? 'text-pink-400' : 'text-white'}`} />
-                </Button>
+                <div className="relative">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className={`text-white hover:bg-white/20 ${beautyFilterEnabled ? 'bg-pink-500/30 ring-2 ring-pink-400' : ''}`}
+                    onClick={() => setBeautyFilterEnabled(!beautyFilterEnabled)}
+                    disabled={isRecording || isLoadingFaceModel}
+                    data-testid="button-beauty-filter"
+                  >
+                    {isLoadingFaceModel ? (
+                      <Loader2 className="w-5 h-5 text-white animate-spin" />
+                    ) : (
+                      <Sparkles className={`w-5 h-5 ${beautyFilterEnabled ? 'text-pink-400' : 'text-white'}`} />
+                    )}
+                  </Button>
+                  {beautyFilterEnabled && !isLoadingFaceModel && (
+                    <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs text-pink-400 whitespace-nowrap">
+                      Beauty On
+                    </span>
+                  )}
+                  {isLoadingFaceModel && (
+                    <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs text-white/70 whitespace-nowrap">
+                      Loading...
+                    </span>
+                  )}
+                </div>
               </div>
               
               {/* Prompt text - at top below timer */}
