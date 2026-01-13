@@ -253,7 +253,8 @@ export default function ContributorUpload() {
         lastDetectionTime = now;
         
         // Fire-and-forget detection - updates cachedRegions when ready
-        faceDetectorRef.current.estimateFaces(video, { flipHorizontal: false })
+        // Use flipHorizontal: true since our video preview is mirrored
+        faceDetectorRef.current.estimateFaces(video, { flipHorizontal: true })
           .then((faces) => {
             // Log detection result (every ~2 seconds)
             if (Math.random() < 0.1) {
@@ -273,42 +274,35 @@ export default function ContributorUpload() {
       };
       
       // Synchronous render frame - never blocks on detection
-      let frameCount = 0;
       const renderFrame = () => {
-        if (!videoRef.current || !ctx) return;
+        if (!videoRef.current || !ctx || !tempCtx) return;
         
         // Schedule next frame immediately
         animationFrameRef.current = requestAnimationFrame(renderFrame);
         
-        // Log occasionally to confirm render loop is running
-        frameCount++;
-        if (frameCount % 60 === 1) {
-          console.log('Render loop running, frame:', frameCount, 'beautyFilter:', beautyFilterEnabled, 'detector:', !!faceDetectorRef.current);
-        }
-        
+        // Draw base video frame to main canvas
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        // Draw base video frame
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         
-        // Apply face mesh beauty filter if enabled and model loaded
-        if (beautyFilterEnabled && faceDetectorRef.current) {
-          // Trigger async detection (non-blocking)
-          runFaceDetection();
+        // Apply simple beauty filter effect (no face detection needed)
+        if (beautyFilterEnabled) {
+          // Draw original to temp canvas
+          tempCtx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
+          tempCtx.drawImage(canvas, 0, 0);
           
-          // Apply beauty filter with cached regions
-          if (cachedRegions && tempCtx) {
-            tempCtx.drawImage(canvas, 0, 0);
-            // Show debug outlines temporarily to verify face tracking
-            applyBeautyFilter(ctx, tempCanvas, cachedRegions, 1, true);
-          } else if (tempCtx) {
-            // Fallback: subtle global enhancement when no face detected
-            ctx.filter = 'brightness(1.03) saturate(1.05)';
-            ctx.globalAlpha = 0.15;
-            ctx.drawImage(video, 0, 0);
-            ctx.filter = 'none';
-            ctx.globalAlpha = 1;
-          }
+          // Layer 1: Soft blur overlay for skin smoothing
+          ctx.filter = 'blur(3px)';
+          ctx.globalAlpha = 0.35;
+          ctx.drawImage(tempCanvas, 0, 0);
+          
+          // Layer 2: Brightness/warmth boost
+          ctx.filter = 'brightness(1.08) saturate(1.1) contrast(0.96)';
+          ctx.globalAlpha = 0.2;
+          ctx.drawImage(tempCanvas, 0, 0);
+          
+          // Reset
+          ctx.filter = 'none';
+          ctx.globalAlpha = 1;
         }
       };
       
