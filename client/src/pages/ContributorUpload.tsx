@@ -281,11 +281,11 @@ export default function ContributorUpload() {
           // Apply beauty filter with cached regions
           if (cachedRegions && tempCtx) {
             tempCtx.drawImage(canvas, 0, 0);
-            applyBeautyFilter(ctx, tempCanvas, cachedRegions, 10); // Strong blur for visible effect
+            applyBeautyFilter(ctx, tempCanvas, cachedRegions);
           } else if (tempCtx) {
-            // Fallback: apply visible global smoothing when no face detected
-            ctx.filter = 'blur(2px) brightness(1.05) saturate(1.08)';
-            ctx.globalAlpha = 0.4;
+            // Fallback: subtle global enhancement when no face detected
+            ctx.filter = 'brightness(1.03) saturate(1.05)';
+            ctx.globalAlpha = 0.15;
             ctx.drawImage(video, 0, 0);
             ctx.filter = 'none';
             ctx.globalAlpha = 1;

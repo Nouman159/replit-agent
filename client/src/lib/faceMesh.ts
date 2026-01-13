@@ -92,11 +92,12 @@ export function applyBeautyFilter(
   ctx: CanvasRenderingContext2D,
   sourceCanvas: HTMLCanvasElement,
   regions: FaceRegions,
-  blurAmount: number = 8
+  _intensity: number = 1
 ): void {
   const { width, height } = sourceCanvas;
   
-  // First pass: Apply strong skin smoothing to face region only
+  // Subtle skin smoothing - blend tiny blur at very low opacity
+  // This evens out skin texture without making face blurry
   ctx.save();
   
   // Create face mask path
@@ -109,7 +110,7 @@ export function applyBeautyFilter(
     ctx.closePath();
   }
   
-  // Cut out eyes, lips, and eyebrows from the blur mask
+  // Cut out eyes, lips, and eyebrows - keep these sharp
   const cutOutRegion = (points: { x: number; y: number }[], expand: number = 5) => {
     if (points.length === 0) return;
     
@@ -130,25 +131,26 @@ export function applyBeautyFilter(
     ctx.closePath();
   };
   
-  cutOutRegion(regions.leftEye, 25);
-  cutOutRegion(regions.rightEye, 25);
-  cutOutRegion(regions.lips, 15);
-  cutOutRegion(regions.leftEyebrow, 20);
-  cutOutRegion(regions.rightEyebrow, 20);
+  cutOutRegion(regions.leftEye, 30);
+  cutOutRegion(regions.rightEye, 30);
+  cutOutRegion(regions.lips, 20);
+  cutOutRegion(regions.leftEyebrow, 25);
+  cutOutRegion(regions.rightEyebrow, 25);
   
   ctx.clip('evenodd');
   
-  // Apply strong blur with brightness/saturation for skin glow
-  ctx.filter = `blur(${blurAmount}px) brightness(1.08) saturate(1.1) contrast(0.95)`;
-  ctx.globalAlpha = 0.6; // Blend with original for natural look
+  // Very subtle blur - just enough to smooth pores/texture, not blur features
+  // Low opacity blend preserves sharpness while evening skin tone
+  ctx.filter = 'blur(1.5px)';
+  ctx.globalAlpha = 0.25;
   ctx.drawImage(sourceCanvas, 0, 0, width, height);
   
   ctx.restore();
   
-  // Second pass: Add subtle overall glow
+  // Add subtle skin enhancement - slight warmth and glow
   ctx.save();
-  ctx.filter = 'brightness(1.03) saturate(1.05)';
-  ctx.globalAlpha = 0.15;
+  ctx.filter = 'brightness(1.04) saturate(1.06) contrast(0.98)';
+  ctx.globalAlpha = 0.12;
   ctx.drawImage(sourceCanvas, 0, 0, width, height);
   ctx.restore();
 }
