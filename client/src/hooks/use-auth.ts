@@ -11,6 +11,7 @@ interface UserProject {
   id: string;
   recipientFullName: string;
   occasionType: string;
+  status?: string;
 }
 
 interface AuthState {

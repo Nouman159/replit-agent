@@ -222,7 +222,8 @@ export async function registerRoutes(
       res.json({ 
         success: true, 
         user: { id: profile.id, fullName: profile.fullName, phone: profile.phone },
-        firstProjectId
+        firstProjectId,
+        projectCount: userProjects.length
       });
     } catch (error) {
       console.error("Verify error:", error);
@@ -269,7 +270,7 @@ export async function registerRoutes(
 
       res.json({ 
         user: { id: profile.id, fullName: profile.fullName, phone: profile.phone },
-        projects: userProjects.map(p => ({ id: p.id, recipientFullName: p.recipientFullName, occasionType: p.occasionType }))
+        projects: userProjects.map(p => ({ id: p.id, recipientFullName: p.recipientFullName, occasionType: p.occasionType, status: p.status }))
       });
     } catch (error) {
       console.error("Me error:", error);

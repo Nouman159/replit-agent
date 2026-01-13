@@ -133,10 +133,14 @@ export default function Home() {
   const [showPromoBar, setShowPromoBar] = useState(true);
   const pricingRef = useRef<HTMLDivElement>(null);
 
-  // Redirect authenticated users to their project
+  // Redirect authenticated users to their projects
   useEffect(() => {
     if (!authLoading && isAuthenticated && projects.length > 0) {
-      setLocation(`/p/${projects[0].id}`);
+      if (projects.length > 1) {
+        setLocation("/my-projects");
+      } else {
+        setLocation(`/p/${projects[0].id}`);
+      }
     }
   }, [authLoading, isAuthenticated, projects, setLocation]);
 

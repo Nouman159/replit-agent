@@ -44,12 +44,14 @@ export default function Login() {
   const [phone, setPhone] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<CountryCode>(countryCodes[0]);
 
-  // Redirect already authenticated users to their project
+  // Redirect already authenticated users to their project(s)
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
       if (redirectUrl) {
         setLocation(redirectUrl);
-      } else if (projects.length > 0) {
+      } else if (projects.length > 1) {
+        setLocation("/my-projects");
+      } else if (projects.length === 1) {
         setLocation(`/p/${projects[0].id}`);
       } else {
         setLocation("/create");

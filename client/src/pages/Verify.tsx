@@ -34,14 +34,18 @@ export default function Verify() {
     },
     onSuccess: async (response) => {
       const data = await response.json();
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      // Await cache invalidation before redirecting to ensure auth state is fresh
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       toast({
         title: "Welcome!",
         description: "You're now signed in.",
       });
-      // Redirect to the original page, user's project, or create page
+      // Redirect to the original page, my-projects page if multiple, or specific project
       if (redirectUrl) {
         setLocation(redirectUrl);
+      } else if (data.projectCount > 1) {
+        // User has multiple projects, let them choose
+        setLocation("/my-projects");
       } else if (data.firstProjectId) {
         setLocation(`/p/${data.firstProjectId}`);
       } else {
