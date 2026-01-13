@@ -781,7 +781,7 @@ export default function ContributorUpload() {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium mb-2 block text-muted-foreground">Email (optional)</label>
+                  <label className="text-sm font-medium mb-2 block text-muted-foreground">Email</label>
                   <Input
                     type="email"
                     placeholder="you@email.com"
