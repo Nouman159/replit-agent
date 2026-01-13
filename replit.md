@@ -117,7 +117,7 @@ The platform includes an AI-powered group text messaging feature that:
 Special music-synced video template for Valentine's Day projects:
 - Activated when occasion is "Valentines" - project owners can opt-in via dashboard
 - Project owners upload videos from camera roll, then use VideoTrimmer to select 1-second highlight moments
-- Schema: `useValentineTemplate` (boolean) on projects, `trimStartMs`/`trimDurationMs` on submissions, `compiledVideoUrl` on projects
+- Schema: `useValentineTemplate` (boolean) on projects, `trimStartMs`/`trimDurationMs`/`slowMotion` on submissions, `compiledVideoUrl` on projects
 - FFmpeg compilation endpoint: `POST /api/projects/:id/compile-valentine`
   - Trims each clip to selected 1-second segment (muted, video only)
   - Normalizes to 720x1280 (9:16 portrait)
@@ -126,3 +126,8 @@ Special music-synced video template for Valentine's Day projects:
   - Saves compiled video URL to project
 - Audio track: `attached_assets/ssstik.io_1766178598829_1768257551088.mp3`
 - VideoPreviewPlayer: Hides play button until compiled, then plays the compiled video
+- **Slow Motion Effect**: Clips with `slowMotion: true` are processed at 40% speed with optical flow interpolation
+  - Uses 0.4s of source footage, slowed to produce 1s output
+  - FFmpeg filter chain: `setpts=2.5*PTS,minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,fps=30,scale,pad`
+  - Toggle button appears on hover in clip grid (Timer icon), pink when enabled
+  - API endpoint: `PATCH /api/submissions/:id/slow-motion` with `{ slowMotion: boolean }`
