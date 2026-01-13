@@ -315,15 +315,21 @@ export async function registerRoutes(
     const submissions = await storage.getSubmissions(project.id);
     const smsGroupMembers = await storage.getSmsGroupMembers(project.id);
 
-    // Build contributors list with privacy-safe info
+    // Build contributors list with privacy-safe info (sorted by most recent first)
     const contributors = [
-      // SMS invitees
-      ...smsGroupMembers.map(member => ({
-        id: member.id,
-        name: member.name,
-        type: 'invited' as const,
-        hasSubmitted: member.hasSubmitted || false,
-      })),
+      // SMS invitees who submitted
+      ...smsGroupMembers
+        .filter(member => member.hasSubmitted)
+        .map(member => {
+          const submission = submissions.find(s => s.smsMemberId === member.id);
+          return {
+            id: member.id,
+            name: member.name,
+            type: 'invited' as const,
+            hasSubmitted: true,
+            submittedAt: submission?.createdAt || null,
+          };
+        }),
       // Direct submissions (not linked to SMS invitees)
       ...submissions
         .filter(s => !s.smsMemberId)
@@ -332,8 +338,14 @@ export async function registerRoutes(
           name: s.contributorName,
           type: 'link' as const,
           hasSubmitted: true,
+          submittedAt: s.createdAt,
         }))
-    ];
+    ].sort((a, b) => {
+      // Sort by most recent submission first
+      if (!a.submittedAt) return 1;
+      if (!b.submittedAt) return -1;
+      return new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime();
+    });
 
     res.json({
       project,

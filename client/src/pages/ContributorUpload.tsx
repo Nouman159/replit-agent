@@ -348,45 +348,57 @@ export default function ContributorUpload() {
 
   const { project, questions, submissionCount = 0, ownerName, contributors = [] } = projectData;
   
-  // Get first names of contributors who have submitted
+  // Get submitted contributors with their data (sorted by most recent first from API)
+  type Contributor = { hasSubmitted: boolean; name: string; submittedAt?: string | null };
   const submittedContributors = contributors
-    .filter((c: { hasSubmitted: boolean; name: string }) => c.hasSubmitted)
-    .map((c: { name: string }) => c.name.split(" ")[0]); // First names only
+    .filter((c: Contributor) => c.hasSubmitted)
+    .map((c: Contributor) => ({ 
+      firstName: c.name.split(" ")[0],
+      submittedAt: c.submittedAt 
+    }));
   
-  // Generate FOMO message based on submission count
-  const getFomoMessage = () => {
-    const expected = project.expectedContributors || 0;
-    const remaining = expected - submissionCount;
+  // Format relative time (e.g., "today", "2 days ago")
+  const formatRelativeTime = (dateStr: string | null | undefined) => {
+    if (!dateStr) return null;
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
     
+    if (diffDays === 0) return "today";
+    if (diffDays === 1) return "yesterday";
+    return `${diffDays} days ago`;
+  };
+  
+  // Generate FOMO message based on count
+  // 0: "Be the first to record!"
+  // 1-6: "Join Sarah [and others] who recorded [x day(s) ago, today]!"
+  // 6+: "Don't be the only one missing!"
+  const getFomoMessage = () => {
     if (submissionCount === 0) {
       return { type: "first", message: "Be the first to record!" };
     }
-    // Check urgency FIRST - near full takes priority
-    if (expected > 0 && remaining > 0 && remaining <= 3) {
-      return { type: "urgency", message: `Only ${remaining} spot${remaining === 1 ? "" : "s"} left!` };
+    
+    if (submissionCount >= 7) {
+      return { type: "urgency", message: "Don't be the only one missing!" };
     }
-    if (submissionCount === 1 && submittedContributors[0]) {
-      return { type: "join", message: `Join ${submittedContributors[0]}` };
+    
+    // 1-6 submissions: "Join [Name] [and others] who recorded [time]!"
+    const firstName = submittedContributors[0]?.firstName || "someone";
+    const timeAgo = formatRelativeTime(submittedContributors[0]?.submittedAt);
+    const othersCount = submissionCount - 1;
+    
+    let message = `Join ${firstName}`;
+    if (othersCount > 0) {
+      message += ` and ${othersCount} other${othersCount > 1 ? "s" : ""}`;
     }
-    if (submissionCount >= 2 && submissionCount <= 3) {
-      // Guard against missing names
-      const availableNames = submittedContributors.filter(Boolean).slice(0, 2);
-      if (availableNames.length >= 2) {
-        return { type: "group", message: `${availableNames.join(" and ")} are in` };
-      } else if (availableNames.length === 1) {
-        return { type: "join", message: `Join ${availableNames[0]} and ${submissionCount - 1} other${submissionCount - 1 > 1 ? "s" : ""}` };
-      }
+    message += ` who recorded`;
+    if (timeAgo) {
+      message += ` ${timeAgo}`;
     }
-    if (submissionCount >= 4) {
-      const availableNames = submittedContributors.filter(Boolean).slice(0, 2);
-      const others = submissionCount - availableNames.length;
-      if (availableNames.length >= 2) {
-        return { type: "momentum", message: `${availableNames.join(", ")} and ${others} others` };
-      } else if (availableNames.length === 1) {
-        return { type: "momentum", message: `${availableNames[0]} and ${others} others` };
-      }
-    }
-    return { type: "count", message: `${submissionCount} ${submissionCount === 1 ? "person has" : "people have"} already contributed` };
+    message += "!";
+    
+    return { type: "join", message };
   };
   
   const fomoData = getFomoMessage();
