@@ -552,39 +552,6 @@ export default function ContributorUpload() {
     return `${diffDays} days ago`;
   };
   
-  // Generate FOMO message based on count
-  // 0: "Be the first to record!"
-  // 1-6: "Join Sarah [and others] who recorded [x day(s) ago, today]!"
-  // 6+: "Don't be the only one missing!"
-  const getFomoMessage = () => {
-    if (submissionCount === 0) {
-      return { type: "first", message: "Be the first to record!" };
-    }
-    
-    if (submissionCount >= 7) {
-      return { type: "urgency", message: "Don't be the only one missing!" };
-    }
-    
-    // 1-6 submissions: "Join [Name] [and others] who recorded [time]!"
-    const firstName = submittedContributors[0]?.firstName || "someone";
-    const timeAgo = formatRelativeTime(submittedContributors[0]?.submittedAt);
-    const othersCount = submissionCount - 1;
-    
-    let message = `Join ${firstName}`;
-    if (othersCount > 0) {
-      message += ` and ${othersCount} other${othersCount > 1 ? "s" : ""}`;
-    }
-    message += ` who recorded`;
-    if (timeAgo) {
-      message += ` ${timeAgo}`;
-    }
-    message += "!";
-    
-    return { type: "join", message };
-  };
-  
-  const fomoData = getFomoMessage();
-  
   // Get selected prompts from project.promptQuestions (JSONB array)
   const selectedPrompts: { id: string; question: string }[] = project.promptQuestions || [];
   const hasMultiplePrompts = selectedPrompts.length > 1;
@@ -665,27 +632,6 @@ export default function ContributorUpload() {
                   </div>
                 )}
                 
-                {/* FOMO Message */}
-                <div className="flex justify-center pt-2">
-                  {fomoData.type === "first" ? (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
-                      <Star className="w-4 h-4 gold-accent" />
-                      <span className="text-sm font-medium gold-accent" data-testid="text-be-first">{fomoData.message}</span>
-                    </div>
-                  ) : fomoData.type === "urgency" ? (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-500/20">
-                      <Clock className="w-4 h-4 text-red-500" />
-                      <span className="text-sm font-medium text-red-500" data-testid="text-urgency">{fomoData.message}</span>
-                    </div>
-                  ) : (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
-                      <Users className="w-4 h-4 gold-accent" />
-                      <span className="text-sm text-muted-foreground" data-testid="text-fomo-message">
-                        {fomoData.message}
-                      </span>
-                    </div>
-                  )}
-                </div>
               </motion.div>
 
               {/* Prompt Section */}
