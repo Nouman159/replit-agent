@@ -962,28 +962,24 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         // Add extra 0.1s buffer to account for frame rounding
         const sourceDuration = isSlowMotion ? 0.6 : 1.1;
         
-        // Build video filter chain - all clips get padded to exactly 1 second
+        // Build video filter chain
         let videoFilter: string;
         if (isSlowMotion) {
-          // Scale first, then slow down 50%, interpolate for smoothness, pad to ensure exactly 1s
+          // Scale first, then slow down 50%, interpolate for smoothness
           videoFilter = [
             'scale=720:1280:force_original_aspect_ratio=decrease',
             'pad=720:1280:(ow-iw)/2:(oh-ih)/2',
             'setpts=2*PTS',
             'minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1',
             'fps=30',
-            'tpad=stop_mode=clone:stop_duration=1',
-            'trim=duration=1',
             'setpts=PTS-STARTPTS'
           ].join(',');
         } else {
-          // Normal clips: scale, pad to 1s if short, trim to 1s
+          // Normal clips: scale and set fps
           videoFilter = [
             'scale=720:1280:force_original_aspect_ratio=decrease',
             'pad=720:1280:(ow-iw)/2:(oh-ih)/2',
             'fps=30',
-            'tpad=stop_mode=clone:stop_duration=1',
-            'trim=duration=1',
             'setpts=PTS-STARTPTS'
           ].join(',');
         }
@@ -997,7 +993,9 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
               '-c:v', 'libx264',
               '-an', // No audio - mute video clips
               '-preset', 'fast',
-              '-crf', '23'
+              '-crf', '23',
+              '-t', '1', // Force exactly 1 second output
+              '-video_track_timescale', '30000' // Precise timing
             ])
             .output(trimmedPath)
             .on('end', () => {
