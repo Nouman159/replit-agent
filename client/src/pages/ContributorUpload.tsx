@@ -462,28 +462,6 @@ export default function ContributorUpload() {
                 </div>
               </motion.div>
 
-              {/* Social Proof */}
-              <motion.div
-                className="flex justify-center"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.3 }}
-              >
-                {submissionCount === 0 ? (
-                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
-                    <Star className="w-4 h-4 gold-accent" />
-                    <span className="text-sm font-medium gold-accent" data-testid="text-be-first">Be the first to record!</span>
-                  </div>
-                ) : (
-                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
-                    <Users className="w-4 h-4 gold-accent" />
-                    <span className="text-sm text-muted-foreground" data-testid="text-submission-count">
-                      {submissionCount} {submissionCount === 1 ? "person has" : "people have"} already contributed
-                    </span>
-                  </div>
-                )}
-              </motion.div>
-
               {/* Prompt Section */}
               <motion.div 
                 className="bg-muted/40 rounded-xl p-4 border border-border/50"
@@ -492,7 +470,7 @@ export default function ContributorUpload() {
                 transition={{ delay: 0.35 }}
               >
                 <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2 font-medium">
-                  {hasMultiplePrompts ? "Choose what to talk about" : "What to say"}
+                  {hasMultiplePrompts ? "Choose prompt" : "Prompt"}
                 </p>
                 
                 {hasMultiplePrompts ? (
@@ -516,27 +494,12 @@ export default function ContributorUpload() {
                     "{currentPrompt}"
                   </p>
                 )}
-              </motion.div>
-
-              {/* Confidence Builders */}
-              <motion.div 
-                className="flex items-center justify-center gap-1 flex-wrap text-xs text-muted-foreground"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.4 }}
-              >
-                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-muted/30">
-                  <Check className="w-3 h-3 gold-accent" />
-                  Quick & easy
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-muted/30">
-                  <Check className="w-3 h-3 gold-accent" />
-                  No retakes needed
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-muted/30">
-                  <Check className="w-3 h-3 gold-accent" />
-                  Speak from the heart
-                </span>
+                
+                {/* Face Tune Teaser */}
+                <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-orange-500/20 to-amber-500/20 border border-orange-400/30">
+                  <Sparkles className="w-3.5 h-3.5 text-orange-500" />
+                  <span className="text-xs font-medium text-orange-600 dark:text-orange-400">Record now to unlock face tune filter</span>
+                </div>
               </motion.div>
 
               {/* Action Buttons */}
@@ -593,6 +556,23 @@ export default function ContributorUpload() {
                     <p className="text-xs font-medium text-foreground">3. Delivered</p>
                     <p className="text-xs text-muted-foreground">They receive it</p>
                   </div>
+                </div>
+
+                {/* Social Proof */}
+                <div className="flex justify-center pt-1">
+                  {submissionCount === 0 ? (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
+                      <Star className="w-4 h-4 gold-accent" />
+                      <span className="text-sm font-medium gold-accent" data-testid="text-be-first">Be the first to record!</span>
+                    </div>
+                  ) : (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
+                      <Users className="w-4 h-4 gold-accent" />
+                      <span className="text-sm text-muted-foreground" data-testid="text-submission-count">
+                        {submissionCount} {submissionCount === 1 ? "person has" : "people have"} already contributed
+                      </span>
+                    </div>
+                  )}
                 </div>
               </motion.div>
 
