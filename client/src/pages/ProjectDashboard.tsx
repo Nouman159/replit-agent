@@ -353,20 +353,20 @@ export default function ProjectDashboard() {
     }
   });
 
-  const openEditRecipient = () => requireAuth(() => {
+  const openEditRecipient = () => {
     setEditRecipientValue(project?.recipientFullName || "");
     setEditRecipientOpen(true);
-  });
+  };
 
-  const openEditOccasion = () => requireAuth(() => {
+  const openEditOccasion = () => {
     setEditOccasionValue(project?.occasionType || "Special Occasion");
     setEditOccasionOpen(true);
-  });
+  };
 
-  const openEditDeadline = () => requireAuth(() => {
+  const openEditDeadline = () => {
     setEditDeadlineValue(project?.deliveryDeadline ? new Date(project.deliveryDeadline) : undefined);
     setEditDeadlineOpen(true);
-  });
+  };
 
   const saveRecipient = async () => {
     if (editRecipientValue.trim().length < 2) {
@@ -797,9 +797,7 @@ export default function ProjectDashboard() {
                           size="sm"
                           variant="ghost"
                           className="text-pink-600"
-                          onClick={() => requireAuth(() => {
-                            updateProject.mutate({ useValentineTemplate: false });
-                          })}
+                          onClick={() => updateProject.mutate({ useValentineTemplate: false })}
                           data-testid="button-disable-template"
                         >
                           Disable Template
@@ -813,10 +811,10 @@ export default function ProjectDashboard() {
 
             {/* Why Section - Message to contributors - Clickable */}
             <button
-              onClick={() => requireAuth(() => {
+              onClick={() => {
                 setEditMessageValue(project.message || "");
                 setEditMessageOpen(true);
-              })}
+              }}
               className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md ${
                 project.message ? 'border-green-500/50' : 'border-red-400/50'
               }`}
@@ -832,7 +830,7 @@ export default function ProjectDashboard() {
                       className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
                       onClick={(e) => {
                         e.stopPropagation();
-                        requireAuth(() => updateProject.mutate({ message: DEFAULT_WHY_MESSAGE }));
+                        updateProject.mutate({ message: DEFAULT_WHY_MESSAGE });
                       }}
                       data-testid="button-use-default-why"
                     >
@@ -851,11 +849,11 @@ export default function ProjectDashboard() {
 
             {/* Prompt Questions Section - Clickable */}
             <button
-              onClick={() => requireAuth(() => {
+              onClick={() => {
                 const currentPrompts = project.promptQuestions?.map((p: any) => p.question) || [];
                 setSelectedPrompts(currentPrompts);
                 setEditPromptsOpen(true);
-              })}
+              }}
               className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md ${
                 project.promptQuestions && project.promptQuestions.length > 0 ? 'border-green-500/50' : 'border-red-400/50'
               }`}
