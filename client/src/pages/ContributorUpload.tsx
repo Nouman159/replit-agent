@@ -403,11 +403,6 @@ export default function ContributorUpload() {
                 <h1 className="text-2xl font-bold text-foreground" data-testid="text-recipient-name">
                   For {project.recipientFullName}'s {project.occasionType}
                 </h1>
-                {ownerName && (
-                  <p className="text-sm text-muted-foreground" data-testid="text-invited-by">
-                    Invited by {ownerName}
-                  </p>
-                )}
               </motion.div>
 
               {/* Countdown Timer & Deadline */}
