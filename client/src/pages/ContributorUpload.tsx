@@ -766,6 +766,17 @@ export default function ContributorUpload() {
                   </Button>
                 </div>
 
+                <Link href={`/vocal/${token}`}>
+                  <Button 
+                    variant="ghost" 
+                    className="w-full h-10 text-sm text-muted-foreground hover:text-foreground rounded-xl" 
+                    data-testid="button-vocal-video"
+                  >
+                    <Video className="mr-2 h-4 w-4" />
+                    Try Simple Recorder
+                  </Button>
+                </Link>
+
                 {/* 3-Step Visual Flow */}
                 <div className="grid grid-cols-3 gap-2 text-center pt-2">
                   <div className="bg-muted/20 rounded-lg p-3 border border-border/30">

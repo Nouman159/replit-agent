@@ -18,6 +18,7 @@ import Verify from "@/pages/Verify";
 import Projects from "@/pages/Projects";
 import ProjectPreview from "@/pages/ProjectPreview";
 import MyProjects from "@/pages/MyProjects";
+import VocalRecorder from "@/pages/VocalRecorder";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -30,6 +31,7 @@ function Router() {
       <Route path="/contact" component={Contact} />
       <Route path="/create" component={CreateProject} />
       <Route path="/c/:token" component={ContributorUpload} />
+      <Route path="/vocal/:token" component={VocalRecorder} />
       <Route path="/preview/:token" component={ProjectPreview} />
       <Route path="/p/:id" component={ProjectDashboard} />
       <Route path="/admin" component={AdminDashboard} />

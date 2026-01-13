@@ -439,6 +439,102 @@ export async function registerRoutes(
     }
   });
 
+  // Combined upload + submit endpoint for vocal recorder flow
+  app.post("/api/public/submissions/:token/upload", upload.single("video"), async (req, res) => {
+    let movedFilePath: string | null = null;
+    
+    try {
+      const token = req.params.token;
+      const project = await storage.getProjectByToken(token);
+      
+      if (!project) {
+        if (req.file) fs.unlinkSync(req.file.path);
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({ message: "No video file provided" });
+      }
+
+      const { contributorName, contributorEmail, memberToken } = req.body;
+      
+      if (!contributorName) {
+        fs.unlinkSync(req.file.path);
+        return res.status(400).json({ message: "Contributor name is required" });
+      }
+
+      // Move file from temp to project directory
+      const projectDir = path.join(uploadDir, project.id);
+      if (!fs.existsSync(projectDir)) {
+        fs.mkdirSync(projectDir, { recursive: true });
+      }
+      
+      const newFilePath = path.join(projectDir, req.file.filename);
+      fs.renameSync(req.file.path, newFilePath);
+      movedFilePath = newFilePath;
+      
+      const videoPath = newFilePath;
+      const videoUrl = `/uploads/${project.id}/${req.file.filename}`;
+
+      // Get video duration using ffprobe
+      let durationSeconds: number | undefined;
+      try {
+        durationSeconds = await new Promise((resolve, reject) => {
+          ffmpeg.ffprobe(videoPath, (err, metadata) => {
+            if (err) reject(err);
+            else resolve(Math.round(metadata.format.duration || 0));
+          });
+        });
+      } catch (e) {
+        console.log("Could not determine video duration:", e);
+      }
+
+      // Get next display order
+      const displayOrder = await storage.getNextDisplayOrder(project.id);
+
+      // Check if there's an SMS member token to link
+      let smsMemberId: string | undefined;
+      if (memberToken) {
+        const smsMember = await storage.getSmsGroupMemberByToken(memberToken);
+        if (smsMember && smsMember.projectId === project.id) {
+          smsMemberId = smsMember.id;
+          // Mark the member as having submitted
+          await storage.markSmsGroupMemberSubmitted(smsMember.id);
+        }
+      }
+
+      // Create the submission
+      const submission = await storage.createSubmission({
+        contributorName,
+        contributorEmail: contributorEmail || undefined,
+        projectId: project.id,
+        videoPath,
+        videoUrl,
+        durationSeconds,
+        displayOrder,
+        smsMemberId,
+      });
+      
+      console.log(`[Vocal] New submission for ${project.recipientFullName} from ${contributorName}`);
+
+      res.status(201).json({
+        ...submission,
+        galleryAccessToken: submission.id
+      });
+    } catch (err) {
+      // Clean up moved file if submission creation failed
+      if (movedFilePath && fs.existsSync(movedFilePath)) {
+        try {
+          fs.unlinkSync(movedFilePath);
+        } catch (cleanupErr) {
+          console.error("Failed to cleanup file after error:", cleanupErr);
+        }
+      }
+      console.error("Vocal upload error:", err);
+      res.status(500).json({ message: "Upload failed" });
+    }
+  });
+
   // Serve uploaded files
   const express = await import("express");
   app.use("/uploads", express.default.static(uploadDir));
