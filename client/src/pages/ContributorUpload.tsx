@@ -568,8 +568,8 @@ export default function ContributorUpload() {
               </div>
               
               {/* Prompt text - at top below timer */}
-              <div className="relative z-10 flex justify-center px-6 pt-4 pointer-events-none">
-                <p className="text-white text-lg md:text-xl font-semibold leading-snug text-center drop-shadow-lg max-w-sm">
+              <div className="relative z-10 flex justify-center px-6 pt-6 pointer-events-none">
+                <p className="text-white text-2xl md:text-3xl font-bold leading-tight text-center drop-shadow-lg max-w-md">
                   {currentPrompt}
                 </p>
               </div>
