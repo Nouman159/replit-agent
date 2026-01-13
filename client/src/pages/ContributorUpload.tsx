@@ -506,23 +506,26 @@ export default function ContributorUpload() {
                 </div>
               </motion.div>
 
-              {/* Prompt Section */}
+              {/* Prompt Section - Main focus area */}
               <motion.div 
-                className="bg-muted/40 rounded-xl p-4 border border-border/50"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.35 }}
+                className="bg-gradient-to-br from-amber-50/80 to-orange-50/60 dark:from-amber-950/30 dark:to-orange-950/20 rounded-xl p-5 border-2 border-amber-400/40 dark:border-amber-600/30 shadow-sm"
+                initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: 0.2, duration: 0.4 }}
               >
-                <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2 font-medium">
-                  {hasMultiplePrompts ? "Choose prompt" : "Prompt"}
-                </p>
+                <div className="flex items-center gap-2 mb-3">
+                  <Lightbulb className="w-4 h-4 gold-accent" />
+                  <p className="text-xs uppercase tracking-wide gold-accent font-semibold">
+                    {hasMultiplePrompts ? "Choose your prompt" : "Your prompt"}
+                  </p>
+                </div>
                 
                 {hasMultiplePrompts ? (
                   <Select 
                     value={selectedPromptIndex.toString()} 
                     onValueChange={(val) => setSelectedPromptIndex(parseInt(val))}
                   >
-                    <SelectTrigger className="w-full bg-background" data-testid="select-prompt">
+                    <SelectTrigger className="w-full bg-background border-amber-300/50 dark:border-amber-700/50" data-testid="select-prompt">
                       <SelectValue placeholder="Select a prompt" />
                     </SelectTrigger>
                     <SelectContent>
@@ -534,7 +537,7 @@ export default function ContributorUpload() {
                     </SelectContent>
                   </Select>
                 ) : (
-                  <p className="text-foreground leading-relaxed text-base" data-testid="text-why-message">
+                  <p className="text-foreground leading-relaxed text-lg font-medium text-center" data-testid="text-why-message">
                     "{currentPrompt}"
                   </p>
                 )}
