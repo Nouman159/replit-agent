@@ -1,13 +1,23 @@
-import { useParams } from "wouter";
+import { useParams, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { Heart, Calendar, Users, Video, Check, Clock, Gift, Sparkles, ChevronLeft } from "lucide-react";
+import { Heart, Calendar, Users, Video, Check, Clock, Gift, Sparkles, ChevronLeft, Play, Lock } from "lucide-react";
+import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import { buildUrl } from "@shared/routes";
+
+interface VideoGalleryItem {
+  id: string;
+  contributorName: string;
+  videoUrl: string;
+  thumbnailUrl: string | null;
+  durationSeconds: number | null;
+  createdAt: string;
+}
 
 interface ProjectData {
   project: {
@@ -27,17 +37,36 @@ interface ProjectData {
     hasSubmitted: boolean;
     type: string;
   }>;
+  videoGallery: VideoGalleryItem[];
+  hasSubmitted: boolean;
 }
 
 export default function ProjectPreview() {
   const { token } = useParams<{ token: string }>();
+  const searchString = useSearch();
+  const { memberToken, submissionToken } = useMemo(() => {
+    const params = new URLSearchParams(searchString);
+    return {
+      memberToken: params.get("m") || undefined,
+      submissionToken: params.get("s") || undefined
+    };
+  }, [searchString]);
 
   const { data: projectData, isLoading, error } = useQuery<ProjectData>({
-    queryKey: ["/api/public/projects", token],
-    queryFn: () => fetch(buildUrl("/api/public/projects/:token", { token: token! })).then(res => {
-      if (!res.ok) throw new Error("Project not found");
-      return res.json();
-    }),
+    queryKey: ["/api/public/projects", token, memberToken, submissionToken],
+    queryFn: () => {
+      let url = buildUrl("/api/public/projects/:token", { token: token! });
+      const params = new URLSearchParams();
+      if (memberToken) params.set("m", memberToken);
+      if (submissionToken) params.set("s", submissionToken);
+      const queryString = params.toString();
+      if (queryString) url += `?${queryString}`;
+      
+      return fetch(url).then(res => {
+        if (!res.ok) throw new Error("Project not found");
+        return res.json();
+      });
+    },
     enabled: !!token,
   });
 
@@ -61,9 +90,10 @@ export default function ProjectPreview() {
     );
   }
 
-  const { project, ownerName, submissionCount, contributors } = projectData;
+  const { project, ownerName, submissionCount, contributors, videoGallery, hasSubmitted } = projectData;
   const submittedCount = contributors.filter(c => c.hasSubmitted).length;
   const pendingCount = contributors.filter(c => !c.hasSubmitted).length;
+  const [selectedVideo, setSelectedVideo] = useState<VideoGalleryItem | null>(null);
 
   const getOccasionIcon = () => {
     switch (project.occasionType) {
@@ -284,6 +314,121 @@ export default function ProjectPreview() {
               </CardContent>
             </Card>
           </motion.div>
+        )}
+
+        {submissionCount > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35 }}
+          >
+            <Card className="mb-6 border-[#C9A36A]/20">
+              <CardContent className="pt-5">
+                <div className="flex items-center gap-2 mb-4">
+                  {hasSubmitted ? (
+                    <Play className="w-5 h-5 text-[#C9A36A]" />
+                  ) : (
+                    <Lock className="w-5 h-5 text-muted-foreground" />
+                  )}
+                  <h3 className="font-semibold text-foreground">Video Gallery</h3>
+                  <Badge variant="secondary" className="ml-auto">
+                    {submissionCount} {submissionCount === 1 ? 'video' : 'videos'}
+                  </Badge>
+                </div>
+                
+                {!hasSubmitted ? (
+                  <div className="text-center py-6">
+                    <Lock className="w-10 h-10 mx-auto mb-3 text-muted-foreground/50" />
+                    <p className="text-muted-foreground text-sm">
+                      Submit your video to unlock the gallery
+                    </p>
+                    <p className="text-muted-foreground/70 text-xs mt-1">
+                      See what others have shared after you contribute
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    {videoGallery.map((video, index) => (
+                      <motion.div
+                        key={video.id}
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: 0.4 + index * 0.05 }}
+                        className="relative aspect-[9/16] rounded-lg overflow-hidden bg-black cursor-pointer group"
+                        onClick={() => setSelectedVideo(video)}
+                        data-testid={`video-thumbnail-${video.id}`}
+                      >
+                        {video.thumbnailUrl ? (
+                          <img 
+                            src={video.thumbnailUrl} 
+                            alt={`Video by ${video.contributorName}`}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <video
+                            src={video.videoUrl}
+                            className="w-full h-full object-cover"
+                            muted
+                            preload="metadata"
+                          />
+                        )}
+                        <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center">
+                            <Play className="w-6 h-6 text-[#0B0B0B] ml-1" />
+                          </div>
+                        </div>
+                        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2">
+                          <p className="text-white text-xs font-medium truncate">
+                            {video.contributorName}
+                          </p>
+                          {video.durationSeconds && (
+                            <p className="text-white/70 text-xs">
+                              {Math.floor(video.durationSeconds / 60)}:{String(video.durationSeconds % 60).padStart(2, '0')}
+                            </p>
+                          )}
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        {selectedVideo && (
+          <div 
+            className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4"
+            onClick={() => setSelectedVideo(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="relative max-w-lg w-full max-h-[90vh]"
+              onClick={e => e.stopPropagation()}
+            >
+              <video
+                src={selectedVideo.videoUrl}
+                className="w-full rounded-lg"
+                controls
+                autoPlay
+                data-testid="video-player-modal"
+              />
+              <div className="mt-3 text-center">
+                <p className="text-white font-medium">{selectedVideo.contributorName}</p>
+                <p className="text-white/60 text-sm">
+                  {format(new Date(selectedVideo.createdAt), "MMM d, yyyy")}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedVideo(null)}
+                className="absolute -top-10 right-0 text-white/80 hover:text-white text-sm"
+                data-testid="button-close-video"
+              >
+                Close
+              </button>
+            </motion.div>
+          </div>
         )}
 
         <motion.div

@@ -296,6 +296,7 @@ export async function registerRoutes(
   // === Public ===
   app.get(api.public.getProjectByToken.path, async (req, res) => {
     const token = req.params.token;
+    const memberToken = req.query.m as string | undefined;
     const project = await storage.getProjectByToken(token);
     
     if (!project) {
@@ -314,6 +315,26 @@ export async function registerRoutes(
     const questions = await storage.getQuestions();
     const submissions = await storage.getSubmissions(project.id);
     const smsGroupMembers = await storage.getSmsGroupMembers(project.id);
+    
+    // Check if viewer has submitted (required to view video gallery)
+    // Accept either: m=memberToken (SMS invite) or s=submissionId (direct link)
+    let hasSubmitted = false;
+    const submissionToken = req.query.s as string | undefined;
+    
+    if (memberToken) {
+      const member = smsGroupMembers.find(m => m.memberToken === memberToken);
+      if (member && member.hasSubmitted) {
+        hasSubmitted = true;
+      }
+    }
+    
+    if (submissionToken) {
+      // Verify submission exists for this project
+      const submission = submissions.find(s => s.id === submissionToken);
+      if (submission) {
+        hasSubmitted = true;
+      }
+    }
 
     // Build contributors list with privacy-safe info (sorted by most recent first)
     const contributors = [
@@ -347,12 +368,27 @@ export async function registerRoutes(
       return new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime();
     });
 
+    // Build video gallery with public-safe info - only if viewer has submitted
+    const videoGallery = hasSubmitted ? submissions.map(s => ({
+      id: s.id,
+      contributorName: s.contributorName,
+      videoUrl: s.videoUrl,
+      thumbnailUrl: s.thumbnailUrl,
+      durationSeconds: s.durationSeconds,
+      createdAt: s.createdAt,
+    })).sort((a, b) => {
+      // Sort by most recent first
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    }) : [];
+
     res.json({
       project,
       questions,
       ownerName,
       submissionCount: submissions.length,
-      contributors
+      contributors,
+      videoGallery,
+      hasSubmitted
     });
   });
 
@@ -522,7 +558,11 @@ export async function registerRoutes(
       
       console.log(`[Email] New submission for ${project.recipientFullName} from ${contributorName}`);
 
-      res.status(201).json(submission);
+      // Return submission with galleryAccessToken (submission ID) for gallery access
+      res.status(201).json({
+        ...submission,
+        galleryAccessToken: submission.id
+      });
     } catch (err) {
       console.error("Submit error:", err);
       if (err instanceof z.ZodError) {

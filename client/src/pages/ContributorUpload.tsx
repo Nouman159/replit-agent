@@ -34,6 +34,7 @@ export default function ContributorUpload() {
   const [trimStartMs, setTrimStartMs] = useState<number | null>(null);
   const [contributorName, setContributorName] = useState("");
   const [contributorEmail, setContributorEmail] = useState("");
+  const [galleryAccessToken, setGalleryAccessToken] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const [selectedPromptIndex, setSelectedPromptIndex] = useState(0);
@@ -100,9 +101,14 @@ export default function ContributorUpload() {
 
   const submitMutation = useMutation({
     mutationFn: async (data: { contributorName: string; contributorEmail?: string; videoPath: string; videoUrl?: string; durationSeconds?: number; memberToken?: string; trimStartMs?: number; trimDurationMs?: number }) => {
-      return apiRequest("POST", buildUrl("/api/public/submissions/:token", { token: token! }), data);
+      const response = await apiRequest("POST", buildUrl("/api/public/submissions/:token", { token: token! }), data);
+      return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data: { galleryAccessToken?: string }) => {
+      // Store gallery access token for direct link contributors
+      if (data?.galleryAccessToken) {
+        setGalleryAccessToken(data.galleryAccessToken);
+      }
       // Refetch project data to get updated contributors list
       queryClient.invalidateQueries({ queryKey: ["/api/public/projects", token] });
       setStep("success");
@@ -1186,7 +1192,7 @@ export default function ContributorUpload() {
                 <p className="text-muted-foreground mb-4">
                   Your video for {project.recipientFullName} has been submitted.
                 </p>
-                <Link href={`/preview/${token}`}>
+                <Link href={memberToken ? `/preview/${token}?m=${memberToken}` : galleryAccessToken ? `/preview/${token}?s=${galleryAccessToken}` : `/preview/${token}`}>
                   <Button 
                     variant="outline" 
                     className="mb-6 rounded-xl border-[#C9A36A] text-[#C9A36A] hover:bg-[#C9A36A]/10"
