@@ -189,7 +189,7 @@ export default function ProjectDashboard() {
   });
 
   const updateProject = useMutation({
-    mutationFn: async (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string; allowGifts?: boolean; partyMode?: boolean; useValentineTemplate?: boolean }) => {
+    mutationFn: async (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string; allowGifts?: boolean; partyMode?: boolean; useValentineTemplate?: boolean; expectedContributors?: number | null }) => {
       return apiRequest("PATCH", `/api/projects/${id}`, updates);
     },
     onMutate: () => {
@@ -1146,6 +1146,31 @@ export default function ProjectDashboard() {
                 </div>
               )}
             </button>
+
+            {/* Expected Contributors Input */}
+            <div className={`p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border border-border/40`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Expected contributors</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 mt-2">
+                <Input
+                  type="number"
+                  min="1"
+                  max="100"
+                  placeholder="e.g. 10"
+                  value={project.expectedContributors || ""}
+                  onChange={(e) => {
+                    const value = e.target.value ? parseInt(e.target.value) : null;
+                    requireAuth(() => updateProject.mutate({ expectedContributors: value }));
+                  }}
+                  className="w-24 h-8 text-sm"
+                  data-testid="input-expected-contributors"
+                />
+                <span className="text-xs text-muted-foreground">people will record</span>
+              </div>
+            </div>
 
             {/* Share Link - Highlighted when ready */}
             {(() => {
