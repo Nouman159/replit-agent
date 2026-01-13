@@ -534,8 +534,8 @@ export default function ContributorUpload() {
                     </SelectContent>
                   </Select>
                 ) : (
-                  <p className="text-foreground leading-relaxed text-xl" data-testid="text-why-message">
-                    "{currentPrompt}"
+                  <p className="text-foreground leading-relaxed text-xl font-semibold" data-testid="text-why-message">
+                    {currentPrompt}
                   </p>
                 )}
               </motion.div>
