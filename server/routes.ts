@@ -949,7 +949,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const totalVideoDuration = validSubmissions.length * clipDurationSec;
 
       // Step 1: Trim each clip to the selected segment (muted - video only)
-      // For slow motion clips: grab 0.4s of footage, slow to 40% speed (2.5x duration) to get 1s output
+      // For slow motion clips: grab 0.5s of footage, slow to 50% speed to get 1s smooth output
       for (let i = 0; i < validSubmissions.length; i++) {
         const sub = validSubmissions[i];
         const inputPath = path.join(uploadDir, projectId, path.basename(sub.videoUrl!));
@@ -957,21 +957,24 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         const startTime = (sub.trimStartMs || 0) / 1000;
         const isSlowMotion = sub.slowMotion === true;
 
-        // For slow motion at 40% speed: 0.4s source → 1s output
+        // For slow motion at 50% speed: 0.5s source → 1s output (more footage = smoother result)
         // For normal: 1s source → 1s output
-        const sourceDuration = isSlowMotion ? 0.4 : clipDurationSec;
+        const sourceDuration = isSlowMotion ? 0.5 : clipDurationSec;
         
         // Build video filter chain
         let videoFilter: string;
         if (isSlowMotion) {
-          // Slowdown first (setpts=2.5*PTS stretches 0.4s → 1s), then interpolate for smooth playback
-          // fps=60 output with optical flow to fill in the missing frames after slowdown
+          // Scale first for faster processing, then slow down, then interpolate to fill gaps
+          // Using 50% speed (setpts=2*PTS) from 0.5s source gives exactly 1s output
+          // minterpolate at 60fps with optical flow creates smooth slow motion
+          // trim ensures exactly 1 second output
           videoFilter = [
-            'setpts=2.5*PTS',
-            'minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1',
-            'fps=30',
             'scale=720:1280:force_original_aspect_ratio=decrease',
-            'pad=720:1280:(ow-iw)/2:(oh-ih)/2'
+            'pad=720:1280:(ow-iw)/2:(oh-ih)/2',
+            'setpts=2*PTS',
+            'minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1',
+            'trim=duration=1',
+            'setpts=PTS-STARTPTS'
           ].join(',');
         } else {
           videoFilter = 'scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2';
@@ -986,7 +989,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
               '-c:v', 'libx264',
               '-an', // No audio - mute video clips
               '-preset', 'fast',
-              '-crf', '23'
+              '-crf', '23',
+              '-r', '30' // Output at 30fps
             ])
             .output(trimmedPath)
             .on('end', () => {

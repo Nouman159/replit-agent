@@ -126,8 +126,8 @@ Special music-synced video template for Valentine's Day projects:
   - Saves compiled video URL to project
 - Audio track: `attached_assets/ssstik.io_1766178598829_1768257551088.mp3`
 - VideoPreviewPlayer: Hides play button until compiled, then plays the compiled video
-- **Slow Motion Effect**: Clips with `slowMotion: true` are processed at 40% speed with optical flow interpolation
-  - Uses 0.4s of source footage, slowed to produce 1s output
-  - FFmpeg filter chain: `setpts=2.5*PTS,minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,fps=30,scale,pad`
+- **Slow Motion Effect**: Clips with `slowMotion: true` are processed at 50% speed with optical flow interpolation
+  - Uses 0.5s of source footage, slowed to produce 1s output (more source = smoother result)
+  - FFmpeg filter chain: `scale,pad,setpts=2*PTS,minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,trim=duration=1,setpts=PTS-STARTPTS`
   - Toggle button appears on hover in clip grid (Timer icon), pink when enabled
   - API endpoint: `PATCH /api/submissions/:id/slow-motion` with `{ slowMotion: boolean }`
