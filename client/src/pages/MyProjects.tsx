@@ -1,11 +1,15 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, Link } from "wouter";
+import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, Video, Plus, Heart, User, LogOut } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { ArrowRight, Video, Plus, Heart, User, LogOut, Trash2, Loader2 } from "lucide-react";
 import { useAuth, useLogout } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 const statusLabels: Record<string, string> = {
   collecting: "Collecting Videos",
@@ -21,6 +25,45 @@ export default function MyProjects() {
   const [, setLocation] = useLocation();
   const { user, projects, isAuthenticated, isLoading } = useAuth();
   const logout = useLogout();
+  const { toast } = useToast();
+  
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState<{ id: string; name: string } | null>(null);
+
+  const deleteMutation = useMutation({
+    mutationFn: async (projectId: string) => {
+      return apiRequest("DELETE", `/api/projects/${projectId}`);
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      toast({
+        title: "Project deleted",
+        description: "The project has been permanently removed.",
+      });
+      setDeleteDialogOpen(false);
+      setProjectToDelete(null);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to delete",
+        description: error.message || "Something went wrong. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteClick = (e: React.MouseEvent, project: { id: string; recipientFullName: string; occasionType: string }) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setProjectToDelete({ id: project.id, name: `${project.recipientFullName}'s ${project.occasionType}` });
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (projectToDelete) {
+      deleteMutation.mutate(projectToDelete.id);
+    }
+  };
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -147,15 +190,26 @@ export default function MyProjects() {
                             </div>
                           </div>
                           
-                          <Button 
-                            size="sm" 
-                            className="bg-[#C9A36A] hover:bg-[#B8925A] text-white opacity-80 group-hover:opacity-100 transition-opacity"
-                            data-testid={`button-open-${project.id}`}
-                          >
-                            <Video className="w-4 h-4 mr-1" />
-                            Open
-                            <ArrowRight className="w-4 h-4 ml-1" />
-                          </Button>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 opacity-0 group-hover:opacity-100 transition-opacity"
+                              onClick={(e) => handleDeleteClick(e, project)}
+                              data-testid={`button-delete-${project.id}`}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              className="bg-[#C9A36A] hover:bg-[#B8925A] text-white opacity-80 group-hover:opacity-100 transition-opacity"
+                              data-testid={`button-open-${project.id}`}
+                            >
+                              <Video className="w-4 h-4 mr-1" />
+                              Open
+                              <ArrowRight className="w-4 h-4 ml-1" />
+                            </Button>
+                          </div>
                         </div>
                       </CardContent>
                     </Link>
@@ -186,6 +240,46 @@ export default function MyProjects() {
           )}
         </motion.div>
       </main>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-[#0B0B0B] dark:text-[#F7F3ED]">Delete Project?</DialogTitle>
+            <DialogDescription className="text-gray-600 dark:text-gray-400">
+              Are you sure you want to delete "{projectToDelete?.name}"? This will permanently remove all videos and data associated with this project. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+              disabled={deleteMutation.isPending}
+              data-testid="button-cancel-delete"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmDelete}
+              disabled={deleteMutation.isPending}
+              data-testid="button-confirm-delete"
+            >
+              {deleteMutation.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete Project
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -58,6 +58,9 @@ export interface IStorage {
   getSmsGroupMembers(projectId: string): Promise<SmsGroupMember[]>;
   getSmsGroupMemberByToken(memberToken: string): Promise<SmsGroupMember | undefined>;
   markSmsGroupMemberSubmitted(memberId: string): Promise<void>;
+  
+  // Delete project
+  deleteProject(projectId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -291,6 +294,18 @@ export class DatabaseStorage implements IStorage {
 
   async markSmsGroupMemberSubmitted(memberId: string): Promise<void> {
     await db.update(smsGroupMembers).set({ hasSubmitted: true }).where(eq(smsGroupMembers.id, memberId));
+  }
+
+  async deleteProject(projectId: string): Promise<void> {
+    // Delete related data first (cascade manually)
+    await db.delete(smsMessages).where(eq(smsMessages.projectId, projectId));
+    await db.delete(smsGroupMembers).where(eq(smsGroupMembers.projectId, projectId));
+    await db.delete(submissions).where(eq(submissions.projectId, projectId));
+    await db.delete(invitees).where(eq(invitees.projectId, projectId));
+    await db.delete(projectTokens).where(eq(projectTokens.projectId, projectId));
+    await db.delete(projectAssets).where(eq(projectAssets.projectId, projectId));
+    // Delete the project itself
+    await db.delete(projects).where(eq(projects.id, projectId));
   }
 }
 

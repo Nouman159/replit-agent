@@ -684,6 +684,37 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  // Delete a project (owner only)
+  app.delete("/api/projects/:id", async (req, res) => {
+    try {
+      const id = req.params.id;
+      if (!isValidUUID(id)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+
+      const userId = (req.session as AuthenticatedSession)?.userId;
+      if (!userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const project = await storage.getProject(id);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      // Only the owner can delete their project
+      if (project.ownerId !== userId) {
+        return res.status(403).json({ message: "Only the project owner can delete this project" });
+      }
+
+      await storage.deleteProject(id);
+      res.json({ success: true, message: "Project deleted successfully" });
+    } catch (err) {
+      console.error("Delete project error:", err);
+      res.status(500).json({ message: "Failed to delete project" });
+    }
+  });
+
   // === Submission Management ===
   app.patch("/api/projects/:id/submissions/order", async (req, res) => {
     try {
