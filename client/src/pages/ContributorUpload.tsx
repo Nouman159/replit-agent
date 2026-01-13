@@ -464,27 +464,24 @@ export default function ContributorUpload() {
                   {ownerName && `Made by ${ownerName}`}
                 </p>
                 
-                {/* FOMO Message */}
-                <div className="flex justify-center pt-2">
-                  {fomoData.type === "first" ? (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
-                      <Star className="w-4 h-4 gold-accent" />
-                      <span className="text-sm font-medium gold-accent" data-testid="text-be-first">{fomoData.message}</span>
-                    </div>
-                  ) : fomoData.type === "urgency" ? (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-500/20">
-                      <Clock className="w-4 h-4 text-red-500" />
-                      <span className="text-sm font-medium text-red-500" data-testid="text-urgency">{fomoData.message}</span>
-                    </div>
-                  ) : (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
-                      <Users className="w-4 h-4 gold-accent" />
-                      <span className="text-sm text-muted-foreground" data-testid="text-fomo-message">
-                        {fomoData.message}
+                {/* Progress Bar (only show if expectedContributors is set) */}
+                {project.expectedContributors && project.expectedContributors > 0 && (
+                  <div className="space-y-1.5 pt-2">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-muted-foreground">Progress</span>
+                      <span className="font-medium gold-accent" data-testid="text-progress-count">
+                        {submissionCount}/{project.expectedContributors} clips
                       </span>
                     </div>
-                  )}
-                </div>
+                    <div className="h-2 bg-muted/30 rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500"
+                        style={{ width: `${Math.min(100, (submissionCount / project.expectedContributors) * 100)}%` }}
+                        data-testid="progress-bar-fill"
+                      />
+                    </div>
+                  </div>
+                )}
               </motion.div>
 
               {/* Prompt Section */}
@@ -565,24 +562,27 @@ export default function ContributorUpload() {
                   </Button>
                 </div>
 
-                {/* Progress Bar (only show if expectedContributors is set) */}
-                {project.expectedContributors && project.expectedContributors > 0 && (
-                  <div className="space-y-1.5 pt-2">
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-muted-foreground">Progress</span>
-                      <span className="font-medium gold-accent" data-testid="text-progress-count">
-                        {submissionCount}/{project.expectedContributors} clips
+                {/* FOMO Message */}
+                <div className="flex justify-center pt-2">
+                  {fomoData.type === "first" ? (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
+                      <Star className="w-4 h-4 gold-accent" />
+                      <span className="text-sm font-medium gold-accent" data-testid="text-be-first">{fomoData.message}</span>
+                    </div>
+                  ) : fomoData.type === "urgency" ? (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-500/20">
+                      <Clock className="w-4 h-4 text-red-500" />
+                      <span className="text-sm font-medium text-red-500" data-testid="text-urgency">{fomoData.message}</span>
+                    </div>
+                  ) : (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
+                      <Users className="w-4 h-4 gold-accent" />
+                      <span className="text-sm text-muted-foreground" data-testid="text-fomo-message">
+                        {fomoData.message}
                       </span>
                     </div>
-                    <div className="h-2 bg-muted/30 rounded-full overflow-hidden">
-                      <div 
-                        className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500"
-                        style={{ width: `${Math.min(100, (submissionCount / project.expectedContributors) * 100)}%` }}
-                        data-testid="progress-bar-fill"
-                      />
-                    </div>
-                  </div>
-                )}
+                  )}
+                </div>
 
                 {/* 3-Step Visual Flow */}
                 <div className="grid grid-cols-3 gap-2 text-center pt-2">
