@@ -506,34 +506,100 @@ export default function ContributorUpload() {
                 </div>
               </motion.div>
 
-              {/* Prompt Section - Big bold text */}
-              <motion.div 
-                className="text-center py-2"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
+              {/* Prompt Section - 10 Style Options */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
                 transition={{ delay: 0.2 }}
+                className="space-y-2"
               >
-                {hasMultiplePrompts ? (
-                  <Select 
-                    value={selectedPromptIndex.toString()} 
-                    onValueChange={(val) => setSelectedPromptIndex(parseInt(val))}
-                  >
-                    <SelectTrigger className="w-full bg-background" data-testid="select-prompt">
-                      <SelectValue placeholder="Select a prompt" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {selectedPrompts.map((prompt, index) => (
-                        <SelectItem key={prompt.id || index} value={index.toString()}>
-                          {prompt.question}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <p className="text-2xl font-bold text-foreground leading-snug" data-testid="text-why-message">
-                    "{currentPrompt}"
-                  </p>
-                )}
+                <p className="text-xs text-muted-foreground text-center">Scroll to see 10 styles</p>
+                <div className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory -mx-4 px-4">
+                  
+                  {/* 1: Giant centered */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center text-center py-4">
+                    <p className="text-xs text-muted-foreground mb-3">1</p>
+                    <p className="text-3xl font-black text-foreground leading-tight">
+                      "{currentPrompt}"
+                    </p>
+                  </div>
+
+                  {/* 2: Extra large with gold color */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center text-center py-4">
+                    <p className="text-xs text-muted-foreground mb-3">2</p>
+                    <p className="text-2xl font-bold gold-accent leading-snug">
+                      "{currentPrompt}"
+                    </p>
+                  </div>
+
+                  {/* 3: Large serif-style italic */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center text-center py-4">
+                    <p className="text-xs text-muted-foreground mb-3">3</p>
+                    <p className="text-2xl font-semibold italic text-foreground leading-snug">
+                      "{currentPrompt}"
+                    </p>
+                  </div>
+
+                  {/* 4: Uppercase bold */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center text-center py-4">
+                    <p className="text-xs text-muted-foreground mb-3">4</p>
+                    <p className="text-xl font-bold uppercase tracking-wide text-foreground leading-snug">
+                      "{currentPrompt}"
+                    </p>
+                  </div>
+
+                  {/* 5: Big with subtle background */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center text-center py-6 px-4 bg-muted/30 rounded-2xl">
+                    <p className="text-xs text-muted-foreground mb-3">5</p>
+                    <p className="text-2xl font-bold text-foreground leading-snug">
+                      "{currentPrompt}"
+                    </p>
+                  </div>
+
+                  {/* 6: Gradient text effect */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center text-center py-4">
+                    <p className="text-xs text-muted-foreground mb-3">6</p>
+                    <p className="text-2xl font-black bg-gradient-to-r from-amber-600 to-orange-500 bg-clip-text text-transparent leading-snug">
+                      "{currentPrompt}"
+                    </p>
+                  </div>
+
+                  {/* 7: Large with decorative quotes */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center text-center py-4">
+                    <p className="text-xs text-muted-foreground mb-3">7</p>
+                    <span className="text-4xl gold-accent font-serif">"</span>
+                    <p className="text-xl font-bold text-foreground leading-snug inline">
+                      {currentPrompt}
+                    </p>
+                    <span className="text-4xl gold-accent font-serif">"</span>
+                  </div>
+
+                  {/* 8: Clean large left-aligned */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center py-4 text-left">
+                    <p className="text-xs text-muted-foreground mb-3">8</p>
+                    <p className="text-2xl font-bold text-foreground leading-snug">
+                      "{currentPrompt}"
+                    </p>
+                  </div>
+
+                  {/* 9: Bold with underline accent */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center text-center py-4">
+                    <p className="text-xs text-muted-foreground mb-3">9</p>
+                    <p className="text-2xl font-bold text-foreground leading-snug">
+                      "{currentPrompt}"
+                    </p>
+                    <div className="w-16 h-1 gold-bg mx-auto mt-3 rounded-full" />
+                  </div>
+
+                  {/* 10: Huge single line weight */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center text-center py-4">
+                    <p className="text-xs text-muted-foreground mb-3">10</p>
+                    <p className="text-4xl font-extrabold text-foreground leading-none tracking-tight">
+                      "{currentPrompt}"
+                    </p>
+                  </div>
+
+                </div>
               </motion.div>
 
               {/* Face Tune Teaser */}
