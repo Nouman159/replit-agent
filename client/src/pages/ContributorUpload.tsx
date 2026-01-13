@@ -604,7 +604,7 @@ export default function ContributorUpload() {
                 <div className="w-14 h-14 mx-auto rounded-full gold-bg flex items-center justify-center mb-3">
                   <Gift className="w-7 h-7 text-white" />
                 </div>
-                <h1 className="text-2xl font-bold text-foreground" data-testid="text-recipient-name">
+                <h1 className="text-xl font-bold text-foreground" data-testid="text-recipient-name">
                   For {project.recipientFullName}'s {project.occasionType}
                 </h1>
                 <p className="text-sm text-muted-foreground" data-testid="text-invited-due">
@@ -641,7 +641,7 @@ export default function ContributorUpload() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.35 }}
               >
-                <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2 font-medium">
+                <p className="text-sm uppercase tracking-wide text-muted-foreground mb-2 font-medium">
                   {hasMultiplePrompts ? "Choose prompt" : "Prompt"}
                 </p>
                 
