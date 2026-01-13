@@ -14,7 +14,7 @@ import { buildUrl } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { VideoTrimmer } from "@/components/VideoTrimmer";
-import { loadFaceMeshModel, extractFaceRegions, applyBeautyFilter, getFaceDetector } from "@/lib/faceMesh";
+import { loadFaceMeshModel, extractFaceRegions, applyBeautyFilter, drawFaceDebug } from "@/lib/faceMesh";
 import type { FaceLandmarksDetector } from '@tensorflow-models/face-landmarks-detection';
 
 type Step = "intro" | "record" | "trim" | "details" | "success";
@@ -251,10 +251,14 @@ export default function ContributorUpload() {
           .then((faces) => {
             if (faces.length > 0 && faces[0].keypoints) {
               cachedRegions = extractFaceRegions(faces[0].keypoints);
+              // Log successful detection periodically (not every frame to avoid spam)
+              if (Math.random() < 0.05) {
+                console.log('Face detected:', faces.length, 'faces, keypoints:', faces[0].keypoints.length);
+              }
             }
           })
-          .catch(() => {
-            // Detection failed, keep using cached regions
+          .catch((err) => {
+            console.warn('Face detection error:', err);
           })
           .finally(() => {
             isDetecting = false;
@@ -281,7 +285,8 @@ export default function ContributorUpload() {
           // Apply beauty filter with cached regions
           if (cachedRegions && tempCtx) {
             tempCtx.drawImage(canvas, 0, 0);
-            applyBeautyFilter(ctx, tempCanvas, cachedRegions);
+            // Show debug outlines temporarily to verify face tracking
+            applyBeautyFilter(ctx, tempCanvas, cachedRegions, 1, true);
           } else if (tempCtx) {
             // Fallback: subtle global enhancement when no face detected
             ctx.filter = 'brightness(1.03) saturate(1.05)';

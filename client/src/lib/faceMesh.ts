@@ -88,11 +88,59 @@ export function extractFaceRegions(
   };
 }
 
+export function drawFaceDebug(
+  ctx: CanvasRenderingContext2D,
+  regions: FaceRegions
+): void {
+  ctx.save();
+  
+  // Draw face oval outline
+  ctx.strokeStyle = '#00ff00';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (regions.faceOval.length > 0) {
+    ctx.moveTo(regions.faceOval[0].x, regions.faceOval[0].y);
+    for (let i = 1; i < regions.faceOval.length; i++) {
+      ctx.lineTo(regions.faceOval[i].x, regions.faceOval[i].y);
+    }
+    ctx.closePath();
+  }
+  ctx.stroke();
+  
+  // Draw eye regions
+  ctx.strokeStyle = '#00ffff';
+  const drawRegion = (points: { x: number; y: number }[]) => {
+    if (points.length === 0) return;
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i++) {
+      ctx.lineTo(points[i].x, points[i].y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  };
+  
+  drawRegion(regions.leftEye);
+  drawRegion(regions.rightEye);
+  
+  // Draw lips
+  ctx.strokeStyle = '#ff00ff';
+  drawRegion(regions.lips);
+  
+  // Draw eyebrows
+  ctx.strokeStyle = '#ffff00';
+  drawRegion(regions.leftEyebrow);
+  drawRegion(regions.rightEyebrow);
+  
+  ctx.restore();
+}
+
 export function applyBeautyFilter(
   ctx: CanvasRenderingContext2D,
   sourceCanvas: HTMLCanvasElement,
   regions: FaceRegions,
-  _intensity: number = 1
+  intensity: number = 1,
+  showDebug: boolean = false
 ): void {
   const { width, height } = sourceCanvas;
   
@@ -153,4 +201,9 @@ export function applyBeautyFilter(
   ctx.globalAlpha = 0.12;
   ctx.drawImage(sourceCanvas, 0, 0, width, height);
   ctx.restore();
+  
+  // Draw debug overlay if enabled
+  if (showDebug) {
+    drawFaceDebug(ctx, regions);
+  }
 }
