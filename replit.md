@@ -59,9 +59,18 @@ Preferred communication style: Simple, everyday language.
 - **Phone-based auth**: Users sign up with name + phone number
 - **SMS verification**: 6-digit codes with 10-minute expiry (currently logs to console)
 - **Session management**: express-session with PostgreSQL store (connect-pg-simple)
-- **Protected actions**: Sharing project links requires authentication
+- **Protected actions**: Sharing project links, uploads require authentication
 - **Auth pages**: /signup, /login, /verify with redirect support
 - **Auth hook**: `useAuth()` hook provides `user`, `isAuthenticated`, `isLoading`
+
+### Guest Draft Flow
+- Users can create and edit projects WITHOUT signing in first
+- Draft projects created via `POST /api/projects/draft` with `ownerId: null`
+- Session stores `draftProjectId` to authorize draft edits
+- Basic editing (recipient, occasion, deadline, message, prompts) works without auth
+- Sharing, uploads, and advanced features require authentication
+- When user signs in/up, draft project is automatically claimed and associated with their account
+- PATCH endpoint only allows edits if: user owns project OR session.draftProjectId matches
 
 ### Project Status Workflow
 Projects progress through: `collecting` → `ready_to_finalize` → `compiling` → `review_sent` → `approved` → `shipped` → `completed`

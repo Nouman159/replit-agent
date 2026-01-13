@@ -609,13 +609,11 @@ export async function registerRoutes(
       
       // Allow update if:
       // 1. User is authenticated and owns the project
-      // 2. User has this project as their draft project in session
-      // 3. Project is ownerless (draft) and no one has claimed it
+      // 2. User has this project as their draft project in session (for ownerless drafts)
       const isOwner = session.userId && project.ownerId === session.userId;
-      const isDraftOwner = session.draftProjectId === id;
-      const isUnclaimedDraft = !project.ownerId;
+      const isDraftOwner = !project.ownerId && session.draftProjectId === id;
       
-      if (!isOwner && !isDraftOwner && !isUnclaimedDraft) {
+      if (!isOwner && !isDraftOwner) {
         return res.status(403).json({ message: "You don't have permission to edit this project" });
       }
 

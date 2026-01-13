@@ -209,7 +209,8 @@ export default function ProjectDashboard() {
   // Debounced auto-save function
   const debouncedSave = useDebouncedCallback(
     (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string }) => {
-      if (!isAuthenticated) return;
+      // Allow saving for both authenticated users and draft projects (unauthenticated)
+      // The backend handles authorization via session
       updateProject.mutate(updates);
     },
     600
