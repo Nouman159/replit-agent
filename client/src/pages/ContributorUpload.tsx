@@ -769,15 +769,28 @@ export default function ContributorUpload() {
                 </div>
               )}
 
-              <div>
-                <label className="text-sm font-medium mb-2 block">Your Name *</label>
-                <Input
-                  placeholder="Enter your name"
-                  value={contributorName}
-                  onChange={(e) => setContributorName(e.target.value)}
-                  className="h-12 text-base rounded-xl"
-                  data-testid="input-contributor-name"
-                />
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Your Name *</label>
+                  <Input
+                    placeholder="Enter your name"
+                    value={contributorName}
+                    onChange={(e) => setContributorName(e.target.value)}
+                    className="h-12 text-base rounded-xl"
+                    data-testid="input-contributor-name"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium mb-2 block text-muted-foreground">Email (optional)</label>
+                  <Input
+                    type="email"
+                    placeholder="you@email.com"
+                    value={contributorEmail}
+                    onChange={(e) => setContributorEmail(e.target.value)}
+                    className="h-12 text-base rounded-xl"
+                    data-testid="input-contributor-email"
+                  />
+                </div>
               </div>
 
               <div className="flex gap-3">
