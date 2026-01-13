@@ -506,41 +506,64 @@ export default function ContributorUpload() {
                 </div>
               </motion.div>
 
-              {/* Prompt Section - Main focus area */}
-              <motion.div 
-                className="bg-gradient-to-br from-amber-50/80 to-orange-50/60 dark:from-amber-950/30 dark:to-orange-950/20 rounded-xl p-5 border-2 border-amber-400/40 dark:border-amber-600/30 shadow-sm"
-                initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ delay: 0.2, duration: 0.4 }}
+              {/* Prompt Section Options - Scroll to compare */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.2 }}
+                className="space-y-2"
               >
-                <div className="flex items-center gap-2 mb-3">
-                  <Lightbulb className="w-4 h-4 gold-accent" />
-                  <p className="text-xs uppercase tracking-wide gold-accent font-semibold">
-                    {hasMultiplePrompts ? "Choose your prompt" : "Your prompt"}
-                  </p>
+                <p className="text-xs text-muted-foreground text-center">Scroll to see 5 options</p>
+                <div className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory -mx-4 px-4">
+                  
+                  {/* Option 1: Minimal clean */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center bg-card rounded-xl p-4 border border-border">
+                    <p className="text-xs text-muted-foreground mb-2">1. Minimal</p>
+                    <p className="text-foreground leading-relaxed text-base" data-testid="text-why-message">
+                      "{currentPrompt}"
+                    </p>
+                  </div>
+
+                  {/* Option 2: Gold accent border left */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center bg-card rounded-xl p-4 border-l-4 border-l-amber-500 border border-border">
+                    <p className="text-xs text-muted-foreground mb-2">2. Gold accent</p>
+                    <p className="text-foreground leading-relaxed text-base font-medium">
+                      "{currentPrompt}"
+                    </p>
+                  </div>
+
+                  {/* Option 3: Centered with quotes icon */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center bg-muted/30 rounded-xl p-5 border border-border text-center">
+                    <p className="text-xs text-muted-foreground mb-2">3. Centered quote</p>
+                    <Quote className="w-5 h-5 gold-accent mx-auto mb-2" />
+                    <p className="text-foreground leading-relaxed text-lg italic">
+                      "{currentPrompt}"
+                    </p>
+                  </div>
+
+                  {/* Option 4: Bold card with icon */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center gold-bg rounded-xl p-5 text-white">
+                    <p className="text-xs text-white/70 mb-2">4. Bold gold</p>
+                    <div className="flex items-start gap-3">
+                      <Lightbulb className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                      <p className="leading-relaxed text-base font-medium">
+                        "{currentPrompt}"
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Option 5: Speech bubble style */}
+                  <div className="flex-shrink-0 w-[calc(100%-2rem)] snap-center">
+                    <p className="text-xs text-muted-foreground mb-2">5. Speech bubble</p>
+                    <div className="bg-amber-100 dark:bg-amber-900/40 rounded-2xl rounded-bl-sm p-4 relative">
+                      <p className="text-foreground leading-relaxed text-base">
+                        "{currentPrompt}"
+                      </p>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1 ml-2">— What to say</p>
+                  </div>
+
                 </div>
-                
-                {hasMultiplePrompts ? (
-                  <Select 
-                    value={selectedPromptIndex.toString()} 
-                    onValueChange={(val) => setSelectedPromptIndex(parseInt(val))}
-                  >
-                    <SelectTrigger className="w-full bg-background border-amber-300/50 dark:border-amber-700/50" data-testid="select-prompt">
-                      <SelectValue placeholder="Select a prompt" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {selectedPrompts.map((prompt, index) => (
-                        <SelectItem key={prompt.id || index} value={index.toString()}>
-                          {prompt.question}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <p className="text-foreground leading-relaxed text-lg font-medium text-center" data-testid="text-why-message">
-                    "{currentPrompt}"
-                  </p>
-                )}
               </motion.div>
 
               {/* Face Tune Teaser */}
