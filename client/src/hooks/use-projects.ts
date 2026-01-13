@@ -33,7 +33,8 @@ export function useProject(id: string) {
 export function useCreateProject() {
   return useMutation({
     mutationFn: async (data: CreateProjectInput) => {
-      const res = await fetch(api.projects.create.path, {
+      // Use draft endpoint - works for both authenticated and unauthenticated users
+      const res = await fetch("/api/projects/draft", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -41,7 +42,8 @@ export function useCreateProject() {
       });
       
       if (!res.ok) {
-        throw new Error("Failed to create project");
+        const error = await res.json().catch(() => ({ message: "Failed to create project" }));
+        throw new Error(error.message || "Failed to create project");
       }
       return api.projects.create.responses[201].parse(await res.json());
     },

@@ -4,6 +4,7 @@ import type { Session } from "express-session";
 
 interface AuthenticatedSession extends Session {
   userId?: string;
+  draftProjectId?: string;
 }
 import { storage } from "./storage";
 import { api, errorSchemas } from "@shared/routes";
@@ -187,8 +188,23 @@ export async function registerRoutes(
         });
       }
 
+      const session = req.session as AuthenticatedSession;
+      
+      // Claim any draft project from this session
+      let claimedProjectId: string | null = null;
+      if (session.draftProjectId) {
+        const draftProject = await storage.getProject(session.draftProjectId);
+        if (draftProject && !draftProject.ownerId) {
+          await storage.claimDraftProject(session.draftProjectId, profile.id);
+          claimedProjectId = session.draftProjectId;
+          console.log(`[Auth] Claimed draft project ${session.draftProjectId} for user ${profile.id}`);
+        }
+        // Clear draft project ID from session
+        delete session.draftProjectId;
+      }
+
       // Set session
-      (req.session as AuthenticatedSession).userId = profile.id;
+      session.userId = profile.id;
 
       // Save session explicitly to ensure it persists
       await new Promise<void>((resolve, reject) => {
@@ -200,7 +216,8 @@ export async function registerRoutes(
 
       // Get user's projects to redirect to if they have any
       const userProjects = await storage.getProjectsByOwnerId(profile.id);
-      const firstProjectId = userProjects.length > 0 ? userProjects[0].id : null;
+      // If we just claimed a draft, prioritize returning to that project
+      const firstProjectId = claimedProjectId || (userProjects.length > 0 ? userProjects[0].id : null);
 
       res.json({ 
         success: true, 
@@ -497,6 +514,44 @@ export async function registerRoutes(
   });
 
   // === Projects ===
+  
+  // Draft project creation - allows unauthenticated users to start a project
+  app.post("/api/projects/draft", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      
+      // If user is authenticated, use normal project creation
+      if (session.userId) {
+        const input = api.projects.create.input.parse(req.body);
+        const project = await storage.createProject(input, session.userId);
+        return res.status(201).json(project);
+      }
+      
+      // Create draft project with null owner
+      const input = api.projects.create.input.parse(req.body);
+      const project = await storage.createDraftProject(input);
+      
+      // Store draft project ID in session
+      session.draftProjectId = project.id;
+      
+      // Save session explicitly
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+      
+      res.status(201).json(project);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Draft project error:", err);
+      res.status(500).json({ message: "Failed to create project" });
+    }
+  });
+  
   app.post(api.projects.create.path, async (req, res) => {
     try {
       // Require authentication
@@ -549,6 +604,20 @@ export async function registerRoutes(
       
       const project = await storage.getProject(id);
       if (!project) return res.status(404).json({ message: "Project not found" });
+
+      const session = req.session as AuthenticatedSession;
+      
+      // Allow update if:
+      // 1. User is authenticated and owns the project
+      // 2. User has this project as their draft project in session
+      // 3. Project is ownerless (draft) and no one has claimed it
+      const isOwner = session.userId && project.ownerId === session.userId;
+      const isDraftOwner = session.draftProjectId === id;
+      const isUnclaimedDraft = !project.ownerId;
+      
+      if (!isOwner && !isDraftOwner && !isUnclaimedDraft) {
+        return res.status(403).json({ message: "You don't have permission to edit this project" });
+      }
 
       const updates = req.body as {
         recipientFullName?: string;

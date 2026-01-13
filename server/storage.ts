@@ -25,6 +25,8 @@ export interface IStorage {
   
   // Projects
   createProject(project: InsertProject, ownerId: string): Promise<Project>;
+  createDraftProject(project: InsertProject): Promise<Project>;
+  claimDraftProject(projectId: string, ownerId: string): Promise<Project | undefined>;
   updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl'>>): Promise<Project | undefined>;
   getProject(id: string): Promise<Project | undefined>;
   getProjectsByOwnerId(ownerId: string): Promise<Project[]>;
@@ -115,6 +117,30 @@ export class DatabaseStorage implements IStorage {
     await db.insert(projectTokens).values({ projectId: newProject.id, token });
     
     return newProject;
+  }
+
+  async createDraftProject(project: InsertProject): Promise<Project> {
+    const projectData = {
+      ...project,
+      ownerId: null, // Draft projects have no owner until claimed
+      occasionDate: project.occasionDate && project.occasionDate !== "" ? project.occasionDate : null,
+      deliveryDeadline: project.deliveryDeadline && project.deliveryDeadline !== "" ? project.deliveryDeadline : null,
+    };
+    const [newProject] = await db.insert(projects).values(projectData).returning();
+    
+    // Create token
+    const token = randomUUID().split('-')[0];
+    await db.insert(projectTokens).values({ projectId: newProject.id, token });
+    
+    return newProject;
+  }
+
+  async claimDraftProject(projectId: string, ownerId: string): Promise<Project | undefined> {
+    const [updatedProject] = await db.update(projects)
+      .set({ ownerId })
+      .where(eq(projects.id, projectId))
+      .returning();
+    return updatedProject;
   }
 
   async getProject(id: string): Promise<Project | undefined> {
