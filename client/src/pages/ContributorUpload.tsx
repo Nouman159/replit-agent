@@ -281,15 +281,14 @@ export default function ContributorUpload() {
           // Apply beauty filter with cached regions
           if (cachedRegions && tempCtx) {
             tempCtx.drawImage(canvas, 0, 0);
-            applyBeautyFilter(ctx, tempCanvas, cachedRegions, 4);
+            applyBeautyFilter(ctx, tempCanvas, cachedRegions, 10); // Strong blur for visible effect
           } else if (tempCtx) {
-            // Fallback: apply simple global filter from temp canvas
-            tempCtx.drawImage(video, 0, 0);
-            tempCtx.filter = 'brightness(1.03) saturate(1.05)';
-            ctx.globalAlpha = 0.3;
-            ctx.drawImage(tempCanvas, 0, 0);
+            // Fallback: apply visible global smoothing when no face detected
+            ctx.filter = 'blur(2px) brightness(1.05) saturate(1.08)';
+            ctx.globalAlpha = 0.4;
+            ctx.drawImage(video, 0, 0);
+            ctx.filter = 'none';
             ctx.globalAlpha = 1;
-            tempCtx.filter = 'none';
           }
         }
       };

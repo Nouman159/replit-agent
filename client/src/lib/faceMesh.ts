@@ -92,12 +92,14 @@ export function applyBeautyFilter(
   ctx: CanvasRenderingContext2D,
   sourceCanvas: HTMLCanvasElement,
   regions: FaceRegions,
-  blurAmount: number = 3
+  blurAmount: number = 8
 ): void {
   const { width, height } = sourceCanvas;
   
+  // First pass: Apply strong skin smoothing to face region only
   ctx.save();
   
+  // Create face mask path
   ctx.beginPath();
   if (regions.faceOval.length > 0) {
     ctx.moveTo(regions.faceOval[0].x, regions.faceOval[0].y);
@@ -107,6 +109,7 @@ export function applyBeautyFilter(
     ctx.closePath();
   }
   
+  // Cut out eyes, lips, and eyebrows from the blur mask
   const cutOutRegion = (points: { x: number; y: number }[], expand: number = 5) => {
     if (points.length === 0) return;
     
@@ -127,16 +130,25 @@ export function applyBeautyFilter(
     ctx.closePath();
   };
   
-  cutOutRegion(regions.leftEye, 20);
-  cutOutRegion(regions.rightEye, 20);
-  cutOutRegion(regions.lips, 10);
-  cutOutRegion(regions.leftEyebrow, 15);
-  cutOutRegion(regions.rightEyebrow, 15);
+  cutOutRegion(regions.leftEye, 25);
+  cutOutRegion(regions.rightEye, 25);
+  cutOutRegion(regions.lips, 15);
+  cutOutRegion(regions.leftEyebrow, 20);
+  cutOutRegion(regions.rightEyebrow, 20);
   
   ctx.clip('evenodd');
   
-  ctx.filter = `blur(${blurAmount}px) brightness(1.02) saturate(1.05)`;
+  // Apply strong blur with brightness/saturation for skin glow
+  ctx.filter = `blur(${blurAmount}px) brightness(1.08) saturate(1.1) contrast(0.95)`;
+  ctx.globalAlpha = 0.6; // Blend with original for natural look
   ctx.drawImage(sourceCanvas, 0, 0, width, height);
   
+  ctx.restore();
+  
+  // Second pass: Add subtle overall glow
+  ctx.save();
+  ctx.filter = 'brightness(1.03) saturate(1.05)';
+  ctx.globalAlpha = 0.15;
+  ctx.drawImage(sourceCanvas, 0, 0, width, height);
   ctx.restore();
 }
