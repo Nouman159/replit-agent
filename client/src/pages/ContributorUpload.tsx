@@ -496,9 +496,9 @@ export default function ContributorUpload() {
                       <span className="text-sm font-medium text-red-500" data-testid="text-urgency">{fomoData.message}</span>
                     </div>
                   ) : (
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
-                      <Users className="w-4 h-4 gold-accent" />
-                      <span className="text-sm text-muted-foreground" data-testid="text-fomo-message">
+                    <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-muted/50 border border-border/50">
+                      <Users className="w-5 h-5 gold-accent" />
+                      <span className="text-base text-muted-foreground" data-testid="text-fomo-message">
                         {fomoData.message}
                       </span>
                     </div>
