@@ -326,6 +326,15 @@ export default function ContributorUpload() {
     }
   }, []);
 
+  // Start/stop canvas rendering when beauty filter is toggled (for live preview)
+  useEffect(() => {
+    if (beautyFilterEnabled && faceModelLoaded && step === "record" && cameraReady && !isRecording) {
+      startCanvasRendering();
+    } else if (!beautyFilterEnabled && !isRecording) {
+      stopCanvasRendering();
+    }
+  }, [beautyFilterEnabled, faceModelLoaded, step, cameraReady, isRecording, startCanvasRendering, stopCanvasRendering]);
+
   // Actually start the recording after countdown
   const actuallyStartRecording = () => {
     if (!streamRef.current) return;
@@ -801,23 +810,20 @@ export default function ContributorUpload() {
               exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 bg-black flex flex-col"
             >
-              {/* Full screen video */}
+              {/* Full screen video - hidden when beauty filter shows canvas */}
               <video 
                 ref={videoRef} 
                 autoPlay 
                 muted 
                 playsInline
-                className="absolute inset-0 w-full h-full object-cover"
-                style={{ 
-                  transform: "scaleX(-1)",
-                  filter: beautyFilterEnabled ? "brightness(1.05) contrast(0.95) saturate(1.08) blur(0.3px)" : "none"
-                }}
+                className={`absolute inset-0 w-full h-full object-cover ${beautyFilterEnabled && faceModelLoaded ? 'invisible' : ''}`}
+                style={{ transform: "scaleX(-1)" }}
               />
               
-              {/* Hidden canvas for filtered recording */}
+              {/* Canvas for filtered preview and recording */}
               <canvas 
                 ref={canvasRef} 
-                className="hidden"
+                className={`absolute inset-0 w-full h-full object-cover ${beautyFilterEnabled && faceModelLoaded ? '' : 'invisible'}`}
                 style={{ transform: "scaleX(-1)" }}
               />
               
