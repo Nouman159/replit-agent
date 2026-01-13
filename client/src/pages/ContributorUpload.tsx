@@ -238,23 +238,30 @@ export default function ContributorUpload() {
       
       // Async face detection that runs off the render loop
       const runFaceDetection = () => {
-        if (isDetecting || !faceDetectorRef.current || !beautyFilterEnabled) return;
+        if (isDetecting) return;
+        if (!faceDetectorRef.current) {
+          console.log('No face detector available');
+          return;
+        }
+        if (!beautyFilterEnabled) return;
         
         const now = Date.now();
         if (now - lastDetectionTime < 100) return;
         
+        console.log('Running face detection...');
         isDetecting = true;
         lastDetectionTime = now;
         
         // Fire-and-forget detection - updates cachedRegions when ready
         faceDetectorRef.current.estimateFaces(video, { flipHorizontal: false })
           .then((faces) => {
+            // Log detection result (every ~2 seconds)
+            if (Math.random() < 0.1) {
+              console.log('Face detection result:', faces.length, 'faces found');
+            }
             if (faces.length > 0 && faces[0].keypoints) {
               cachedRegions = extractFaceRegions(faces[0].keypoints);
-              // Log successful detection periodically (not every frame to avoid spam)
-              if (Math.random() < 0.05) {
-                console.log('Face detected:', faces.length, 'faces, keypoints:', faces[0].keypoints.length);
-              }
+              console.log('Face regions extracted, keypoints:', faces[0].keypoints.length);
             }
           })
           .catch((err) => {
@@ -266,11 +273,18 @@ export default function ContributorUpload() {
       };
       
       // Synchronous render frame - never blocks on detection
+      let frameCount = 0;
       const renderFrame = () => {
         if (!videoRef.current || !ctx) return;
         
         // Schedule next frame immediately
         animationFrameRef.current = requestAnimationFrame(renderFrame);
+        
+        // Log occasionally to confirm render loop is running
+        frameCount++;
+        if (frameCount % 60 === 1) {
+          console.log('Render loop running, frame:', frameCount, 'beautyFilter:', beautyFilterEnabled, 'detector:', !!faceDetectorRef.current);
+        }
         
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         
@@ -332,7 +346,9 @@ export default function ContributorUpload() {
 
   // Start/stop canvas rendering when beauty filter is toggled (for live preview)
   useEffect(() => {
+    console.log('Canvas effect check:', { beautyFilterEnabled, faceModelLoaded, step, cameraReady, isRecording });
     if (beautyFilterEnabled && faceModelLoaded && step === "record" && cameraReady && !isRecording) {
+      console.log('Starting canvas rendering for beauty filter preview');
       startCanvasRendering();
     } else if (!beautyFilterEnabled && !isRecording) {
       stopCanvasRendering();
