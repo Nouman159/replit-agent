@@ -959,25 +959,33 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
         // For slow motion at 50% speed: 0.5s source → 1s output (more footage = smoother result)
         // For normal: 1s source → 1s output
-        const sourceDuration = isSlowMotion ? 0.5 : clipDurationSec;
+        // Add extra 0.1s buffer to account for frame rounding
+        const sourceDuration = isSlowMotion ? 0.6 : 1.1;
         
-        // Build video filter chain
+        // Build video filter chain - all clips get padded to exactly 1 second
         let videoFilter: string;
         if (isSlowMotion) {
-          // Scale first for faster processing, then slow down, then interpolate to fill gaps
-          // Using 50% speed (setpts=2*PTS) from 0.5s source gives exactly 1s output
-          // minterpolate at 60fps with optical flow creates smooth slow motion
-          // trim ensures exactly 1 second output
+          // Scale first, then slow down 50%, interpolate for smoothness, pad to ensure exactly 1s
           videoFilter = [
             'scale=720:1280:force_original_aspect_ratio=decrease',
             'pad=720:1280:(ow-iw)/2:(oh-ih)/2',
             'setpts=2*PTS',
             'minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1',
+            'fps=30',
+            'tpad=stop_mode=clone:stop_duration=1',
             'trim=duration=1',
             'setpts=PTS-STARTPTS'
           ].join(',');
         } else {
-          videoFilter = 'scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2';
+          // Normal clips: scale, pad to 1s if short, trim to 1s
+          videoFilter = [
+            'scale=720:1280:force_original_aspect_ratio=decrease',
+            'pad=720:1280:(ow-iw)/2:(oh-ih)/2',
+            'fps=30',
+            'tpad=stop_mode=clone:stop_duration=1',
+            'trim=duration=1',
+            'setpts=PTS-STARTPTS'
+          ].join(',');
         }
 
         await new Promise<void>((resolve, reject) => {
@@ -989,8 +997,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
               '-c:v', 'libx264',
               '-an', // No audio - mute video clips
               '-preset', 'fast',
-              '-crf', '23',
-              '-r', '30' // Output at 30fps
+              '-crf', '23'
             ])
             .output(trimmedPath)
             .on('end', () => {
