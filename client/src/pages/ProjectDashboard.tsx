@@ -16,7 +16,7 @@ import {
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
   MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown,
-  Phone, Send, UserPlus, Upload, Image, X, RefreshCw, Plus, Music, Sparkles, User, LogOut, GripVertical, Trash2
+  Phone, Send, UserPlus, Upload, Image, X, RefreshCw, Plus, Music, Sparkles, User, LogOut, GripVertical, Trash2, Timer
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
@@ -278,6 +278,38 @@ export default function ProjectDashboard() {
     onSuccess: () => {
       toast({ title: "Clip deleted" });
       setDeleteClipId(null);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+    },
+  });
+
+  // Toggle slow motion mutation with optimistic update
+  const toggleSlowMotion = useMutation({
+    mutationFn: async ({ submissionId, slowMotion }: { submissionId: string; slowMotion: boolean }) => {
+      return apiRequest("PATCH", `/api/submissions/${submissionId}/slow-motion`, { slowMotion });
+    },
+    onMutate: async ({ submissionId, slowMotion }) => {
+      await queryClient.cancelQueries({ queryKey: ["/api/projects", id] });
+      const previousProject = queryClient.getQueryData(["/api/projects", id]);
+      
+      queryClient.setQueryData(["/api/projects", id], (old: any) => {
+        if (!old?.submissions) return old;
+        return {
+          ...old,
+          submissions: old.submissions.map((s: any) =>
+            s.id === submissionId ? { ...s, slowMotion } : s
+          )
+        };
+      });
+      
+      return { previousProject };
+    },
+    onError: (_err, _variables, context) => {
+      if (context?.previousProject) {
+        queryClient.setQueryData(["/api/projects", id], context.previousProject);
+      }
+      toast({ title: "Failed to update slow motion", variant: "destructive" });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
@@ -909,16 +941,38 @@ export default function ProjectDashboard() {
                                       <GripVertical className="w-6 h-6 text-white" />
                                     </div>
                                   ) : (
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setDeleteClipId(sub.id);
-                                      }}
-                                      className="absolute top-1 left-1 p-1 bg-black/60 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500/80"
-                                      data-testid={`button-delete-clip-${index}`}
-                                    >
-                                      <Trash2 className="w-3 h-3 text-white" />
-                                    </button>
+                                    <>
+                                      <button
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setDeleteClipId(sub.id);
+                                        }}
+                                        className="absolute top-1 left-1 p-1 bg-black/60 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500/80"
+                                        data-testid={`button-delete-clip-${index}`}
+                                      >
+                                        <Trash2 className="w-3 h-3 text-white" />
+                                      </button>
+                                      <button
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          requireAuth(() => {
+                                            toggleSlowMotion.mutate({ 
+                                              submissionId: sub.id, 
+                                              slowMotion: !sub.slowMotion 
+                                            });
+                                          });
+                                        }}
+                                        className={`absolute bottom-1 right-1 p-1 rounded transition-opacity ${
+                                          sub.slowMotion 
+                                            ? 'bg-pink-500 opacity-100' 
+                                            : 'bg-black/60 opacity-0 group-hover:opacity-100 hover:bg-pink-500/80'
+                                        }`}
+                                        title={sub.slowMotion ? "Slow motion enabled" : "Enable slow motion"}
+                                        data-testid={`button-slowmo-clip-${index}`}
+                                      >
+                                        <Timer className="w-3 h-3 text-white" />
+                                      </button>
+                                    </>
                                   )}
                                   {sub.trimStartMs !== null && sub.trimStartMs !== undefined && (
                                     <div className="absolute top-1 right-1">

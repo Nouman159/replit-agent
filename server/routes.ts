@@ -949,7 +949,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const totalVideoDuration = validSubmissions.length * clipDurationSec;
 
       // Step 1: Trim each clip to the selected segment (muted - video only)
-      // For slow motion clips: grab 2.5s of footage, apply optical flow interpolation, slow to 40% speed
+      // For slow motion clips: grab 0.4s of footage, slow to 40% speed (2.5x duration) to get 1s output
       for (let i = 0; i < validSubmissions.length; i++) {
         const sub = validSubmissions[i];
         const inputPath = path.join(uploadDir, projectId, path.basename(sub.videoUrl!));
@@ -957,16 +957,19 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         const startTime = (sub.trimStartMs || 0) / 1000;
         const isSlowMotion = sub.slowMotion === true;
 
-        // For slow motion: need 2.5x source duration (2.5s) to output 1s at 40% speed
-        const sourceDuration = isSlowMotion ? 2.5 : clipDurationSec;
+        // For slow motion at 40% speed: 0.4s source → 1s output
+        // For normal: 1s source → 1s output
+        const sourceDuration = isSlowMotion ? 0.4 : clipDurationSec;
         
         // Build video filter chain
         let videoFilter: string;
         if (isSlowMotion) {
-          // Optical flow frame interpolation for smooth slow motion, then slowdown, then scale
+          // Slowdown first (setpts=2.5*PTS stretches 0.4s → 1s), then interpolate for smooth playback
+          // fps=60 output with optical flow to fill in the missing frames after slowdown
           videoFilter = [
-            'minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1',
             'setpts=2.5*PTS',
+            'minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1',
+            'fps=30',
             'scale=720:1280:force_original_aspect_ratio=decrease',
             'pad=720:1280:(ow-iw)/2:(oh-ih)/2'
           ].join(',');
@@ -975,7 +978,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         }
 
         await new Promise<void>((resolve, reject) => {
-          const command = ffmpeg(inputPath)
+          ffmpeg(inputPath)
             .setStartTime(startTime)
             .setDuration(sourceDuration)
             .outputOptions([
@@ -984,14 +987,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
               '-an', // No audio - mute video clips
               '-preset', 'fast',
               '-crf', '23'
-            ]);
-          
-          // For slow motion, trim output to exactly 1 second after processing
-          if (isSlowMotion) {
-            command.outputOptions(['-t', String(clipDurationSec)]);
-          }
-          
-          command
+            ])
             .output(trimmedPath)
             .on('end', () => {
               trimmedClipPaths.push(trimmedPath);
