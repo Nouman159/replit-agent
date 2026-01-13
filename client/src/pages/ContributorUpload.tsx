@@ -410,21 +410,38 @@ export default function ContributorUpload() {
                 </p>
               </motion.div>
 
-              {/* What You're Making - Visual Preview */}
+              {/* Option A: See Example */}
               <motion.div 
-                className="bg-muted/30 rounded-xl p-4 border border-border/50"
+                className="flex items-center justify-center gap-3"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/30 flex items-center justify-center flex-shrink-0">
-                    <Film className="w-6 h-6 gold-accent" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-foreground">Video Montage Gift</p>
-                    <p className="text-xs text-muted-foreground">Your message will be combined with others into a beautiful keepsake video</p>
-                  </div>
+                <span className="text-sm text-muted-foreground">Your clip joins a group montage</span>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="text-xs h-7 px-2"
+                  onClick={() => {
+                    // TODO: Open preview modal
+                  }}
+                  data-testid="button-see-example"
+                >
+                  <Play className="w-3 h-3 mr-1" />
+                  See example
+                </Button>
+              </motion.div>
+
+              {/* Option C: Icon Badge */}
+              <motion.div 
+                className="flex justify-center"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.25 }}
+              >
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/30 border border-border/40">
+                  <Film className="w-4 h-4 gold-accent" />
+                  <span className="text-sm text-muted-foreground">Group video gift</span>
                 </div>
               </motion.div>
 
@@ -460,11 +477,18 @@ export default function ContributorUpload() {
                     "{currentPrompt}"
                   </p>
                 )}
-                
-                {/* Face Tune Teaser */}
-                <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-orange-500/20 to-amber-500/20 border border-orange-400/30">
-                  <Sparkles className="w-3.5 h-3.5 text-orange-500" />
-                  <span className="text-xs font-medium text-orange-600 dark:text-orange-400">Record now to unlock face tune filter</span>
+              </motion.div>
+
+              {/* Face Tune Teaser */}
+              <motion.div 
+                className="flex justify-center"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.4 }}
+              >
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-orange-500/20 to-amber-500/20 border border-orange-400/30">
+                  <Sparkles className="w-4 h-4 text-orange-500" />
+                  <span className="text-sm font-medium text-orange-600 dark:text-orange-400">Record now to unlock face tune filter</span>
                 </div>
               </motion.div>
 
