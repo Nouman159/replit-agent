@@ -462,36 +462,6 @@ export default function ContributorUpload() {
                 </div>
               </motion.div>
 
-              {/* 3-Step Visual Flow */}
-              <motion.div 
-                className="grid grid-cols-3 gap-2 text-center"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.25 }}
-              >
-                <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
-                  <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
-                    <Camera className="w-4 h-4 gold-accent" />
-                  </div>
-                  <p className="text-xs font-medium text-foreground">1. Record</p>
-                  <p className="text-xs text-muted-foreground">60 sec video</p>
-                </div>
-                <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
-                  <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
-                    <Film className="w-4 h-4 gold-accent" />
-                  </div>
-                  <p className="text-xs font-medium text-foreground">2. We Edit</p>
-                  <p className="text-xs text-muted-foreground">Compile all clips</p>
-                </div>
-                <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
-                  <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
-                    <Send className="w-4 h-4 gold-accent" />
-                  </div>
-                  <p className="text-xs font-medium text-foreground">3. Delivered</p>
-                  <p className="text-xs text-muted-foreground">They receive it</p>
-                </div>
-              </motion.div>
-
               {/* Social Proof */}
               <motion.div
                 className="flex justify-center"
@@ -598,6 +568,31 @@ export default function ContributorUpload() {
                     <Upload className="mr-2 h-5 w-5" />
                     {isDragActive ? "Drop your video here!" : "Upload from device"}
                   </Button>
+                </div>
+
+                {/* 3-Step Visual Flow */}
+                <div className="grid grid-cols-3 gap-2 text-center pt-2">
+                  <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
+                    <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
+                      <Camera className="w-4 h-4 gold-accent" />
+                    </div>
+                    <p className="text-xs font-medium text-foreground">1. Record</p>
+                    <p className="text-xs text-muted-foreground">60 sec video</p>
+                  </div>
+                  <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
+                    <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
+                      <Film className="w-4 h-4 gold-accent" />
+                    </div>
+                    <p className="text-xs font-medium text-foreground">2. We Edit</p>
+                    <p className="text-xs text-muted-foreground">Compile all clips</p>
+                  </div>
+                  <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
+                    <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
+                      <Send className="w-4 h-4 gold-accent" />
+                    </div>
+                    <p className="text-xs font-medium text-foreground">3. Delivered</p>
+                    <p className="text-xs text-muted-foreground">They receive it</p>
+                  </div>
                 </div>
               </motion.div>
 
