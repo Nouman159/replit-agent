@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Video, Upload, CheckCircle, AlertCircle, Play, Square, 
-  RotateCcw, Heart, Camera, ChevronRight, Star, Sparkles, Quote, Users, Check, Clock, ChevronDown, Music, Gift, Film, Send, Lightbulb, Loader2
+  RotateCcw, Heart, Camera, ChevronRight, ChevronLeft, Star, Sparkles, Quote, Users, Check, Clock, ChevronDown, Music, Gift, Film, Send, Lightbulb, Loader2
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { buildUrl } from "@shared/routes";
@@ -641,31 +641,44 @@ export default function ContributorUpload() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.35 }}
               >
-                <p className="text-sm uppercase tracking-wide text-muted-foreground mb-2 font-medium">
-                  {hasMultiplePrompts ? "Choose prompt" : "Prompt"}
-                </p>
-                
-                {hasMultiplePrompts ? (
-                  <Select 
-                    value={selectedPromptIndex.toString()} 
-                    onValueChange={(val) => setSelectedPromptIndex(parseInt(val))}
-                  >
-                    <SelectTrigger className="w-full bg-background" data-testid="select-prompt">
-                      <SelectValue placeholder="Select a prompt" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {selectedPrompts.map((prompt, index) => (
-                        <SelectItem key={prompt.id || index} value={index.toString()}>
-                          {prompt.question}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <p className="text-foreground leading-relaxed text-xl font-semibold" data-testid="text-why-message">
-                    {currentPrompt}
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-sm uppercase tracking-wide text-muted-foreground font-medium">
+                    {hasMultiplePrompts ? "Choose prompt" : "Prompt"}
                   </p>
-                )}
+                  {hasMultiplePrompts && (
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => setSelectedPromptIndex((prev) => 
+                          prev === 0 ? selectedPrompts.length - 1 : prev - 1
+                        )}
+                        data-testid="button-prev-prompt"
+                      >
+                        <ChevronLeft className="h-5 w-5" />
+                      </Button>
+                      <span className="text-xs text-muted-foreground min-w-[40px] text-center">
+                        {selectedPromptIndex + 1}/{selectedPrompts.length}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => setSelectedPromptIndex((prev) => 
+                          prev === selectedPrompts.length - 1 ? 0 : prev + 1
+                        )}
+                        data-testid="button-next-prompt"
+                      >
+                        <ChevronRight className="h-5 w-5" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                
+                <p className="text-foreground leading-relaxed text-2xl font-semibold" data-testid="text-why-message">
+                  {currentPrompt}
+                </p>
               </motion.div>
 
               {/* Face Tune Teaser */}
