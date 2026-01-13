@@ -1241,6 +1241,20 @@ export default function ProjectDashboard() {
                 variant="outline" 
                 size="sm" 
                 className="rounded-full"
+                onClick={async () => {
+                  const vocalLink = `${window.location.origin}/vocal/${project.token}`;
+                  await navigator.clipboard.writeText(vocalLink);
+                  toast({ title: "Vocal Video link copied!", description: "Share this simplified recorder link" });
+                }}
+                data-testid="button-vocal-link"
+              >
+                <Video className="w-4 h-4 mr-2" />
+                Vocal Video Link
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="rounded-full"
                 data-testid="button-send-reminders"
               >
                 <Bell className="w-4 h-4 mr-2" />
