@@ -190,6 +190,14 @@ export async function registerRoutes(
       // Set session
       (req.session as AuthenticatedSession).userId = profile.id;
 
+      // Save session explicitly to ensure it persists
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+
       // Get user's projects to redirect to if they have any
       const userProjects = await storage.getProjectsByOwnerId(profile.id);
       const firstProjectId = userProjects.length > 0 ? userProjects[0].id : null;
