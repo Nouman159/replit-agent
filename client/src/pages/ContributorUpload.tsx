@@ -401,7 +401,7 @@ export default function ContributorUpload() {
                   <Gift className="w-7 h-7 text-white" />
                 </div>
                 <h1 className="text-2xl font-bold text-foreground" data-testid="text-recipient-name">
-                  Help us celebrate {project.recipientFullName}'s {project.occasionType}!
+                  For {project.recipientFullName}'s {project.occasionType}
                 </h1>
                 {ownerName && (
                   <p className="text-sm text-muted-foreground" data-testid="text-invited-by">
