@@ -404,9 +404,9 @@ export default function ContributorUpload() {
                   For {project.recipientFullName}'s {project.occasionType}
                 </h1>
                 <p className="text-sm text-muted-foreground" data-testid="text-invited-due">
-                  {ownerName && `Invited by ${ownerName}`}
-                  {ownerName && formattedDeadline && " · "}
                   {formattedDeadline && `Due ${formattedDeadline}`}
+                  {ownerName && formattedDeadline && " · "}
+                  {ownerName && `Made by ${ownerName}`}
                 </p>
               </motion.div>
 
