@@ -531,33 +531,8 @@ export default function ContributorUpload() {
                   </Button>
                 </div>
 
-                {/* 3-Step Visual Flow */}
-                <div className="grid grid-cols-3 gap-2 text-center pt-2">
-                  <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
-                    <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
-                      <Camera className="w-4 h-4 gold-accent" />
-                    </div>
-                    <p className="text-xs font-medium text-foreground">1. Record</p>
-                    <p className="text-xs text-muted-foreground">60 sec video</p>
-                  </div>
-                  <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
-                    <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
-                      <Film className="w-4 h-4 gold-accent" />
-                    </div>
-                    <p className="text-xs font-medium text-foreground">2. We Edit</p>
-                    <p className="text-xs text-muted-foreground">Compile all clips</p>
-                  </div>
-                  <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
-                    <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
-                      <Send className="w-4 h-4 gold-accent" />
-                    </div>
-                    <p className="text-xs font-medium text-foreground">3. Delivered</p>
-                    <p className="text-xs text-muted-foreground">They receive it</p>
-                  </div>
-                </div>
-
                 {/* Social Proof with Progress Bar */}
-                <div className="space-y-3 pt-1">
+                <div className="space-y-3 pt-2">
                   {/* Progress Bar (only show if expectedContributors is set) */}
                   {project.expectedContributors && project.expectedContributors > 0 && (
                     <div className="space-y-1.5">
@@ -597,6 +572,31 @@ export default function ContributorUpload() {
                         </span>
                       </div>
                     )}
+                  </div>
+                </div>
+
+                {/* 3-Step Visual Flow */}
+                <div className="grid grid-cols-3 gap-2 text-center pt-2">
+                  <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
+                    <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
+                      <Camera className="w-4 h-4 gold-accent" />
+                    </div>
+                    <p className="text-xs font-medium text-foreground">1. Record</p>
+                    <p className="text-xs text-muted-foreground">60 sec video</p>
+                  </div>
+                  <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
+                    <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
+                      <Film className="w-4 h-4 gold-accent" />
+                    </div>
+                    <p className="text-xs font-medium text-foreground">2. We Edit</p>
+                    <p className="text-xs text-muted-foreground">Compile all clips</p>
+                  </div>
+                  <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
+                    <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
+                      <Send className="w-4 h-4 gold-accent" />
+                    </div>
+                    <p className="text-xs font-medium text-foreground">3. Delivered</p>
+                    <p className="text-xs text-muted-foreground">They receive it</p>
                   </div>
                 </div>
               </motion.div>
