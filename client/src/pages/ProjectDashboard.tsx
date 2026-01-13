@@ -222,6 +222,10 @@ export default function ProjectDashboard() {
   };
 
   const copyLinkOnly = async () => {
+    if (!isAuthenticated) {
+      setShowSignupPrompt(true);
+      return;
+    }
     await navigator.clipboard.writeText(shareLink);
     setCopied(true);
     toast({ title: "Link copied!", description: "Share this link with contributors" });
@@ -1065,6 +1069,8 @@ export default function ProjectDashboard() {
               onUploadComplete={() => {
                 queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
               }}
+              isAuthenticated={isAuthenticated}
+              onAuthRequired={() => setShowSignupPrompt(true)}
             />
 
             {/* Package Selection - Only show when there are submissions */}
@@ -2118,6 +2124,8 @@ function MediaCollector({
   projectId,
   theme,
   onUploadComplete,
+  isAuthenticated,
+  onAuthRequired,
 }: {
   projectId: string;
   theme: {
@@ -2131,6 +2139,8 @@ function MediaCollector({
     bodyFont: string;
   };
   onUploadComplete: () => void;
+  isAuthenticated: boolean;
+  onAuthRequired: () => void;
 }) {
   const { toast } = useToast();
   const [uploadingVideo, setUploadingVideo] = useState(false);
@@ -2171,6 +2181,10 @@ function MediaCollector({
   };
 
   const handleFileSelect = (file: File, type: "video" | "photo") => {
+    if (!isAuthenticated) {
+      onAuthRequired();
+      return;
+    }
     setSelectedFile(file);
     setShowNameInput(type);
   };
@@ -2310,7 +2324,13 @@ function MediaCollector({
                 variant="outline" 
                 size="sm" 
                 className="flex-1"
-                onClick={() => videoInputRef.current?.click()}
+                onClick={() => {
+                  if (!isAuthenticated) {
+                    onAuthRequired();
+                    return;
+                  }
+                  videoInputRef.current?.click();
+                }}
                 data-testid="button-add-video"
               >
                 <Video className="w-4 h-4 mr-1" />
@@ -2320,7 +2340,13 @@ function MediaCollector({
                 variant="outline" 
                 size="sm" 
                 className="flex-1"
-                onClick={() => photoInputRef.current?.click()}
+                onClick={() => {
+                  if (!isAuthenticated) {
+                    onAuthRequired();
+                    return;
+                  }
+                  photoInputRef.current?.click();
+                }}
                 data-testid="button-add-photo"
               >
                 <Image className="w-4 h-4 mr-1" />
@@ -2337,7 +2363,13 @@ function MediaCollector({
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
-              onClick={() => videoInputRef.current?.click()}
+              onClick={() => {
+                if (!isAuthenticated) {
+                  onAuthRequired();
+                  return;
+                }
+                videoInputRef.current?.click();
+              }}
               data-testid="dropzone"
             >
               <Upload className={`w-6 h-6 mx-auto mb-2 ${isDragging ? 'text-[#C9A36A]' : 'text-muted-foreground'}`} />
