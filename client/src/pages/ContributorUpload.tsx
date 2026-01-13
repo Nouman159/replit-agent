@@ -694,13 +694,20 @@ export default function ContributorUpload() {
                 </div>
               </motion.div>
 
-              {/* Action Buttons */}
-              <motion.div 
-                className="space-y-3 pt-1"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.45 }}
-              >
+              {/* Spacer for fixed bottom buttons */}
+              <div className="h-36" />
+            </motion.div>
+          )}
+
+          {/* Fixed Bottom Action Buttons - only show in intro step */}
+          {step === "intro" && (
+            <motion.div 
+              className="fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-sm border-t border-border/50 p-4 pb-6"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.45 }}
+            >
+              <div className="max-w-md mx-auto space-y-3">
                 <Button 
                   className="w-full h-14 text-base btn-primary-solid rounded-xl" 
                   size="lg"
@@ -724,7 +731,7 @@ export default function ContributorUpload() {
                     {isDragActive ? "Drop your video here!" : "Upload from device"}
                   </Button>
                 </div>
-              </motion.div>
+              </div>
             </motion.div>
           )}
 
