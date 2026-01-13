@@ -355,18 +355,38 @@ export default function ContributorUpload() {
   
   // Generate FOMO message based on submission count
   const getFomoMessage = () => {
+    const expected = project.expectedContributors || 0;
+    const remaining = expected - submissionCount;
+    
     if (submissionCount === 0) {
       return { type: "first", message: "Be the first to record!" };
     }
-    if (submissionCount >= 1 && submissionCount <= 2) {
-      const name = submittedContributors[0] || "someone";
-      return { type: "join", message: `Join ${name} who just recorded!` };
+    // Check urgency FIRST - near full takes priority
+    if (expected > 0 && remaining > 0 && remaining <= 3) {
+      return { type: "urgency", message: `Only ${remaining} spot${remaining === 1 ? "" : "s"} left!` };
     }
-    if (submissionCount >= 3 && submissionCount <= 5) {
-      return { type: "urgency", message: `You're almost late! ${submissionCount} friends already recorded` };
+    if (submissionCount === 1 && submittedContributors[0]) {
+      return { type: "join", message: `Join ${submittedContributors[0]}` };
     }
-    // 6+
-    return { type: "fomo", message: "Don't be the only one missing!" };
+    if (submissionCount >= 2 && submissionCount <= 3) {
+      // Guard against missing names
+      const availableNames = submittedContributors.filter(Boolean).slice(0, 2);
+      if (availableNames.length >= 2) {
+        return { type: "group", message: `${availableNames.join(" and ")} are in` };
+      } else if (availableNames.length === 1) {
+        return { type: "join", message: `Join ${availableNames[0]} and ${submissionCount - 1} other${submissionCount - 1 > 1 ? "s" : ""}` };
+      }
+    }
+    if (submissionCount >= 4) {
+      const availableNames = submittedContributors.filter(Boolean).slice(0, 2);
+      const others = submissionCount - availableNames.length;
+      if (availableNames.length >= 2) {
+        return { type: "momentum", message: `${availableNames.join(", ")} and ${others} others` };
+      } else if (availableNames.length === 1) {
+        return { type: "momentum", message: `${availableNames[0]} and ${others} others` };
+      }
+    }
+    return { type: "count", message: `${submissionCount} ${submissionCount === 1 ? "person has" : "people have"} already contributed` };
   };
   
   const fomoData = getFomoMessage();
@@ -539,20 +559,15 @@ export default function ContributorUpload() {
                         <Star className="w-4 h-4 gold-accent" />
                         <span className="text-sm font-medium gold-accent" data-testid="text-be-first">{fomoData.message}</span>
                       </div>
-                    ) : fomoData.type === "join" ? (
-                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
-                        <Users className="w-4 h-4 gold-accent" />
-                        <span className="text-sm text-muted-foreground" data-testid="text-join">{fomoData.message}</span>
-                      </div>
                     ) : fomoData.type === "urgency" ? (
-                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-orange-500/10 to-amber-500/10 border border-orange-500/20">
-                        <Clock className="w-4 h-4 text-orange-500" />
-                        <span className="text-sm font-medium text-orange-600 dark:text-orange-400" data-testid="text-urgency">{fomoData.message}</span>
+                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-500/20">
+                        <Clock className="w-4 h-4 text-red-500" />
+                        <span className="text-sm font-medium text-red-500" data-testid="text-urgency">{fomoData.message}</span>
                       </div>
                     ) : (
-                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-500/20">
-                        <Users className="w-4 h-4 text-red-500" />
-                        <span className="text-sm font-medium text-red-500" data-testid="text-fomo">
+                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
+                        <Users className="w-4 h-4 gold-accent" />
+                        <span className="text-sm text-muted-foreground" data-testid="text-fomo-message">
                           {fomoData.message}
                         </span>
                       </div>
