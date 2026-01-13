@@ -766,6 +766,46 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  // Delete a submission
+  app.delete("/api/submissions/:id", async (req, res) => {
+    try {
+      const submissionId = req.params.id;
+      if (!isValidUUID(submissionId)) {
+        return res.status(400).json({ message: "Invalid submission ID format" });
+      }
+
+      const submission = await storage.getSubmission(submissionId);
+      if (!submission) {
+        return res.status(404).json({ message: "Submission not found" });
+      }
+
+      // Verify ownership - get project and check owner
+      const project = await storage.getProject(submission.projectId!);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      const userId = (req.session as any)?.userId;
+      if (project.ownerId && project.ownerId !== userId) {
+        return res.status(403).json({ message: "Not authorized to delete this submission" });
+      }
+
+      // Delete video file if exists
+      if (submission.videoUrl) {
+        const videoPath = path.join(uploadDir, submission.projectId!, path.basename(submission.videoUrl));
+        if (fs.existsSync(videoPath)) {
+          fs.unlinkSync(videoPath);
+        }
+      }
+
+      await storage.deleteSubmission(submissionId);
+      res.json({ message: "Submission deleted" });
+    } catch (err) {
+      console.error("Delete submission error:", err);
+      res.status(500).json({ message: "Failed to delete submission" });
+    }
+  });
+
   // Compile videos into preview
   app.post("/api/projects/:id/compile-preview", async (req, res) => {
     try {

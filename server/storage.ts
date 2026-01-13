@@ -44,10 +44,12 @@ export interface IStorage {
   // Submissions
   createSubmission(submission: InsertSubmission): Promise<Submission>;
   getSubmissions(projectId: string): Promise<Submission[]>;
+  getSubmission(submissionId: string): Promise<Submission | undefined>;
   getNextDisplayOrder(projectId: string): Promise<number>;
   updateSubmissionOrder(submissionId: string, displayOrder: number): Promise<void>;
   updateSubmissionVideo(submissionId: string, videoPath: string, videoUrl: string, durationSeconds?: number): Promise<Submission | undefined>;
   updateSubmissionTrim(submissionId: string, trimStartMs: number, trimDurationMs: number): Promise<Submission | undefined>;
+  deleteSubmission(submissionId: string): Promise<void>;
   
   // Admin
   getAdminTasks(): Promise<AdminTask[]>;
@@ -268,6 +270,15 @@ export class DatabaseStorage implements IStorage {
       .where(eq(submissions.id, submissionId))
       .returning();
     return updated;
+  }
+
+  async getSubmission(submissionId: string): Promise<Submission | undefined> {
+    const [submission] = await db.select().from(submissions).where(eq(submissions.id, submissionId));
+    return submission;
+  }
+
+  async deleteSubmission(submissionId: string): Promise<void> {
+    await db.delete(submissions).where(eq(submissions.id, submissionId));
   }
 
   async getAdminTasks(): Promise<AdminTask[]> {

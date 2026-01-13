@@ -177,6 +177,7 @@ export default function ProjectDashboard() {
   // Reorder mode for Valentine clips
   const [reorderMode, setReorderMode] = useState(false);
   const [draggedClipId, setDraggedClipId] = useState<string | null>(null);
+  const [deleteClipId, setDeleteClipId] = useState<string | null>(null);
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -248,6 +249,37 @@ export default function ProjectDashboard() {
     },
     onSettled: () => {
       // Always refetch after mutation settles
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+    },
+  });
+
+  // Delete submission mutation with optimistic update
+  const deleteSubmission = useMutation({
+    mutationFn: async (submissionId: string) => {
+      return apiRequest("DELETE", `/api/submissions/${submissionId}`);
+    },
+    onMutate: async (submissionId) => {
+      await queryClient.cancelQueries({ queryKey: ["/api/projects", id] });
+      const previousProject = queryClient.getQueryData(["/api/projects", id]);
+      
+      queryClient.setQueryData(["/api/projects", id], (old: any) => {
+        if (!old?.submissions) return old;
+        return { ...old, submissions: old.submissions.filter((s: any) => s.id !== submissionId) };
+      });
+      
+      return { previousProject };
+    },
+    onError: (_err, _variables, context) => {
+      if (context?.previousProject) {
+        queryClient.setQueryData(["/api/projects", id], context.previousProject);
+      }
+      toast({ title: "Failed to delete clip", variant: "destructive" });
+    },
+    onSuccess: () => {
+      toast({ title: "Clip deleted" });
+      setDeleteClipId(null);
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
     },
   });
@@ -843,7 +875,7 @@ export default function ProjectDashboard() {
                                     reorderSubmissions.mutate(orderUpdates);
                                     setDraggedClipId(null);
                                   }}
-                                  className={`relative aspect-square rounded-lg overflow-hidden bg-black/20 ${
+                                  className={`group relative aspect-square rounded-lg overflow-hidden bg-black/20 ${
                                     reorderMode ? 'cursor-grab active:cursor-grabbing' : ''
                                   } ${draggedClipId === sub.id ? 'opacity-50' : ''}`}
                                   data-testid={`clip-${index}`}
@@ -864,13 +896,29 @@ export default function ProjectDashboard() {
                                       }}
                                     />
                                   )}
-                                  <div className="absolute bottom-1 left-1 bg-black/60 text-white text-xs px-1.5 py-0.5 rounded">
-                                    {index + 1}
+                                  <div className="absolute bottom-1 left-1 flex gap-1">
+                                    <span className="bg-black/60 text-white text-xs px-1.5 py-0.5 rounded">
+                                      {index + 1}
+                                    </span>
+                                    <span className="bg-black/60 text-white text-xs px-1.5 py-0.5 rounded">
+                                      1s
+                                    </span>
                                   </div>
-                                  {reorderMode && (
+                                  {reorderMode ? (
                                     <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
                                       <GripVertical className="w-6 h-6 text-white" />
                                     </div>
+                                  ) : (
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setDeleteClipId(sub.id);
+                                      }}
+                                      className="absolute top-1 left-1 p-1 bg-black/60 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-500/80"
+                                      data-testid={`button-delete-clip-${index}`}
+                                    >
+                                      <Trash2 className="w-3 h-3 text-white" />
+                                    </button>
                                   )}
                                   {sub.trimStartMs !== null && sub.trimStartMs !== undefined && (
                                     <div className="absolute top-1 right-1">
@@ -1514,6 +1562,37 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      {/* Delete Clip Confirmation Dialog */}
+      <Dialog open={!!deleteClipId} onOpenChange={(open) => !open && setDeleteClipId(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete this clip?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground py-2">
+            This will permanently remove the clip from your project. This action cannot be undone.
+          </p>
+          <DialogFooter className="flex gap-2">
+            <Button variant="outline" onClick={() => setDeleteClipId(null)}>
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive" 
+              onClick={() => deleteClipId && deleteSubmission.mutate(deleteClipId)}
+              disabled={deleteSubmission.isPending}
+              data-testid="button-confirm-delete-clip"
+            >
+              {deleteSubmission.isPending ? (
+                <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+              ) : (
+                <Trash2 className="w-4 h-4 mr-1" />
+              )}
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Edit Prompts Dialog - Multi-select */}
       <Dialog open={editPromptsOpen} onOpenChange={setEditPromptsOpen}>
         <DialogContent className="sm:max-w-md">
