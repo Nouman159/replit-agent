@@ -410,41 +410,6 @@ export default function ContributorUpload() {
                 </p>
               </motion.div>
 
-              {/* Option A: See Example */}
-              <motion.div 
-                className="flex items-center justify-center gap-3"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-              >
-                <span className="text-sm text-muted-foreground">Your clip joins a group montage</span>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="text-xs h-7 px-2"
-                  onClick={() => {
-                    // TODO: Open preview modal
-                  }}
-                  data-testid="button-see-example"
-                >
-                  <Play className="w-3 h-3 mr-1" />
-                  See example
-                </Button>
-              </motion.div>
-
-              {/* Option C: Icon Badge */}
-              <motion.div 
-                className="flex justify-center"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.25 }}
-              >
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/30 border border-border/40">
-                  <Film className="w-4 h-4 gold-accent" />
-                  <span className="text-sm text-muted-foreground">Group video gift</span>
-                </div>
-              </motion.div>
-
               {/* Prompt Section */}
               <motion.div 
                 className="bg-muted/40 rounded-xl p-4 border border-border/50"
