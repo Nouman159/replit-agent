@@ -355,15 +355,18 @@ export default function ContributorUpload() {
     project.message || 
     "Say happy birthday! Then share your favorite thing about them -OR- Your favorite memory with them";
 
+  // Format deadline for display
+  const formatDeadline = (dateStr: string | null) => {
+    if (!dateStr) return null;
+    const date = new Date(dateStr);
+    return date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  };
+
+  const formattedDeadline = formatDeadline(project.deliveryDeadline);
+
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-border/50">
-        <div className="container-width flex items-center justify-center h-14">
-          <span className="text-lg font-semibold">103Legacy</span>
-        </div>
-      </header>
-
-      <main className="container-width max-w-lg py-8">
+      <main className="container-width max-w-md py-6 px-4">
         <AnimatePresence mode="wait">
           {step === "intro" && (
             <motion.div
@@ -371,48 +374,85 @@ export default function ContributorUpload() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="space-y-8"
+              className="space-y-6"
             >
+              {/* Hero Section */}
               <motion.div 
-                className="relative bg-gradient-to-br from-muted/50 to-muted/30 rounded-2xl p-6 border border-border/50"
-                initial={{ opacity: 0, y: 20 }}
+                className="text-center space-y-3 pt-4"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
+              >
+                <div className="w-14 h-14 mx-auto rounded-full gold-bg flex items-center justify-center mb-4">
+                  <Heart className="w-7 h-7 text-white" />
+                </div>
+                <h1 className="text-2xl font-bold text-foreground" data-testid="text-recipient-name">
+                  A video gift for {project.recipientFullName}
+                </h1>
+                <p className="text-muted-foreground text-sm leading-relaxed max-w-sm mx-auto">
+                  You're invited to record a short video message that will be compiled into a special keepsake gift.
+                </p>
+              </motion.div>
+
+              {/* Occasion & Deadline Info */}
+              <motion.div 
+                className="flex items-center justify-center gap-4 text-sm"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.2 }}
+              >
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <Sparkles className="w-4 h-4 gold-accent" />
+                  <span data-testid="text-occasion-type">{project.occasionType}</span>
+                </div>
+                {formattedDeadline && (
+                  <>
+                    <span className="text-border">|</span>
+                    <div className="flex items-center gap-1.5 text-muted-foreground">
+                      <Clock className="w-4 h-4 gold-accent" />
+                      <span data-testid="text-deadline">Due {formattedDeadline}</span>
+                    </div>
+                  </>
+                )}
+              </motion.div>
+
+              {/* Prompt Section */}
+              <motion.div 
+                className="bg-muted/40 rounded-xl p-5 border border-border/50"
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
               >
-                <div className="absolute -top-3 left-6">
-                  <div className="w-6 h-6 rounded-full gold-bg flex items-center justify-center">
-                    <Quote className="w-3 h-3 text-white" />
-                  </div>
-                </div>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground mb-3 font-medium">
+                  {hasMultiplePrompts ? "Choose a prompt" : "Your prompt"}
+                </p>
                 
                 {hasMultiplePrompts ? (
-                  <div className="pt-2 space-y-3">
-                    <p className="text-sm text-muted-foreground">Choose a prompt to answer:</p>
-                    <Select 
-                      value={selectedPromptIndex.toString()} 
-                      onValueChange={(val) => setSelectedPromptIndex(parseInt(val))}
-                    >
-                      <SelectTrigger className="w-full" data-testid="select-prompt">
-                        <SelectValue placeholder="Select a prompt" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {selectedPrompts.map((prompt, index) => (
-                          <SelectItem key={prompt.id || index} value={index.toString()}>
-                            {prompt.question}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <Select 
+                    value={selectedPromptIndex.toString()} 
+                    onValueChange={(val) => setSelectedPromptIndex(parseInt(val))}
+                  >
+                    <SelectTrigger className="w-full bg-background" data-testid="select-prompt">
+                      <SelectValue placeholder="Select a prompt" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {selectedPrompts.map((prompt, index) => (
+                        <SelectItem key={prompt.id || index} value={index.toString()}>
+                          {prompt.question}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 ) : (
-                  <p className="text-foreground leading-relaxed italic pt-2" data-testid="text-why-message">
+                  <p className="text-foreground leading-relaxed text-base" data-testid="text-why-message">
                     "{currentPrompt}"
                   </p>
                 )}
               </motion.div>
 
+              {/* Submission Count Badge */}
               <motion.div
-                className="text-center py-4"
+                className="flex justify-center"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.35 }}
@@ -420,43 +460,24 @@ export default function ContributorUpload() {
                 {submissionCount === 0 ? (
                   <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
                     <Star className="w-4 h-4 gold-accent" />
-                    <span className="text-sm font-medium gold-accent" data-testid="text-be-first">Be #1 to record a message!</span>
+                    <span className="text-sm font-medium gold-accent" data-testid="text-be-first">Be the first to record!</span>
                   </div>
                 ) : (
                   <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
-                    <Video className="w-4 h-4 gold-accent" />
+                    <Users className="w-4 h-4 gold-accent" />
                     <span className="text-sm text-muted-foreground" data-testid="text-submission-count">
-                      {submissionCount} {submissionCount === 1 ? "video" : "videos"} already submitted
+                      {submissionCount} {submissionCount === 1 ? "person has" : "people have"} contributed
                     </span>
                   </div>
                 )}
               </motion.div>
 
+              {/* Action Buttons */}
               <motion.div 
-                className="flex items-center justify-center gap-8 text-sm text-muted-foreground"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.4 }}
-              >
-                <div className="flex flex-col items-center gap-1">
-                  <Video className="w-5 h-5 gold-accent" />
-                  <span>15-60 sec</span>
-                </div>
-                <div className="flex flex-col items-center gap-1">
-                  <Heart className="w-5 h-5 gold-accent" />
-                  <span>Be yourself</span>
-                </div>
-                <div className="flex flex-col items-center gap-1">
-                  <Sparkles className="w-5 h-5 gold-accent" />
-                  <span>Make it special</span>
-                </div>
-              </motion.div>
-
-              <motion.div 
-                className="space-y-3"
+                className="space-y-3 pt-2"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 }}
+                transition={{ delay: 0.4 }}
               >
                 <Button 
                   className="w-full h-14 text-base btn-primary-solid rounded-xl" 
@@ -465,7 +486,7 @@ export default function ContributorUpload() {
                   data-testid="button-start-recording"
                 >
                   <Camera className="mr-2 h-5 w-5" />
-                  Record My Video
+                  Record Video
                   <ChevronRight className="ml-2 h-5 w-5" />
                 </Button>
                 
@@ -473,7 +494,7 @@ export default function ContributorUpload() {
                   <input {...getInputProps()} data-testid="input-file-upload" />
                   <Button 
                     variant="outline" 
-                    className="w-full h-14 text-base rounded-xl" 
+                    className="w-full h-12 text-base rounded-xl" 
                     size="lg"
                     type="button"
                   >
@@ -483,13 +504,14 @@ export default function ContributorUpload() {
                 </div>
               </motion.div>
 
+              {/* Footer Note */}
               <motion.p 
-                className="text-center text-xs text-muted-foreground"
+                className="text-center text-xs text-muted-foreground pt-2"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 0.6 }}
+                transition={{ delay: 0.5 }}
               >
-                No app needed. Your video stays private until the gift is ready.
+                15-60 seconds recommended. Your video stays private until the gift is ready.
               </motion.p>
             </motion.div>
           )}
