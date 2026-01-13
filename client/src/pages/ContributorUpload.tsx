@@ -534,7 +534,7 @@ export default function ContributorUpload() {
                     </SelectContent>
                   </Select>
                 ) : (
-                  <p className="text-foreground leading-relaxed text-lg" data-testid="text-why-message">
+                  <p className="text-foreground leading-relaxed text-xl" data-testid="text-why-message">
                     "{currentPrompt}"
                   </p>
                 )}
