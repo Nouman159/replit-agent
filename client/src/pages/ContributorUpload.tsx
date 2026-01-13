@@ -232,11 +232,41 @@ export default function ContributorUpload() {
       tempCanvas.width = width;
       tempCanvas.height = height;
       
-      let lastFaceDetectionTime = 0;
       let cachedRegions: ReturnType<typeof extractFaceRegions> = null;
+      let isDetecting = false;
+      let lastDetectionTime = 0;
       
-      const renderFrame = async () => {
+      // Async face detection that runs off the render loop
+      const runFaceDetection = () => {
+        if (isDetecting || !faceDetectorRef.current || !beautyFilterEnabled) return;
+        
+        const now = Date.now();
+        if (now - lastDetectionTime < 100) return;
+        
+        isDetecting = true;
+        lastDetectionTime = now;
+        
+        // Fire-and-forget detection - updates cachedRegions when ready
+        faceDetectorRef.current.estimateFaces(video, { flipHorizontal: false })
+          .then((faces) => {
+            if (faces.length > 0 && faces[0].keypoints) {
+              cachedRegions = extractFaceRegions(faces[0].keypoints);
+            }
+          })
+          .catch(() => {
+            // Detection failed, keep using cached regions
+          })
+          .finally(() => {
+            isDetecting = false;
+          });
+      };
+      
+      // Synchronous render frame - never blocks on detection
+      const renderFrame = () => {
         if (!videoRef.current || !ctx) return;
+        
+        // Schedule next frame immediately
+        animationFrameRef.current = requestAnimationFrame(renderFrame);
         
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         
@@ -245,42 +275,23 @@ export default function ContributorUpload() {
         
         // Apply face mesh beauty filter if enabled and model loaded
         if (beautyFilterEnabled && faceDetectorRef.current) {
-          const now = Date.now();
+          // Trigger async detection (non-blocking)
+          runFaceDetection();
           
-          // Run face detection every 100ms to save performance
-          if (now - lastFaceDetectionTime > 100) {
-            lastFaceDetectionTime = now;
-            try {
-              const faces = await faceDetectorRef.current.estimateFaces(video, {
-                flipHorizontal: false,
-              });
-              
-              if (faces.length > 0 && faces[0].keypoints) {
-                cachedRegions = extractFaceRegions(faces[0].keypoints);
-              }
-            } catch (e) {
-              // Face detection failed, continue with cached regions
-            }
-          }
-          
-          // Apply beauty filter to detected face regions
-          if (cachedRegions) {
-            // Copy current canvas to temp canvas
-            if (tempCtx) {
-              tempCtx.drawImage(canvas, 0, 0);
-              applyBeautyFilter(ctx, tempCanvas, cachedRegions, 4);
-            }
-          } else {
-            // Fallback: apply simple global filter if no face detected
-            ctx.filter = 'brightness(1.03) saturate(1.05)';
+          // Apply beauty filter with cached regions
+          if (cachedRegions && tempCtx) {
+            tempCtx.drawImage(canvas, 0, 0);
+            applyBeautyFilter(ctx, tempCanvas, cachedRegions, 4);
+          } else if (tempCtx) {
+            // Fallback: apply simple global filter from temp canvas
+            tempCtx.drawImage(video, 0, 0);
+            tempCtx.filter = 'brightness(1.03) saturate(1.05)';
             ctx.globalAlpha = 0.3;
-            ctx.drawImage(canvas, 0, 0);
-            ctx.filter = 'none';
+            ctx.drawImage(tempCanvas, 0, 0);
             ctx.globalAlpha = 1;
+            tempCtx.filter = 'none';
           }
         }
-        
-        animationFrameRef.current = requestAnimationFrame(renderFrame);
       };
       
       renderFrame();
