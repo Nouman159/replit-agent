@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Video, Upload, CheckCircle, AlertCircle, Play, Square, 
-  RotateCcw, Heart, Camera, ChevronRight, Star, Sparkles, Quote, Users, Check, Clock, ChevronDown, Music
+  RotateCcw, Heart, Camera, ChevronRight, Star, Sparkles, Quote, Users, Check, Clock, ChevronDown, Music, Gift, Film, Send, Lightbulb
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { buildUrl } from "@shared/routes";
@@ -346,7 +346,7 @@ export default function ContributorUpload() {
     );
   }
 
-  const { project, questions, submissionCount = 0 } = projectData;
+  const { project, questions, submissionCount = 0, ownerName } = projectData;
   
   // Get selected prompts from project.promptQuestions (JSONB array)
   const selectedPrompts: { id: string; question: string }[] = project.promptQuestions || [];
@@ -363,6 +363,20 @@ export default function ContributorUpload() {
   };
 
   const formattedDeadline = formatDeadline(project.deliveryDeadline);
+  
+  // Calculate countdown to deadline
+  const getCountdown = (dateStr: string | null) => {
+    if (!dateStr) return null;
+    const deadline = new Date(dateStr);
+    const now = new Date();
+    const diffMs = deadline.getTime() - now.getTime();
+    if (diffMs <= 0) return { expired: true, days: 0, hours: 0 };
+    const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    return { expired: false, days, hours };
+  };
+  
+  const countdown = getCountdown(project.deliveryDeadline);
 
   return (
     <div className="min-h-screen bg-background">
@@ -374,57 +388,141 @@ export default function ContributorUpload() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="space-y-6"
+              className="space-y-5"
             >
               {/* Hero Section */}
               <motion.div 
-                className="text-center space-y-3 pt-4"
+                className="text-center space-y-3 pt-2"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
               >
-                <div className="w-14 h-14 mx-auto rounded-full gold-bg flex items-center justify-center mb-4">
-                  <Heart className="w-7 h-7 text-white" />
+                <div className="w-14 h-14 mx-auto rounded-full gold-bg flex items-center justify-center mb-3">
+                  <Gift className="w-7 h-7 text-white" />
                 </div>
                 <h1 className="text-2xl font-bold text-foreground" data-testid="text-recipient-name">
-                  A video gift for {project.recipientFullName}
+                  Help us celebrate {project.recipientFullName}'s {project.occasionType}!
                 </h1>
-                <p className="text-muted-foreground text-sm leading-relaxed max-w-sm mx-auto">
-                  You're invited to record a short video message that will be compiled into a special keepsake gift.
-                </p>
+                {ownerName && (
+                  <p className="text-sm text-muted-foreground" data-testid="text-invited-by">
+                    Invited by {ownerName}
+                  </p>
+                )}
               </motion.div>
 
-              {/* Occasion & Deadline Info */}
+              {/* Countdown Timer & Deadline */}
+              {(countdown || formattedDeadline) && (
+                <motion.div
+                  className="flex justify-center"
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.15 }}
+                >
+                  {countdown && !countdown.expired ? (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-orange-500/10 to-red-500/10 border border-orange-500/20">
+                      <Clock className="w-4 h-4 text-orange-500" />
+                      <span className="text-sm font-medium text-orange-600 dark:text-orange-400" data-testid="text-countdown">
+                        {countdown.days > 0 ? `${countdown.days} day${countdown.days === 1 ? '' : 's'}` : `${countdown.hours} hour${countdown.hours === 1 ? '' : 's'}`} left
+                        {formattedDeadline && <span className="text-muted-foreground font-normal"> (Due {formattedDeadline})</span>}
+                      </span>
+                    </div>
+                  ) : countdown?.expired ? (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
+                      <Clock className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm text-muted-foreground" data-testid="text-deadline-passed">
+                        Deadline passed — you can still submit!
+                      </span>
+                    </div>
+                  ) : formattedDeadline ? (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
+                      <Clock className="w-4 h-4 gold-accent" />
+                      <span className="text-sm text-muted-foreground" data-testid="text-deadline">
+                        Due {formattedDeadline}
+                      </span>
+                    </div>
+                  ) : null}
+                </motion.div>
+              )}
+
+              {/* What You're Making - Visual Preview */}
               <motion.div 
-                className="flex items-center justify-center gap-4 text-sm"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
+                className="bg-muted/30 rounded-xl p-4 border border-border/50"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
               >
-                <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <Sparkles className="w-4 h-4 gold-accent" />
-                  <span data-testid="text-occasion-type">{project.occasionType}</span>
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/30 flex items-center justify-center flex-shrink-0">
+                    <Film className="w-6 h-6 gold-accent" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm text-foreground">Video Montage Gift</p>
+                    <p className="text-xs text-muted-foreground">Your message will be combined with others into a beautiful keepsake video</p>
+                  </div>
                 </div>
-                {formattedDeadline && (
-                  <>
-                    <span className="text-border">|</span>
-                    <div className="flex items-center gap-1.5 text-muted-foreground">
-                      <Clock className="w-4 h-4 gold-accent" />
-                      <span data-testid="text-deadline">Due {formattedDeadline}</span>
-                    </div>
-                  </>
+              </motion.div>
+
+              {/* 3-Step Visual Flow */}
+              <motion.div 
+                className="grid grid-cols-3 gap-2 text-center"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.25 }}
+              >
+                <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
+                  <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
+                    <Camera className="w-4 h-4 gold-accent" />
+                  </div>
+                  <p className="text-xs font-medium text-foreground">1. Record</p>
+                  <p className="text-xs text-muted-foreground">60 sec video</p>
+                </div>
+                <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
+                  <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
+                    <Film className="w-4 h-4 gold-accent" />
+                  </div>
+                  <p className="text-xs font-medium text-foreground">2. We Edit</p>
+                  <p className="text-xs text-muted-foreground">Compile all clips</p>
+                </div>
+                <div className="bg-muted/20 rounded-lg p-3 border border-border/30">
+                  <div className="w-8 h-8 mx-auto rounded-full bg-muted/50 flex items-center justify-center mb-2">
+                    <Send className="w-4 h-4 gold-accent" />
+                  </div>
+                  <p className="text-xs font-medium text-foreground">3. Delivered</p>
+                  <p className="text-xs text-muted-foreground">They receive it</p>
+                </div>
+              </motion.div>
+
+              {/* Social Proof */}
+              <motion.div
+                className="flex justify-center"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.3 }}
+              >
+                {submissionCount === 0 ? (
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
+                    <Star className="w-4 h-4 gold-accent" />
+                    <span className="text-sm font-medium gold-accent" data-testid="text-be-first">Be the first to record!</span>
+                  </div>
+                ) : (
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
+                    <Users className="w-4 h-4 gold-accent" />
+                    <span className="text-sm text-muted-foreground" data-testid="text-submission-count">
+                      {submissionCount} {submissionCount === 1 ? "person has" : "people have"} already contributed
+                    </span>
+                  </div>
                 )}
               </motion.div>
 
               {/* Prompt Section */}
               <motion.div 
-                className="bg-muted/40 rounded-xl p-5 border border-border/50"
+                className="bg-muted/40 rounded-xl p-4 border border-border/50"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
+                transition={{ delay: 0.35 }}
               >
-                <p className="text-xs uppercase tracking-wide text-muted-foreground mb-3 font-medium">
-                  {hasMultiplePrompts ? "Choose a prompt" : "Your prompt"}
+                <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2 font-medium">
+                  {hasMultiplePrompts ? "Choose what to talk about" : "What to say"}
                 </p>
                 
                 {hasMultiplePrompts ? (
@@ -450,34 +548,33 @@ export default function ContributorUpload() {
                 )}
               </motion.div>
 
-              {/* Submission Count Badge */}
-              <motion.div
-                className="flex justify-center"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.35 }}
+              {/* Confidence Builders */}
+              <motion.div 
+                className="flex items-center justify-center gap-1 flex-wrap text-xs text-muted-foreground"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.4 }}
               >
-                {submissionCount === 0 ? (
-                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
-                    <Star className="w-4 h-4 gold-accent" />
-                    <span className="text-sm font-medium gold-accent" data-testid="text-be-first">Be the first to record!</span>
-                  </div>
-                ) : (
-                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted/50 border border-border/50">
-                    <Users className="w-4 h-4 gold-accent" />
-                    <span className="text-sm text-muted-foreground" data-testid="text-submission-count">
-                      {submissionCount} {submissionCount === 1 ? "person has" : "people have"} contributed
-                    </span>
-                  </div>
-                )}
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-muted/30">
+                  <Check className="w-3 h-3 gold-accent" />
+                  Quick & easy
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-muted/30">
+                  <Check className="w-3 h-3 gold-accent" />
+                  No retakes needed
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-muted/30">
+                  <Check className="w-3 h-3 gold-accent" />
+                  Speak from the heart
+                </span>
               </motion.div>
 
               {/* Action Buttons */}
               <motion.div 
-                className="space-y-3 pt-2"
+                className="space-y-3 pt-1"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 }}
+                transition={{ delay: 0.45 }}
               >
                 <Button 
                   className="w-full h-14 text-base btn-primary-solid rounded-xl" 
@@ -486,7 +583,7 @@ export default function ContributorUpload() {
                   data-testid="button-start-recording"
                 >
                   <Camera className="mr-2 h-5 w-5" />
-                  Record Video
+                  Record My Message
                   <ChevronRight className="ml-2 h-5 w-5" />
                 </Button>
                 
@@ -504,14 +601,32 @@ export default function ContributorUpload() {
                 </div>
               </motion.div>
 
+              {/* Personal Note from Organizer */}
+              {project.message && project.message !== currentPrompt && (
+                <motion.div 
+                  className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 rounded-xl p-4 border border-amber-200/50 dark:border-amber-800/30"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.5 }}
+                >
+                  <div className="flex gap-3">
+                    <Quote className="w-4 h-4 gold-accent flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-sm text-foreground italic">"{project.message}"</p>
+                      <p className="text-xs text-muted-foreground mt-1">— {ownerName || "The organizer"}</p>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
               {/* Footer Note */}
               <motion.p 
-                className="text-center text-xs text-muted-foreground pt-2"
+                className="text-center text-xs text-muted-foreground"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
+                transition={{ delay: 0.55 }}
               >
-                15-60 seconds recommended. Your video stays private until the gift is ready.
+                Your video stays private until the gift is ready.
               </motion.p>
             </motion.div>
           )}

@@ -302,8 +302,14 @@ export async function registerRoutes(
       return res.status(404).json({ message: "Project not found" });
     }
 
-    const owner = await storage.getProfileByEmail("demo@owner.com"); // Mock owner lookup for now or via relation
-    // In real app we'd fetch owner relation properly
+    // Fetch actual owner name from profile (null if not available)
+    let ownerName: string | null = null;
+    if (project.ownerId) {
+      const owner = await storage.getProfileById(project.ownerId);
+      if (owner?.fullName) {
+        ownerName = owner.fullName;
+      }
+    }
     
     const questions = await storage.getQuestions();
     const submissions = await storage.getSubmissions(project.id);
@@ -332,7 +338,7 @@ export async function registerRoutes(
     res.json({
       project,
       questions,
-      ownerName: "Project Owner", // Placeholder
+      ownerName,
       submissionCount: submissions.length,
       contributors
     });
