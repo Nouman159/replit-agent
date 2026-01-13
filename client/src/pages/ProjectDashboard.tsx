@@ -488,16 +488,17 @@ export default function ProjectDashboard() {
                 </Button>
               </div>
             ) : (
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-[#C9A36A] text-[#C9A36A]"
-                onClick={() => setShowSignupPrompt(true)}
-                data-testid="button-sign-in"
-              >
-                <User className="w-4 h-4 mr-1" />
-                Sign In
-              </Button>
+              <Link href={`/login?redirect=/p/${id}`}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-[#C9A36A] text-[#C9A36A]"
+                  data-testid="button-sign-in"
+                >
+                  <User className="w-4 h-4 mr-1" />
+                  Sign In
+                </Button>
+              </Link>
             )}
           </div>
         </div>
