@@ -70,6 +70,8 @@ export default function ProjectPreview() {
     enabled: !!token,
   });
 
+  const [selectedVideo, setSelectedVideo] = useState<VideoGalleryItem | null>(null);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] flex items-center justify-center">
@@ -93,7 +95,6 @@ export default function ProjectPreview() {
   const { project, ownerName, submissionCount, contributors, videoGallery, hasSubmitted } = projectData;
   const submittedCount = contributors.filter(c => c.hasSubmitted).length;
   const pendingCount = contributors.filter(c => !c.hasSubmitted).length;
-  const [selectedVideo, setSelectedVideo] = useState<VideoGalleryItem | null>(null);
 
   const getOccasionIcon = () => {
     switch (project.occasionType) {
