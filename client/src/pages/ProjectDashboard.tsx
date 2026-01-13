@@ -918,7 +918,11 @@ export default function ProjectDashboard() {
                                       className="w-full h-full object-cover"
                                       muted
                                       playsInline
-                                      onMouseEnter={(e) => !reorderMode && e.currentTarget.play()}
+                                      onMouseEnter={(e) => {
+                                        if (!reorderMode) {
+                                          e.currentTarget.play().catch(() => {});
+                                        }
+                                      }}
                                       onMouseLeave={(e) => {
                                         e.currentTarget.pause();
                                         e.currentTarget.currentTime = (sub.trimStartMs || 0) / 1000;
