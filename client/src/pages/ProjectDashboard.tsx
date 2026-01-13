@@ -16,7 +16,7 @@ import {
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
   MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown,
-  Phone, Send, UserPlus, Upload, Image, X, RefreshCw, Plus, Music, Sparkles
+  Phone, Send, UserPlus, Upload, Image, X, RefreshCw, Plus, Music, Sparkles, User, LogOut
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
@@ -25,7 +25,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import React, { useState, useCallback } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useDropzone } from "react-dropzone";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth, useLogout } from "@/hooks/use-auth";
 import { VideoTrimmer } from "@/components/VideoTrimmer";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 import valentinePreviewVideo from "@assets/Vid_2_1768253191183.mp4";
@@ -108,6 +108,7 @@ export default function ProjectDashboard() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
   const { user, isAuthenticated, isLoading: authStateLoading } = useAuth();
+  const logout = useLogout();
   const [copied, setCopied] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState<"standard" | "pro" | "card">("standard");
   const [readyToFinalize, setReadyToFinalize] = useState(false);
@@ -409,13 +410,44 @@ export default function ProjectDashboard() {
           <Link href="/">
             <span className={`text-xl font-semibold tracking-tight ${theme.textPrimary} dark:text-foreground`}>103Legacy</span>
           </Link>
-          <Badge 
-            variant="outline" 
-            className={`${theme.accentBgLight} ${theme.accent} ${theme.accentBorder}`}
-            data-testid="badge-status"
-          >
-            {statusLabels[project.status] || project.status}
-          </Badge>
+          <div className="flex items-center gap-3">
+            <Badge 
+              variant="outline" 
+              className={`${theme.accentBgLight} ${theme.accent} ${theme.accentBorder}`}
+              data-testid="badge-status"
+            >
+              {statusLabels[project.status] || project.status}
+            </Badge>
+            {isAuthenticated && user ? (
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#C9A36A]/10 border border-[#C9A36A]/30">
+                  <User className="w-4 h-4 text-[#C9A36A]" />
+                  <span className="text-sm font-medium text-[#C9A36A]" data-testid="text-user-name">
+                    {user.fullName || "User"}
+                  </span>
+                </div>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => logout.mutate()}
+                  data-testid="button-logout"
+                >
+                  <LogOut className="w-4 h-4" />
+                </Button>
+              </div>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-[#C9A36A] text-[#C9A36A]"
+                onClick={() => setShowSignupPrompt(true)}
+                data-testid="button-sign-in"
+              >
+                <User className="w-4 h-4 mr-1" />
+                Sign In
+              </Button>
+            )}
+          </div>
         </div>
       </header>
 
