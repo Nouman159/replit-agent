@@ -766,6 +766,32 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  // Toggle slow motion for a submission
+  app.patch("/api/submissions/:id/slow-motion", async (req, res) => {
+    try {
+      const submissionId = req.params.id;
+      if (!isValidUUID(submissionId)) {
+        return res.status(400).json({ message: "Invalid submission ID format" });
+      }
+      
+      const { slowMotion } = req.body as { slowMotion: boolean };
+      
+      if (typeof slowMotion !== "boolean") {
+        return res.status(400).json({ message: "slowMotion must be a boolean" });
+      }
+      
+      const submission = await storage.updateSubmissionSlowMotion(submissionId, slowMotion);
+      if (!submission) {
+        return res.status(404).json({ message: "Submission not found" });
+      }
+      
+      res.json(submission);
+    } catch (err) {
+      console.error("Slow motion update error:", err);
+      res.status(500).json({ message: "Failed to update slow motion" });
+    }
+  });
+
   // Delete a submission
   app.delete("/api/submissions/:id", async (req, res) => {
     try {
