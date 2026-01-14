@@ -29,97 +29,15 @@ import { useAuth, useLogout } from "@/hooks/use-auth";
 import { useDebouncedCallback } from "@/hooks/use-debounce";
 import { VideoTrimmer } from "@/components/VideoTrimmer";
 import { GiftWrapAnimation } from "@/components/GiftWrapAnimation";
+import { 
+  OCCASION_OPTIONS, 
+  PREDEFINED_PROMPTS, 
+  getDefaultWhyMessage, 
+  THEME_STYLES,
+  type ThemeStyle 
+} from "@/components/dashboard";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 import valentinePreviewVideo from "@assets/Vid_2_1768253191183.mp4";
-
-const OCCASION_OPTIONS = [
-  "Birthday",
-  "Anniversary", 
-  "Valentines",
-  "Graduation",
-  "Retirement",
-  "Wedding",
-  "Baby Shower",
-  "Farewell",
-  "Get Well Soon",
-  "Thank You",
-  "Special Occasion",
-];
-
-const PREDEFINED_PROMPTS = [
-  "Share why you love them",
-  "Share what you admire about them",
-  "Share how they have impacted you",
-  "Share your favorite memory with them",
-  "Share a story that shows your relationship",
-  "Wish them congratulations",
-];
-
-// Dynamic default message generator
-const getDefaultWhyMessage = (recipientName: string, occasion: string) => {
-  const occasionLower = occasion?.toLowerCase() || "special occasion";
-  
-  // If we have a recipient name, use personalized message
-  if (recipientName && recipientName.trim()) {
-    return `We're celebrating ${recipientName}'s ${occasionLower} and want to surprise them with video messages from family and friends!`;
-  }
-  
-  // Choose correct article (a vs an) based on first letter of occasion
-  const vowels = ['a', 'e', 'i', 'o', 'u'];
-  const article = vowels.includes(occasionLower.charAt(0)) ? 'an' : 'a';
-  
-  // Fallback to generic grammatically correct message
-  return `We're celebrating ${article} ${occasionLower} and want to surprise the guest of honor with video messages from family and friends!`;
-};
-
-type ThemeStyle = "classic" | "elegant";
-
-const THEME_STYLES: Record<ThemeStyle, {
-  name: string;
-  bg: string;
-  headerBg: string;
-  accent: string;
-  accentBg: string;
-  accentBgLight: string;
-  accentBorder: string;
-  titleFont: string;
-  bodyFont: string;
-  cardBg: string;
-  cardBgLight: string;
-  textPrimary: string;
-  textSecondary: string;
-}> = {
-  classic: {
-    name: "Classic",
-    bg: "bg-[#F7F3ED]",
-    headerBg: "bg-white/80",
-    accent: "text-[#C9A36A]",
-    accentBg: "bg-[#C9A36A]",
-    accentBgLight: "bg-[#C9A36A]/10",
-    accentBorder: "border-[#C9A36A]/30",
-    titleFont: "font-serif",
-    bodyFont: "font-sans",
-    cardBg: "bg-white",
-    cardBgLight: "bg-white/50",
-    textPrimary: "text-[#0B0B0B]",
-    textSecondary: "text-gray-600",
-  },
-  elegant: {
-    name: "Elegant",
-    bg: "bg-[#1a1a2e]",
-    headerBg: "bg-[#16213e]/80",
-    accent: "text-[#E8D5B7]",
-    accentBg: "bg-[#E8D5B7]",
-    accentBgLight: "bg-[#E8D5B7]/10",
-    accentBorder: "border-[#E8D5B7]/30",
-    titleFont: "font-serif italic",
-    bodyFont: "font-light",
-    cardBg: "bg-[#16213e]",
-    cardBgLight: "bg-[#16213e]/50",
-    textPrimary: "text-white",
-    textSecondary: "text-gray-300",
-  },
-};
 
 export default function ProjectDashboard() {
   const { id } = useParams<{ id: string }>();
