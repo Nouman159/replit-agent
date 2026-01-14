@@ -672,38 +672,31 @@ export default function ProjectDashboard() {
             animate={{ opacity: 1, y: 0 }}
           >
             {/* Project Title - Combined Name + Occasion */}
-            <div className="order-1 lg:order-none">
-              <div className="flex items-baseline gap-1 flex-wrap mb-4">
+            <div className="order-1 lg:order-none mb-4">
+              <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-bold ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
                 <button 
                   onClick={openEditRecipient}
-                  className="group inline-flex items-center gap-1"
+                  className="group inline-flex items-baseline"
                   data-testid="button-edit-recipient-inline"
                 >
-                  <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-bold ${theme.textPrimary} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`} data-testid="text-project-title">
-                    {project.recipientFullName}'s
-                  </h1>
-                  <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
-                </button>
+                  <span className={theme.textPrimary} data-testid="text-project-title">{project.recipientFullName}'s</span>
+                  <Edit3 className={`w-3 h-3 ml-1 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
+                </button>{" "}
                 <button 
                   onClick={openEditOccasion}
-                  className={`group inline-flex items-center gap-1 px-2 py-1 rounded-lg transition-all ${
+                  className={`group inline-flex items-baseline ${
                     project.occasionType === "Special Occasion" || !project.occasionType 
-                      ? 'border-2 border-amber-400 bg-amber-50 dark:bg-amber-900/20' 
+                      ? 'px-1 rounded border-2 border-amber-400 bg-amber-50 dark:bg-amber-900/20' 
                       : ''
                   }`}
                   data-testid="button-edit-occasion-inline"
                 >
-                  <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-bold ${theme.accent} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
-                    {project.occasionType || "Preview Video"}
-                  </h1>
-                  <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
-                </button>
-                <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-bold ${theme.textPrimary} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
-                  Gift
-                </h1>
-              </div>
-              
-              </div>
+                  <span className={theme.accent}>{project.occasionType || "Preview Video"}</span>
+                  <Edit3 className={`w-3 h-3 ml-1 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
+                </button>{" "}
+                <span className={theme.textPrimary}>Gift</span>
+              </h1>
+            </div>
 
             {/* Date Section - Clickable to edit */}
             <button 
@@ -1130,7 +1123,9 @@ export default function ProjectDashboard() {
             </button>
 
             {/* Expected Contributors Input */}
-            <div className={`p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border border-border/40 order-7 lg:order-none`}>
+            <div className={`p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 order-7 lg:order-none ${
+              project.expectedContributors ? 'border-green-500/50' : 'border-red-400/50'
+            }`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Expected contributors</span>
