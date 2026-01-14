@@ -131,3 +131,20 @@ Special music-synced video template for Valentine's Day projects:
   - FFmpeg filter chain: `scale,pad,setpts=2*PTS,minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,trim=duration=1,setpts=PTS-STARTPTS`
   - Toggle button appears on hover in clip grid (Timer icon), pink when enabled
   - API endpoint: `PATCH /api/submissions/:id/slow-motion` with `{ slowMotion: boolean }`
+
+### Gift Wrap Animation Feature
+Interactive unwrapping animation for compiled videos:
+- Champagne gold (#C9A36A) wrapping paper with shimmer effect
+- Deep red ribbon and bow decoration
+- Confetti explosion (50 pieces) on unwrap
+- "Tap to unwrap" prompt with recipient name personalization
+- Component: `client/src/components/GiftWrapAnimation.tsx`
+- Wraps VideoPreviewPlayer in ProjectDashboard when compiledVideoUrl exists
+- Auto-resets when a new video compilation is ready
+
+### Dashboard Component Organization
+Shared constants extracted to `client/src/components/dashboard/`:
+- `DashboardContext.tsx`: OCCASION_OPTIONS, PREDEFINED_PROMPTS, THEME_STYLES, getDefaultWhyMessage
+- `ValentineTemplateSection.tsx`: Valentine template UI (created but not yet integrated)
+- `index.ts`: Barrel file for clean imports via `@/components/dashboard`
+- ProjectDashboard.tsx (~3085 lines) imports constants from this module
