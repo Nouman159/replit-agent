@@ -672,7 +672,7 @@ export default function ProjectDashboard() {
             animate={{ opacity: 1, y: 0 }}
           >
             {/* Project Title + Deadline */}
-            <div className="order-1 lg:order-none">
+            <div className="order-1 lg:order-none pl-1">
               <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-bold ${theme.titleFont} tracking-tight leading-tight mb-2`}>
                 <span 
                   onClick={openEditRecipient}
