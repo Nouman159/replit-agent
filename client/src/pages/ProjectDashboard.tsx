@@ -2834,6 +2834,8 @@ function VideoPreviewPlayer({
   return (
     <Card className={`overflow-hidden border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
       <div className={`aspect-square ${theme.bg} dark:from-muted dark:to-muted/50 relative flex items-center justify-center transition-colors duration-300`}>
+        {/* Inner 9:16 container with side margins */}
+        <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 aspect-[9/16] h-full rounded-lg overflow-hidden shadow-lg">
         {showTitleCard ? (
           <div 
             className="absolute inset-0 transition-opacity duration-500"
@@ -2846,11 +2848,11 @@ function VideoPreviewPlayer({
             />
             
             <div className={`absolute inset-0 flex flex-col items-center justify-center`}>
-              <div className="text-center px-6 relative z-10 bg-black/40 py-8 px-8 rounded-xl backdrop-blur-sm">
-                <p className="text-2xl font-bold text-white mb-2 transition-all duration-300" data-testid="text-occasion-message">
+              <div className="text-center px-4 relative z-10 bg-black/40 py-6 px-6 rounded-xl backdrop-blur-sm">
+                <p className="text-xl font-bold text-white mb-2 transition-all duration-300" data-testid="text-occasion-message">
                   {occasionMessage}
                 </p>
-                <p className="text-sm text-white/80 transition-all duration-300">
+                <p className="text-xs text-white/80 transition-all duration-300">
                   {videosWithUrls.length} video{videosWithUrls.length !== 1 ? 's' : ''} submitted so far
                 </p>
               </div>
@@ -2858,25 +2860,25 @@ function VideoPreviewPlayer({
               {canPlay && !isFading && (
                 <Button 
                   size="lg"
-                  className="mt-6 rounded-full shadow-lg bg-white/90 text-[#0B0B0B] hover:bg-white w-16 h-16"
+                  className="mt-4 rounded-full shadow-lg bg-white/90 text-[#0B0B0B] hover:bg-white w-14 h-14"
                   onClick={handlePlay}
                   data-testid="button-play-preview"
                 >
-                  <Play className="w-8 h-8 ml-1" fill="#0B0B0B" />
+                  <Play className="w-6 h-6 ml-1" fill="#0B0B0B" />
                 </Button>
               )}
             </div>
 
-            <div className="absolute top-4 right-4 z-20">
-              <div className={`px-3 py-2 rounded-full ${theme.accentBg} flex items-center gap-1.5 shadow-lg border-2 border-white dark:border-gray-800`}>
-                <Video className="w-4 h-4 text-white" />
-                <span className="text-white font-bold text-lg" data-testid="badge-video-count">
+            <div className="absolute top-3 right-3 z-20">
+              <div className={`px-2 py-1 rounded-full ${theme.accentBg} flex items-center gap-1 shadow-lg border-2 border-white dark:border-gray-800`}>
+                <Video className="w-3 h-3 text-white" />
+                <span className="text-white font-bold text-sm" data-testid="badge-video-count">
                   {videosWithUrls.length}
                 </span>
               </div>
             </div>
 
-            <div className="absolute bottom-4 left-4 z-20">
+            <div className="absolute bottom-3 left-3 z-20">
               <Button 
                 size="sm" 
                 variant="secondary"
@@ -2941,6 +2943,7 @@ function VideoPreviewPlayer({
             </div>
           </>
         )}
+        </div>
       </div>
     </Card>
   );
