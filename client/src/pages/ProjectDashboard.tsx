@@ -1816,7 +1816,7 @@ export default function ProjectDashboard() {
             <div className="p-4 bg-muted/30 rounded-lg">
               <p className="text-sm font-medium mb-2">Message Preview</p>
               <div className="text-sm">
-                <p className="mb-2">Hey [Name], {user?.fullName || 'You'} invited you to record a video for {project?.recipientFullName}'s {project?.occasionType?.toLowerCase() || 'special occasion'}!</p>
+                <p className="mb-2">We are creating a {project?.occasionType || 'Special Occasion'} Gift for {project?.recipientFullName}. It is a video of their loved ones sending wishes, saying why they love {project?.recipientFullName?.split(" ")[0]}, or any fun message they want to share as well as any fun pics. Submit your pics and videos by {project?.deliveryDeadline ? new Date(project.deliveryDeadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : '[Deadline]'} using this link! Thanks</p>
                 <div className="border-l-2 border-[#C9A36A] pl-3 my-3">
                   {aiSummaryLoading ? (
                     <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
@@ -1846,7 +1846,7 @@ export default function ProjectDashboard() {
                     Regenerate with AI
                   </Button>
                 )}
-                <p className="text-muted-foreground">Record at {shareLink.replace(window.location.origin, '[link]')}</p>
+                <p className="text-muted-foreground">{shareLink.replace(window.location.origin, '[link]')}</p>
               </div>
               <p className="text-xs text-muted-foreground mt-2 text-right">
                 {customInviteMessage.length}/480
@@ -1878,7 +1878,11 @@ export default function ProjectDashboard() {
             <Button 
               variant="outline"
               onClick={async () => {
-                const fullMessage = `Hey, ${user?.fullName || 'We'} invited you to record a video for ${project?.recipientFullName}'s ${project?.occasionType?.toLowerCase() || 'special occasion'}!${customInviteMessage ? '\n\n' + customInviteMessage : ''}\n\nRecord at ${shareLink}`;
+                const deadline = project?.deliveryDeadline 
+                  ? new Date(project.deliveryDeadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) 
+                  : '[Deadline]';
+                const firstName = project?.recipientFullName?.split(" ")[0] || 'them';
+                const fullMessage = `We are creating a ${project?.occasionType || 'Special Occasion'} Gift for ${project?.recipientFullName}. It is a video of their loved ones sending wishes, saying why they love ${firstName}, or any fun message they want to share as well as any fun pics. Submit your pics and videos by ${deadline} using this link!${customInviteMessage ? '\n\n' + customInviteMessage : ''}\n\n${shareLink}\n\nThanks`;
                 await navigator.clipboard.writeText(fullMessage);
                 toast({ title: "Message copied!", description: "Paste it in your group chat or text" });
               }}
