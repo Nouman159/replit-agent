@@ -1,8 +1,31 @@
 import { Switch, Route } from "wouter";
+import { useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+
+// Mobile keyboard optimization - scroll input into view when focused
+function useMobileInputFocus() {
+  useEffect(() => {
+    const handleFocus = (e: FocusEvent) => {
+      const target = e.target as HTMLElement;
+      if (
+        target.tagName === 'INPUT' || 
+        target.tagName === 'TEXTAREA' || 
+        target.getAttribute('contenteditable') === 'true'
+      ) {
+        // Small delay to let keyboard appear
+        setTimeout(() => {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 300);
+      }
+    };
+
+    document.addEventListener('focusin', handleFocus);
+    return () => document.removeEventListener('focusin', handleFocus);
+  }, []);
+}
 import Home from "@/pages/Home";
 import HowItWorks from "@/pages/HowItWorks";
 import Pricing from "@/pages/Pricing";
@@ -47,6 +70,9 @@ function Router() {
 }
 
 function App() {
+  // Enable mobile keyboard optimization globally
+  useMobileInputFocus();
+  
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
