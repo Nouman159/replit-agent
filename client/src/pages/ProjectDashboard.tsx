@@ -1356,20 +1356,7 @@ export default function ProjectDashboard() {
               />
             </div>
 
-            {/* Video & Photo Collector */}
-            <div className="order-10 lg:order-none">
-              <MediaCollector 
-                projectId={project.id}
-                theme={theme}
-                onUploadComplete={() => {
-                  queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
-                }}
-                isAuthenticated={isAuthenticated}
-                onAuthRequired={() => setShowSignupPrompt(true)}
-              />
-            </div>
-
-            {/* Package Selection - Only show when there are submissions */}
+            {/* Package Selection - Right below preview */}
             <div className="order-4 lg:order-none">
             {submissionCount > 0 && (
               <Card className="border-[#C9A36A]/30 bg-white dark:bg-card">
@@ -1474,6 +1461,19 @@ export default function ProjectDashboard() {
                 </CardContent>
               </Card>
             )}
+            </div>
+
+            {/* Video & Photo Collector */}
+            <div className="order-10 lg:order-none">
+              <MediaCollector 
+                projectId={project.id}
+                theme={theme}
+                onUploadComplete={() => {
+                  queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                }}
+                isAuthenticated={isAuthenticated}
+                onAuthRequired={() => setShowSignupPrompt(true)}
+              />
             </div>
 
             
