@@ -673,7 +673,7 @@ export default function ProjectDashboard() {
           >
             {/* Project Title - Combined Name + Occasion */}
             <div className="order-1 lg:order-none">
-              <div className="flex items-center gap-2 flex-wrap mb-4">
+              <div className="flex items-baseline gap-1 flex-wrap mb-4">
                 <button 
                   onClick={openEditRecipient}
                   className="group inline-flex items-center gap-1"
@@ -703,25 +703,7 @@ export default function ProjectDashboard() {
                 </h1>
               </div>
               
-              {/* Style Tabs */}
-              <div className="flex flex-wrap gap-2">
-                {(Object.keys(THEME_STYLES) as ThemeStyle[]).map((key) => (
-                  <Badge 
-                    key={key}
-                    variant={themeStyle === key ? "secondary" : "outline"}
-                    className={`cursor-pointer transition-all ${
-                      themeStyle === key 
-                        ? `${theme.accentBg} text-white` 
-                        : `${theme.textSecondary} hover-elevate`
-                    }`}
-                    onClick={() => setThemeStyle(key)}
-                    data-testid={`button-theme-${key}`}
-                  >
-                    {THEME_STYLES[key].name}
-                  </Badge>
-                ))}
               </div>
-            </div>
 
             {/* Date Section - Clickable to edit */}
             <button 
