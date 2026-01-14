@@ -770,11 +770,19 @@ export default function ContributorUpload() {
                   <ChevronDown className="w-6 h-6 rotate-90" />
                 </Button>
                 
-                {/* Timer display */}
-                <div className="bg-black/60 px-4 py-1.5 rounded-full">
-                  <span className="text-white font-medium text-sm">
-                    {formatTime(recordingTime)}
-                  </span>
+                {/* Timer display with REC indicator */}
+                <div className="flex flex-col items-center gap-1">
+                  <div className="bg-black/60 px-4 py-1.5 rounded-full">
+                    <span className="text-white font-medium text-sm">
+                      {formatTime(recordingTime)}
+                    </span>
+                  </div>
+                  {isRecording && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
+                      <span className="text-white text-xs font-medium">REC</span>
+                    </div>
+                  )}
                 </div>
                 
                 {/* Beauty filter toggle */}
@@ -862,14 +870,6 @@ export default function ContributorUpload() {
                   </motion.div>
                 )}
               </AnimatePresence>
-              
-              {/* Recording indicator */}
-              {isRecording && (
-                <div className="absolute top-20 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2">
-                  <span className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
-                  <span className="text-white text-sm font-medium">REC</span>
-                </div>
-              )}
               
               {/* Bottom controls */}
               <div className="relative z-10 mt-auto pb-8">
