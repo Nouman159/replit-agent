@@ -1370,7 +1370,7 @@ export default function ProjectDashboard() {
             transition={{ delay: 0.1 }}
           >
             {/* Video Preview Player */}
-            <div className="order-3 lg:order-none px-8 lg:px-0 aspect-square">
+            <div className="order-3 lg:order-none mx-4 lg:mx-0">
               <VideoPreviewPlayer
                 submissions={project.submissions || []}
                 recipientName={project.recipientFullName}
@@ -2865,7 +2865,7 @@ function VideoPreviewPlayer({
 
   return (
     <Card className={`overflow-hidden border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
-      <div className={`aspect-[9/16] ${theme.bg} dark:from-muted dark:to-muted/50 relative flex items-center justify-center transition-colors duration-300`}>
+      <div className={`aspect-square ${theme.bg} dark:from-muted dark:to-muted/50 relative flex items-center justify-center transition-colors duration-300`}>
         {showTitleCard ? (
           <div 
             className="absolute inset-0 transition-opacity duration-500"
