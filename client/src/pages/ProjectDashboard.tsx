@@ -674,26 +674,20 @@ export default function ProjectDashboard() {
             {/* Project Title - Combined Name + Occasion */}
             <div className="order-1 lg:order-none mb-4">
               <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-bold ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
-                <button 
+                <span 
                   onClick={openEditRecipient}
-                  className="group inline-flex items-baseline"
-                  data-testid="button-edit-recipient-inline"
-                >
-                  <span className={theme.textPrimary} data-testid="text-project-title">{project.recipientFullName}'s</span>
-                  <Edit3 className={`w-3 h-3 ml-1 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
-                </button>{" "}
-                <button 
+                  className={`${theme.textPrimary} cursor-pointer hover:underline decoration-2 underline-offset-4`}
+                  data-testid="text-project-title"
+                >{project.recipientFullName}'s</span>{" "}
+                <span 
                   onClick={openEditOccasion}
-                  className={`group inline-flex items-baseline ${
+                  className={`${theme.accent} cursor-pointer hover:underline decoration-2 underline-offset-4 ${
                     project.occasionType === "Special Occasion" || !project.occasionType 
                       ? 'px-1 rounded border-2 border-amber-400 bg-amber-50 dark:bg-amber-900/20' 
                       : ''
                   }`}
                   data-testid="button-edit-occasion-inline"
-                >
-                  <span className={theme.accent}>{project.occasionType || "Preview Video"}</span>
-                  <Edit3 className={`w-3 h-3 ml-1 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
-                </button>{" "}
+                >{project.occasionType || "Preview Video"}</span>{" "}
                 <span className={theme.textPrimary}>Gift</span>
               </h1>
             </div>
