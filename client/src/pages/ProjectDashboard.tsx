@@ -464,20 +464,20 @@ export default function ProjectDashboard() {
     }
   });
 
-  const openEditRecipient = () => requireAuth(() => {
+  const openEditRecipient = () => {
     setEditRecipientValue(project?.recipientFullName || "");
     setEditRecipientOpen(true);
-  });
+  };
 
-  const openEditOccasion = () => requireAuth(() => {
+  const openEditOccasion = () => {
     setEditOccasionValue(project?.occasionType || "Special Occasion");
     setEditOccasionOpen(true);
-  });
+  };
 
-  const openEditDeadline = () => requireAuth(() => {
+  const openEditDeadline = () => {
     setEditDeadlineValue(project?.deliveryDeadline ? new Date(project.deliveryDeadline) : undefined);
     setEditDeadlineOpen(true);
-  });
+  };
 
   const saveRecipient = async () => {
     if (editRecipientValue.trim().length < 2) {
@@ -765,7 +765,7 @@ export default function ProjectDashboard() {
                           <Button 
                             size="sm"
                             className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
-                            onClick={() => requireAuth(() => setValentineUploadOpen(true))}
+                            onClick={() => setValentineUploadOpen(true)}
                             data-testid="button-use-valentine-template"
                           >
                             <Music className="w-4 h-4 mr-1" />
@@ -775,7 +775,7 @@ export default function ProjectDashboard() {
                             size="sm"
                             variant="outline"
                             className="border-pink-400 text-pink-600"
-                            onClick={() => requireAuth(() => setValentinePreviewOpen(true))}
+                            onClick={() => setValentinePreviewOpen(true)}
                             data-testid="button-show-preview"
                           >
                             <Play className="w-4 h-4 mr-1" />
@@ -984,7 +984,7 @@ export default function ProjectDashboard() {
                         <Button 
                           size="sm"
                           className="bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"
-                          onClick={() => requireAuth(() => setValentineUploadOpen(true))}
+                          onClick={() => setValentineUploadOpen(true)}
                           data-testid="button-add-clips"
                         >
                           <Upload className="w-4 h-4 mr-1" />
@@ -995,7 +995,7 @@ export default function ProjectDashboard() {
                             size="sm"
                             variant="outline"
                             className="border-pink-400 text-pink-600"
-                            onClick={() => requireAuth(async () => {
+                            onClick={async () => {
                               setIsCompiling(true);
                               try {
                                 const response = await fetch(`/api/projects/${id}/compile-valentine`, { method: "POST" });
@@ -1012,7 +1012,7 @@ export default function ProjectDashboard() {
                               } finally {
                                 setIsCompiling(false);
                               }
-                            })}
+                            }}
                             disabled={isCompiling}
                             data-testid="button-compile-valentine"
                           >
@@ -1028,7 +1028,7 @@ export default function ProjectDashboard() {
                           size="sm"
                           variant="ghost"
                           className="text-pink-600"
-                          onClick={() => requireAuth(() => updateProject.mutate({ useValentineTemplate: false }))}
+                          onClick={() => updateProject.mutate({ useValentineTemplate: false })}
                           data-testid="button-disable-template"
                         >
                           Disable Template
@@ -1042,10 +1042,10 @@ export default function ProjectDashboard() {
 
             {/* Why Section - Message to contributors - Clickable */}
             <button
-              onClick={() => requireAuth(() => {
+              onClick={() => {
                 setEditMessageValue(project.message || "");
                 setEditMessageOpen(true);
-              })}
+              }}
               className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md order-5 lg:order-none ${
                 project.message ? 'border-green-500/50' : 'border-red-400/50'
               }`}
@@ -1061,7 +1061,7 @@ export default function ProjectDashboard() {
                       className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
                       onClick={(e) => {
                         e.stopPropagation();
-                        requireAuth(() => updateProject.mutate({ message: DEFAULT_WHY_MESSAGE }));
+                        updateProject.mutate({ message: DEFAULT_WHY_MESSAGE });
                       }}
                       data-testid="button-use-default-why"
                     >
@@ -1080,11 +1080,11 @@ export default function ProjectDashboard() {
 
             {/* Prompt Questions Section - Clickable */}
             <button
-              onClick={() => requireAuth(() => {
+              onClick={() => {
                 const currentPrompts = project.promptQuestions?.map((p: any) => p.question) || [];
                 setSelectedPrompts(currentPrompts);
                 setEditPromptsOpen(true);
-              })}
+              }}
               className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md order-6 lg:order-none ${
                 project.promptQuestions && project.promptQuestions.length > 0 ? 'border-green-500/50' : 'border-red-400/50'
               }`}
@@ -1131,7 +1131,7 @@ export default function ProjectDashboard() {
                   value={project.expectedContributors || ""}
                   onChange={(e) => {
                     const value = e.target.value ? parseInt(e.target.value) : null;
-                    requireAuth(() => updateProject.mutate({ expectedContributors: value }));
+                    updateProject.mutate({ expectedContributors: value });
                   }}
                   className="w-24 h-8 text-sm"
                   data-testid="input-expected-contributors"

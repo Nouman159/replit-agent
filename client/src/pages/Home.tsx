@@ -185,7 +185,6 @@ export default function Home() {
           </div>
         </div>
       </header>
-
       <section className="relative pt-24 pb-16 lg:pt-32 lg:pb-24 overflow-hidden">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
@@ -209,9 +208,7 @@ export default function Home() {
                 Show someone they are loved with a video gift they'll treasure forever
               </h1>
               
-              <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 leading-relaxed">
-                Collect heartfelt video messages from friends and family with one simple link. We compile them into a beautiful montage and deliver a premium keepsake video card.
-              </p>
+              <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 leading-relaxed">Collect videos from friends and family with one simple link. We compile them into a montage and deliver a premium keepsake video card.</p>
               
               <Link href="/create">
                 <Button 
@@ -267,7 +264,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       <section className="py-6 bg-[#0B0B0B] dark:bg-[#F7F3ED]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16">
@@ -282,7 +278,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       <section className="py-20 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
@@ -329,7 +324,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       <section className="py-20 bg-white dark:bg-[#111]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
@@ -384,7 +378,6 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
-
       <section className="py-20 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
@@ -421,7 +414,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       <section className="py-12 bg-[#0B0B0B] dark:bg-[#F7F3ED]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center">
@@ -447,7 +439,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       <section ref={pricingRef} className="py-20 bg-white dark:bg-[#111]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
@@ -556,7 +547,6 @@ export default function Home() {
           </motion.p>
         </div>
       </section>
-
       <section className="py-20 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <motion.div 
@@ -614,7 +604,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       <section className="py-20 bg-[#0B0B0B] dark:bg-[#F7F3ED]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
           <motion.div
@@ -641,7 +630,6 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
-
       <footer className="py-8 bg-[#F7F3ED] dark:bg-[#0B0B0B] border-t border-[#0B0B0B]/10 dark:border-[#F7F3ED]/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">
@@ -658,7 +646,6 @@ export default function Home() {
           </div>
         </div>
       </footer>
-
       <AnimatePresence>
         {showPromoBar && (
           <motion.div
