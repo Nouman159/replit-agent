@@ -679,7 +679,7 @@ export default function ProjectDashboard() {
                   className="group inline-flex items-center gap-1"
                   data-testid="button-edit-recipient-inline"
                 >
-                  <h1 className={`text-4xl sm:text-5xl font-bold ${theme.textPrimary} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`} data-testid="text-project-title">
+                  <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-bold ${theme.textPrimary} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`} data-testid="text-project-title">
                     {project.recipientFullName}'s
                   </h1>
                   <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
@@ -693,12 +693,12 @@ export default function ProjectDashboard() {
                   }`}
                   data-testid="button-edit-occasion-inline"
                 >
-                  <h1 className={`text-4xl sm:text-5xl font-bold ${theme.accent} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
+                  <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-bold ${theme.accent} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
                     {project.occasionType || "Preview Video"}
                   </h1>
                   <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
                 </button>
-                <h1 className={`text-4xl sm:text-5xl font-bold ${theme.textPrimary} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
+                <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-bold ${theme.textPrimary} ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
                   Gift
                 </h1>
               </div>
@@ -729,14 +729,14 @@ export default function ProjectDashboard() {
               className="text-left w-full group order-2 lg:order-none"
               data-testid="button-edit-deadline"
             >
-              <div className="flex items-center gap-2">
-                <span className={`${theme.textSecondary} ${theme.bodyFont} text-lg`}>Submit videos by</span>
-                <h2 className={`text-2xl font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`${theme.textSecondary} ${theme.bodyFont} text-sm sm:text-base lg:text-lg`}>Submit videos by</span>
+                <h2 className={`text-base sm:text-xl lg:text-2xl font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
                   {project.deliveryDeadline 
                     ? format(new Date(project.deliveryDeadline), "MMMM d, yyyy")
                     : "Set a deadline..."}
                 </h2>
-                <Edit3 className={`w-4 h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
+                <Edit3 className={`w-3 h-3 sm:w-4 sm:h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
               </div>
             </button>
 
