@@ -695,14 +695,6 @@ export default function ContributorUpload() {
               transition={{ delay: 0.45 }}
             >
               <div className="max-w-md mx-auto space-y-3">
-                {/* Face Tune Teaser */}
-                <div className="flex justify-center">
-                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-orange-500/20 to-amber-500/20 border border-orange-400/30">
-                    <Sparkles className="w-4 h-4 text-orange-500" />
-                    <span className="text-sm font-medium text-orange-600 dark:text-orange-400">Record now to unlock face tune filter</span>
-                  </div>
-                </div>
-                
                 <Button 
                   className="w-full h-14 text-base btn-primary-solid rounded-xl" 
                   size="lg"
