@@ -28,6 +28,7 @@ import { useDropzone } from "react-dropzone";
 import { useAuth, useLogout } from "@/hooks/use-auth";
 import { useDebouncedCallback } from "@/hooks/use-debounce";
 import { VideoTrimmer } from "@/components/VideoTrimmer";
+import { GiftWrapAnimation } from "@/components/GiftWrapAnimation";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 import valentinePreviewVideo from "@assets/Vid_2_1768253191183.mp4";
 
@@ -193,6 +194,9 @@ export default function ProjectDashboard() {
   const [reorderMode, setReorderMode] = useState(false);
   const [draggedClipId, setDraggedClipId] = useState<string | null>(null);
   const [deleteClipId, setDeleteClipId] = useState<string | null>(null);
+  
+  // Gift wrap animation state
+  const [giftUnwrapped, setGiftUnwrapped] = useState(false);
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -1369,16 +1373,23 @@ export default function ProjectDashboard() {
           >
             {/* Video Preview Player */}
             <div className="order-3 lg:order-none mx-4 lg:mx-0">
-              <VideoPreviewPlayer
-                submissions={project.submissions || []}
+              <GiftWrapAnimation
+                isReady={Boolean(project.compiledVideoUrl)}
+                onUnwrap={() => setGiftUnwrapped(true)}
                 recipientName={project.recipientFullName}
-                occasionType={project.occasionType}
-                cardImage={cardImage}
-                onUploadImage={() => cardImageInputRef.current?.click()}
-                theme={theme}
-                useValentineTemplate={project.useValentineTemplate || false}
                 compiledVideoUrl={project.compiledVideoUrl}
-              />
+              >
+                <VideoPreviewPlayer
+                  submissions={project.submissions || []}
+                  recipientName={project.recipientFullName}
+                  occasionType={project.occasionType}
+                  cardImage={cardImage}
+                  onUploadImage={() => cardImageInputRef.current?.click()}
+                  theme={theme}
+                  useValentineTemplate={project.useValentineTemplate || false}
+                  compiledVideoUrl={project.compiledVideoUrl}
+                />
+              </GiftWrapAnimation>
               <input
                 type="file"
                 accept="image/*"
