@@ -663,16 +663,16 @@ export default function ProjectDashboard() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
-        <div className="flex flex-col-reverse lg:grid lg:grid-cols-[1fr,400px] gap-8 lg:gap-12">
+        <div className="flex flex-col lg:grid lg:grid-cols-[1fr,400px] gap-6 lg:gap-12">
           
-          {/* Left Column - Project Details */}
+          {/* Left Column - Project Details (Desktop: standard order, Mobile: specific order) */}
           <motion.div 
-            className="space-y-8"
+            className="contents lg:block lg:space-y-8"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >
             {/* Project Title - Combined Name + Occasion */}
-            <div>
+            <div className="order-1 lg:order-none">
               <div className="flex items-center gap-2 flex-wrap mb-4">
                 <button 
                   onClick={openEditRecipient}
@@ -726,7 +726,7 @@ export default function ProjectDashboard() {
             {/* Date Section - Clickable to edit */}
             <button 
               onClick={openEditDeadline}
-              className="text-left w-full group"
+              className="text-left w-full group order-2 lg:order-none"
               data-testid="button-edit-deadline"
             >
               <div className="flex items-center gap-2">
@@ -1080,7 +1080,7 @@ export default function ProjectDashboard() {
                 setEditMessageValue(project.message || "");
                 setEditMessageOpen(true);
               })}
-              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md ${
+              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md order-5 lg:order-none ${
                 project.message ? 'border-green-500/50' : 'border-red-400/50'
               }`}
               data-testid="button-edit-why"
@@ -1119,7 +1119,7 @@ export default function ProjectDashboard() {
                 setSelectedPrompts(currentPrompts);
                 setEditPromptsOpen(true);
               })}
-              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md ${
+              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md order-6 lg:order-none ${
                 project.promptQuestions && project.promptQuestions.length > 0 ? 'border-green-500/50' : 'border-red-400/50'
               }`}
               data-testid="button-edit-prompts"
@@ -1148,7 +1148,7 @@ export default function ProjectDashboard() {
             </button>
 
             {/* Expected Contributors Input */}
-            <div className={`p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border border-border/40`}>
+            <div className={`p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border border-border/40 order-7 lg:order-none`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Expected contributors</span>
@@ -1176,7 +1176,7 @@ export default function ProjectDashboard() {
             {(() => {
               const isReady = project.message && project.promptQuestions && project.promptQuestions.length > 0;
               return (
-                <div className={`p-3 rounded-lg transition-all ${isReady ? 'bg-[#C9A36A]/10 border-2 border-[#C9A36A] shadow-lg' : 'bg-muted/20 border border-border/40'}`}>
+                <div className={`p-3 rounded-lg transition-all order-8 lg:order-none ${isReady ? 'bg-[#C9A36A]/10 border-2 border-[#C9A36A] shadow-lg' : 'bg-muted/20 border border-border/40'}`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center ${isReady ? 'bg-[#C9A36A]' : 'bg-muted'}`}>
@@ -1211,7 +1211,7 @@ export default function ProjectDashboard() {
               );
             })()}
 
-            <div className="space-y-4">
+            <div className="space-y-4 order-11 lg:order-none">
 
               {/* Contributors List */}
               <ContributorsList 
@@ -1226,7 +1226,7 @@ export default function ProjectDashboard() {
             </div>
 
             {/* Quick Actions */}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 order-9 lg:order-none">
               <Button 
                 variant="outline" 
                 size="sm" 
@@ -1272,7 +1272,7 @@ export default function ProjectDashboard() {
             </div>
 
             {/* Submissions List */}
-            <div>
+            <div className="order-12 lg:order-none">
               <div className="flex items-center justify-between mb-4">
                 <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
                   Video Submissions ({project.submissions?.length || 0})
@@ -1387,42 +1387,47 @@ export default function ProjectDashboard() {
 
           {/* Right Column - Preview Card */}
           <motion.div 
-            className="space-y-6"
+            className="contents lg:block lg:space-y-6"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
           >
             {/* Video Preview Player */}
-            <VideoPreviewPlayer
-              submissions={project.submissions || []}
-              recipientName={project.recipientFullName}
-              occasionType={project.occasionType}
-              cardImage={cardImage}
-              onUploadImage={() => cardImageInputRef.current?.click()}
-              theme={theme}
-              useValentineTemplate={project.useValentineTemplate || false}
-              compiledVideoUrl={project.compiledVideoUrl}
-            />
-            <input
-              type="file"
-              accept="image/*"
-              ref={cardImageInputRef}
-              onChange={handleCardImageUpload}
-              className="hidden"
-            />
+            <div className="order-3 lg:order-none px-8 lg:px-0 aspect-square">
+              <VideoPreviewPlayer
+                submissions={project.submissions || []}
+                recipientName={project.recipientFullName}
+                occasionType={project.occasionType}
+                cardImage={cardImage}
+                onUploadImage={() => cardImageInputRef.current?.click()}
+                theme={theme}
+                useValentineTemplate={project.useValentineTemplate || false}
+                compiledVideoUrl={project.compiledVideoUrl}
+              />
+              <input
+                type="file"
+                accept="image/*"
+                ref={cardImageInputRef}
+                onChange={handleCardImageUpload}
+                className="hidden"
+              />
+            </div>
 
             {/* Video & Photo Collector */}
-            <MediaCollector 
-              projectId={project.id}
-              theme={theme}
-              onUploadComplete={() => {
-                queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
-              }}
-              isAuthenticated={isAuthenticated}
-              onAuthRequired={() => setShowSignupPrompt(true)}
-            />
+            <div className="order-10 lg:order-none">
+              <MediaCollector 
+                projectId={project.id}
+                theme={theme}
+                onUploadComplete={() => {
+                  queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                }}
+                isAuthenticated={isAuthenticated}
+                onAuthRequired={() => setShowSignupPrompt(true)}
+              />
+            </div>
 
             {/* Package Selection - Only show when there are submissions */}
+            <div className="order-4 lg:order-none">
             {submissionCount > 0 && (
               <Card className="border-[#C9A36A]/30 bg-white dark:bg-card">
                 <CardContent className="pt-6 space-y-4">
@@ -1505,7 +1510,7 @@ export default function ProjectDashboard() {
                       </div>
 
                       <Button 
-                        className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-xl h-12"
+                        className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-10 text-sm"
                         onClick={() => {
                           toast({
                             title: "Payment coming soon",
@@ -1514,9 +1519,9 @@ export default function ProjectDashboard() {
                         }}
                         data-testid="button-finalize-order"
                       >
-                        <CreditCard className="mr-2 h-4 w-4" />
+                        <CreditCard className="mr-2 h-3.5 w-3.5" />
                         Finalize & Pay
-                        <ArrowRight className="ml-2 h-4 w-4" />
+                        <ArrowRight className="ml-2 h-3.5 w-3.5" />
                       </Button>
                       <p className="text-center text-xs text-muted-foreground">
                         Secure checkout powered by Stripe
@@ -1526,6 +1531,7 @@ export default function ProjectDashboard() {
                 </CardContent>
               </Card>
             )}
+            </div>
 
             
           </motion.div>
