@@ -54,7 +54,12 @@ const PREDEFINED_PROMPTS = [
   "Wish them congratulations",
 ];
 
-const DEFAULT_WHY_MESSAGE = "We're collecting heartfelt video messages from friends and family to celebrate this special occasion. Your video will be compiled into a beautiful keepsake gift they'll treasure forever!";
+// Dynamic default message generator
+const getDefaultWhyMessage = (recipientName: string, occasion: string) => {
+  const name = recipientName || "them";
+  const occasionLower = occasion?.toLowerCase() || "special occasion";
+  return `We're celebrating ${name}'s ${occasionLower} and want to surprise them with video messages from family and friends!`;
+};
 
 type ThemeStyle = "classic" | "elegant";
 
@@ -1073,7 +1078,7 @@ export default function ProjectDashboard() {
                       className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
                       onClick={(e) => {
                         e.stopPropagation();
-                        updateProject.mutate({ message: DEFAULT_WHY_MESSAGE });
+                        updateProject.mutate({ message: getDefaultWhyMessage(project.recipientFullName, project.occasionType) });
                       }}
                       data-testid="button-use-default-why"
                     >
