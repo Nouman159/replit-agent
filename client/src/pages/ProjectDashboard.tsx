@@ -671,9 +671,9 @@ export default function ProjectDashboard() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            {/* Project Title - Combined Name + Occasion */}
-            <div className="order-1 lg:order-none mb-1">
-              <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-bold ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300`}>
+            {/* Project Title + Deadline - Combined in one wrapper for proper spacing */}
+            <div className="order-1 lg:order-none">
+              <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-bold ${theme.titleFont} dark:text-foreground tracking-tight transition-all duration-300 mb-1`}>
                 <span 
                   onClick={openEditRecipient}
                   className={`${theme.textPrimary} cursor-pointer hover:underline decoration-2 underline-offset-4`}
@@ -690,24 +690,24 @@ export default function ProjectDashboard() {
                 >{project.occasionType || "Preview Video"}</span>{" "}
                 <span className={theme.textPrimary}>Gift</span>
               </h1>
+              
+              {/* Date Section - Clickable to edit */}
+              <button 
+                onClick={openEditDeadline}
+                className="text-left w-full group"
+                data-testid="button-edit-deadline"
+              >
+                <div className="flex items-center gap-1 flex-wrap">
+                  <span className={`${theme.textSecondary} ${theme.bodyFont} text-sm sm:text-base lg:text-lg`}>Submit videos by</span>
+                  <h2 className={`text-base sm:text-xl lg:text-2xl font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
+                    {project.deliveryDeadline 
+                      ? format(new Date(project.deliveryDeadline), "MMMM d, yyyy")
+                      : "Set a deadline..."}
+                  </h2>
+                  <Edit3 className={`w-3 h-3 sm:w-4 sm:h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
+                </div>
+              </button>
             </div>
-
-            {/* Date Section - Clickable to edit */}
-            <button 
-              onClick={openEditDeadline}
-              className="text-left w-full group order-2 lg:order-none"
-              data-testid="button-edit-deadline"
-            >
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={`${theme.textSecondary} ${theme.bodyFont} text-sm sm:text-base lg:text-lg`}>Submit videos by</span>
-                <h2 className={`text-base sm:text-xl lg:text-2xl font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
-                  {project.deliveryDeadline 
-                    ? format(new Date(project.deliveryDeadline), "MMMM d, yyyy")
-                    : "Set a deadline..."}
-                </h2>
-                <Edit3 className={`w-3 h-3 sm:w-4 sm:h-4 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
-              </div>
-            </button>
 
             {/* Valentine's Template Section - Moved above Why section */}
             {project.occasionType === "Valentines" && !project.useValentineTemplate && (
