@@ -1040,6 +1040,11 @@ export default function ProjectDashboard() {
               </Card>
             )}
 
+            {/* Video Preview Label */}
+            <div className="order-4 lg:order-none">
+              <p className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide mb-2`}>Video Preview</p>
+            </div>
+
             {/* Why Section - Message to contributors - Clickable */}
             <button
               onClick={() => {
@@ -2833,10 +2838,6 @@ function VideoPreviewPlayer({
 
   return (
     <Card className={`overflow-hidden border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
-      {/* Video Preview Label */}
-      <div className="px-4 py-2">
-        <p className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Video Preview</p>
-      </div>
       <div className={`aspect-square ${theme.bg} dark:from-muted dark:to-muted/50 relative flex items-center justify-center transition-colors duration-300`}>
         {/* Inner 9:16 container with side margins */}
         <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 aspect-[9/16] h-full rounded-lg overflow-hidden shadow-lg">
