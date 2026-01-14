@@ -8,20 +8,36 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { Loader2, Calendar, ArrowRight, ArrowLeft, Heart, Check } from "lucide-react";
+import { Loader2, Calendar, ArrowRight, ArrowLeft, Heart, Check, Gift } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
+
+const OCCASION_OPTIONS = [
+  "Birthday",
+  "Anniversary",
+  "Wedding",
+  "Graduation",
+  "Retirement",
+  "Baby Shower",
+  "Valentines",
+  "Mother's Day",
+  "Father's Day",
+  "Thank You",
+  "Get Well",
+  "Farewell",
+  "Other",
+];
 
 const formSchema = insertProjectSchema.extend({
   ownerEmail: z.string().optional(),
   recipientFullName: z.string().min(2, "Recipient name is required"),
-  occasionType: z.string().optional(),
+  occasionType: z.string().min(1, "Please select an occasion"),
   occasionDate: z.string().optional(),
-  deliveryDeadline: z.string().optional(),
+  deliveryDeadline: z.string().min(1, "Please select a deadline date"),
   message: z.string().optional(),
 });
 
-type Step = "recipient" | "deadline";
+type Step = "recipient" | "occasion" | "deadline";
 
 export default function CreateProject() {
   const [, setLocation] = useLocation();
@@ -42,17 +58,24 @@ export default function CreateProject() {
   });
 
   const recipientName = form.watch("recipientFullName");
+  const occasionType = form.watch("occasionType");
+  const deliveryDeadline = form.watch("deliveryDeadline");
 
   const canProceedFromRecipient = recipientName && recipientName.trim().length >= 2;
+  const canProceedFromOccasion = occasionType && occasionType.length > 0;
+  const canSubmit = deliveryDeadline && deliveryDeadline.length > 0;
 
   const nextStep = () => {
     if (step === "recipient" && canProceedFromRecipient) {
+      setStep("occasion");
+    } else if (step === "occasion" && canProceedFromOccasion) {
       setStep("deadline");
     }
   };
 
   const prevStep = () => {
-    if (step === "deadline") setStep("recipient");
+    if (step === "occasion") setStep("recipient");
+    if (step === "deadline") setStep("occasion");
   };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
@@ -60,7 +83,6 @@ export default function CreateProject() {
       const project = await createProject.mutateAsync({
         ...values,
         ownerEmail: values.ownerEmail || "",
-        occasionType: values.occasionType || "Special Occasion",
         message: values.message || "",
       });
       toast({
@@ -77,7 +99,7 @@ export default function CreateProject() {
     }
   }
 
-  const stepNumber = step === "recipient" ? 1 : 2;
+  const stepNumber = step === "recipient" ? 1 : step === "occasion" ? 2 : 3;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -88,7 +110,7 @@ export default function CreateProject() {
           </Link>
           
           <div className="flex items-center gap-2">
-            {[1, 2].map((num) => (
+            {[1, 2, 3].map((num) => (
               <div 
                 key={num}
                 className={`w-2 h-2 rounded-full transition-colors ${
@@ -121,7 +143,7 @@ export default function CreateProject() {
                       <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
                         <Heart className="w-8 h-8 text-white" />
                       </div>
-                      <p className="text-sm text-muted-foreground mb-2">Step 1 of 2</p>
+                      <p className="text-sm text-muted-foreground mb-2">Step 1 of 3</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">Who is this for?</h1>
                       <p className="text-muted-foreground mt-2">The person who will receive this video gift</p>
                     </div>
@@ -159,6 +181,79 @@ export default function CreateProject() {
                   </motion.div>
                 )}
 
+                {step === "occasion" && (
+                  <motion.div
+                    key="occasion"
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    className="space-y-6"
+                  >
+                    <div className="text-center">
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
+                        <Gift className="w-8 h-8 text-white" />
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-2">Step 2 of 3</p>
+                      <h1 className="text-3xl sm:text-4xl font-bold">What's the occasion?</h1>
+                      <p className="text-muted-foreground mt-2">
+                        Video gift for {recipientName}
+                      </p>
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="occasionType"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <div className="grid grid-cols-2 gap-2">
+                              {OCCASION_OPTIONS.map((occasion) => (
+                                <button
+                                  key={occasion}
+                                  type="button"
+                                  onClick={() => field.onChange(occasion)}
+                                  className={`p-3 rounded-xl border-2 text-sm font-medium transition-all ${
+                                    field.value === occasion
+                                      ? "border-[#C9A36A] bg-[#C9A36A]/10 text-[#C9A36A]"
+                                      : "border-border hover:border-[#C9A36A]/50"
+                                  }`}
+                                  data-testid={`button-occasion-${occasion.toLowerCase().replace(/[^a-z]/g, '-')}`}
+                                >
+                                  {occasion}
+                                </button>
+                              ))}
+                            </div>
+                          </FormControl>
+                          <FormMessage className="text-center" />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="flex gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="lg"
+                        className="h-14 px-6 rounded-xl"
+                        onClick={prevStep}
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="lg"
+                        className="flex-1 h-14 btn-primary-solid rounded-xl"
+                        disabled={!canProceedFromOccasion}
+                        onClick={nextStep}
+                        data-testid="button-next-occasion"
+                      >
+                        Continue
+                        <ArrowRight className="ml-2 w-4 h-4" />
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+
                 {step === "deadline" && (
                   <motion.div
                     key="deadline"
@@ -171,10 +266,10 @@ export default function CreateProject() {
                       <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
                         <Calendar className="w-8 h-8 text-white" />
                       </div>
-                      <p className="text-sm text-muted-foreground mb-2">Step 2 of 2</p>
+                      <p className="text-sm text-muted-foreground mb-2">Step 3 of 3</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">When do you need it?</h1>
                       <p className="text-muted-foreground mt-2">
-                        Video gift for {recipientName}
+                        {recipientName}'s {occasionType} Gift
                       </p>
                     </div>
 
@@ -200,7 +295,7 @@ export default function CreateProject() {
                     />
 
                     <p className="text-sm text-muted-foreground text-center">
-                      Optional — you can set or change this later
+                      Contributors will be reminded to submit before this date
                     </p>
 
                     <div className="flex gap-3">
@@ -217,7 +312,7 @@ export default function CreateProject() {
                         type="submit"
                         size="lg"
                         className="flex-1 h-14 btn-primary-solid rounded-xl"
-                        disabled={createProject.isPending}
+                        disabled={createProject.isPending || !canSubmit}
                         data-testid="button-create-project"
                       >
                         {createProject.isPending ? (
