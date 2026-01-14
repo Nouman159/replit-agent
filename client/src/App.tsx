@@ -34,6 +34,7 @@ function Router() {
       <Route path="/vocal/:token" component={VocalRecorder} />
       <Route path="/preview/:token" component={ProjectPreview} />
       <Route path="/p/:id" component={ProjectDashboard} />
+      <Route path="/project/:id" component={ProjectDashboard} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/signup" component={Signup} />
       <Route path="/login" component={Login} />
