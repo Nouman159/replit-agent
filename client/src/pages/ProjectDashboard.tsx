@@ -330,13 +330,14 @@ export default function ProjectDashboard() {
     ? `${window.location.origin}/c/${project.token}`
     : `${window.location.origin}/c/${id}`;
 
-  // Personalize prompt by replacing generic pronouns with recipient's name
+  // Personalize prompt by replacing generic pronouns with recipient's first name
   const personalizePrompt = (prompt: string) => {
-    const name = project?.recipientName || project?.recipientFullName?.split(" ")[0] || "them";
+    const firstName = project?.recipientFullName?.split(" ")[0] || "them";
+    if (firstName === "them") return prompt; // Don't replace if no name available
     return prompt
-      .replace(/\bthem\b/gi, name)
-      .replace(/\bthey\b/gi, name)
-      .replace(/\btheir\b/gi, `${name}'s`);
+      .replace(/\bthem\b/gi, firstName)
+      .replace(/\bthey\b/gi, firstName)
+      .replace(/\btheir\b/gi, `${firstName}'s`);
   };
 
   const copyContributeLink = async () => {
