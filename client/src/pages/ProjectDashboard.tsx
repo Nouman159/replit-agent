@@ -330,6 +330,15 @@ export default function ProjectDashboard() {
     ? `${window.location.origin}/c/${project.token}`
     : `${window.location.origin}/c/${id}`;
 
+  // Personalize prompt by replacing generic pronouns with recipient's name
+  const personalizePrompt = (prompt: string) => {
+    const name = project?.recipientName || project?.recipientFullName?.split(" ")[0] || "them";
+    return prompt
+      .replace(/\bthem\b/gi, name)
+      .replace(/\bthey\b/gi, name)
+      .replace(/\btheir\b/gi, `${name}'s`);
+  };
+
   const copyContributeLink = async () => {
     if (!isAuthenticated) {
       setShowSignupPrompt(true);
@@ -1099,11 +1108,14 @@ export default function ProjectDashboard() {
               </div>
               {project.promptQuestions && project.promptQuestions.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-2">
-                  {project.promptQuestions.slice(0, 3).map((prompt: any, index: number) => (
-                    <Badge key={prompt.id || index} variant="outline" className="text-xs">
-                      {prompt.question.length > 25 ? prompt.question.slice(0, 25) + "..." : prompt.question}
-                    </Badge>
-                  ))}
+                  {project.promptQuestions.slice(0, 3).map((prompt: any, index: number) => {
+                    const personalized = personalizePrompt(prompt.question);
+                    return (
+                      <Badge key={prompt.id || index} variant="outline" className="text-xs">
+                        {personalized.length > 25 ? personalized.slice(0, 25) + "..." : personalized}
+                      </Badge>
+                    );
+                  })}
                   {project.promptQuestions.length > 3 && (
                     <Badge variant="outline" className="text-xs">+{project.promptQuestions.length - 3} more</Badge>
                   )}
