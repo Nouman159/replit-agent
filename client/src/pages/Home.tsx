@@ -9,7 +9,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
-import heroVideo from "@assets/Copy_of_Winning_Ad_Templates_-_Edit_(LinkedIn_Video_Ad)_(6)_1768370043117.mp4";
 
 const pressLogos = [
   { name: "USA Today", text: "USA TODAY" },
@@ -229,16 +228,37 @@ export default function Home() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
             >
-              <div className="relative aspect-[9/16] max-w-[320px] mx-auto lg:max-w-[380px] rounded-2xl overflow-hidden shadow-2xl">
-                <video 
-                  src={heroVideo}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="w-full h-full object-cover"
-                  data-testid="video-hero"
-                />
+              <div className="relative">
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    "https://images.unsplash.com/photo-1531983412531-1f49a365ffed?w=300&h=400&fit=crop",
+                    "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=300&h=400&fit=crop",
+                    "https://images.unsplash.com/photo-1511895426328-dc8714191300?w=300&h=400&fit=crop",
+                    "https://images.unsplash.com/photo-1516575334481-f85287c2c82d?w=300&h=400&fit=crop",
+                  ].map((src, i) => (
+                    <div 
+                      key={i} 
+                      className="aspect-[3/4] rounded-2xl overflow-hidden bg-[#0B0B0B]/10 dark:bg-[#F7F3ED]/10"
+                    >
+                      <img 
+                        src={src} 
+                        alt={`Happy moment ${i + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="absolute -bottom-4 -left-4 bg-white dark:bg-[#1a1a1a] rounded-xl px-4 py-3 shadow-lg border border-[#0B0B0B]/10 dark:border-[#F7F3ED]/10">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-[#C9A36A] flex items-center justify-center">
+                      <Play className="w-4 h-4 text-white fill-white" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-sm text-[#0B0B0B] dark:text-[#F7F3ED]">24 videos collected</p>
+                      <p className="text-xs text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">Ready to compile</p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </motion.div>
           </div>
