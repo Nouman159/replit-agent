@@ -2853,24 +2853,23 @@ function VideoPreviewPlayer({
             />
             
             <div className={`absolute inset-0 flex flex-col items-center justify-center`}>
-              <div className="text-center px-4 relative z-10 bg-black/40 py-6 px-6 rounded-xl backdrop-blur-sm">
-                <p className="text-xl font-bold text-white mb-2 transition-all duration-300" data-testid="text-occasion-message">
-                  {occasionMessage}
-                </p>
-                <p className="text-xs text-white/80 transition-all duration-300">
-                  {videosWithUrls.length} video{videosWithUrls.length !== 1 ? 's' : ''} submitted so far
-                </p>
-              </div>
-              
-              {canPlay && !isFading && (
-                <Button 
-                  size="lg"
-                  className="mt-4 rounded-full shadow-lg bg-white/90 text-[#0B0B0B] hover:bg-white w-14 h-14"
-                  onClick={handlePlay}
-                  data-testid="button-play-preview"
-                >
-                  <Play className="w-6 h-6 ml-1" fill="#0B0B0B" />
-                </Button>
+              {videosWithUrls.length === 0 ? (
+                <div className="text-center px-4 relative z-10 bg-black/40 py-6 px-6 rounded-xl backdrop-blur-sm">
+                  <p className="text-sm text-white/80 transition-all duration-300">
+                    Add videos to watch preview
+                  </p>
+                </div>
+              ) : (
+                canPlay && !isFading && (
+                  <Button 
+                    size="lg"
+                    className="rounded-full shadow-lg bg-white/90 text-[#0B0B0B] hover:bg-white w-14 h-14"
+                    onClick={handlePlay}
+                    data-testid="button-play-preview"
+                  >
+                    <Play className="w-6 h-6 ml-1" fill="#0B0B0B" />
+                  </Button>
+                )
               )}
             </div>
 
