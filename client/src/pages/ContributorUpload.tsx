@@ -555,9 +555,20 @@ export default function ContributorUpload() {
   // Get selected prompts from project.promptQuestions (JSONB array)
   const selectedPrompts: { id: string; question: string }[] = project.promptQuestions || [];
   const hasMultiplePrompts = selectedPrompts.length > 1;
-  const currentPrompt = selectedPrompts[selectedPromptIndex]?.question || 
+  
+  // Personalize prompt by replacing generic pronouns with recipient's name
+  const personalizePrompt = (prompt: string) => {
+    const name = project.recipientName || "them";
+    return prompt
+      .replace(/\bthem\b/gi, name)
+      .replace(/\bthey\b/gi, name)
+      .replace(/\btheir\b/gi, `${name}'s`);
+  };
+  
+  const rawPrompt = selectedPrompts[selectedPromptIndex]?.question || 
     project.message || 
     "Say happy birthday! Then share your favorite thing about them -OR- Your favorite memory with them";
+  const currentPrompt = personalizePrompt(rawPrompt);
 
   // Format deadline for display
   const formatDeadline = (dateStr: string | null) => {
