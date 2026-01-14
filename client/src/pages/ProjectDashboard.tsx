@@ -1817,35 +1817,6 @@ export default function ProjectDashboard() {
               <p className="text-sm font-medium mb-2">Message Preview</p>
               <div className="text-sm">
                 <p className="mb-2">We are creating a {project?.occasionType || 'Special Occasion'} Gift for {project?.recipientFullName}. It is a video of their loved ones sending wishes, saying why they love {project?.recipientFullName?.split(" ")[0]}, or any fun message they want to share as well as any fun pics. Submit your pics and videos by {project?.deliveryDeadline ? new Date(project.deliveryDeadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : '[Deadline]'} using this link! Thanks</p>
-                <div className="border-l-2 border-[#C9A36A] pl-3 my-3">
-                  {aiSummaryLoading ? (
-                    <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Generating a personalized message...
-                    </div>
-                  ) : (
-                    <Textarea
-                      value={customInviteMessage}
-                      onChange={(e) => setCustomInviteMessage(e.target.value)}
-                      placeholder="(Optional) Add a custom note..."
-                      className="min-h-[80px] bg-transparent border-0 p-0 resize-none focus-visible:ring-0"
-                      maxLength={480}
-                      data-testid="input-custom-invite-message"
-                    />
-                  )}
-                </div>
-                {project?.message && !aiSummaryLoading && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={fetchAiSummary}
-                    className="text-xs text-[#C9A36A] hover:text-[#C9A36A]/80"
-                    data-testid="button-regenerate-ai"
-                  >
-                    <RefreshCw className="w-3 h-3 mr-1" />
-                    Regenerate with AI
-                  </Button>
-                )}
                 <p className="text-muted-foreground">{shareLink.replace(window.location.origin, '[link]')}</p>
               </div>
               <p className="text-xs text-muted-foreground mt-2 text-right">
