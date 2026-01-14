@@ -56,9 +56,19 @@ const PREDEFINED_PROMPTS = [
 
 // Dynamic default message generator
 const getDefaultWhyMessage = (recipientName: string, occasion: string) => {
-  const name = recipientName || "them";
   const occasionLower = occasion?.toLowerCase() || "special occasion";
-  return `We're celebrating ${name}'s ${occasionLower} and want to surprise them with video messages from family and friends!`;
+  
+  // If we have a recipient name, use personalized message
+  if (recipientName && recipientName.trim()) {
+    return `We're celebrating ${recipientName}'s ${occasionLower} and want to surprise them with video messages from family and friends!`;
+  }
+  
+  // Choose correct article (a vs an) based on first letter of occasion
+  const vowels = ['a', 'e', 'i', 'o', 'u'];
+  const article = vowels.includes(occasionLower.charAt(0)) ? 'an' : 'a';
+  
+  // Fallback to generic grammatically correct message
+  return `We're celebrating ${article} ${occasionLower} and want to surprise the guest of honor with video messages from family and friends!`;
 };
 
 type ThemeStyle = "classic" | "elegant";

@@ -6,19 +6,31 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 // Mobile keyboard optimization - scroll input into view when focused
+// Only activates on mobile devices (viewport < 768px or touch device)
 function useMobileInputFocus() {
   useEffect(() => {
     const handleFocus = (e: FocusEvent) => {
+      // Only run on mobile devices
+      const isMobile = window.innerWidth < 768 || 'ontouchstart' in window;
+      if (!isMobile) return;
+
       const target = e.target as HTMLElement;
       if (
         target.tagName === 'INPUT' || 
         target.tagName === 'TEXTAREA' || 
         target.getAttribute('contenteditable') === 'true'
       ) {
-        // Small delay to let keyboard appear
-        setTimeout(() => {
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 300);
+        // Check if element is actually obscured (below viewport center)
+        const rect = target.getBoundingClientRect();
+        const viewportHeight = window.innerHeight;
+        const isObscured = rect.bottom > viewportHeight * 0.6;
+        
+        if (isObscured) {
+          // Small delay to let keyboard appear
+          setTimeout(() => {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 300);
+        }
       }
     };
 
