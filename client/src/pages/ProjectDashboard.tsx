@@ -1260,15 +1260,6 @@ export default function ProjectDashboard() {
                 <Bell className="w-4 h-4 mr-2" />
                 Reminders
               </Button>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="rounded-full"
-                data-testid="button-add-message"
-              >
-                <Mail className="w-4 h-4 mr-2" />
-                Add Message
-              </Button>
             </div>
 
             {/* Submissions List */}
