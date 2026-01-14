@@ -613,7 +613,6 @@ export default function ProjectDashboard() {
           </div>
         </div>
       </header>
-
       {/* Floating Action Tab - Right Side */}
       <div className="fixed right-0 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col items-center">
         <div className="bg-[#C9A36A]/90 backdrop-blur-sm rounded-l-xl shadow-xl py-3 px-2 space-y-1">
@@ -661,7 +660,6 @@ export default function ProjectDashboard() {
           </button>
         </div>
       </div>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
         <div className="flex flex-col lg:grid lg:grid-cols-[1fr,400px] gap-6 lg:gap-12">
           
@@ -1039,11 +1037,6 @@ export default function ProjectDashboard() {
                 </CardContent>
               </Card>
             )}
-
-            {/* Video Preview Label */}
-            <div className="order-4 lg:order-none">
-              <p className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide mb-2`}>Video Preview</p>
-            </div>
 
             {/* Why Section - Message to contributors - Clickable */}
             <button
@@ -1615,7 +1608,6 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      
       {/* Delete Clip Confirmation Dialog */}
       <Dialog open={!!deleteClipId} onOpenChange={(open) => !open && setDeleteClipId(null)}>
         <DialogContent className="sm:max-w-md">
@@ -1645,7 +1637,6 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Edit Prompts Dialog - Multi-select */}
       <Dialog open={editPromptsOpen} onOpenChange={setEditPromptsOpen}>
         <DialogContent className="sm:max-w-md">
@@ -1770,7 +1761,6 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Text Blast Dialog */}
       <Dialog open={textBlastOpen} onOpenChange={setTextBlastOpen}>
         <DialogContent className="sm:max-w-md">
@@ -1803,7 +1793,6 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Invite Dialog - Message Crafting */}
       <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
         <DialogContent className="sm:max-w-lg">
@@ -2067,7 +2056,6 @@ export default function ProjectDashboard() {
           </div>
         </DialogContent>
       </Dialog>
-
       {/* Valentine Preview Dialog */}
       <Dialog open={valentinePreviewOpen} onOpenChange={setValentinePreviewOpen}>
         <DialogContent className="max-w-md">
@@ -2104,7 +2092,6 @@ export default function ProjectDashboard() {
           </div>
         </DialogContent>
       </Dialog>
-
       {/* Valentine Upload Dialog */}
       <Dialog open={valentineUploadOpen} onOpenChange={(open) => {
         setValentineUploadOpen(open);
@@ -2154,7 +2141,7 @@ export default function ProjectDashboard() {
               </>
             ) : (
               /* Step 2: Upload clips */
-              (() => {
+              ((() => {
                 const existingClips = project?.submissions?.length || 0;
                 const totalClips = existingClips + valentineVideos.length;
                 const remainingSlots = 13 - existingClips - valentineVideos.length;
@@ -2262,7 +2249,7 @@ export default function ProjectDashboard() {
                     )}
                   </>
                 );
-              })()
+              })())
             )}
 
             <DialogFooter className="gap-2">
@@ -2362,7 +2349,6 @@ export default function ProjectDashboard() {
           </div>
         </DialogContent>
       </Dialog>
-
       {/* Trim Dialog */}
       <Dialog open={trimDialogOpen} onOpenChange={(open) => {
         if (!open) {
@@ -2855,9 +2841,7 @@ function VideoPreviewPlayer({
             <div className={`absolute inset-0 flex flex-col items-center justify-center`}>
               {videosWithUrls.length === 0 ? (
                 <div className="text-center px-4 relative z-10 bg-black/40 py-6 px-6 rounded-xl backdrop-blur-sm">
-                  <p className="text-sm text-white/80 transition-all duration-300">
-                    Add videos to watch preview
-                  </p>
+                  <p className="text-sm text-white/80 transition-all duration-300">No videos submitted yet</p>
                 </div>
               ) : (
                 canPlay && !isFading && (
