@@ -716,7 +716,8 @@ export default function ProjectDashboard() {
 
             {/* Valentine's Template Section - Moved above Why section */}
             {project.occasionType === "Valentines" && !project.useValentineTemplate && (
-              valentineDismissed ? (
+              <div className="order-4 lg:order-none">
+              {valentineDismissed ? (
                 <Button 
                   size="sm"
                   variant="outline"
@@ -794,11 +795,13 @@ export default function ProjectDashboard() {
                     </div>
                   </CardContent>
                 </Card>
-              )
+              )}
+              </div>
             )}
             
             {/* Valentine Template Active Card */}
             {project.useValentineTemplate && (
+              <div className="order-4 lg:order-none">
               <Card className="border-2 border-pink-400/50 bg-gradient-to-r from-pink-50 to-red-50 dark:from-pink-950/30 dark:to-red-950/30 overflow-hidden">
                 <CardContent className="p-4">
                   <div className="flex items-start gap-4">
@@ -1046,6 +1049,7 @@ export default function ProjectDashboard() {
                   </div>
                 </CardContent>
               </Card>
+              </div>
             )}
 
             {/* Why Section - Message to contributors - Clickable */}
@@ -1819,9 +1823,6 @@ export default function ProjectDashboard() {
                 <p className="mb-2">We are creating a {project?.occasionType || 'Special Occasion'} Gift for {project?.recipientFullName}. It is a video of their loved ones sending wishes, saying why they love {project?.recipientFullName?.split(" ")[0]}, or any fun message they want to share as well as any fun pics. Submit your pics and videos by {project?.deliveryDeadline ? new Date(project.deliveryDeadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : '[Deadline]'} using this link! Thanks</p>
                 <p className="text-muted-foreground">{shareLink.replace(window.location.origin, '[link]')}</p>
               </div>
-              <p className="text-xs text-muted-foreground mt-2 text-right">
-                {customInviteMessage.length}/480
-              </p>
             </div>
 
             <div className="p-4 bg-muted/30 rounded-lg">
@@ -1853,7 +1854,7 @@ export default function ProjectDashboard() {
                   ? new Date(project.deliveryDeadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) 
                   : '[Deadline]';
                 const firstName = project?.recipientFullName?.split(" ")[0] || 'them';
-                const fullMessage = `We are creating a ${project?.occasionType || 'Special Occasion'} Gift for ${project?.recipientFullName}. It is a video of their loved ones sending wishes, saying why they love ${firstName}, or any fun message they want to share as well as any fun pics. Submit your pics and videos by ${deadline} using this link!${customInviteMessage ? '\n\n' + customInviteMessage : ''}\n\n${shareLink}\n\nThanks`;
+                const fullMessage = `We are creating a ${project?.occasionType || 'Special Occasion'} Gift for ${project?.recipientFullName}. It is a video of their loved ones sending wishes, saying why they love ${firstName}, or any fun message they want to share as well as any fun pics. Submit your pics and videos by ${deadline} using this link!\n\n${shareLink}\n\nThanks`;
                 await navigator.clipboard.writeText(fullMessage);
                 toast({ title: "Message copied!", description: "Paste it in your group chat or text" });
               }}
