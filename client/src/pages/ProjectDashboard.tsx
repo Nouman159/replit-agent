@@ -1687,7 +1687,7 @@ export default function ProjectDashboard() {
                       }
                     }}
                   />
-                  <span className="text-sm">{prompt}</span>
+                  <span className="text-sm">{personalizePrompt(prompt)}</span>
                 </div>
               ))}
               
@@ -1700,7 +1700,7 @@ export default function ProjectDashboard() {
                   data-testid={`prompt-option-custom-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
                 >
                   <Checkbox checked={true} onCheckedChange={() => setSelectedPrompts(selectedPrompts.filter(p => p !== prompt))} />
-                  <span className="text-sm">{prompt}</span>
+                  <span className="text-sm">{personalizePrompt(prompt)}</span>
                   <Badge variant="secondary" className="text-xs ml-auto">Custom</Badge>
                 </div>
               ))}
