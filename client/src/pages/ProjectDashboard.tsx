@@ -1425,7 +1425,7 @@ export default function ProjectDashboard() {
             </div>
 
             {/* Video & Photo Collector */}
-            <div className="order-10 lg:order-none">
+            <div className="order-10">
               <MediaCollector 
                 projectId={project.id}
                 theme={theme}
