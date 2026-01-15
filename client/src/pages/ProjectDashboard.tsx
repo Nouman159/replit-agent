@@ -1131,6 +1131,19 @@ export default function ProjectDashboard() {
               );
             })()}
 
+            {/* Video & Photo Collector */}
+            <div className="order-10 lg:order-none">
+              <MediaCollector 
+                projectId={project.id}
+                theme={theme}
+                onUploadComplete={() => {
+                  queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                }}
+                isAuthenticated={isAuthenticated}
+                onAuthRequired={() => setShowSignupPrompt(true)}
+              />
+            </div>
+
             <div className="space-y-4 order-11 lg:order-none">
 
               {/* Contributors List */}
@@ -1422,19 +1435,6 @@ export default function ProjectDashboard() {
                 </CardContent>
               </Card>
             )}
-            </div>
-
-            {/* Video & Photo Collector */}
-            <div className="order-10">
-              <MediaCollector 
-                projectId={project.id}
-                theme={theme}
-                onUploadComplete={() => {
-                  queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
-                }}
-                isAuthenticated={isAuthenticated}
-                onAuthRequired={() => setShowSignupPrompt(true)}
-              />
             </div>
 
             
