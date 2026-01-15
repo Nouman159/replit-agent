@@ -85,6 +85,7 @@ export default function ProjectDashboard() {
   const [editOccasionValue, setEditOccasionValue] = useState("");
   const [editDeadlineValue, setEditDeadlineValue] = useState<Date | undefined>(undefined);
   const [editMessageValue, setEditMessageValue] = useState("");
+  const [expectedContributorsValue, setExpectedContributorsValue] = useState<string>("");
   
   // New dialog states
   const [textBlastOpen, setTextBlastOpen] = useState(false);
@@ -255,7 +256,7 @@ export default function ProjectDashboard() {
 
   // Debounced auto-save function
   const debouncedSave = useDebouncedCallback(
-    (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string }) => {
+    (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string; expectedContributors?: number | null }) => {
       // Allow saving for both authenticated users and draft projects (unauthenticated)
       // The backend handles authorization via session
       updateProject.mutate(updates);
@@ -445,6 +446,13 @@ export default function ProjectDashboard() {
     await updateProject.mutateAsync({ deliveryDeadline: deadline });
     setEditDeadlineOpen(false);
   };
+
+  // Sync expected contributors from server to local state
+  React.useEffect(() => {
+    if (project?.expectedContributors !== undefined) {
+      setExpectedContributorsValue(project.expectedContributors?.toString() || "");
+    }
+  }, [project?.expectedContributors]);
 
   if (isLoading || authStateLoading) {
     return (
@@ -1067,7 +1075,7 @@ export default function ProjectDashboard() {
 
             {/* Expected Contributors Input */}
             <div className={`p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 order-7 lg:order-none ${
-              project.expectedContributors ? 'border-green-500/50' : 'border-red-400/50'
+              expectedContributorsValue ? 'border-green-500/50' : 'border-red-400/50'
             }`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -1080,10 +1088,11 @@ export default function ProjectDashboard() {
                   min="1"
                   max="100"
                   placeholder="e.g. 10"
-                  value={project.expectedContributors || ""}
+                  value={expectedContributorsValue}
                   onChange={(e) => {
+                    setExpectedContributorsValue(e.target.value);
                     const value = e.target.value ? parseInt(e.target.value) : null;
-                    updateProject.mutate({ expectedContributors: value });
+                    debouncedSave({ expectedContributors: value });
                   }}
                   className="w-24 h-8 text-sm"
                   data-testid="input-expected-contributors"
