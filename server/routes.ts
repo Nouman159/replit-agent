@@ -378,6 +378,8 @@ export async function registerRoutes(
       createdAt: s.createdAt,
     })).sort((a, b) => {
       // Sort by most recent first
+      if (!a.createdAt) return 1;
+      if (!b.createdAt) return -1;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     }) : [];
 
