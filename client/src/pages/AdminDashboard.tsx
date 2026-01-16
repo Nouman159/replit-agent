@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -11,12 +11,13 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { 
-  LayoutDashboard, Video, Users, Clock, 
-  ArrowRight, CheckCircle, AlertCircle, Megaphone, Pencil, ExternalLink
+  LayoutDashboard, Video, Users, Clock, Database, Eye, Plus,
+  ArrowRight, CheckCircle, AlertCircle, Megaphone, Pencil, ExternalLink, Filter
 } from "lucide-react";
-import { format } from "date-fns";
+import { format, subDays, isAfter, parseISO } from "date-fns";
 import type { Campaign } from "@shared/schema";
 
 interface ProjectWithOwner {
@@ -40,9 +41,19 @@ const OCCASION_OPTIONS = [
   { value: "Other", label: "Other" },
 ];
 
+interface DatabaseStats {
+  database: { pretty_size: string; total_size: string };
+  tables: Array<{ tablename: string; pretty_size: string; total_size: string }>;
+  rowCounts: { profiles: number; projects: number; submissions: number; verification_codes: number };
+  limit: string;
+}
+
 export default function AdminDashboard() {
   const { toast } = useToast();
   const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
+  const [creatingCampaign, setCreatingCampaign] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [dateFilter, setDateFilter] = useState<string>("all");
   const [editForm, setEditForm] = useState({
     title: "",
     subtitle: "",
@@ -52,9 +63,29 @@ export default function AdminDashboard() {
     heroImageUrl: "",
     isActive: true,
   });
+  const [newCampaignForm, setNewCampaignForm] = useState({
+    slug: "",
+    title: "",
+    subtitle: "",
+    description: "",
+    ctaText: "Start Your Project",
+    occasionType: "Birthday",
+    heroImageUrl: "",
+    isActive: true,
+  });
 
   const { data: projects, isLoading } = useQuery<ProjectWithOwner[]>({
     queryKey: ["/api/admin/projects"],
+  });
+
+  const { data: dbStats } = useQuery<DatabaseStats>({
+    queryKey: ["/api/admin/database-stats"],
+    queryFn: async () => {
+      const response = await fetch("/api/admin/database-stats");
+      if (!response.ok) throw new Error("Failed to fetch database stats");
+      return response.json();
+    },
+    refetchInterval: 60000,
   });
 
   const { data: campaigns, isLoading: campaignsLoading } = useQuery<Campaign[]>({
@@ -80,6 +111,30 @@ export default function AdminDashboard() {
     },
   });
 
+  const createCampaignMutation = useMutation({
+    mutationFn: async (data: typeof newCampaignForm) => {
+      return apiRequest("POST", "/api/campaigns", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/campaigns"] });
+      setCreatingCampaign(false);
+      setNewCampaignForm({
+        slug: "",
+        title: "",
+        subtitle: "",
+        description: "",
+        ctaText: "Start Your Project",
+        occasionType: "Birthday",
+        heroImageUrl: "",
+        isActive: true,
+      });
+      toast({ title: "Campaign created", description: "Your new campaign is ready." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to create campaign. The slug may already exist.", variant: "destructive" });
+    },
+  });
+
   const openEditModal = (campaign: Campaign) => {
     setEditForm({
       title: campaign.title,
@@ -101,6 +156,47 @@ export default function AdminDashboard() {
     }
     updateCampaignMutation.mutate({ slug: editingCampaign.slug, data: editForm });
   };
+
+  const handleCreateCampaign = () => {
+    if (!newCampaignForm.slug.trim()) {
+      toast({ title: "Slug required", description: "Please enter a URL slug for the campaign.", variant: "destructive" });
+      return;
+    }
+    if (!newCampaignForm.title.trim()) {
+      toast({ title: "Title required", description: "Please enter a campaign title.", variant: "destructive" });
+      return;
+    }
+    const slug = newCampaignForm.slug.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+    createCampaignMutation.mutate({ ...newCampaignForm, slug });
+  };
+
+  const dbUsagePercent = useMemo(() => {
+    if (!dbStats?.database?.total_size) return 0;
+    const sizeBytes = parseInt(dbStats.database.total_size);
+    const limitBytes = 10 * 1024 * 1024 * 1024;
+    return Math.min((sizeBytes / limitBytes) * 100, 100);
+  }, [dbStats]);
+
+  const totalCampaignViews = useMemo(() => {
+    return campaigns?.reduce((sum, c) => sum + (c.viewCount || 0), 0) || 0;
+  }, [campaigns]);
+
+  const filteredProjects = useMemo(() => {
+    let result = projects || [];
+    if (statusFilter !== "all") {
+      result = result.filter((p) => p.status === statusFilter);
+    }
+    if (dateFilter !== "all") {
+      const now = new Date();
+      const cutoff = dateFilter === "7days" ? subDays(now, 7) :
+                     dateFilter === "30days" ? subDays(now, 30) :
+                     dateFilter === "90days" ? subDays(now, 90) : null;
+      if (cutoff) {
+        result = result.filter((p) => isAfter(parseISO(p.createdAt), cutoff));
+      }
+    }
+    return result;
+  }, [projects, statusFilter, dateFilter]);
 
   const statusColors: Record<string, string> = {
     collecting: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
@@ -136,7 +232,7 @@ export default function AdminDashboard() {
       </div>
 
       <div className="max-w-6xl mx-auto p-4 py-8 space-y-6">
-        <div className="grid gap-4 sm:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
@@ -189,6 +285,22 @@ export default function AdminDashboard() {
               </div>
             </CardContent>
           </Card>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-full bg-purple-100 dark:bg-purple-900/30">
+                    <Database className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                  </div>
+                  <div>
+                    <p className="text-lg font-bold" data-testid="text-db-size">{dbStats?.database?.pretty_size || "..."}</p>
+                    <p className="text-sm text-muted-foreground">of 10 GiB</p>
+                  </div>
+                </div>
+                <Progress value={dbUsagePercent} className="h-1.5" />
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         <Card>
@@ -198,8 +310,15 @@ export default function AdminDashboard() {
                 <Megaphone className="h-5 w-5" />
                 Campaign Landing Pages
               </CardTitle>
-              <CardDescription>Manage landing pages for marketing campaigns (ads, social, etc.)</CardDescription>
+              <CardDescription>
+                Manage landing pages for marketing campaigns. 
+                {totalCampaignViews > 0 && <span className="ml-2 font-medium">{totalCampaignViews.toLocaleString()} total views</span>}
+              </CardDescription>
             </div>
+            <Button onClick={() => setCreatingCampaign(true)} data-testid="button-new-campaign">
+              <Plus className="h-4 w-4 mr-1" />
+              New Campaign
+            </Button>
           </CardHeader>
           <CardContent>
             {campaignsLoading ? (
@@ -223,6 +342,10 @@ export default function AdminDashboard() {
                         {campaign.occasionType && (
                           <Badge variant="outline">{campaign.occasionType}</Badge>
                         )}
+                        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                          <Eye className="h-3.5 w-3.5" />
+                          {(campaign.viewCount || 0).toLocaleString()}
+                        </div>
                       </div>
                       <p className="text-sm text-muted-foreground mt-1 truncate">
                         /lp/{campaign.slug}
@@ -260,18 +383,66 @@ export default function AdminDashboard() {
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>All Projects</CardTitle>
-            <CardDescription>Manage all video gift projects</CardDescription>
+          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Filter className="h-5 w-5" />
+                All Projects
+              </CardTitle>
+              <CardDescription>
+                Manage all video gift projects
+                {(statusFilter !== "all" || dateFilter !== "all") && (
+                  <span className="ml-2">({filteredProjects.length} of {projectList.length})</span>
+                )}
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[140px]" data-testid="select-status-filter">
+                  <SelectValue placeholder="All statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All statuses</SelectItem>
+                  <SelectItem value="collecting">Collecting</SelectItem>
+                  <SelectItem value="ready_to_finalize">Ready to Finalize</SelectItem>
+                  <SelectItem value="compiling">Compiling</SelectItem>
+                  <SelectItem value="review_sent">Review Sent</SelectItem>
+                  <SelectItem value="approved">Approved</SelectItem>
+                  <SelectItem value="shipped">Shipped</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={dateFilter} onValueChange={setDateFilter}>
+                <SelectTrigger className="w-[130px]" data-testid="select-date-filter">
+                  <SelectValue placeholder="All time" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All time</SelectItem>
+                  <SelectItem value="7days">Last 7 days</SelectItem>
+                  <SelectItem value="30days">Last 30 days</SelectItem>
+                  <SelectItem value="90days">Last 90 days</SelectItem>
+                </SelectContent>
+              </Select>
+              {(statusFilter !== "all" || dateFilter !== "all") && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => { setStatusFilter("all"); setDateFilter("all"); }}
+                  data-testid="button-clear-filters"
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <div className="flex justify-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
               </div>
-            ) : projectList.length > 0 ? (
+            ) : filteredProjects.length > 0 ? (
               <div className="space-y-3">
-                {projectList.map((project) => (
+                {filteredProjects.map((project) => (
                   <div 
                     key={project.id}
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-md border bg-card hover-elevate"
@@ -419,6 +590,100 @@ export default function AdminDashboard() {
                 data-testid="button-save-campaign"
               >
                 {updateCampaignMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={creatingCampaign} onOpenChange={setCreatingCampaign}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Create New Campaign</DialogTitle>
+              <DialogDescription>
+                Create a new landing page for your marketing campaign
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="new-slug">URL Slug</Label>
+                <Input
+                  id="new-slug"
+                  value={newCampaignForm.slug}
+                  onChange={(e) => setNewCampaignForm({ ...newCampaignForm, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })}
+                  placeholder="mothers-day-2025"
+                  data-testid="input-new-campaign-slug"
+                />
+                <p className="text-xs text-muted-foreground">Will be accessible at /lp/{newCampaignForm.slug || "your-slug"}</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="new-title">Title</Label>
+                <Input
+                  id="new-title"
+                  value={newCampaignForm.title}
+                  onChange={(e) => setNewCampaignForm({ ...newCampaignForm, title: e.target.value })}
+                  placeholder="Make Mother's Day Unforgettable"
+                  data-testid="input-new-campaign-title"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="new-subtitle">Subtitle</Label>
+                <Input
+                  id="new-subtitle"
+                  value={newCampaignForm.subtitle}
+                  onChange={(e) => setNewCampaignForm({ ...newCampaignForm, subtitle: e.target.value })}
+                  placeholder="Collect heartfelt video messages..."
+                  data-testid="input-new-campaign-subtitle"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="new-description">Description</Label>
+                <Textarea
+                  id="new-description"
+                  value={newCampaignForm.description}
+                  onChange={(e) => setNewCampaignForm({ ...newCampaignForm, description: e.target.value })}
+                  placeholder="Show mom how much she means..."
+                  className="min-h-[80px]"
+                  data-testid="input-new-campaign-description"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="new-occasionType">Occasion Type</Label>
+                <Select
+                  value={newCampaignForm.occasionType}
+                  onValueChange={(value) => setNewCampaignForm({ ...newCampaignForm, occasionType: value })}
+                >
+                  <SelectTrigger data-testid="select-new-campaign-occasion">
+                    <SelectValue placeholder="Select occasion" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {OCCASION_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center gap-3">
+                <Switch
+                  id="new-isActive"
+                  checked={newCampaignForm.isActive}
+                  onCheckedChange={(checked) => setNewCampaignForm({ ...newCampaignForm, isActive: checked })}
+                  data-testid="switch-new-campaign-active"
+                />
+                <Label htmlFor="new-isActive">Launch campaign immediately</Label>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setCreatingCampaign(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={handleCreateCampaign}
+                disabled={createCampaignMutation.isPending}
+                data-testid="button-create-campaign"
+              >
+                {createCampaignMutation.isPending ? "Creating..." : "Create Campaign"}
               </Button>
             </DialogFooter>
           </DialogContent>

@@ -1783,6 +1783,17 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  app.post("/api/campaigns/:slug/view", async (req, res) => {
+    try {
+      const { slug } = req.params;
+      await storage.incrementCampaignViews(slug);
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Campaign view tracking error:", err);
+      res.status(500).json({ message: "Failed to track view" });
+    }
+  });
+
   app.get("/api/campaigns", async (req, res) => {
     try {
       const allCampaigns = await storage.getAllCampaigns();

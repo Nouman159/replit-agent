@@ -369,6 +369,10 @@ export class DatabaseStorage implements IStorage {
     const [updated] = await db.update(campaigns).set(allowedUpdates).where(eq(campaigns.slug, slug)).returning();
     return updated;
   }
+
+  async incrementCampaignViews(slug: string): Promise<void> {
+    await db.update(campaigns).set({ viewCount: sql`COALESCE(view_count, 0) + 1` }).where(eq(campaigns.slug, slug));
+  }
 }
 
 export const storage = new DatabaseStorage();

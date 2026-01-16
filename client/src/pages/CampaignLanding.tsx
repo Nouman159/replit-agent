@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useRoute, Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ export default function CampaignLanding() {
   const [, params] = useRoute("/lp/:slug");
   const [, setLocation] = useLocation();
   const slug = params?.slug;
+  const viewTracked = useRef(false);
 
   const { data: campaign, isLoading, error } = useQuery<Campaign>({
     queryKey: ["/api/campaigns", slug],
@@ -21,6 +23,13 @@ export default function CampaignLanding() {
     },
     enabled: !!slug,
   });
+
+  useEffect(() => {
+    if (campaign && slug && !viewTracked.current) {
+      viewTracked.current = true;
+      fetch(`/api/campaigns/${slug}/view`, { method: "POST" }).catch(() => {});
+    }
+  }, [campaign, slug]);
 
   if (isLoading) {
     return (

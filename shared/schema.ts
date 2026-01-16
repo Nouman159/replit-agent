@@ -165,6 +165,7 @@ export const campaigns = pgTable("campaigns", {
   heroImageUrl: text("hero_image_url"),
   ctaText: text("cta_text").default("Start Your Project"),
   isActive: boolean("is_active").default(true),
+  viewCount: integer("view_count").default(0),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
