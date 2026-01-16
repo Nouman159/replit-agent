@@ -21,6 +21,7 @@ export const profiles = pgTable("profiles", {
   fullName: text("full_name"),
   email: text("email").notNull().unique(),
   phone: text("phone"),
+  passwordHash: text("password_hash"),
   role: roleEnum("role").default("owner"),
   createdAt: timestamp("created_at").defaultNow(),
 });
