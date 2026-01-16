@@ -3,8 +3,8 @@ import { useLocation, Link, useSearch } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { X, ChevronDown, Loader2 } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { X, ChevronDown, Loader2, Eye, EyeOff } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
@@ -42,9 +42,11 @@ export default function Login() {
   }, [searchString]);
   const { toast } = useToast();
   const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [usePassword, setUsePassword] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState<CountryCode>(countryCodes[0]);
 
-  // Redirect already authenticated users to their project(s)
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
       if (redirectUrl) {
@@ -60,13 +62,27 @@ export default function Login() {
   }, [authLoading, isAuthenticated, projects, redirectUrl, setLocation]);
 
   const loginMutation = useMutation({
-    mutationFn: async (data: { phone: string }) => {
-      return apiRequest("POST", "/api/auth/login", data);
+    mutationFn: async (data: { phone: string; password?: string }) => {
+      const response = await apiRequest("POST", "/api/auth/login", data);
+      return response.json();
     },
-    onSuccess: () => {
-      const fullPhone = `${selectedCountry.dialCode}${phone.replace(/\D/g, "")}`;
-      const verifyUrl = `/verify?phone=${encodeURIComponent(fullPhone)}${redirectUrl ? `&redirect=${encodeURIComponent(redirectUrl)}` : ""}`;
-      setLocation(verifyUrl);
+    onSuccess: (data) => {
+      if (data.authenticated) {
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+        if (redirectUrl) {
+          setLocation(redirectUrl);
+        } else if (data.firstProjectId) {
+          setLocation(`/p/${data.firstProjectId}`);
+        } else if (data.projectCount > 1) {
+          setLocation("/my-projects");
+        } else {
+          setLocation("/create");
+        }
+      } else {
+        const fullPhone = `${selectedCountry.dialCode}${phone.replace(/\D/g, "")}`;
+        const verifyUrl = `/verify?phone=${encodeURIComponent(fullPhone)}${redirectUrl ? `&redirect=${encodeURIComponent(redirectUrl)}` : ""}`;
+        setLocation(verifyUrl);
+      }
     },
     onError: (error: Error) => {
       toast({
@@ -87,8 +103,19 @@ export default function Login() {
       });
       return;
     }
+    if (usePassword && !password.trim()) {
+      toast({
+        title: "Required field",
+        description: "Please enter your password",
+        variant: "destructive",
+      });
+      return;
+    }
     const fullPhone = `${selectedCountry.dialCode}${phone.replace(/\D/g, "")}`;
-    loginMutation.mutate({ phone: fullPhone });
+    loginMutation.mutate({ 
+      phone: fullPhone,
+      ...(usePassword ? { password } : {})
+    });
   };
 
   const formatPhoneInput = (value: string) => {
@@ -121,7 +148,7 @@ export default function Login() {
             Welcome back
           </h1>
           <p className="text-muted-foreground text-center mb-8 text-sm">
-            Enter your phone number to sign in
+            Sign in to manage your video gift projects
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -167,16 +194,57 @@ export default function Login() {
               </div>
             </div>
 
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium">
+                  Password {usePassword && <span className="text-destructive">*</span>}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setUsePassword(!usePassword)}
+                  className="text-xs gold-accent hover:underline"
+                  data-testid="button-toggle-auth-method"
+                >
+                  {usePassword ? "Use SMS verification instead" : "Use password instead"}
+                </button>
+              </div>
+              {usePassword && (
+                <div className="relative">
+                  <Input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-14 text-base bg-muted/50 border-border/50 pr-12"
+                    data-testid="input-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    data-testid="button-toggle-password-visibility"
+                  >
+                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
+              )}
+              {!usePassword && (
+                <p className="text-xs text-muted-foreground">
+                  We'll send you a verification code via text message
+                </p>
+              )}
+            </div>
+
             <Button
               type="submit"
               className="w-full h-14 text-base gold-bg hover:opacity-90 mt-8"
-              disabled={loginMutation.isPending || !phone.trim()}
+              disabled={loginMutation.isPending || !phone.trim() || (usePassword && !password.trim())}
               data-testid="button-submit"
             >
               {loginMutation.isPending ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
-                "Continue"
+                usePassword ? "Sign In" : "Continue"
               )}
             </Button>
           </form>

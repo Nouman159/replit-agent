@@ -3,10 +3,10 @@ import { useLocation, Link, useSearch } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { X, ChevronDown, Loader2 } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { X, ChevronDown, Loader2, Eye, EyeOff } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,16 +41,31 @@ export default function Signup() {
   const { toast } = useToast();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [usePassword, setUsePassword] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState<CountryCode>(countryCodes[0]);
 
   const signupMutation = useMutation({
-    mutationFn: async (data: { name: string; phone: string }) => {
-      return apiRequest("POST", "/api/auth/signup", data);
+    mutationFn: async (data: { name: string; phone: string; password?: string }) => {
+      const response = await apiRequest("POST", "/api/auth/signup", data);
+      return response.json();
     },
-    onSuccess: () => {
-      const fullPhone = `${selectedCountry.dialCode}${phone.replace(/\D/g, "")}`;
-      const verifyUrl = `/verify?phone=${encodeURIComponent(fullPhone)}&name=${encodeURIComponent(name)}${redirectUrl ? `&redirect=${encodeURIComponent(redirectUrl)}` : ""}`;
-      setLocation(verifyUrl);
+    onSuccess: (data) => {
+      if (data.authenticated) {
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+        if (redirectUrl) {
+          setLocation(redirectUrl);
+        } else if (data.firstProjectId) {
+          setLocation(`/p/${data.firstProjectId}`);
+        } else {
+          setLocation("/create");
+        }
+      } else {
+        const fullPhone = `${selectedCountry.dialCode}${phone.replace(/\D/g, "")}`;
+        const verifyUrl = `/verify?phone=${encodeURIComponent(fullPhone)}&name=${encodeURIComponent(name)}${redirectUrl ? `&redirect=${encodeURIComponent(redirectUrl)}` : ""}`;
+        setLocation(verifyUrl);
+      }
     },
     onError: (error: Error) => {
       toast({
@@ -71,8 +86,20 @@ export default function Signup() {
       });
       return;
     }
+    if (usePassword && password.length < 6) {
+      toast({
+        title: "Password too short",
+        description: "Password must be at least 6 characters",
+        variant: "destructive",
+      });
+      return;
+    }
     const fullPhone = `${selectedCountry.dialCode}${phone.replace(/\D/g, "")}`;
-    signupMutation.mutate({ name: name.trim(), phone: fullPhone });
+    signupMutation.mutate({ 
+      name: name.trim(), 
+      phone: fullPhone,
+      ...(usePassword ? { password } : {})
+    });
   };
 
   const formatPhoneInput = (value: string) => {
@@ -105,7 +132,7 @@ export default function Signup() {
             Sign up to save your event
           </h1>
           <p className="text-muted-foreground text-center mb-8 text-sm">
-            Your number is only used for verification & event updates. We won't call you or give it to anyone.
+            Create an account to manage your video gift projects
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -165,16 +192,57 @@ export default function Signup() {
               </div>
             </div>
 
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium">
+                  Password {usePassword && <span className="text-destructive">*</span>}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setUsePassword(!usePassword)}
+                  className="text-xs gold-accent hover:underline"
+                  data-testid="button-toggle-auth-method"
+                >
+                  {usePassword ? "Use SMS verification instead" : "Use password instead"}
+                </button>
+              </div>
+              {usePassword && (
+                <div className="relative">
+                  <Input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Create a password (min 6 characters)"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-14 text-base bg-muted/50 border-border/50 pr-12"
+                    data-testid="input-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    data-testid="button-toggle-password-visibility"
+                  >
+                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
+              )}
+              {!usePassword && (
+                <p className="text-xs text-muted-foreground">
+                  We'll send you a verification code via text message
+                </p>
+              )}
+            </div>
+
             <Button
               type="submit"
               className="w-full h-14 text-base gold-bg hover:opacity-90 mt-8"
-              disabled={signupMutation.isPending || !name.trim() || !phone.trim()}
+              disabled={signupMutation.isPending || !name.trim() || !phone.trim() || (usePassword && password.length < 6)}
               data-testid="button-submit"
             >
               {signupMutation.isPending ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
-                "Continue"
+                usePassword ? "Create Account" : "Continue"
               )}
             </Button>
           </form>

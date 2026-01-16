@@ -1,6 +1,7 @@
 import type { Express, Request } from "express";
 import type { Server } from "http";
 import type { Session } from "express-session";
+import bcrypt from "bcrypt";
 
 interface AuthenticatedSession extends Session {
   userId?: string;
@@ -152,7 +153,7 @@ export async function registerRoutes(
   
   app.post("/api/auth/signup", async (req, res) => {
     try {
-      const { name, phone } = req.body;
+      const { name, phone, password } = req.body;
       if (!name || typeof name !== "string" || name.trim().length < 1) {
         return res.status(400).json({ message: "Valid name is required" });
       }
@@ -166,6 +167,53 @@ export async function registerRoutes(
         return res.status(400).json({ message: "An account with this phone number already exists. Please log in." });
       }
 
+      // If password provided, create account directly (skip SMS verification)
+      if (password && typeof password === "string" && password.length >= 6) {
+        const passwordHash = await bcrypt.hash(password, 10);
+        const email = `${phone.replace(/\D/g, "")}@phone.local`;
+        const profile = await storage.createProfile({
+          fullName: name.trim(),
+          email,
+          phone,
+          role: "owner",
+          passwordHash,
+        });
+
+        const session = req.session as AuthenticatedSession;
+        
+        // Claim any draft project from this session
+        let claimedProjectId: string | null = null;
+        if (session.draftProjectId) {
+          const draftProject = await storage.getProject(session.draftProjectId);
+          if (draftProject && !draftProject.ownerId) {
+            await storage.claimDraftProject(session.draftProjectId, profile.id);
+            claimedProjectId = session.draftProjectId;
+            console.log(`[Auth] Claimed draft project ${session.draftProjectId} for user ${profile.id}`);
+          }
+          delete session.draftProjectId;
+        }
+
+        session.userId = profile.id;
+        await new Promise<void>((resolve, reject) => {
+          req.session.save((err) => {
+            if (err) reject(err);
+            else resolve();
+          });
+        });
+
+        const userProjects = await storage.getProjectsByOwnerId(profile.id);
+        const firstProjectId = claimedProjectId || (userProjects.length > 0 ? userProjects[0].id : null);
+
+        return res.json({ 
+          success: true, 
+          authenticated: true,
+          user: { id: profile.id, fullName: profile.fullName, phone: profile.phone },
+          firstProjectId,
+          projectCount: userProjects.length
+        });
+      }
+
+      // Otherwise use SMS verification flow
       // Generate and store verification code
       const code = generateVerificationCode();
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
@@ -186,7 +234,7 @@ export async function registerRoutes(
 
   app.post("/api/auth/login", async (req, res) => {
     try {
-      const { phone } = req.body;
+      const { phone, password } = req.body;
       if (!phone || typeof phone !== "string" || !phoneRegex.test(phone.replace(/[\s\-()]/g, ""))) {
         return res.status(400).json({ message: "Valid phone number is required" });
       }
@@ -197,6 +245,52 @@ export async function registerRoutes(
         return res.status(404).json({ message: "No account found with this phone number. Please sign up first." });
       }
 
+      // If password provided, verify and log in directly
+      if (password && typeof password === "string") {
+        if (!profile.passwordHash) {
+          return res.status(400).json({ message: "This account uses SMS verification. Please use the verification code method." });
+        }
+        
+        const isValid = await bcrypt.compare(password, profile.passwordHash);
+        if (!isValid) {
+          return res.status(401).json({ message: "Invalid password" });
+        }
+
+        const session = req.session as AuthenticatedSession;
+        
+        // Claim any draft project from this session
+        let claimedProjectId: string | null = null;
+        if (session.draftProjectId) {
+          const draftProject = await storage.getProject(session.draftProjectId);
+          if (draftProject && !draftProject.ownerId) {
+            await storage.claimDraftProject(session.draftProjectId, profile.id);
+            claimedProjectId = session.draftProjectId;
+            console.log(`[Auth] Claimed draft project ${session.draftProjectId} for user ${profile.id}`);
+          }
+          delete session.draftProjectId;
+        }
+
+        session.userId = profile.id;
+        await new Promise<void>((resolve, reject) => {
+          req.session.save((err) => {
+            if (err) reject(err);
+            else resolve();
+          });
+        });
+
+        const userProjects = await storage.getProjectsByOwnerId(profile.id);
+        const firstProjectId = claimedProjectId || (userProjects.length > 0 ? userProjects[0].id : null);
+
+        return res.json({ 
+          success: true, 
+          authenticated: true,
+          user: { id: profile.id, fullName: profile.fullName, phone: profile.phone },
+          firstProjectId,
+          projectCount: userProjects.length
+        });
+      }
+
+      // Otherwise use SMS verification flow
       // Generate and store verification code
       const code = generateVerificationCode();
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
