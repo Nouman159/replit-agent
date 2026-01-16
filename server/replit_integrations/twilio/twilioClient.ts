@@ -38,6 +38,11 @@ async function getCredentials() {
   const settings = connectionSettings.settings;
   console.log('[Twilio] Available settings keys:', Object.keys(settings));
   
+  // Log credential prefixes for debugging (not full values for security)
+  const accountSidPrefix = settings.account_sid ? settings.account_sid.substring(0, 4) : 'none';
+  const apiKeyPrefix = settings.api_key ? settings.api_key.substring(0, 4) : 'none';
+  console.log('[Twilio] account_sid prefix:', accountSidPrefix, '| api_key prefix:', apiKeyPrefix);
+  
   // Support both API Key auth and Account SID + Auth Token auth
   cachedCredentials = {
     accountSid: settings.account_sid,
@@ -53,21 +58,37 @@ async function getCredentials() {
 export async function getTwilioClient() {
   const creds = await getCredentials();
   
-  // If we have API key credentials, use API key auth
-  if (creds.apiKey && creds.apiKeySecret && creds.accountSid) {
+  // Validate account_sid starts with AC
+  const hasValidAccountSid = creds.accountSid && creds.accountSid.startsWith('AC');
+  
+  // If we have valid account SID + API key credentials, use API key auth
+  if (hasValidAccountSid && creds.apiKey && creds.apiKeySecret) {
     console.log('[Twilio] Using API Key authentication');
     return twilio(creds.apiKey, creds.apiKeySecret, {
       accountSid: creds.accountSid
     });
   }
   
+  // If account_sid is actually an API key (starts with SK), swap them
+  if (creds.accountSid && creds.accountSid.startsWith('SK') && creds.apiKeySecret) {
+    // The account_sid field might contain the API key, look for real account SID elsewhere
+    console.log('[Twilio] Detected API key in account_sid field - checking api_key field for account SID');
+    if (creds.apiKey && creds.apiKey.startsWith('AC')) {
+      console.log('[Twilio] Using swapped credentials (api_key has account SID)');
+      return twilio(creds.accountSid, creds.apiKeySecret, {
+        accountSid: creds.apiKey
+      });
+    }
+  }
+  
   // Otherwise use standard Account SID + Auth Token
-  if (creds.accountSid && creds.authToken) {
+  if (hasValidAccountSid && creds.authToken) {
     console.log('[Twilio] Using Account SID + Auth Token authentication');
     return twilio(creds.accountSid, creds.authToken);
   }
   
-  throw new Error('Twilio credentials incomplete - need either API Key or Auth Token');
+  console.error('[Twilio] Invalid credentials - account_sid should start with AC, got:', creds.accountSid?.substring(0, 4));
+  throw new Error('Twilio credentials incomplete - account_sid must start with AC');
 }
 
 export async function getTwilioFromPhoneNumber() {
