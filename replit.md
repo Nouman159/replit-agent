@@ -75,6 +75,20 @@ Preferred communication style: Simple, everyday language.
 ### Project Status Workflow
 Projects progress through: `collecting` → `ready_to_finalize` → `compiling` → `review_sent` → `approved` → `shipped` → `completed`
 
+### Campaign Landing Pages
+Marketing campaign system for targeted landing pages:
+- **Database**: `campaigns` table with slug, title, subtitle, description, occasionType, heroImageUrl, ctaText, isActive
+- **Routes**: `/lp/:slug` renders campaign landing page, pre-fills occasion when user starts project
+- **API Endpoints**:
+  - `GET /api/campaigns/:slug` - Fetch active campaign by slug
+  - `GET /api/campaigns` - List all campaigns
+  - `POST /api/campaigns` - Create campaign (admin only)
+  - `PATCH /api/campaigns/:slug` - Update campaign (admin only, validates with updateCampaignSchema)
+- **Admin UI**: Campaigns section in AdminDashboard.tsx with list view and edit modal
+- **Edit Fields**: Title, subtitle, description, CTA text, occasion type, hero image URL, active status
+- **Pre-seeded Campaigns**: 60th-birthday, valentines, retirement, wedding
+- **Usage**: Run ads pointing to `/lp/60th-birthday` etc., users land on themed page and start pre-filled project
+
 ## External Dependencies
 
 ### Database
