@@ -14,6 +14,7 @@ import { db } from "./db";
 import { registerImageRoutes } from "./replit_integrations/image";
 import { generateImage, ai } from "./replit_integrations/image/client";
 import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_integrations/object_storage";
+import { sendSMS } from "./replit_integrations/twilio/twilioClient";
 import { startCleanupJobs, compilationQueue } from "./jobs";
 import multer from "multer";
 import path from "path";
@@ -170,8 +171,11 @@ export async function registerRoutes(
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
       await storage.createVerificationCode(phone, code, expiresAt);
 
-      // In production, send SMS here via Twilio
-      console.log(`[SMS] Verification code for ${phone}: ${code}`);
+      // Send SMS via Twilio
+      const smsResult = await sendSMS(phone, `Your 103Legacy verification code is: ${code}. This code expires in 10 minutes.`);
+      if (!smsResult.success) {
+        console.error(`[SMS] Failed to send verification code to ${phone}:`, smsResult.error);
+      }
 
       res.json({ success: true, message: "Verification code sent" });
     } catch (error) {
@@ -198,8 +202,11 @@ export async function registerRoutes(
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
       await storage.createVerificationCode(phone, code, expiresAt);
 
-      // In production, send SMS here via Twilio
-      console.log(`[SMS] Verification code for ${phone}: ${code}`);
+      // Send SMS via Twilio
+      const smsResult = await sendSMS(phone, `Your 103Legacy verification code is: ${code}. This code expires in 10 minutes.`);
+      if (!smsResult.success) {
+        console.error(`[SMS] Failed to send verification code to ${phone}:`, smsResult.error);
+      }
 
       res.json({ success: true, message: "Verification code sent" });
     } catch (error) {
@@ -300,8 +307,11 @@ export async function registerRoutes(
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
       await storage.createVerificationCode(phone, code, expiresAt);
 
-      // In production, send SMS here via Twilio
-      console.log(`[SMS] Verification code for ${phone}: ${code}`);
+      // Send SMS via Twilio
+      const smsResult = await sendSMS(phone, `Your 103Legacy verification code is: ${code}. This code expires in 10 minutes.`);
+      if (!smsResult.success) {
+        console.error(`[SMS] Failed to send verification code to ${phone}:`, smsResult.error);
+      }
 
       res.json({ success: true, message: "Verification code sent" });
     } catch (error) {
@@ -1403,7 +1413,21 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         }
       }
 
-      // TODO: Integrate Twilio to send welcome messages
+      // Send welcome messages to all members
+      const projectToken = await storage.getProjectToken(projectId);
+      const origin = `https://${req.get('host')}`;
+      
+      for (const member of addedMembers) {
+        const personalizedLink = `${origin}/c/${projectToken}?m=${member.memberToken}`;
+        const welcomeMessage = `Hi ${member.name}! You're part of a group creating a video gift for ${project.recipientFullName}'s ${project.occasionType || "special occasion"}. Record your video here: ${personalizedLink}`;
+        
+        const formattedPhone = member.phone.startsWith('1') ? `+${member.phone}` : `+1${member.phone}`;
+        const smsResult = await sendSMS(formattedPhone, welcomeMessage);
+        if (!smsResult.success) {
+          console.error(`[SMS Group] Failed to send welcome to ${member.phone}:`, smsResult.error);
+        }
+      }
+      
       console.log(`[SMS] Created SMS group for project ${projectId} with ${addedMembers.length} members`);
 
       res.status(201).json({ success: true, memberCount: addedMembers.length });
@@ -1468,10 +1492,14 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       // Compose opt-in message with personalized link
       const optInMessage = `Hi ${name}! You're invited to record a video message for ${project.recipientFullName}'s ${project.occasionType || "special occasion"} gift. Record your video here: ${personalizedLink}`;
       
-      // Log the message (actual Twilio integration would send it)
-      console.log(`[SMS Invite] To: ${cleanPhone}`);
-      console.log(`[SMS Invite] Message: ${optInMessage}`);
-      console.log(`[SMS Invite] Personalized Link: ${personalizedLink}`);
+      // Send SMS via Twilio
+      const formattedPhone = cleanPhone.startsWith('1') ? `+${cleanPhone}` : `+1${cleanPhone}`;
+      const smsResult = await sendSMS(formattedPhone, optInMessage);
+      if (!smsResult.success) {
+        console.error(`[SMS Invite] Failed to send to ${cleanPhone}:`, smsResult.error);
+      } else {
+        console.log(`[SMS Invite] Sent to ${cleanPhone}: ${smsResult.messageId}`);
+      }
 
       // Enable SMS group on the project if not already
       if (!project.smsGroupEnabled) {

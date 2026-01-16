@@ -114,10 +114,15 @@ Projects progress through: `collecting` → `ready_to_finalize` → `compiling` 
 - **Helper Function**: `getLocalVideoPath()` handles cloud vs local video paths
 - **Environment Variables**: `DEFAULT_OBJECT_STORAGE_BUCKET_ID`, `PRIVATE_OBJECT_DIR`, `PUBLIC_OBJECT_SEARCH_PATHS`
 
-### Planned Integrations (hooks prepared)
-- **Resend**: Transactional email service
-- **Twilio**: SMS notifications (optional, disabled by default)
-  - NOTE: Twilio integration not yet configured. To enable AI-powered group texts, set up Twilio via Replit integrations or manually add TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_PHONE_NUMBER as secrets.
+### Active Integrations
+- **Twilio**: SMS notifications for authentication and contributor invites
+  - Integration module: `server/replit_integrations/twilio/twilioClient.ts`
+  - Uses Replit connector for secure credential management
+  - Functions: `sendSMS()`, `getTwilioClient()`, `getTwilioFromPhoneNumber()`
+  - Used for: Verification codes (signup/login), contributor invites, SMS group welcome messages
+
+### Planned Integrations
+- **Resend**: Transactional email service (not yet configured)
 
 ### SMS Group Feature
 The platform includes an AI-powered group text messaging feature that:
@@ -125,7 +130,7 @@ The platform includes an AI-powered group text messaging feature that:
 - Notifies group when someone submits a video (FOMO updates)
 - Sends deadline reminders automatically
 - Database tables: `sms_group_members`, `sms_messages`
-- Requires Twilio integration to send actual messages (currently logs to console)
+- Twilio integration sends actual SMS messages
 
 ### Valentine's Day Template Feature
 Special music-synced video template for Valentine's Day projects:
