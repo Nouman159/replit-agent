@@ -1,9 +1,11 @@
 // Twilio integration using Replit connector
 import twilio from 'twilio';
 
-let connectionSettings: any;
+let cachedCredentials: any = null;
 
 async function getCredentials() {
+  if (cachedCredentials) return cachedCredentials;
+  
   const hostname = process.env.REPLIT_CONNECTORS_HOSTNAME;
   const xReplitToken = process.env.REPL_IDENTITY 
     ? 'repl ' + process.env.REPL_IDENTITY 
@@ -15,7 +17,7 @@ async function getCredentials() {
     throw new Error('X_REPLIT_TOKEN not found for repl/depl');
   }
 
-  connectionSettings = await fetch(
+  const response = await fetch(
     'https://' + hostname + '/api/v2/connection?include_secrets=true&connector_names=twilio',
     {
       headers: {
@@ -23,24 +25,49 @@ async function getCredentials() {
         'X_REPLIT_TOKEN': xReplitToken
       }
     }
-  ).then(res => res.json()).then(data => data.items?.[0]);
-
-  if (!connectionSettings || (!connectionSettings.settings.account_sid || !connectionSettings.settings.api_key || !connectionSettings.settings.api_key_secret)) {
+  );
+  
+  const data = await response.json();
+  const connectionSettings = data.items?.[0];
+  
+  if (!connectionSettings || !connectionSettings.settings) {
+    console.error('[Twilio] No connection settings found:', JSON.stringify(data));
     throw new Error('Twilio not connected');
   }
-  return {
-    accountSid: connectionSettings.settings.account_sid,
-    apiKey: connectionSettings.settings.api_key,
-    apiKeySecret: connectionSettings.settings.api_key_secret,
-    phoneNumber: connectionSettings.settings.phone_number
+  
+  const settings = connectionSettings.settings;
+  console.log('[Twilio] Available settings keys:', Object.keys(settings));
+  
+  // Support both API Key auth and Account SID + Auth Token auth
+  cachedCredentials = {
+    accountSid: settings.account_sid,
+    apiKey: settings.api_key,
+    apiKeySecret: settings.api_key_secret,
+    authToken: settings.auth_token,
+    phoneNumber: settings.phone_number
   };
+  
+  return cachedCredentials;
 }
 
 export async function getTwilioClient() {
-  const { accountSid, apiKey, apiKeySecret } = await getCredentials();
-  return twilio(apiKey, apiKeySecret, {
-    accountSid: accountSid
-  });
+  const creds = await getCredentials();
+  
+  // If we have API key credentials, use API key auth
+  if (creds.apiKey && creds.apiKeySecret && creds.accountSid) {
+    console.log('[Twilio] Using API Key authentication');
+    return twilio(creds.apiKey, creds.apiKeySecret, {
+      accountSid: creds.accountSid
+    });
+  }
+  
+  // Otherwise use standard Account SID + Auth Token
+  if (creds.accountSid && creds.authToken) {
+    console.log('[Twilio] Using Account SID + Auth Token authentication');
+    return twilio(creds.accountSid, creds.authToken);
+  }
+  
+  throw new Error('Twilio credentials incomplete - need either API Key or Auth Token');
 }
 
 export async function getTwilioFromPhoneNumber() {
