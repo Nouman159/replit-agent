@@ -12,6 +12,13 @@ export default function CampaignLanding() {
 
   const { data: campaign, isLoading, error } = useQuery<Campaign>({
     queryKey: ["/api/campaigns", slug],
+    queryFn: async () => {
+      const response = await fetch(`/api/campaigns/${slug}`);
+      if (!response.ok) {
+        throw new Error("Campaign not found");
+      }
+      return response.json();
+    },
     enabled: !!slug,
   });
 

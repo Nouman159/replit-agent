@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertProjectSchema } from "@shared/schema";
@@ -56,6 +56,15 @@ export default function CreateProject() {
       message: "",
     },
   });
+
+  // Read occasion from URL params (from campaign landing pages)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const occasionParam = params.get("occasion");
+    if (occasionParam) {
+      form.setValue("occasionType", occasionParam);
+    }
+  }, [form]);
 
   const recipientName = form.watch("recipientFullName");
   const occasionType = form.watch("occasionType");
