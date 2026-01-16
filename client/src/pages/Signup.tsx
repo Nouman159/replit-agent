@@ -43,7 +43,7 @@ export default function Signup() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [usePassword, setUsePassword] = useState(false);
+  const [usePassword, setUsePassword] = useState(true);
   const [selectedCountry, setSelectedCountry] = useState<CountryCode>(countryCodes[0]);
 
   const signupMutation = useMutation({
