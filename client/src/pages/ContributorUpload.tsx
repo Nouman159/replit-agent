@@ -444,29 +444,45 @@ export default function ContributorUpload() {
     setUploadProgress(0);
     
     try {
-      // First upload the video file
-      const formData = new FormData();
-      formData.append("video", videoFile);
-      
-      const uploadResponse = await fetch(`/api/public/upload/${token}`, {
+      // Step 1: Request presigned URL for cloud upload
+      const urlResponse = await fetch("/api/videos/request-upload-url", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectToken: token,
+          name: videoFile.name,
+          size: videoFile.size,
+          contentType: videoFile.type || "video/mp4",
+        }),
+      });
+      
+      if (!urlResponse.ok) {
+        throw new Error("Failed to get upload URL");
+      }
+      
+      const { uploadURL, objectPath } = await urlResponse.json();
+      setUploadProgress(30);
+      
+      // Step 2: Upload directly to cloud storage
+      const uploadResponse = await fetch(uploadURL, {
+        method: "PUT",
+        body: videoFile,
+        headers: { "Content-Type": videoFile.type || "video/mp4" },
       });
       
       if (!uploadResponse.ok) {
         throw new Error("Failed to upload video");
       }
       
-      const uploadResult = await uploadResponse.json();
       setUploadProgress(100);
       
-      // Then submit the metadata
+      // Step 3: Submit metadata with cloud object path
       submitMutation.mutate({
         contributorName: contributorName.trim(),
         contributorEmail: contributorEmail.trim() || undefined,
-        videoPath: uploadResult.videoPath,
-        videoUrl: uploadResult.videoUrl,
-        durationSeconds: uploadResult.durationSeconds,
+        videoPath: objectPath,
+        videoUrl: objectPath,
+        durationSeconds: Math.round(videoDuration),
         memberToken,
         ...(projectData?.useValentineTemplate && trimStartMs !== null ? {
           trimStartMs,

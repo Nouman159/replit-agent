@@ -173,29 +173,48 @@ export default function VocalRecorder() {
 
   const submitMutation = useMutation({
     mutationFn: async (data: { contributorName: string; contributorEmail?: string; videoBlob: Blob; memberToken?: string }) => {
-      const formData = new FormData();
       // Use appropriate file extension based on MIME type
       const mimeType = data.videoBlob.type;
       const extension = mimeType.includes('mp4') ? 'mp4' : 'webm';
-      formData.append("video", data.videoBlob, `recording.${extension}`);
-      formData.append("contributorName", data.contributorName);
-      if (data.contributorEmail) {
-        formData.append("contributorEmail", data.contributorEmail);
-      }
-      if (data.memberToken) {
-        formData.append("memberToken", data.memberToken);
-      }
+      const contentType = mimeType || `video/${extension}`;
       
-      const response = await fetch(buildUrl("/api/public/submissions/:token/upload", { token: token! }), {
+      // Step 1: Request presigned URL for cloud upload
+      const urlResponse = await fetch("/api/videos/request-upload-url", {
         method: "POST",
-        body: formData,
-        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectToken: token,
+          name: `recording.${extension}`,
+          size: data.videoBlob.size,
+          contentType,
+        }),
       });
       
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Upload failed");
+      if (!urlResponse.ok) {
+        throw new Error("Failed to get upload URL");
       }
+      
+      const { uploadURL, objectPath } = await urlResponse.json();
+      
+      // Step 2: Upload directly to cloud storage
+      const uploadResponse = await fetch(uploadURL, {
+        method: "PUT",
+        body: data.videoBlob,
+        headers: { "Content-Type": contentType },
+      });
+      
+      if (!uploadResponse.ok) {
+        throw new Error("Failed to upload video");
+      }
+      
+      // Step 3: Submit metadata with cloud object path
+      const response = await apiRequest("POST", buildUrl("/api/public/submissions/:token", { token: token! }), {
+        contributorName: data.contributorName,
+        contributorEmail: data.contributorEmail,
+        videoPath: objectPath,
+        videoUrl: objectPath,
+        memberToken: data.memberToken,
+      });
       
       return response.json();
     },

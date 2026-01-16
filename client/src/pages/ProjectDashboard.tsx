@@ -2220,26 +2220,46 @@ export default function ProjectDashboard() {
                         ? crypto.randomUUID() 
                         : null;
                       
-                      // Upload each video using the upload-media endpoint
+                      // Upload each video to cloud storage
                       for (let i = 0; i < valentineVideos.length; i++) {
                         const video = valentineVideos[i];
-                        const formData = new FormData();
-                        formData.append("video", video);
-                        formData.append("contributorName", `Valentine Clip ${i + 1}`);
                         
-                        // For single contributor mode, all clips share the same key
-                        // For multiple contributor mode, each clip gets its own key
-                        const contributorKey = batchKey || crypto.randomUUID();
-                        formData.append("manualContributorKey", contributorKey);
-                        
-                        const response = await fetch(`/api/projects/${id}/upload-media`, {
+                        // Step 1: Get presigned URL for cloud upload
+                        const urlResponse = await fetch(`/api/projects/${id}/request-upload-url`, {
                           method: "POST",
-                          body: formData,
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            name: video.name,
+                            size: video.size,
+                            contentType: video.type || "video/mp4",
+                          }),
                         });
                         
-                        if (!response.ok) {
+                        if (!urlResponse.ok) {
+                          throw new Error(`Failed to get upload URL for clip ${i + 1}`);
+                        }
+                        
+                        const { uploadURL, objectPath } = await urlResponse.json();
+                        
+                        // Step 2: Upload directly to cloud storage
+                        const uploadResponse = await fetch(uploadURL, {
+                          method: "PUT",
+                          body: video,
+                          headers: { "Content-Type": video.type || "video/mp4" },
+                        });
+                        
+                        if (!uploadResponse.ok) {
                           throw new Error(`Upload failed for clip ${i + 1}`);
                         }
+                        
+                        // Step 3: Create submission with cloud object path
+                        const contributorKey = batchKey || crypto.randomUUID();
+                        const response = await apiRequest("POST", `/api/projects/${id}/submissions`, {
+                          contributorName: `Valentine Clip ${i + 1}`,
+                          videoPath: objectPath,
+                          videoUrl: objectPath,
+                          manualContributorKey: contributorKey,
+                        });
                         
                         const submission = await response.json();
                         uploadedSubmissions.push({
@@ -2446,18 +2466,44 @@ function MediaCollector({
     isVideo ? setUploadingVideo(true) : setUploadingPhoto(true);
 
     try {
-      const formData = new FormData();
-      formData.append(isVideo ? "video" : "photo", selectedFile);
-      formData.append("contributorName", contributorName.trim());
-      formData.append("projectId", projectId);
-
-      const response = await fetch(`/api/projects/${projectId}/upload-media`, {
+      // Step 1: Get presigned URL for cloud upload
+      const urlResponse = await fetch(`/api/projects/${projectId}/request-upload-url`, {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: selectedFile.name,
+          size: selectedFile.size,
+          contentType: selectedFile.type || (isVideo ? "video/mp4" : "image/jpeg"),
+        }),
+      });
+      
+      if (!urlResponse.ok) {
+        throw new Error("Failed to get upload URL");
+      }
+      
+      const { uploadURL, objectPath } = await urlResponse.json();
+      
+      // Step 2: Upload directly to cloud storage
+      const uploadResponse = await fetch(uploadURL, {
+        method: "PUT",
+        body: selectedFile,
+        headers: { "Content-Type": selectedFile.type || (isVideo ? "video/mp4" : "image/jpeg") },
+      });
+      
+      if (!uploadResponse.ok) {
+        throw new Error("Upload failed");
+      }
+      
+      // Step 3: Create submission with cloud object path
+      const response = await apiRequest("POST", `/api/projects/${projectId}/submissions`, {
+        contributorName: contributorName.trim(),
+        videoPath: isVideo ? objectPath : undefined,
+        videoUrl: isVideo ? objectPath : undefined,
+        photoUrl: !isVideo ? objectPath : undefined,
       });
 
       if (!response.ok) {
-        throw new Error("Upload failed");
+        throw new Error("Failed to create submission");
       }
 
       toast({

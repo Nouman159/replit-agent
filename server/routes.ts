@@ -13,12 +13,67 @@ import { promptQuestions } from "@shared/schema";
 import { db } from "./db";
 import { registerImageRoutes } from "./replit_integrations/image";
 import { generateImage, ai } from "./replit_integrations/image/client";
+import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_integrations/object_storage";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
 import fs from "fs";
 import ffmpeg from "fluent-ffmpeg";
 import ffmpegStatic from "ffmpeg-static";
+
+// Initialize object storage service
+const objectStorageService = new ObjectStorageService();
+
+// Helper to get local file path for videos (downloads cloud videos to temp if needed)
+async function getLocalVideoPath(videoUrl: string, projectId: string, index: number): Promise<string> {
+  // If it's a cloud storage path, download to temp file
+  if (videoUrl.startsWith('/objects/')) {
+    const tempDir = path.join(uploadDir, projectId, 'temp_downloads');
+    if (!fs.existsSync(tempDir)) {
+      fs.mkdirSync(tempDir, { recursive: true });
+    }
+    
+    // Download from cloud storage
+    const objectFile = await objectStorageService.getObjectEntityFile(videoUrl);
+    const [metadata] = await objectFile.getMetadata();
+    const [buffer] = await objectFile.download();
+    
+    // Determine extension from content type or use mp4 as default
+    const contentType = metadata.contentType || 'video/mp4';
+    let ext = '.mp4';
+    if (contentType.includes('webm')) ext = '.webm';
+    else if (contentType.includes('quicktime') || contentType.includes('mov')) ext = '.mov';
+    else if (contentType.includes('avi')) ext = '.avi';
+    
+    const tempPath = path.join(tempDir, `cloud_video_${index}${ext}`);
+    fs.writeFileSync(tempPath, buffer);
+    
+    return tempPath;
+  }
+  
+  // Local file - extract path from URL
+  if (videoUrl.startsWith('/uploads/')) {
+    return path.join(uploadDir, projectId, path.basename(videoUrl));
+  }
+  
+  return videoUrl;
+}
+
+// Helper to cleanup temp directories
+function cleanupTempDirectories(projectId: string) {
+  try {
+    const tempDownloadsDir = path.join(uploadDir, projectId, 'temp_downloads');
+    if (fs.existsSync(tempDownloadsDir)) {
+      fs.rmSync(tempDownloadsDir, { recursive: true, force: true });
+    }
+    const tempValentineDir = path.join(uploadDir, projectId, 'temp_valentine');
+    if (fs.existsSync(tempValentineDir)) {
+      fs.rmSync(tempValentineDir, { recursive: true, force: true });
+    }
+  } catch (e) {
+    console.log("Temp cleanup warning:", e);
+  }
+}
 
 // Configure ffmpeg path
 if (ffmpegStatic) {
@@ -614,6 +669,56 @@ export async function registerRoutes(
     }
   });
 
+  // Dashboard submissions endpoint (cloud storage) - for project owners to add submissions
+  app.post("/api/projects/:projectId/submissions", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      const { projectId } = req.params;
+      const { contributorName, videoPath, videoUrl, photoUrl, manualContributorKey, durationSeconds } = req.body;
+
+      if (!contributorName) {
+        return res.status(400).json({ message: "Contributor name is required" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      // Authorization check: user must own the project or have a draft session
+      if (project.ownerId && project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized to add submissions to this project" });
+      }
+      if (!project.ownerId && session.draftProjectId !== projectId) {
+        return res.status(403).json({ message: "Not authorized to add submissions to this project" });
+      }
+
+      // Validate object path is from cloud storage (starts with /objects/)
+      if (videoPath && !videoPath.startsWith('/objects/') && !videoPath.startsWith('/uploads/')) {
+        return res.status(400).json({ message: "Invalid video path" });
+      }
+
+      // Get next display order
+      const displayOrder = await storage.getNextDisplayOrder(projectId);
+
+      const submission = await storage.createSubmission({
+        contributorName,
+        projectId,
+        manualContributorKey: manualContributorKey || undefined,
+        videoPath: videoPath || undefined,
+        videoUrl: videoUrl || undefined,
+        photoUrl: photoUrl || undefined,
+        durationSeconds: durationSeconds || undefined,
+        displayOrder,
+      });
+
+      res.status(201).json(submission);
+    } catch (err) {
+      console.error("Dashboard submission error:", err);
+      res.status(500).json({ message: "Failed to create submission" });
+    }
+  });
+
   app.post(api.public.submitVideo.path, async (req, res) => {
     try {
       const token = req.params.token;
@@ -1004,8 +1109,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(400).json({ message: "No videos to compile" });
       }
 
-      // Filter to only submissions with valid video files
-      const validSubmissions = submissions.filter(s => s.videoUrl && fs.existsSync(path.join(uploadDir, projectId, path.basename(s.videoUrl))));
+      // Filter to only submissions with valid video URLs
+      const validSubmissions = submissions.filter(s => s.videoUrl);
       
       if (validSubmissions.length === 0) {
         return res.status(400).json({ message: "No valid video files found" });
@@ -1015,8 +1120,17 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const outputPath = path.join(uploadDir, projectId, outputFilename);
       const outputUrl = `/uploads/${projectId}/${outputFilename}`;
 
-      // Use the concat filter for proper re-encoding of different video formats
-      const inputPaths = validSubmissions.map(s => path.join(uploadDir, projectId, path.basename(s.videoUrl!)));
+      // Download cloud videos and build input paths
+      const inputPaths: string[] = [];
+      const downloadedPaths: string[] = [];
+      for (let i = 0; i < validSubmissions.length; i++) {
+        const sub = validSubmissions[i];
+        const localPath = await getLocalVideoPath(sub.videoUrl!, projectId, i);
+        inputPaths.push(localPath);
+        if (sub.videoUrl!.startsWith('/objects/')) {
+          downloadedPaths.push(localPath);
+        }
+      }
       
       await new Promise<void>((resolve, reject) => {
         let command = ffmpeg();
@@ -1045,6 +1159,9 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           .on("error", (err) => reject(err))
           .run();
       });
+
+      // Clean up temp files
+      cleanupTempDirectories(projectId);
 
       res.json({ 
         previewUrl: outputUrl,
@@ -1076,11 +1193,10 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(400).json({ message: "No videos to compile" });
       }
 
-      // Filter to only submissions with valid video files and trim data
+      // Filter to only submissions with valid video URLs and trim data
       const validSubmissions = submissions.filter(s => 
         s.videoUrl && 
-        s.trimStartMs !== null && 
-        fs.existsSync(path.join(uploadDir, projectId, path.basename(s.videoUrl)))
+        s.trimStartMs !== null
       );
       
       if (validSubmissions.length === 0) {
@@ -1102,13 +1218,18 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       
       const clipDurationSec = 1; // 1 second per clip
       const trimmedClipPaths: string[] = [];
+      const downloadedPaths: string[] = []; // Track downloaded cloud videos for cleanup
       const totalVideoDuration = validSubmissions.length * clipDurationSec;
 
       // Step 1: Trim each clip to the selected segment (muted - video only)
       // For slow motion clips: grab 0.5s of footage, slow to 50% speed to get 1s smooth output
       for (let i = 0; i < validSubmissions.length; i++) {
         const sub = validSubmissions[i];
-        const inputPath = path.join(uploadDir, projectId, path.basename(sub.videoUrl!));
+        // Get local path - downloads cloud videos if needed
+        const inputPath = await getLocalVideoPath(sub.videoUrl!, projectId, i);
+        if (sub.videoUrl!.startsWith('/objects/')) {
+          downloadedPaths.push(inputPath); // Track for cleanup
+        }
         const trimmedPath = path.join(tempDir, `clip_${i}.mp4`);
         const startTime = (sub.trimStartMs || 0) / 1000;
         const isSlowMotion = sub.slowMotion === true;
@@ -1218,12 +1339,12 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         if (fs.existsSync(silentVideoPath)) {
           fs.unlinkSync(silentVideoPath);
         }
-        if (fs.existsSync(tempDir)) {
-          fs.rmdirSync(tempDir);
-        }
       } catch (e) {
-        console.log("Temp cleanup warning:", e);
+        console.log("Temp file cleanup warning:", e);
       }
+      
+      // Clean up temp directories (including downloaded cloud videos)
+      cleanupTempDirectories(projectId);
 
       // Save compiled video URL to project
       await storage.updateProject(projectId, { compiledVideoUrl: outputUrl });
@@ -1368,6 +1489,68 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
   // === AI Image Generation ===
   registerImageRoutes(app);
+
+  // === Cloud Object Storage ===
+  registerObjectStorageRoutes(app);
+
+  // Video-specific cloud upload endpoint - get presigned URL for video upload
+  app.post("/api/videos/request-upload-url", async (req, res) => {
+    try {
+      const { projectToken, name, size, contentType } = req.body;
+
+      if (!projectToken) {
+        return res.status(400).json({ error: "Project token is required" });
+      }
+
+      // Verify the project exists
+      const project = await storage.getProjectByToken(projectToken);
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+
+      // Get presigned URL for upload
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+
+      res.json({
+        uploadURL,
+        objectPath,
+        projectId: project.id,
+        metadata: { name, size, contentType },
+      });
+    } catch (error) {
+      console.error("Error generating video upload URL:", error);
+      res.status(500).json({ error: "Failed to generate upload URL" });
+    }
+  });
+
+  // Dashboard video upload endpoint - get presigned URL for owner uploads
+  app.post("/api/projects/:projectId/request-upload-url", async (req, res) => {
+    try {
+      const { projectId } = req.params;
+      const { name, size, contentType } = req.body;
+
+      // Verify the project exists
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+
+      // Get presigned URL for upload
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+
+      res.json({
+        uploadURL,
+        objectPath,
+        projectId: project.id,
+        metadata: { name, size, contentType },
+      });
+    } catch (error) {
+      console.error("Error generating video upload URL:", error);
+      res.status(500).json({ error: "Failed to generate upload URL" });
+    }
+  });
 
   // Generate greeting card style image for a project
   app.post("/api/projects/:id/generate-card-image", async (req, res) => {

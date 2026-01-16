@@ -99,11 +99,25 @@ Projects progress through: `collecting` → `ready_to_finalize` → `compiling` 
 - **Zod**: Schema validation for API requests/responses
 - **drizzle-zod**: Generate Zod schemas from Drizzle tables
 
+### Cloud Video Storage (App Storage)
+- **Replit App Storage**: Cloud-based file storage for scalable video uploads
+- **Storage Module**: `server/replit_integrations/object_storage/`
+  - `objectStorage.ts`: GCS client, presigned URL generation
+  - `objectAcl.ts`: Access control utilities
+  - `routes.ts`: Object serving endpoints at `/objects/*`
+- **Upload Flow (Presigned URLs)**:
+  1. Client requests presigned URL via `POST /api/videos/request-upload-url`
+  2. Client uploads directly to cloud storage using presigned URL
+  3. Client submits metadata with cloud object path (`/objects/uploads/uuid`)
+- **Video Playback**: Videos served from `/objects/*` route
+- **FFmpeg Integration**: Cloud videos are downloaded to temp files for compilation
+- **Helper Function**: `getLocalVideoPath()` handles cloud vs local video paths
+- **Environment Variables**: `DEFAULT_OBJECT_STORAGE_BUCKET_ID`, `PRIVATE_OBJECT_DIR`, `PUBLIC_OBJECT_SEARCH_PATHS`
+
 ### Planned Integrations (hooks prepared)
 - **Resend**: Transactional email service
 - **Twilio**: SMS notifications (optional, disabled by default)
   - NOTE: Twilio integration not yet configured. To enable AI-powered group texts, set up Twilio via Replit integrations or manually add TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_PHONE_NUMBER as secrets.
-- **File Storage**: Prepared for S3/Supabase storage integration
 
 ### SMS Group Feature
 The platform includes an AI-powered group text messaging feature that:
