@@ -1768,8 +1768,54 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
   
+  // Campaign landing pages
+  app.get("/api/campaigns/:slug", async (req, res) => {
+    try {
+      const { slug } = req.params;
+      const campaign = await storage.getCampaignBySlug(slug);
+      if (!campaign) {
+        return res.status(404).json({ message: "Campaign not found" });
+      }
+      res.json(campaign);
+    } catch (err) {
+      console.error("Campaign fetch error:", err);
+      res.status(500).json({ message: "Failed to fetch campaign" });
+    }
+  });
+
+  app.get("/api/campaigns", async (req, res) => {
+    try {
+      const allCampaigns = await storage.getAllCampaigns();
+      res.json(allCampaigns);
+    } catch (err) {
+      console.error("Campaigns fetch error:", err);
+      res.status(500).json({ message: "Failed to fetch campaigns" });
+    }
+  });
+
+  app.post("/api/campaigns", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const campaign = await storage.createCampaign(req.body);
+      res.status(201).json(campaign);
+    } catch (err) {
+      console.error("Campaign create error:", err);
+      res.status(500).json({ message: "Failed to create campaign" });
+    }
+  });
+
   // Seed function and start background jobs
   seedDatabase();
+  seedCampaigns();
   startCleanupJobs();
 
   return httpServer;
@@ -1783,5 +1829,52 @@ async function seedDatabase() {
       { templateKey: "default", questionText: "What is your favorite memory with them?", order: 2 },
       { templateKey: "default", questionText: "Any final wishes?", order: 3 },
     ]);
+  }
+}
+
+async function seedCampaigns() {
+  const existing = await storage.getAllCampaigns();
+  if (existing.length === 0) {
+    await storage.createCampaign({
+      slug: "60th-birthday",
+      title: "Make Their 60th Unforgettable",
+      subtitle: "Collect heartfelt video messages from friends and family for the ultimate birthday surprise",
+      description: "A milestone birthday deserves a milestone gift. Gather everyone's love in one beautiful keepsake.",
+      occasionType: "Birthday",
+      ctaText: "Start the 60th Birthday Project",
+      isActive: true,
+    });
+    
+    await storage.createCampaign({
+      slug: "valentines",
+      title: "Say 'I Love You' in a Way They'll Never Forget",
+      subtitle: "Create a beautiful video montage of love messages from everyone who cares",
+      description: "Perfect for Valentine's Day, anniversaries, or any day you want to show your love.",
+      occasionType: "Valentines",
+      ctaText: "Create Your Valentine's Gift",
+      isActive: true,
+    });
+
+    await storage.createCampaign({
+      slug: "retirement",
+      title: "Send Them Off in Style",
+      subtitle: "Collect congratulations and memories from colleagues, friends, and family",
+      description: "After years of hard work, celebrate their new chapter with messages from everyone who matters.",
+      occasionType: "Retirement",
+      ctaText: "Start the Retirement Project",
+      isActive: true,
+    });
+
+    await storage.createCampaign({
+      slug: "wedding",
+      title: "A Gift They'll Treasure Forever",
+      subtitle: "Gather video messages from wedding guests for the happy couple",
+      description: "Beyond the registry — a keepsake filled with love, laughter, and well-wishes.",
+      occasionType: "Wedding",
+      ctaText: "Create Wedding Video Gift",
+      isActive: true,
+    });
+
+    console.log("[Seed] Created default campaigns");
   }
 }

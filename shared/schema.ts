@@ -154,6 +154,20 @@ export const verificationCodes = pgTable("verification_codes", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Marketing campaign landing pages
+export const campaigns = pgTable("campaigns", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  subtitle: text("subtitle"),
+  description: text("description"),
+  occasionType: text("occasion_type").notNull(),
+  heroImageUrl: text("hero_image_url"),
+  ctaText: text("cta_text").default("Start Your Project"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const projectsRelations = relations(projects, ({ one, many }) => ({
   owner: one(profiles, { fields: [projects.ownerId], references: [profiles.id] }),
@@ -192,6 +206,7 @@ export const insertInviteeSchema = createInsertSchema(invitees).omit({ id: true,
 export const insertSubmissionSchema = createInsertSchema(submissions).omit({ id: true, createdAt: true, status: true, thumbnailUrl: true });
 export const insertAdminTaskSchema = createInsertSchema(adminTasks).omit({ id: true, createdAt: true });
 export const insertSmsGroupMemberSchema = createInsertSchema(smsGroupMembers).omit({ id: true, createdAt: true, consentStatus: true, hasSubmitted: true, lastMessageAt: true, memberToken: true });
+export const insertCampaignSchema = createInsertSchema(campaigns).omit({ id: true, createdAt: true });
 
 // Types
 export type Profile = typeof profiles.$inferSelect;
@@ -206,6 +221,7 @@ export type ProjectAsset = typeof projectAssets.$inferSelect;
 export type SmsGroupMember = typeof smsGroupMembers.$inferSelect;
 export type SmsMessage = typeof smsMessages.$inferSelect;
 export type VerificationCode = typeof verificationCodes.$inferSelect;
+export type Campaign = typeof campaigns.$inferSelect;
 
 // Insert Types
 export type InsertProfile = z.infer<typeof insertProfileSchema>;
@@ -214,6 +230,7 @@ export type InsertInvitee = z.infer<typeof insertInviteeSchema>;
 export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
 export type InsertAdminTask = z.infer<typeof insertAdminTaskSchema>;
 export type InsertSmsGroupMember = z.infer<typeof insertSmsGroupMemberSchema>;
+export type InsertCampaign = z.infer<typeof insertCampaignSchema>;
 
 // Re-export chat models
 export * from "./models/chat";

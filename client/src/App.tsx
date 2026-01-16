@@ -60,6 +60,7 @@ const ProjectPreview = lazy(() => import("@/pages/ProjectPreview"));
 const MyProjects = lazy(() => import("@/pages/MyProjects"));
 const VocalRecorder = lazy(() => import("@/pages/VocalRecorder"));
 const NotFound = lazy(() => import("@/pages/not-found"));
+const CampaignLanding = lazy(() => import("@/pages/CampaignLanding"));
 
 // Loading spinner for lazy-loaded pages
 function PageLoader() {
@@ -91,6 +92,7 @@ function Router() {
         <Route path="/verify" component={Verify} />
         <Route path="/projects" component={Projects} />
         <Route path="/my-projects" component={MyProjects} />
+        <Route path="/lp/:slug" component={CampaignLanding} />
         <Route component={NotFound} />
       </Switch>
     </Suspense>

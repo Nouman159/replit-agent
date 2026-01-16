@@ -1,12 +1,12 @@
 import { db } from "./db";
 import {
   profiles, projects, projectTokens, invitees, promptQuestions, submissions, 
-  messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes,
+  messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes, campaigns,
   type Profile, type Project, type ProjectToken, type Invitee, type PromptQuestion,
   type Submission, type AdminTask, type MessageLog, type SmsGroupMember, type SmsMessage,
-  type VerificationCode,
+  type VerificationCode, type Campaign,
   type InsertProfile, type InsertProject, type InsertInvitee, type InsertSubmission,
-  type InsertAdminTask, type InsertSmsGroupMember
+  type InsertAdminTask, type InsertSmsGroupMember, type InsertCampaign
 } from "@shared/schema";
 import { eq, desc, sql, asc, and, gt } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -64,6 +64,11 @@ export interface IStorage {
   
   // Delete project
   deleteProject(projectId: string): Promise<void>;
+  
+  // Campaigns
+  getCampaignBySlug(slug: string): Promise<Campaign | undefined>;
+  getAllCampaigns(): Promise<Campaign[]>;
+  createCampaign(campaign: InsertCampaign): Promise<Campaign>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -342,6 +347,20 @@ export class DatabaseStorage implements IStorage {
     await db.delete(projectAssets).where(eq(projectAssets.projectId, projectId));
     // Delete the project itself
     await db.delete(projects).where(eq(projects.id, projectId));
+  }
+
+  async getCampaignBySlug(slug: string): Promise<Campaign | undefined> {
+    const [campaign] = await db.select().from(campaigns).where(and(eq(campaigns.slug, slug), eq(campaigns.isActive, true)));
+    return campaign;
+  }
+
+  async getAllCampaigns(): Promise<Campaign[]> {
+    return db.select().from(campaigns).orderBy(desc(campaigns.createdAt));
+  }
+
+  async createCampaign(campaign: InsertCampaign): Promise<Campaign> {
+    const [newCampaign] = await db.insert(campaigns).values(campaign).returning();
+    return newCampaign;
   }
 }
 
