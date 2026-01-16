@@ -105,13 +105,15 @@ export async function sendSMS(to: string, body: string): Promise<{ success: bool
       throw new Error('Twilio phone number not configured');
     }
     
+    console.log(`[SMS] Sending from: ${fromNumber} to: ${to}`);
+    
     const message = await client.messages.create({
       body,
       from: fromNumber,
       to
     });
     
-    console.log(`[SMS] Sent to ${to}: ${message.sid}`);
+    console.log(`[SMS] Sent successfully - SID: ${message.sid}, Status: ${message.status}`);
     return { success: true, messageId: message.sid };
   } catch (error: any) {
     console.error(`[SMS] Failed to send to ${to}:`, error.message);
