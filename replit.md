@@ -157,11 +157,16 @@ Interactive unwrapping animation for compiled videos:
 - Auto-resets when a new video compilation is ready
 
 ### Dashboard Component Organization
-Shared constants extracted to `client/src/components/dashboard/`:
+Shared constants and helper components extracted to `client/src/components/dashboard/`:
 - `DashboardContext.tsx`: OCCASION_OPTIONS, PREDEFINED_PROMPTS, THEME_STYLES, getDefaultWhyMessage
 - `ValentineTemplateSection.tsx`: Valentine template UI (created but not yet integrated)
 - `index.ts`: Barrel file for clean imports via `@/components/dashboard`
-- ProjectDashboard.tsx (~3085 lines) imports constants from this module
+- `components/`: Extracted helper components for better maintainability
+  - `MediaCollector.tsx`: Video upload/camera recording component
+  - `VideoPreviewPlayer.tsx`: Video playback with gift wrap animation
+  - `ContributorsList.tsx`: Invitee management and submission tracking
+  - `PackageOption.tsx`: Pricing tier selection cards
+- ProjectDashboard.tsx (~2,400 lines) imports constants and components from this module
 
 ### Scalability Improvements (30K+ users)
 Infrastructure optimizations for production scale:
