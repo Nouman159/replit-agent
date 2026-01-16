@@ -484,33 +484,30 @@ export default function Home() {
             </p>
           </motion.div>
 
-          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+          <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
             {/* Standard */}
             <motion.div
-              className="bg-white dark:bg-[#1a1a1a] rounded-3xl p-8 border border-[#0B0B0B]/5 dark:border-[#F7F3ED]/10"
+              className="bg-white dark:bg-[#1a1a1a] rounded-3xl p-6 border border-[#0B0B0B]/5 dark:border-[#F7F3ED]/10"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
             >
+              <div className="mb-4">
+                <h3 className="text-lg font-bold mb-1 text-[#0B0B0B] dark:text-[#F7F3ED]">Standard</h3>
+                <p className="text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 text-xs">Digital montage</p>
+              </div>
               <div className="mb-6">
-                <h3 className="text-xl font-bold mb-1 text-[#0B0B0B] dark:text-[#F7F3ED]">Standard</h3>
-                <p className="text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 text-sm">Everything you need</p>
+                <span className="text-4xl font-bold text-[#0B0B0B] dark:text-[#F7F3ED]">$20</span>
               </div>
-              <div className="mb-8">
-                <span className="text-5xl font-bold text-[#0B0B0B] dark:text-[#F7F3ED]">$95</span>
-                <span className="text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 ml-1">starting</span>
-              </div>
-              <ul className="space-y-4 mb-8">
+              <ul className="space-y-3 mb-6">
                 {[
-                  "Premium video keepsake card",
-                  "1080p embedded screen",
-                  "Unlimited contributors",
                   "Vertical video montage",
-                  "Digital preview before shipping",
-                  "~5 day delivery"
+                  "Unlimited contributors",
+                  "Digital download",
+                  "Basic transitions"
                 ].map((item, i) => (
-                  <li key={i} className="flex items-start gap-3 text-sm text-[#0B0B0B]/80 dark:text-[#F7F3ED]/80">
-                    <Check className="w-5 h-5 text-[#C9A36A] flex-shrink-0 mt-0.5" />
+                  <li key={i} className="flex items-start gap-2 text-sm text-[#0B0B0B]/80 dark:text-[#F7F3ED]/80">
+                    <Check className="w-4 h-4 text-[#C9A36A] flex-shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -519,7 +516,7 @@ export default function Home() {
                 <Button 
                   size="lg" 
                   variant="outline"
-                  className="w-full h-14 font-semibold rounded-full border-[#0B0B0B] dark:border-[#F7F3ED] text-[#0B0B0B] dark:text-[#F7F3ED]"
+                  className="w-full h-12 font-semibold rounded-full border-[#0B0B0B] dark:border-[#F7F3ED] text-[#0B0B0B] dark:text-[#F7F3ED]"
                   data-testid="button-start-standard"
                 >
                   Start Free
@@ -529,34 +526,32 @@ export default function Home() {
 
             {/* Pro Edit */}
             <motion.div
-              className="bg-[#0B0B0B] dark:bg-[#F7F3ED] rounded-3xl p-8 relative overflow-hidden"
+              className="bg-white dark:bg-[#1a1a1a] rounded-3xl p-6 border-2 border-[#C9A36A] relative"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: 0.1 }}
             >
-              <div className="absolute top-0 right-0 bg-[#C9A36A] text-white text-xs font-bold px-4 py-1.5 rounded-bl-xl">
-                MOST POPULAR
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#C9A36A] text-white text-xs font-bold px-3 py-1 rounded-full">
+                POPULAR
+              </div>
+              <div className="mb-4">
+                <h3 className="text-lg font-bold mb-1 text-[#0B0B0B] dark:text-[#F7F3ED]">Pro Edit</h3>
+                <p className="text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 text-xs">Professional polish</p>
               </div>
               <div className="mb-6">
-                <h3 className="text-xl font-bold mb-1 text-[#F7F3ED] dark:text-[#0B0B0B]">Pro Edit</h3>
-                <p className="text-[#F7F3ED]/60 dark:text-[#0B0B0B]/60 text-sm">Professional polish</p>
+                <span className="text-4xl font-bold text-[#0B0B0B] dark:text-[#F7F3ED]">$35</span>
               </div>
-              <div className="mb-8">
-                <span className="text-5xl font-bold text-[#F7F3ED] dark:text-[#0B0B0B]">$145</span>
-                <span className="text-[#F7F3ED]/50 dark:text-[#0B0B0B]/50 ml-1">starting</span>
-              </div>
-              <ul className="space-y-4 mb-8">
+              <ul className="space-y-3 mb-6">
                 {[
                   "Everything in Standard",
                   "Professional captions",
                   "Background music",
                   "Smooth transitions",
-                  "Color correction",
-                  "Priority support"
+                  "Color correction"
                 ].map((item, i) => (
-                  <li key={i} className="flex items-start gap-3 text-sm text-[#F7F3ED]/80 dark:text-[#0B0B0B]/80">
-                    <Check className="w-5 h-5 text-[#C9A36A] flex-shrink-0 mt-0.5" />
+                  <li key={i} className="flex items-start gap-2 text-sm text-[#0B0B0B]/80 dark:text-[#F7F3ED]/80">
+                    <Check className="w-4 h-4 text-[#C9A36A] flex-shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -564,8 +559,49 @@ export default function Home() {
               <Link href="/create" className="block">
                 <Button 
                   size="lg" 
-                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white h-14 font-semibold rounded-full"
+                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white h-12 font-semibold rounded-full"
                   data-testid="button-start-pro"
+                >
+                  Start Free
+                </Button>
+              </Link>
+            </motion.div>
+
+            {/* Video Card */}
+            <motion.div
+              className="bg-[#0B0B0B] dark:bg-[#F7F3ED] rounded-3xl p-6 relative overflow-hidden"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.2 }}
+            >
+              <div className="mb-4">
+                <h3 className="text-lg font-bold mb-1 text-[#F7F3ED] dark:text-[#0B0B0B]">Video Card</h3>
+                <p className="text-[#F7F3ED]/60 dark:text-[#0B0B0B]/60 text-xs">Premium keepsake</p>
+              </div>
+              <div className="mb-6">
+                <span className="text-4xl font-bold text-[#F7F3ED] dark:text-[#0B0B0B]">$100</span>
+              </div>
+              <ul className="space-y-3 mb-6">
+                {[
+                  "Physical video card",
+                  "1080p embedded screen",
+                  "Includes Pro Edit",
+                  "Beautiful linen finish",
+                  "Ships to your door"
+                ].map((item, i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm text-[#F7F3ED]/80 dark:text-[#0B0B0B]/80">
+                    <Check className="w-4 h-4 text-[#C9A36A] flex-shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/create" className="block">
+                <Button 
+                  size="lg" 
+                  variant="outline"
+                  className="w-full h-12 font-semibold rounded-full border-[#F7F3ED] dark:border-[#0B0B0B] text-[#F7F3ED] dark:text-[#0B0B0B]"
+                  data-testid="button-start-card"
                 >
                   Start Free
                 </Button>
