@@ -10,10 +10,8 @@ import { createServer } from "http";
 const app = express();
 const httpServer = createServer(app);
 
-// Trust proxy for secure cookies behind reverse proxy (Replit deployment)
-if (process.env.NODE_ENV === "production") {
-  app.set("trust proxy", 1);
-}
+// Trust proxy for secure cookies and rate limiting behind reverse proxy (Replit)
+app.set("trust proxy", 1);
 
 // Session configuration
 const PostgresStore = pgSession(session);
@@ -97,8 +95,9 @@ const compileLimiter = rateLimit({
 app.use("/api/", generalLimiter);
 app.use("/api/auth/", authLimiter);
 app.use("/api/videos/", uploadLimiter);
-app.use("/api/projects/*/request-upload-url", uploadLimiter);
-app.use("/api/projects/*/compile", compileLimiter);
+app.use(/\/api\/projects\/[^/]+\/request-upload-url/, uploadLimiter);
+app.use(/\/api\/projects\/[^/]+\/submissions\/compile-preview/, compileLimiter);
+app.use(/\/api\/projects\/[^/]+\/compile-valentine/, compileLimiter);
 
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {

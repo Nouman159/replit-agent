@@ -14,12 +14,14 @@ import { db } from "./db";
 import { registerImageRoutes } from "./replit_integrations/image";
 import { generateImage, ai } from "./replit_integrations/image/client";
 import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_integrations/object_storage";
+import { startCleanupJobs, compilationQueue } from "./jobs";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
 import fs from "fs";
 import ffmpeg from "fluent-ffmpeg";
 import ffmpegStatic from "ffmpeg-static";
+import { sql } from "drizzle-orm";
 
 // Initialize object storage service
 const objectStorageService = new ObjectStorageService();
@@ -1595,8 +1597,58 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
   
-  // Seed function
+  // Database size monitoring endpoint (admin only)
+  app.get("/api/admin/database-stats", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      const result = await db.execute(sql`
+        SELECT 
+          pg_database_size(current_database()) as total_bytes,
+          pg_size_pretty(pg_database_size(current_database())) as total_size
+      `);
+      
+      const tableStats = await db.execute(sql`
+        SELECT 
+          tablename as table_name,
+          pg_size_pretty(pg_total_relation_size('public.' || tablename)) as size
+        FROM pg_tables 
+        WHERE schemaname = 'public'
+        ORDER BY pg_total_relation_size('public.' || tablename) DESC
+      `);
+      
+      const rowCounts = await db.execute(sql`
+        SELECT 
+          (SELECT COUNT(*) FROM profiles) as profiles,
+          (SELECT COUNT(*) FROM projects) as projects,
+          (SELECT COUNT(*) FROM submissions) as submissions,
+          (SELECT COUNT(*) FROM verification_codes) as verification_codes
+      `);
+      
+      res.json({
+        database: result.rows[0],
+        tables: tableStats.rows,
+        rowCounts: rowCounts.rows[0],
+        limit: "10 GiB",
+        queueStatus: compilationQueue.getQueueStatus()
+      });
+    } catch (err) {
+      console.error("Database stats error:", err);
+      res.status(500).json({ message: "Failed to get database stats" });
+    }
+  });
+  
+  // Seed function and start background jobs
   seedDatabase();
+  startCleanupJobs();
 
   return httpServer;
 }

@@ -162,3 +162,16 @@ Shared constants extracted to `client/src/components/dashboard/`:
 - `ValentineTemplateSection.tsx`: Valentine template UI (created but not yet integrated)
 - `index.ts`: Barrel file for clean imports via `@/components/dashboard`
 - ProjectDashboard.tsx (~3085 lines) imports constants from this module
+
+### Scalability Improvements (30K+ users)
+Infrastructure optimizations for production scale:
+- **Database Indexes**: Added indexes on all foreign keys and frequently queried columns (projectId, ownerId, phone)
+- **Rate Limiting**: Express rate-limit middleware with tiered limits:
+  - General API: 100 requests/minute
+  - Auth endpoints: 10 requests/15 minutes  
+  - Upload endpoints: 20 requests/minute
+  - Compilation endpoints: 5 requests/5 minutes
+- **Cleanup Jobs**: Hourly job removes expired verification codes from database
+- **Database Monitoring**: `GET /api/admin/database-stats` endpoint returns database size, table sizes, row counts
+- **Compilation Queue**: Background job queue for video compilation (server/jobs/compilationQueue.ts)
+- **Database Limit**: Replit PostgreSQL has 10GB limit - current usage ~9MB (plenty of headroom)
