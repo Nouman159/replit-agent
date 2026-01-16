@@ -1,9 +1,10 @@
 import { Switch, Route } from "wouter";
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Loader2 } from "lucide-react";
 
 // Mobile keyboard optimization - scroll input into view when focused
 // Only activates on mobile devices (viewport < 768px or touch device)
@@ -38,46 +39,61 @@ function useMobileInputFocus() {
     return () => document.removeEventListener('focusin', handleFocus);
   }, []);
 }
+
+// Eager load the home page for fastest initial load
 import Home from "@/pages/Home";
-import HowItWorks from "@/pages/HowItWorks";
-import Pricing from "@/pages/Pricing";
-import FAQ from "@/pages/FAQ";
-import Contact from "@/pages/Contact";
-import CreateProject from "@/pages/CreateProject";
-import ContributorUpload from "@/pages/ContributorUpload";
-import ProjectDashboard from "@/pages/ProjectDashboard";
-import AdminDashboard from "@/pages/AdminDashboard";
-import Signup from "@/pages/Signup";
-import Login from "@/pages/Login";
-import Verify from "@/pages/Verify";
-import Projects from "@/pages/Projects";
-import ProjectPreview from "@/pages/ProjectPreview";
-import MyProjects from "@/pages/MyProjects";
-import VocalRecorder from "@/pages/VocalRecorder";
-import NotFound from "@/pages/not-found";
+
+// Lazy load all other pages - they load only when visited
+const HowItWorks = lazy(() => import("@/pages/HowItWorks"));
+const Pricing = lazy(() => import("@/pages/Pricing"));
+const FAQ = lazy(() => import("@/pages/FAQ"));
+const Contact = lazy(() => import("@/pages/Contact"));
+const CreateProject = lazy(() => import("@/pages/CreateProject"));
+const ContributorUpload = lazy(() => import("@/pages/ContributorUpload"));
+const ProjectDashboard = lazy(() => import("@/pages/ProjectDashboard"));
+const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
+const Signup = lazy(() => import("@/pages/Signup"));
+const Login = lazy(() => import("@/pages/Login"));
+const Verify = lazy(() => import("@/pages/Verify"));
+const Projects = lazy(() => import("@/pages/Projects"));
+const ProjectPreview = lazy(() => import("@/pages/ProjectPreview"));
+const MyProjects = lazy(() => import("@/pages/MyProjects"));
+const VocalRecorder = lazy(() => import("@/pages/VocalRecorder"));
+const NotFound = lazy(() => import("@/pages/not-found"));
+
+// Loading spinner for lazy-loaded pages
+function PageLoader() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[#F7F3ED] dark:bg-[#0B0B0B]">
+      <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A]" />
+    </div>
+  );
+}
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/how-it-works" component={HowItWorks} />
-      <Route path="/pricing" component={Pricing} />
-      <Route path="/faq" component={FAQ} />
-      <Route path="/contact" component={Contact} />
-      <Route path="/create" component={CreateProject} />
-      <Route path="/c/:token" component={ContributorUpload} />
-      <Route path="/vocal/:token" component={VocalRecorder} />
-      <Route path="/preview/:token" component={ProjectPreview} />
-      <Route path="/p/:id" component={ProjectDashboard} />
-      <Route path="/project/:id" component={ProjectDashboard} />
-      <Route path="/admin" component={AdminDashboard} />
-      <Route path="/signup" component={Signup} />
-      <Route path="/login" component={Login} />
-      <Route path="/verify" component={Verify} />
-      <Route path="/projects" component={Projects} />
-      <Route path="/my-projects" component={MyProjects} />
-      <Route component={NotFound} />
-    </Switch>
+    <Suspense fallback={<PageLoader />}>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/how-it-works" component={HowItWorks} />
+        <Route path="/pricing" component={Pricing} />
+        <Route path="/faq" component={FAQ} />
+        <Route path="/contact" component={Contact} />
+        <Route path="/create" component={CreateProject} />
+        <Route path="/c/:token" component={ContributorUpload} />
+        <Route path="/vocal/:token" component={VocalRecorder} />
+        <Route path="/preview/:token" component={ProjectPreview} />
+        <Route path="/p/:id" component={ProjectDashboard} />
+        <Route path="/project/:id" component={ProjectDashboard} />
+        <Route path="/admin" component={AdminDashboard} />
+        <Route path="/signup" component={Signup} />
+        <Route path="/login" component={Login} />
+        <Route path="/verify" component={Verify} />
+        <Route path="/projects" component={Projects} />
+        <Route path="/my-projects" component={MyProjects} />
+        <Route component={NotFound} />
+      </Switch>
+    </Suspense>
   );
 }
 
