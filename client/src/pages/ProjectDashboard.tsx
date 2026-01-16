@@ -16,7 +16,8 @@ import {
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
   MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown,
-  Phone, Send, UserPlus, Upload, Image, X, RefreshCw, Plus, Music, Sparkles, User, LogOut, GripVertical, Trash2, Timer
+  Phone, Send, UserPlus, Upload, Image, X, RefreshCw, Plus, Music, Sparkles, User, LogOut, GripVertical, Trash2, Timer,
+  Eye, EyeOff
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
@@ -66,6 +67,9 @@ export default function ProjectDashboard() {
   const [authStep, setAuthStep] = useState<"info" | "verify">("info");
   const [authName, setAuthName] = useState("");
   const [authPhone, setAuthPhone] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authUsePassword, setAuthUsePassword] = useState(true);
+  const [authShowPassword, setAuthShowPassword] = useState(false);
   const [authCode, setAuthCode] = useState("");
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [authError, setAuthError] = useState("");
@@ -1840,6 +1844,9 @@ export default function ProjectDashboard() {
           setAuthStep("info");
           setAuthName("");
           setAuthPhone("");
+          setAuthPassword("");
+          setAuthUsePassword(true);
+          setAuthShowPassword(false);
           setAuthCode("");
           setAuthError("");
         }
@@ -1857,7 +1864,7 @@ export default function ProjectDashboard() {
             {authStep === "info" ? (
               <div className="space-y-4">
                 <p className="text-muted-foreground text-sm">
-                  Enter your name and phone number to save your project.
+                  Enter your details to save your project.
                 </p>
                 <div className="space-y-3">
                   <div>
@@ -1881,43 +1888,99 @@ export default function ProjectDashboard() {
                       data-testid="input-auth-phone"
                     />
                   </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <Label htmlFor="auth-password">
+                        Password {authUsePassword && <span className="text-destructive">*</span>}
+                      </Label>
+                      <button
+                        type="button"
+                        onClick={() => setAuthUsePassword(!authUsePassword)}
+                        className="text-xs text-[#C9A36A] hover:underline"
+                        data-testid="button-auth-toggle-method"
+                      >
+                        {authUsePassword ? "Use SMS instead" : "Use password instead"}
+                      </button>
+                    </div>
+                    {authUsePassword ? (
+                      <div className="relative">
+                        <Input
+                          id="auth-password"
+                          type={authShowPassword ? "text" : "password"}
+                          placeholder="Create a password (min 6 characters)"
+                          value={authPassword}
+                          onChange={(e) => setAuthPassword(e.target.value)}
+                          className="pr-10"
+                          data-testid="input-auth-password"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setAuthShowPassword(!authShowPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                          data-testid="button-auth-toggle-password"
+                        >
+                          {authShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        We'll send you a verification code via text message
+                      </p>
+                    )}
+                  </div>
                 </div>
                 {authError && (
                   <p className="text-destructive text-sm">{authError}</p>
                 )}
                 <Button
                   className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
-                  disabled={authSubmitting || !authName.trim() || !authPhone.trim()}
+                  disabled={authSubmitting || !authName.trim() || !authPhone.trim() || (authUsePassword && authPassword.length < 6)}
                   onClick={async () => {
                     setAuthSubmitting(true);
                     setAuthError("");
                     try {
-                      // Try signup first
+                      // Try signup first (with password if using password mode)
                       let response = await fetch("/api/auth/signup", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ name: authName.trim(), phone: authPhone.trim() }),
+                        body: JSON.stringify({ 
+                          name: authName.trim(), 
+                          phone: authPhone.trim(),
+                          ...(authUsePassword ? { password: authPassword } : {})
+                        }),
                       });
                       
+                      let data = await response.json();
+                      
                       if (!response.ok) {
-                        const data = await response.json();
                         // If user exists, try login instead
                         if (data.message?.includes("already exists")) {
                           response = await fetch("/api/auth/login", {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ phone: authPhone.trim() }),
+                            body: JSON.stringify({ 
+                              phone: authPhone.trim(),
+                              ...(authUsePassword ? { password: authPassword } : {})
+                            }),
                           });
+                          data = await response.json();
                           if (!response.ok) {
-                            const loginData = await response.json();
-                            throw new Error(loginData.message || "Failed to send code");
+                            throw new Error(data.message || "Failed to log in");
                           }
                         } else {
-                          throw new Error(data.message || "Failed to send code");
+                          throw new Error(data.message || "Failed to create account");
                         }
                       }
                       
-                      setAuthStep("verify");
+                      // If authenticated directly (password mode), close dialog
+                      if (data.authenticated) {
+                        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+                        setShowSignupPrompt(false);
+                        toast({ title: "Welcome!", description: "You're now logged in" });
+                      } else {
+                        // SMS mode - go to verify step
+                        setAuthStep("verify");
+                      }
                     } catch (err: any) {
                       setAuthError(err.message || "Something went wrong");
                     } finally {
@@ -1929,10 +1992,10 @@ export default function ProjectDashboard() {
                   {authSubmitting ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Sending code...
+                      {authUsePassword ? "Creating account..." : "Sending code..."}
                     </>
                   ) : (
-                    "Continue"
+                    authUsePassword ? "Create Account" : "Continue"
                   )}
                 </Button>
               </div>
