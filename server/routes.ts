@@ -10,7 +10,7 @@ interface AuthenticatedSession extends Session {
 import { storage } from "./storage";
 import { api, errorSchemas } from "@shared/routes";
 import { z } from "zod";
-import { promptQuestions } from "@shared/schema";
+import { promptQuestions, updateCampaignSchema } from "@shared/schema";
 import { db } from "./db";
 import { registerImageRoutes } from "./replit_integrations/image";
 import { generateImage, ai } from "./replit_integrations/image/client";
@@ -1810,6 +1810,39 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     } catch (err) {
       console.error("Campaign create error:", err);
       res.status(500).json({ message: "Failed to create campaign" });
+    }
+  });
+
+  app.patch("/api/campaigns/:slug", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const parseResult = updateCampaignSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        return res.status(400).json({ 
+          message: "Invalid campaign data", 
+          errors: parseResult.error.flatten().fieldErrors 
+        });
+      }
+
+      const { slug } = req.params;
+      const updated = await storage.updateCampaign(slug, parseResult.data);
+      if (!updated) {
+        return res.status(404).json({ message: "Campaign not found" });
+      }
+      console.log(`[Campaign] Admin ${profile.fullName || profile.email} updated campaign: ${slug}`);
+      res.json(updated);
+    } catch (err) {
+      console.error("Campaign update error:", err);
+      res.status(500).json({ message: "Failed to update campaign" });
     }
   });
 

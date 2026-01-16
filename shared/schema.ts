@@ -207,6 +207,10 @@ export const insertSubmissionSchema = createInsertSchema(submissions).omit({ id:
 export const insertAdminTaskSchema = createInsertSchema(adminTasks).omit({ id: true, createdAt: true });
 export const insertSmsGroupMemberSchema = createInsertSchema(smsGroupMembers).omit({ id: true, createdAt: true, consentStatus: true, hasSubmitted: true, lastMessageAt: true, memberToken: true });
 export const insertCampaignSchema = createInsertSchema(campaigns).omit({ id: true, createdAt: true });
+export const updateCampaignSchema = insertCampaignSchema.partial().refine(
+  (data) => !data.title || data.title.length > 0,
+  { message: "Title cannot be empty", path: ["title"] }
+);
 
 // Types
 export type Profile = typeof profiles.$inferSelect;

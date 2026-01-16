@@ -69,6 +69,7 @@ export interface IStorage {
   getCampaignBySlug(slug: string): Promise<Campaign | undefined>;
   getAllCampaigns(): Promise<Campaign[]>;
   createCampaign(campaign: InsertCampaign): Promise<Campaign>;
+  updateCampaign(slug: string, updates: Partial<InsertCampaign>): Promise<Campaign | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -361,6 +362,12 @@ export class DatabaseStorage implements IStorage {
   async createCampaign(campaign: InsertCampaign): Promise<Campaign> {
     const [newCampaign] = await db.insert(campaigns).values(campaign).returning();
     return newCampaign;
+  }
+
+  async updateCampaign(slug: string, updates: Partial<InsertCampaign>): Promise<Campaign | undefined> {
+    const { slug: _, ...allowedUpdates } = updates;
+    const [updated] = await db.update(campaigns).set(allowedUpdates).where(eq(campaigns.slug, slug)).returning();
+    return updated;
   }
 }
 
