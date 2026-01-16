@@ -136,7 +136,7 @@ export default function AdminDashboard() {
       </div>
 
       <div className="max-w-6xl mx-auto p-4 py-8 space-y-6">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-4">
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
@@ -176,7 +176,88 @@ export default function AdminDashboard() {
               </div>
             </CardContent>
           </Card>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-full bg-green-100 dark:bg-green-900/30">
+                  <Megaphone className="h-5 w-5 text-green-600 dark:text-green-400" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">{campaigns?.filter(c => c.isActive).length || 0}</p>
+                  <p className="text-sm text-muted-foreground">Active Campaigns</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-4">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Megaphone className="h-5 w-5" />
+                Campaign Landing Pages
+              </CardTitle>
+              <CardDescription>Manage landing pages for marketing campaigns (ads, social, etc.)</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {campaignsLoading ? (
+              <div className="flex justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : campaigns && campaigns.length > 0 ? (
+              <div className="space-y-3">
+                {campaigns.map((campaign) => (
+                  <div
+                    key={campaign.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-md border bg-card hover-elevate"
+                    data-testid={`campaign-row-${campaign.slug}`}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-medium truncate">{campaign.title}</h3>
+                        <Badge variant={campaign.isActive ? "default" : "secondary"}>
+                          {campaign.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                        {campaign.occasionType && (
+                          <Badge variant="outline">{campaign.occasionType}</Badge>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1 truncate">
+                        /lp/{campaign.slug}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={`/lp/${campaign.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Button variant="ghost" size="sm" data-testid={`button-preview-${campaign.slug}`}>
+                          <ExternalLink className="h-4 w-4" />
+                        </Button>
+                      </a>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openEditModal(campaign)}
+                        data-testid={`button-edit-${campaign.slug}`}
+                      >
+                        <Pencil className="h-4 w-4 mr-1" />
+                        Edit
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-center text-muted-foreground py-8">
+                No campaigns created yet.
+              </p>
+            )}
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>
@@ -235,72 +316,6 @@ export default function AdminDashboard() {
             ) : (
               <p className="text-center text-muted-foreground py-8">
                 No projects yet.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Megaphone className="h-5 w-5" />
-              Campaign Landing Pages
-            </CardTitle>
-            <CardDescription>Manage landing pages for marketing campaigns (ads, social, etc.)</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {campaignsLoading ? (
-              <div className="flex justify-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-              </div>
-            ) : campaigns && campaigns.length > 0 ? (
-              <div className="space-y-3">
-                {campaigns.map((campaign) => (
-                  <div
-                    key={campaign.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-md border bg-card hover-elevate"
-                    data-testid={`campaign-row-${campaign.slug}`}
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-medium truncate">{campaign.title}</h3>
-                        <Badge variant={campaign.isActive ? "default" : "secondary"}>
-                          {campaign.isActive ? "Active" : "Inactive"}
-                        </Badge>
-                        {campaign.occasionType && (
-                          <Badge variant="outline">{campaign.occasionType}</Badge>
-                        )}
-                      </div>
-                      <p className="text-sm text-muted-foreground mt-1 truncate">
-                        /lp/{campaign.slug}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <a
-                        href={`/lp/${campaign.slug}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <Button variant="ghost" size="sm" data-testid={`button-preview-${campaign.slug}`}>
-                          <ExternalLink className="h-4 w-4" />
-                        </Button>
-                      </a>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openEditModal(campaign)}
-                        data-testid={`button-edit-${campaign.slug}`}
-                      >
-                        <Pencil className="h-4 w-4 mr-1" />
-                        Edit
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-center text-muted-foreground py-8">
-                No campaigns created yet.
               </p>
             )}
           </CardContent>
