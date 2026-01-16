@@ -78,8 +78,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getProfileByPhone(phone: string): Promise<Profile | undefined> {
-    const [profile] = await db.select().from(profiles).where(eq(profiles.phone, phone));
-    return profile;
+    // Normalize phone: strip all non-digits
+    const normalizedPhone = phone.replace(/\D/g, "");
+    // Try exact match first
+    const [exactMatch] = await db.select().from(profiles).where(eq(profiles.phone, phone));
+    if (exactMatch) {
+      return exactMatch;
+    }
+    // Try matching normalized version (last 10 digits for US numbers)
+    const last10 = normalizedPhone.slice(-10);
+    const allProfiles = await db.select().from(profiles);
+    return allProfiles.find(p => {
+      if (!p.phone) return false;
+      const pNormalized = p.phone.replace(/\D/g, "");
+      return pNormalized === normalizedPhone || pNormalized.slice(-10) === last10;
+    });
   }
 
   async getProfileById(id: string): Promise<Profile | undefined> {
