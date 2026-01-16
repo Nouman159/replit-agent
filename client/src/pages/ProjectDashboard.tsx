@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Video, Users, Copy, CheckCircle, 
@@ -1461,6 +1461,7 @@ export default function ProjectDashboard() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Recipient Name</DialogTitle>
+            <DialogDescription>Update who this video gift is for.</DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <Label htmlFor="recipient-name">Who is this gift for?</Label>
@@ -1489,6 +1490,7 @@ export default function ProjectDashboard() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Occasion</DialogTitle>
+            <DialogDescription>Choose the type of celebration.</DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <Label>What's the occasion?</Label>
@@ -1524,6 +1526,7 @@ export default function ProjectDashboard() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Set Delivery Deadline</DialogTitle>
+            <DialogDescription>Pick when you need the final video ready.</DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <Label>When do you need this gift by?</Label>
@@ -1561,6 +1564,7 @@ export default function ProjectDashboard() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Why are we making this video?</DialogTitle>
+            <DialogDescription>This message will be shown to contributors.</DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <Label htmlFor="message">Share the reason with contributors</Label>
@@ -1589,6 +1593,7 @@ export default function ProjectDashboard() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Delete this clip?</DialogTitle>
+            <DialogDescription>This action cannot be undone.</DialogDescription>
           </DialogHeader>
           <p className="text-sm text-muted-foreground py-2">
             This will permanently remove the clip from your project. This action cannot be undone.
@@ -1618,6 +1623,7 @@ export default function ProjectDashboard() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Select Prompt Questions</DialogTitle>
+            <DialogDescription>Choose questions to guide contributors on what to say.</DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <p className="text-sm text-muted-foreground mb-4">
@@ -1742,6 +1748,7 @@ export default function ProjectDashboard() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Text Blast</DialogTitle>
+            <DialogDescription>Set up auto-invites and SMS notifications.</DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <p className="text-sm text-muted-foreground mb-4">
@@ -1774,6 +1781,7 @@ export default function ProjectDashboard() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Craft Your Invite</DialogTitle>
+            <DialogDescription>Copy this message to share with friends and family.</DialogDescription>
           </DialogHeader>
           <div className="py-4 space-y-4">
             <div className="p-4 bg-muted/30 rounded-lg">
@@ -1841,6 +1849,9 @@ export default function ProjectDashboard() {
             <DialogTitle>
               {authStep === "info" ? "Create your account" : "Enter verification code"}
             </DialogTitle>
+            <DialogDescription>
+              {authStep === "info" ? "Sign up to save and share your project." : "We sent a code to your phone."}
+            </DialogDescription>
           </DialogHeader>
           <div className="py-4">
             {authStep === "info" ? (
@@ -2012,6 +2023,7 @@ export default function ProjectDashboard() {
               <Heart className="w-5 h-5 text-pink-500" />
               Valentine's Template Preview
             </DialogTitle>
+            <DialogDescription>Preview the music-synced Valentine template.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="aspect-[9/16] bg-black rounded-lg overflow-hidden">
@@ -2054,6 +2066,7 @@ export default function ProjectDashboard() {
               <Heart className="w-5 h-5 text-pink-500" />
               Upload Your Valentine Clips
             </DialogTitle>
+            <DialogDescription>Add video clips for your Valentine compilation.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             {/* Step 1: Ask about contributor count */}
@@ -2338,6 +2351,7 @@ export default function ProjectDashboard() {
                 {currentTrimIndex + 1} / {trimQueue.length}
               </Badge>
             </DialogTitle>
+            <DialogDescription>Choose a 1-second highlight from this clip.</DialogDescription>
           </DialogHeader>
           
           {trimQueue[currentTrimIndex] && (
