@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { ArrowRight, Video, Plus, Heart, User, LogOut, Trash2, Loader2 } from "lucide-react";
+import { ArrowRight, Video, Plus, Heart, User, LogOut, Trash2, Loader2, Settings, Phone } from "lucide-react";
 import { useAuth, useLogout } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -238,6 +238,70 @@ export default function MyProjects() {
               </CardContent>
             </Card>
           )}
+
+          {/* Account Settings Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="mt-12"
+          >
+            <div className="flex items-center gap-2 mb-6">
+              <Settings className="w-5 h-5 text-[#C9A36A]" />
+              <h2 className="text-xl font-semibold text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="text-account-settings">
+                Account Settings
+              </h2>
+            </div>
+            
+            <Card className="bg-white dark:bg-[#1a1a1a] border-[#C9A36A]/20">
+              <CardContent className="p-6">
+                <div className="space-y-6">
+                  {/* User Info */}
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 rounded-full bg-[#C9A36A]/10 flex items-center justify-center">
+                      <User className="w-8 h-8 text-[#C9A36A]" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="text-settings-name">
+                        {user?.fullName || "User"}
+                      </h3>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">Account Owner</p>
+                    </div>
+                  </div>
+
+                  {user?.phone && (
+                    <div className="border-t border-[#C9A36A]/10 pt-6 space-y-4">
+                      <div className="flex items-center gap-3">
+                        <Phone className="w-5 h-5 text-gray-400" />
+                        <div>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">Phone</p>
+                          <p className="text-sm text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="text-settings-phone">
+                            {user.phone}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Logout Button */}
+                  <div className="border-t border-[#C9A36A]/10 pt-6">
+                    <Button
+                      variant="outline"
+                      className="text-red-500 border-red-200 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30"
+                      onClick={() => {
+                        logout.mutate();
+                        setLocation("/");
+                      }}
+                      data-testid="button-settings-logout"
+                    >
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Sign Out
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
         </motion.div>
       </main>
 

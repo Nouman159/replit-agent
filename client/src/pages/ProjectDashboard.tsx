@@ -547,12 +547,14 @@ export default function ProjectDashboard() {
             </Badge>
             {isAuthenticated && user ? (
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#C9A36A]/10 border border-[#C9A36A]/30">
-                  <User className="w-4 h-4 text-[#C9A36A]" />
-                  <span className="text-sm font-medium text-[#C9A36A]" data-testid="text-user-name">
-                    {user.fullName || "User"}
-                  </span>
-                </div>
+                <Link href="/my-projects" data-testid="link-my-projects">
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#C9A36A]/10 border border-[#C9A36A]/30 cursor-pointer hover:bg-[#C9A36A]/20 transition-colors">
+                    <User className="w-4 h-4 text-[#C9A36A]" />
+                    <span className="text-sm font-medium text-[#C9A36A]" data-testid="text-user-name">
+                      {user.fullName || "User"}
+                    </span>
+                  </div>
+                </Link>
                 <Button
                   size="icon"
                   variant="ghost"
