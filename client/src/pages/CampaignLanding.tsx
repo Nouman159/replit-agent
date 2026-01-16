@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Heart, ArrowRight, Video, Users, Gift, Check } from "lucide-react";
 import { motion } from "framer-motion";
 import type { Campaign } from "@shared/schema";
+import CustomerReactionsSection from "@/components/CustomerReactionsSection";
 
 export default function CampaignLanding() {
   const [, params] = useRoute("/lp/:slug");
@@ -172,6 +173,9 @@ export default function CampaignLanding() {
           </div>
         </div>
       </section>
+
+      {/* Customer Reactions */}
+      <CustomerReactionsSection />
 
       {/* Benefits */}
       <section className="py-16 px-4">
