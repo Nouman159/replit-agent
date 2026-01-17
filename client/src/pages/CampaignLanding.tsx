@@ -85,7 +85,7 @@ export default function CampaignLanding() {
             className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-full px-5"
             data-testid="button-start-header"
           >
-            {campaign.ctaText || "Start Your Project"}
+            {campaign.ctaText || "Start Your Present"}
           </Button>
         </div>
       </header>
@@ -117,7 +117,7 @@ export default function CampaignLanding() {
               className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white text-lg px-8 py-6 rounded-full shadow-lg"
               data-testid="button-start-hero"
             >
-              {campaign.ctaText || "Start Your Project"}
+              {campaign.ctaText || "Start Your Present"}
               <ArrowRight className="ml-2 w-5 h-5" />
             </Button>
           </motion.div>
@@ -135,7 +135,7 @@ export default function CampaignLanding() {
           </h2>
           <div className="grid md:grid-cols-3 gap-8">
             {[
-              { icon: Gift, title: "Create Your Project", desc: "Tell us about the recipient and set a deadline for video collection." },
+              { icon: Gift, title: "Create Your Present", desc: "Tell us about the recipient and set a deadline for video collection." },
               { icon: Users, title: "Invite Contributors", desc: "Share one simple link. Everyone records from their phone — no app needed." },
               { icon: Video, title: "Receive Your Keepsake", desc: "We compile everything into a beautiful montage and deliver it to you." },
             ].map((step, i) => (
@@ -161,9 +161,6 @@ export default function CampaignLanding() {
           </div>
         </div>
       </section>
-
-      {/* Customer Reactions */}
-      <CustomerReactionsSection />
 
       {/* Benefits */}
       <section className="py-16 px-4">
@@ -213,7 +210,7 @@ export default function CampaignLanding() {
             className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white text-lg px-8 py-6 rounded-full shadow-lg"
             data-testid="button-start-cta"
           >
-            {campaign.ctaText || "Start Your Project"}
+            {campaign.ctaText || "Start Your Present"}
             <ArrowRight className="ml-2 w-5 h-5" />
           </Button>
         </div>
