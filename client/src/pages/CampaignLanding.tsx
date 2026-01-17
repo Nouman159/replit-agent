@@ -106,11 +106,6 @@ export default function CampaignLanding() {
                 {campaign.subtitle}
               </p>
             )}
-            {campaign.description && (
-              <p className="text-lg text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 mb-10 max-w-xl mx-auto">
-                {campaign.description}
-              </p>
-            )}
             <Button
               onClick={handleStartProject}
               size="lg"
