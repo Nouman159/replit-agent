@@ -70,16 +70,14 @@ export default function CampaignLanding() {
       {/* Header */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-[#F7F3ED]/95 dark:bg-[#0B0B0B]/95 backdrop-blur-md border-b border-[#0B0B0B]/5 dark:border-[#F7F3ED]/5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
-          <Link href="/">
-            <div className="flex items-center gap-2 cursor-pointer">
-              <div className="w-8 h-8 rounded-full bg-[#C9A36A] flex items-center justify-center">
-                <Heart className="w-4 h-4 text-white fill-white" />
-              </div>
-              <span className="text-xl font-semibold tracking-tight text-[#0B0B0B] dark:text-[#F7F3ED]">
-                103Legacy
-              </span>
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-[#C9A36A] flex items-center justify-center">
+              <Heart className="w-4 h-4 text-white fill-white" />
             </div>
-          </Link>
+            <span className="text-xl font-semibold tracking-tight text-[#0B0B0B] dark:text-[#F7F3ED]">
+              103Legacy
+            </span>
+          </div>
           <Button 
             onClick={handleStartProject}
             className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-full px-5"
@@ -91,7 +89,7 @@ export default function CampaignLanding() {
       </header>
 
       {/* Hero Section */}
-      <section className="pt-32 pb-16 px-4">
+      <section className="pt-32 pb-8 px-4">
         <div className="max-w-4xl mx-auto text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
