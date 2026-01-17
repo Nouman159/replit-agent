@@ -132,7 +132,7 @@ export default function CustomerReactionsSection() {
   }
 
   return (
-    <section className="py-16 px-4 overflow-hidden">
+    <section className="pt-6 pb-16 px-4 overflow-hidden">
       <div className="max-w-6xl mx-auto">
         <h2 className="text-3xl font-bold text-center text-[#0B0B0B] dark:text-[#F7F3ED] mb-10">
           Customer Reactions

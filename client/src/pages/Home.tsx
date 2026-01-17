@@ -172,7 +172,7 @@ export default function Home() {
         </div>
       </header>
       {/* Hero Section */}
-      <section className="relative pt-28 pb-20 lg:pt-36 lg:pb-28 overflow-hidden">
+      <section className="relative pt-28 pb-8 lg:pt-36 lg:pb-12 overflow-hidden">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
             <motion.div
