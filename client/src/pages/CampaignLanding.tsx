@@ -121,23 +121,11 @@ export default function CampaignLanding() {
               <ArrowRight className="ml-2 w-5 h-5" />
             </Button>
           </motion.div>
-
-          {campaign.heroImageUrl && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="mt-12"
-            >
-              <img 
-                src={campaign.heroImageUrl} 
-                alt={campaign.title}
-                className="w-full max-w-2xl mx-auto rounded-2xl shadow-xl"
-              />
-            </motion.div>
-          )}
         </div>
       </section>
+
+      {/* Customer Reactions */}
+      <CustomerReactionsSection />
 
       {/* How It Works */}
       <section className="py-16 px-4 bg-white/50 dark:bg-white/5">

@@ -199,38 +199,36 @@ export default function Home() {
               </Link>
               <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50">Free to start. Pay when it's ready.</p>
             </div>
+
+            {/* Social proof */}
+            <div className="mt-10 flex items-center justify-center gap-4">
+              <div className="flex -space-x-2">
+                {["S", "M", "J", "D"].map((initial, i) => (
+                  <div 
+                    key={i}
+                    className="w-10 h-10 rounded-full bg-[#C9A36A]/20 border-2 border-[#F7F3ED] dark:border-[#0B0B0B] flex items-center justify-center"
+                  >
+                    <span className="text-sm font-semibold text-[#C9A36A]">{initial}</span>
+                  </div>
+                ))}
+              </div>
+              <div>
+                <div className="flex gap-0.5">
+                  {[1,2,3,4,5].map(i => (
+                    <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
+                  ))}
+                </div>
+                <p className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 mt-0.5">
+                  Loved by thousands of families
+                </p>
+              </div>
+            </div>
           </motion.div>
         </div>
       </section>
       
       {/* Customer Reactions */}
       <CustomerReactionsSection />
-
-      {/* Social proof */}
-      <section className="pb-12 pt-4 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
-        <div className="flex items-center justify-center gap-4">
-          <div className="flex -space-x-2">
-            {["S", "M", "J", "D"].map((initial, i) => (
-              <div 
-                key={i}
-                className="w-10 h-10 rounded-full bg-[#C9A36A]/20 border-2 border-[#F7F3ED] dark:border-[#0B0B0B] flex items-center justify-center"
-              >
-                <span className="text-sm font-semibold text-[#C9A36A]">{initial}</span>
-              </div>
-            ))}
-          </div>
-          <div>
-            <div className="flex gap-0.5">
-              {[1,2,3,4,5].map(i => (
-                <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
-              ))}
-            </div>
-            <p className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 mt-0.5">
-              Loved by thousands of families
-            </p>
-          </div>
-        </div>
-      </section>
       {/* How It Works */}
       <section className="py-20 bg-white dark:bg-[#111]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
