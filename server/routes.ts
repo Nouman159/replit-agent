@@ -1959,6 +1959,38 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  // Admin upload endpoint for reaction video files (thumbnails and videos)
+  app.post("/api/admin/reaction-videos/request-upload-url", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { name, size, contentType, fileType } = req.body;
+
+      // Get presigned URL for upload
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+
+      console.log(`[ReactionVideo] Admin ${profile.fullName || profile.email} requested upload URL for ${fileType}: ${name}`);
+      
+      res.json({
+        uploadURL,
+        objectPath,
+        metadata: { name, size, contentType, fileType },
+      });
+    } catch (error) {
+      console.error("Error generating reaction video upload URL:", error);
+      res.status(500).json({ error: "Failed to generate upload URL" });
+    }
+  });
+
   // Seed function and start background jobs
   seedDatabase();
   seedCampaigns();

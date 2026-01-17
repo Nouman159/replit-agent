@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { 
-  LayoutDashboard, Video, Users, Clock, Database, Eye, Plus, Play,
+  LayoutDashboard, Video, Users, Clock, Database, Eye, Plus, Play, Upload,
   ArrowRight, CheckCircle, AlertCircle, Megaphone, Pencil, ExternalLink, Filter, Trash2
 } from "lucide-react";
 import { format, subDays, isAfter, parseISO } from "date-fns";
@@ -82,6 +82,42 @@ export default function AdminDashboard() {
     displayOrder: 0,
     isActive: true,
   });
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const thumbnailInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+
+  const uploadFile = async (file: File, fileType: "thumbnail" | "video"): Promise<string> => {
+    const response = await fetch("/api/admin/reaction-videos/request-upload-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: file.name,
+        size: file.size,
+        contentType: file.type,
+        fileType,
+      }),
+    });
+    
+    if (!response.ok) {
+      throw new Error("Failed to get upload URL");
+    }
+    
+    const { uploadURL, objectPath } = await response.json();
+    
+    const uploadResponse = await fetch(uploadURL, {
+      method: "PUT",
+      body: file,
+      headers: { "Content-Type": file.type },
+    });
+    
+    if (!uploadResponse.ok) {
+      throw new Error("Failed to upload file");
+    }
+    
+    return objectPath;
+  };
 
   const { data: projects, isLoading } = useQuery<ProjectWithOwner[]>({
     queryKey: ["/api/admin/projects"],
@@ -830,29 +866,72 @@ export default function AdminDashboard() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="rv-thumbnail">Thumbnail URL</Label>
-                <Input
-                  id="rv-thumbnail"
-                  value={newReactionVideoForm.thumbnailUrl}
-                  onChange={(e) => setNewReactionVideoForm({ ...newReactionVideoForm, thumbnailUrl: e.target.value })}
-                  placeholder="https://..."
-                  data-testid="input-reaction-thumbnail"
+                <Label>Thumbnail Image</Label>
+                <input
+                  ref={thumbnailInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setThumbnailFile(file);
+                  }}
+                  data-testid="input-reaction-thumbnail-file"
                 />
-                {newReactionVideoForm.thumbnailUrl && (
-                  <div className="w-20 h-28 rounded overflow-hidden border">
-                    <img src={newReactionVideoForm.thumbnailUrl} alt="Preview" className="w-full h-full object-cover" />
-                  </div>
-                )}
+                <div 
+                  className="border-2 border-dashed rounded-lg p-4 text-center cursor-pointer hover-elevate transition-colors"
+                  onClick={() => thumbnailInputRef.current?.click()}
+                >
+                  {thumbnailFile ? (
+                    <div className="flex items-center gap-3">
+                      <div className="w-16 h-20 rounded overflow-hidden border flex-shrink-0">
+                        <img src={URL.createObjectURL(thumbnailFile)} alt="Preview" className="w-full h-full object-cover" />
+                      </div>
+                      <div className="text-left">
+                        <p className="font-medium text-sm truncate">{thumbnailFile.name}</p>
+                        <p className="text-xs text-muted-foreground">{(thumbnailFile.size / 1024).toFixed(1)} KB</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="py-4">
+                      <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                      <p className="text-sm text-muted-foreground">Click to upload thumbnail</p>
+                      <p className="text-xs text-muted-foreground mt-1">Recommended: 3:4 aspect ratio</p>
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="rv-video">Video URL (optional)</Label>
-                <Input
-                  id="rv-video"
-                  value={newReactionVideoForm.videoUrl}
-                  onChange={(e) => setNewReactionVideoForm({ ...newReactionVideoForm, videoUrl: e.target.value })}
-                  placeholder="https://..."
-                  data-testid="input-reaction-video"
+                <Label>Video File (optional)</Label>
+                <input
+                  ref={videoInputRef}
+                  type="file"
+                  accept="video/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setVideoFile(file);
+                  }}
+                  data-testid="input-reaction-video-file"
                 />
+                <div 
+                  className="border-2 border-dashed rounded-lg p-3 text-center cursor-pointer hover-elevate transition-colors"
+                  onClick={() => videoInputRef.current?.click()}
+                >
+                  {videoFile ? (
+                    <div className="flex items-center gap-3">
+                      <Video className="h-8 w-8 text-muted-foreground flex-shrink-0" />
+                      <div className="text-left">
+                        <p className="font-medium text-sm truncate">{videoFile.name}</p>
+                        <p className="text-xs text-muted-foreground">{(videoFile.size / (1024 * 1024)).toFixed(1)} MB</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="py-2">
+                      <p className="text-sm text-muted-foreground">Click to upload video</p>
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="rv-occasion">Occasion Type</Label>
@@ -882,22 +961,62 @@ export default function AdminDashboard() {
                 <Label htmlFor="rv-active">Show on homepage</Label>
               </div>
             </div>
+            {uploadProgress && (
+              <div className="flex items-center gap-2 py-2 px-3 bg-muted/50 rounded-md">
+                <div className="animate-spin rounded-full h-4 w-4 border-2 border-primary border-t-transparent" />
+                <span className="text-sm">{uploadProgress}</span>
+              </div>
+            )}
             <DialogFooter>
-              <Button variant="outline" onClick={() => setCreatingReactionVideo(false)}>
+              <Button variant="outline" onClick={() => {
+                setCreatingReactionVideo(false);
+                setThumbnailFile(null);
+                setVideoFile(null);
+                setUploadProgress(null);
+              }}>
                 Cancel
               </Button>
               <Button
-                onClick={() => {
-                  if (!newReactionVideoForm.label.trim() || !newReactionVideoForm.thumbnailUrl.trim()) {
-                    toast({ title: "Required fields", description: "Please provide a label and thumbnail URL.", variant: "destructive" });
+                onClick={async () => {
+                  if (!newReactionVideoForm.label.trim()) {
+                    toast({ title: "Required field", description: "Please provide a label.", variant: "destructive" });
                     return;
                   }
-                  createReactionVideoMutation.mutate(newReactionVideoForm);
+                  if (!thumbnailFile) {
+                    toast({ title: "Required field", description: "Please upload a thumbnail image.", variant: "destructive" });
+                    return;
+                  }
+                  
+                  try {
+                    setUploadProgress("Uploading thumbnail...");
+                    const thumbnailUrl = await uploadFile(thumbnailFile, "thumbnail");
+                    
+                    let videoUrl = "";
+                    if (videoFile) {
+                      setUploadProgress("Uploading video...");
+                      videoUrl = await uploadFile(videoFile, "video");
+                    }
+                    
+                    setUploadProgress("Saving...");
+                    await createReactionVideoMutation.mutateAsync({
+                      ...newReactionVideoForm,
+                      thumbnailUrl,
+                      videoUrl,
+                    });
+                    
+                    setThumbnailFile(null);
+                    setVideoFile(null);
+                    setUploadProgress(null);
+                  } catch (error) {
+                    console.error("Upload error:", error);
+                    toast({ title: "Upload failed", description: "Failed to upload files. Please try again.", variant: "destructive" });
+                    setUploadProgress(null);
+                  }
                 }}
-                disabled={createReactionVideoMutation.isPending}
+                disabled={createReactionVideoMutation.isPending || !!uploadProgress}
                 data-testid="button-create-reaction"
               >
-                {createReactionVideoMutation.isPending ? "Adding..." : "Add Video"}
+                {uploadProgress ? "Uploading..." : "Add Video"}
               </Button>
             </DialogFooter>
           </DialogContent>
