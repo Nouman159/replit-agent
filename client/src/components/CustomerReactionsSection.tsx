@@ -1,9 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Play, ChevronLeft, ChevronRight, Cake, Heart, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Cake, Heart, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { ReactionVideo } from "@shared/schema";
 
 function OccasionIcon({ type }: { type: string }) {
@@ -17,7 +16,6 @@ export default function CustomerReactionsSection() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
-  const [selectedVideo, setSelectedVideo] = useState<ReactionVideo | null>(null);
   const [isAutoScrolling, setIsAutoScrolling] = useState(true);
 
   const { data: reactionVideos = [], isLoading } = useQuery<ReactionVideo[]>({
@@ -71,11 +69,6 @@ export default function CustomerReactionsSection() {
     }
   };
 
-  const handleVideoClick = (video: ReactionVideo) => {
-    setIsAutoScrolling(false);
-    setSelectedVideo(video);
-  };
-
   if (isLoading) {
     return (
       <section className="py-16 px-4">
@@ -118,31 +111,34 @@ export default function CustomerReactionsSection() {
             onMouseLeave={() => setIsAutoScrolling(true)}
           >
             {reactionVideos.map((video) => (
-              <motion.button
+              <motion.div
                 key={video.id}
                 initial={{ opacity: 0, scale: 0.9 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.4 }}
                 viewport={{ once: true }}
-                className="flex-shrink-0 relative group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A36A] focus-visible:ring-offset-2 rounded-2xl"
-                onClick={() => handleVideoClick(video)}
+                className="flex-shrink-0 relative group rounded-2xl"
                 data-testid={`card-reaction-${video.id}`}
-                aria-label={`Play ${video.label} reaction video`}
               >
-                <div className="w-[200px] h-[300px] rounded-2xl overflow-hidden relative shadow-lg">
-                  <img
-                    src={video.thumbnailUrl}
-                    alt={`${video.label} Reaction`}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
+                <div className="w-[200px] h-[300px] rounded-2xl overflow-hidden relative shadow-lg bg-black">
+                  {video.videoUrl ? (
+                    <video
+                      src={video.videoUrl}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <img
+                      src={video.thumbnailUrl}
+                      alt={`${video.label} Reaction`}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
                   
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                  
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-14 h-14 rounded-full bg-[#4AA8D8] flex items-center justify-center shadow-lg transition-transform duration-200 group-hover:scale-110">
-                      <Play className="w-6 h-6 text-white fill-white ml-1" />
-                    </div>
-                  </div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
                   
                   <div className="absolute bottom-0 left-0 right-0 p-3">
                     <div className="flex items-center gap-2">
@@ -158,7 +154,7 @@ export default function CustomerReactionsSection() {
                     </div>
                   </div>
                 </div>
-              </motion.button>
+              </motion.div>
             ))}
           </div>
 
@@ -176,26 +172,6 @@ export default function CustomerReactionsSection() {
         </div>
       </div>
 
-      <Dialog open={!!selectedVideo} onOpenChange={(open) => !open && setSelectedVideo(null)}>
-        <DialogContent className="max-w-lg p-0 bg-black border-0 overflow-hidden">
-          <div className="relative aspect-[9/16] w-full bg-black flex items-center justify-center">
-            {selectedVideo?.videoUrl ? (
-              <video
-                src={selectedVideo.videoUrl}
-                autoPlay
-                controls
-                className="w-full h-full object-contain"
-              />
-            ) : (
-              <div className="text-center text-white/60 p-8">
-                <Play className="w-16 h-16 mx-auto mb-4 opacity-50" />
-                <p className="text-lg font-medium">{selectedVideo?.label}</p>
-                <p className="text-sm mt-2">Reaction video coming soon</p>
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
     </section>
   );
 }
