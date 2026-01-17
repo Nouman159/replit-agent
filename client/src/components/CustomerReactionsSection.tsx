@@ -167,7 +167,7 @@ export default function CustomerReactionsSection() {
                             {video.label}
                           </p>
                           <p className="text-white/80 text-xs">
-                            Example Video
+                            {video.occasionType === "valentines" ? "Example Video" : "Reaction Video"}
                           </p>
                         </div>
                       </div>
