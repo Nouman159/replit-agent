@@ -181,7 +181,6 @@ export default function Home() {
           </div>
         </div>
       </header>
-
       {/* Hero Section */}
       <section className="relative pt-28 pb-20 lg:pt-36 lg:pb-28 overflow-hidden">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -202,9 +201,7 @@ export default function Home() {
                 Collect video messages. Create a keepsake they'll treasure forever.
               </h1>
               
-              <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 leading-relaxed max-w-lg">
-                Gather heartfelt video messages from friends and family with one simple link. We compile them into a beautiful montage and deliver a premium video card.
-              </p>
+              <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 leading-relaxed max-w-lg">Gather messages from friends and family to create a group gift</p>
               
               <div className="flex flex-col sm:flex-row gap-4">
                 <Link href="/create">
@@ -293,7 +290,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       {/* Occasions Bar */}
       <section className="py-8 bg-[#0B0B0B] dark:bg-[#F7F3ED]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -314,10 +310,8 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       {/* Customer Reactions */}
       <CustomerReactionsSection />
-
       {/* How It Works */}
       <section className="py-20 bg-white dark:bg-[#111]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -381,7 +375,6 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
-
       {/* Testimonials */}
       <section className="py-20 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -432,7 +425,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       {/* Features */}
       <section className="py-20 bg-white dark:bg-[#111]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -470,7 +462,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       {/* Pricing */}
       <section ref={pricingRef} className="py-20 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -623,7 +614,6 @@ export default function Home() {
           </motion.p>
         </div>
       </section>
-
       {/* FAQ */}
       <section className="py-20 bg-white dark:bg-[#111]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
@@ -679,7 +669,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
       {/* Final CTA */}
       <section className="py-20 bg-gradient-to-br from-[#C9A36A] to-[#a88a54]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
@@ -708,7 +697,6 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
-
       {/* Footer */}
       <footer className="py-10 bg-[#0B0B0B] dark:bg-[#F7F3ED]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
