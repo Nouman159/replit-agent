@@ -315,6 +315,9 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Customer Reactions */}
+      <CustomerReactionsSection />
+
       {/* How It Works */}
       <section className="py-20 bg-white dark:bg-[#111]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -429,9 +432,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      {/* Customer Reactions */}
-      <CustomerReactionsSection />
 
       {/* Features */}
       <section className="py-20 bg-white dark:bg-[#111]">
