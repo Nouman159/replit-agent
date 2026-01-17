@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
 import CustomerReactionsSection from "@/components/CustomerReactionsSection";
-import heroVideo from "@assets/Copy_of_Winning_Ad_Templates_-_Edit_(LinkedIn_Video_Ad)_(6)_1768612197926.mp4";
 
 const testimonials = [
   {
@@ -248,22 +247,47 @@ export default function Home() {
               </div>
             </motion.div>
 
-            {/* Hero Visual - Video */}
+            {/* Hero Visual - Gift unwrapping concept */}
             <motion.div 
               className="relative"
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.6, delay: 0.2 }}
             >
-              <div className="relative aspect-[9/16] max-w-sm mx-auto rounded-2xl overflow-hidden shadow-2xl">
-                <video
-                  src={heroVideo}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="w-full h-full object-contain bg-black"
-                />
+              <div className="relative aspect-square max-w-md mx-auto">
+                {/* Decorative background */}
+                <div className="absolute inset-0 bg-gradient-to-br from-[#C9A36A]/20 to-[#C9A36A]/5 rounded-3xl" />
+                
+                {/* Main card visual */}
+                <div className="absolute inset-4 bg-white dark:bg-[#1a1a1a] rounded-2xl shadow-2xl flex flex-col items-center justify-center p-8 border border-[#0B0B0B]/5 dark:border-[#F7F3ED]/10">
+                  <div className="w-20 h-20 rounded-full bg-[#C9A36A] flex items-center justify-center mb-6 shadow-lg">
+                    <Play className="w-8 h-8 text-white fill-white ml-1" />
+                  </div>
+                  <h3 className="text-xl font-semibold text-[#0B0B0B] dark:text-[#F7F3ED] mb-2 text-center">
+                    For Mom's 60th Birthday
+                  </h3>
+                  <p className="text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 text-sm mb-6 text-center">
+                    24 video messages from family
+                  </p>
+                  
+                  {/* Video grid preview */}
+                  <div className="grid grid-cols-4 gap-2 w-full max-w-xs">
+                    {[1,2,3,4,5,6,7,8].map(i => (
+                      <div 
+                        key={i}
+                        className="aspect-[3/4] rounded-lg bg-[#C9A36A]/10 flex items-center justify-center"
+                      >
+                        <Video className="w-4 h-4 text-[#C9A36A]/50" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Floating badge */}
+                <div className="absolute -bottom-2 -right-2 bg-[#C9A36A] text-white px-4 py-2 rounded-full shadow-lg text-sm font-medium flex items-center gap-2">
+                  <Gift className="w-4 h-4" />
+                  Ready to unwrap
+                </div>
               </div>
             </motion.div>
           </div>
