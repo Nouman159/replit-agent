@@ -180,13 +180,6 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#C9A36A]/10 border border-[#C9A36A]/20 mb-6">
-              <Sparkles className="w-4 h-4 text-[#C9A36A]" />
-              <span className="text-sm font-medium text-[#C9A36A]">
-                The gift that makes everyone cry happy tears
-              </span>
-            </div>
-
             <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight mb-6 leading-[1.1] text-[#0B0B0B] dark:text-[#F7F3ED]">
               Collect video messages. Create a keepsake they'll treasure forever.
             </h1>
