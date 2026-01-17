@@ -167,7 +167,7 @@ export default function CustomerReactionsSection() {
                             {video.label}
                           </p>
                           <p className="text-white/80 text-xs">
-                            Reaction Video
+                            Example Video
                           </p>
                         </div>
                       </div>
