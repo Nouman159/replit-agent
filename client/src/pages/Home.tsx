@@ -214,9 +214,7 @@ export default function Home() {
                     <ArrowRight className="ml-2 w-5 h-5" />
                   </Button>
                 </Link>
-                <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 self-center">
-                  Free to start. Pay when you're ready to ship.
-                </p>
+                <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 self-center">Free to start. Pay when it's ready.</p>
               </div>
 
               {/* Social proof */}
