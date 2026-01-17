@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
 import CustomerReactionsSection from "@/components/CustomerReactionsSection";
+import heroVideo from "@assets/Copy_of_Winning_Ad_Templates_-_Edit_(LinkedIn_Video_Ad)_(6)_1768612197926.mp4";
 
 const testimonials = [
   {
@@ -256,7 +257,7 @@ export default function Home() {
             >
               <div className="relative aspect-[9/16] max-w-sm mx-auto rounded-2xl overflow-hidden shadow-2xl">
                 <video
-                  src="/attached_assets/Copy_of_Winning_Ad_Templates_-_Edit_(LinkedIn_Video_Ad)_(6)_1768612197926.mp4"
+                  src={heroVideo}
                   autoPlay
                   loop
                   muted
