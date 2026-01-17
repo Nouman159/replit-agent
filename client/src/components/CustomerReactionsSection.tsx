@@ -130,7 +130,7 @@ export default function CustomerReactionsSection() {
                     }
                   }}
                 >
-                  <div className="w-[200px] h-[300px] rounded-2xl overflow-hidden relative shadow-lg bg-black">
+                  <div className="w-[180px] h-[320px] rounded-2xl overflow-hidden relative shadow-lg bg-black">
                     {isPlaying && video.videoUrl ? (
                       <video
                         src={video.videoUrl}
