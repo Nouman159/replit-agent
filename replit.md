@@ -135,6 +135,25 @@ Marketing campaign system for targeted landing pages:
   - Functions: `sendSMS()`, `getTwilioClient()`, `getTwilioFromPhoneNumber()`
   - Used for: Verification codes (signup/login), contributor invites, SMS group welcome messages
 
+- **Stripe**: Payment processing for keepsake packages
+  - Integration module: `server/replit_integrations/stripe/`
+    - `stripeClient.ts`: Stripe client initialization via Replit connector
+    - `webhookHandlers.ts`: Webhook processing with stripe-replit-sync
+    - `routes.ts`: Checkout session creation and webhook handling
+  - **Package Tiers**:
+    - Standard ($20): Digital vertical montage compilation
+    - Pro Edit ($35): Captions, music & transitions
+    - Video Card ($100): Premium linen card with 1080p screen
+  - **Database Fields**: `packageTier`, `paymentStatus`, `stripeSessionId`, `stripePaymentIntentId`, `paidAt` on projects table
+  - **Payment Flow**:
+    1. User selects package on ProjectDashboard and clicks "Finalize & Pay"
+    2. Backend creates Stripe checkout session via `POST /api/checkout/create-session`
+    3. User redirected to Stripe hosted checkout
+    4. On success, user lands on `/checkout/success` with confetti animation
+    5. Stripe webhook updates project payment status to "paid"
+  - **Webhook Events Handled**: `checkout.session.completed`, `checkout.session.expired`, `charge.refunded`
+  - **Security**: Requires authenticated session and project ownership for checkout
+
 ### Planned Integrations
 - **Resend**: Transactional email service (not yet configured)
 

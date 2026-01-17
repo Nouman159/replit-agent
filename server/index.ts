@@ -66,9 +66,27 @@ app.use(
 
 declare module "http" {
   interface IncomingMessage {
-    rawBody: unknown;
+    rawBody: Buffer;
   }
 }
+
+import { handleStripeWebhook } from "./replit_integrations/stripe";
+
+app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req, res) => {
+  const signature = req.headers["stripe-signature"];
+  if (!signature) {
+    return res.status(400).json({ error: "Missing stripe-signature" });
+  }
+  
+  const sig = Array.isArray(signature) ? signature[0] : signature;
+  const result = await handleStripeWebhook(req.body as Buffer, sig);
+  
+  if (result.success) {
+    res.status(200).json({ received: true });
+  } else {
+    res.status(400).json({ error: result.error || "Webhook processing error" });
+  }
+});
 
 app.use(
   express.json({

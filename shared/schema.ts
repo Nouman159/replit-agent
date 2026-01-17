@@ -14,6 +14,8 @@ export const adminTaskStatusEnum = pgEnum("admin_task_status", ["open", "in_prog
 export const projectAssetTypeEnum = pgEnum("project_asset_type", ["final_folder", "final_video", "review_version"]);
 export const smsConsentStatusEnum = pgEnum("sms_consent_status", ["pending", "opted_in", "opted_out"]);
 export const smsMessageTypeEnum = pgEnum("sms_message_type", ["welcome", "submission_update", "fomo_nudge", "deadline_reminder", "completion"]);
+export const paymentStatusEnum = pgEnum("payment_status", ["pending", "paid", "failed", "refunded"]);
+export const packageTierEnum = pgEnum("package_tier", ["standard", "pro", "video_card"]);
 
 // Tables
 export const profiles = pgTable("profiles", {
@@ -42,6 +44,11 @@ export const projects = pgTable("projects", {
   compiledVideoUrl: text("compiled_video_url"),
   expectedContributors: integer("expected_contributors"),
   status: projectStatusEnum("status").default("collecting"),
+  packageTier: packageTierEnum("package_tier"),
+  paymentStatus: paymentStatusEnum("payment_status").default("pending"),
+  stripeSessionId: text("stripe_session_id"),
+  stripePaymentIntentId: text("stripe_payment_intent_id"),
+  paidAt: timestamp("paid_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

@@ -16,6 +16,7 @@ import { registerImageRoutes } from "./replit_integrations/image";
 import { generateImage, ai } from "./replit_integrations/image/client";
 import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_integrations/object_storage";
 import { sendSMS } from "./replit_integrations/twilio/twilioClient";
+import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue } from "./jobs";
 import multer from "multer";
 import path from "path";
@@ -1616,6 +1617,9 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
   // === Cloud Object Storage ===
   registerObjectStorageRoutes(app);
+
+  // === Stripe Payments ===
+  registerStripeRoutes(app);
 
   // Video-specific cloud upload endpoint - get presigned URL for video upload
   app.post("/api/videos/request-upload-url", async (req, res) => {

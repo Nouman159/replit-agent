@@ -1436,12 +1436,28 @@ export default function ProjectDashboard() {
 
                       <Button 
                         className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-10 text-sm"
-                        onClick={() => {
-                          toast({
-                            title: "Payment coming soon",
-                            description: "Stripe checkout will be integrated here.",
-                          });
-                        }}
+                        onClick={() => requireAuth(async () => {
+                          try {
+                            const packageTier = selectedPackage === "card" ? "video_card" : selectedPackage;
+                            const response = await apiRequest("POST", "/api/checkout/create-session", {
+                              projectId: id,
+                              packageTier,
+                            });
+                            const data = await response.json();
+                            if (data.url) {
+                              window.location.href = data.url;
+                            } else {
+                              throw new Error("No checkout URL returned");
+                            }
+                          } catch (error) {
+                            console.error("Checkout error:", error);
+                            toast({
+                              title: "Checkout failed",
+                              description: "Please try again or contact support.",
+                              variant: "destructive",
+                            });
+                          }
+                        })}
                         data-testid="button-finalize-order"
                       >
                         <CreditCard className="mr-2 h-3.5 w-3.5" />
