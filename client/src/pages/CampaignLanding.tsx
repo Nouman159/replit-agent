@@ -101,11 +101,6 @@ export default function CampaignLanding() {
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-[#0B0B0B] dark:text-[#F7F3ED] mb-6 leading-tight">
               {campaign.title}
             </h1>
-            {campaign.subtitle && (
-              <p className="text-xl sm:text-2xl text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 max-w-2xl mx-auto">
-                {campaign.subtitle}
-              </p>
-            )}
             <Button
               onClick={handleStartProject}
               size="lg"
