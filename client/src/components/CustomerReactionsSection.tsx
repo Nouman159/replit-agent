@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Cake, Heart, Loader2, Play } from "lucide-react";
-import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import type { ReactionVideo } from "@shared/schema";
 
@@ -27,36 +26,42 @@ export default function CustomerReactionsSection() {
     queryKey: ["/api/reaction-videos"],
   });
 
+  const duplicatedVideos = [...reactionVideos, ...reactionVideos, ...reactionVideos];
+  const cardWidth = 240 + 16;
+  const singleSetWidth = reactionVideos.length * cardWidth;
+
   const checkScrollPosition = () => {
-    if (scrollRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-      setCanScrollLeft(scrollLeft > 0);
-      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
+    if (scrollRef.current && reactionVideos.length > 0) {
+      const { scrollLeft } = scrollRef.current;
+      
+      if (scrollLeft >= singleSetWidth * 2) {
+        scrollRef.current.scrollLeft = scrollLeft - singleSetWidth;
+      } else if (scrollLeft < singleSetWidth * 0.5) {
+        scrollRef.current.scrollLeft = scrollLeft + singleSetWidth;
+      }
     }
   };
 
   useEffect(() => {
-    checkScrollPosition();
+    if (scrollRef.current && reactionVideos.length > 0) {
+      scrollRef.current.scrollLeft = singleSetWidth;
+    }
+  }, [reactionVideos, singleSetWidth]);
+
+  useEffect(() => {
     const el = scrollRef.current;
     if (el) {
       el.addEventListener("scroll", checkScrollPosition);
       return () => el.removeEventListener("scroll", checkScrollPosition);
     }
-  }, [reactionVideos]);
+  }, [reactionVideos, singleSetWidth]);
 
   useEffect(() => {
     if (!isAutoScrolling || !scrollRef.current || reactionVideos.length === 0) return;
 
     const interval = setInterval(() => {
       if (scrollRef.current) {
-        const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-        const maxScroll = scrollWidth - clientWidth;
-        
-        if (scrollLeft >= maxScroll - 10) {
-          scrollRef.current.scrollTo({ left: 0, behavior: "smooth" });
-        } else {
-          scrollRef.current.scrollBy({ left: 200, behavior: "smooth" });
-        }
+        scrollRef.current.scrollBy({ left: 200, behavior: "smooth" });
       }
     }, 3000);
 
@@ -66,20 +71,11 @@ export default function CustomerReactionsSection() {
   const scroll = (direction: "left" | "right") => {
     setIsAutoScrolling(false);
     if (scrollRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
       const scrollAmount = 300;
-      const maxScroll = scrollWidth - clientWidth;
-      
-      if (direction === "left" && scrollLeft <= 0) {
-        scrollRef.current.scrollTo({ left: maxScroll, behavior: "smooth" });
-      } else if (direction === "right" && scrollLeft >= maxScroll - 10) {
-        scrollRef.current.scrollTo({ left: 0, behavior: "smooth" });
-      } else {
-        scrollRef.current.scrollBy({
-          left: direction === "left" ? -scrollAmount : scrollAmount,
-          behavior: "smooth",
-        });
-      }
+      scrollRef.current.scrollBy({
+        left: direction === "left" ? -scrollAmount : scrollAmount,
+        behavior: "smooth",
+      });
     }
   };
 
@@ -173,18 +169,14 @@ export default function CustomerReactionsSection() {
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
           >
-            {reactionVideos.map((video) => {
+            {duplicatedVideos.map((video, index) => {
               const isPlaying = playingVideoId === video.id;
               
               return (
-                <motion.div
-                  key={video.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.4 }}
-                  viewport={{ once: true }}
+                <div
+                  key={`${video.id}-${index}`}
                   className="flex-shrink-0 relative group rounded-2xl cursor-pointer"
-                  data-testid={`card-reaction-${video.id}`}
+                  data-testid={`card-reaction-${video.id}-${index}`}
                   onClick={() => {
                     if (dragDistanceRef.current > 5) return;
                     if (video.videoUrl) {
@@ -236,7 +228,7 @@ export default function CustomerReactionsSection() {
                       </div>
                     </div>
                   </div>
-                </motion.div>
+                </div>
               );
             })}
           </div>
