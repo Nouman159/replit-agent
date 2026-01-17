@@ -184,7 +184,7 @@ export default function Home() {
               Collect video messages. Create a keepsake they'll treasure forever.
             </h1>
             
-            <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 leading-relaxed max-w-2xl mx-auto">Collect messages from friends and family for the ultimate birthday surprise</p>
+            <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 leading-relaxed max-w-2xl mx-auto">A group gift they will never forget.</p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <Link href="/create">
