@@ -92,6 +92,7 @@ export default function AdminDashboard() {
     const response = await fetch("/api/admin/reaction-videos/request-upload-url", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({
         name: file.name,
         size: file.size,
