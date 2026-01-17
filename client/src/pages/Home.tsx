@@ -119,16 +119,6 @@ const howItWorks = [
   },
 ];
 
-const occasions = [
-  "Birthdays",
-  "Retirements", 
-  "Anniversaries",
-  "Weddings",
-  "Graduations",
-  "New Baby",
-  "Just Because"
-];
-
 export default function Home() {
   const [, setLocation] = useLocation();
   const { isAuthenticated, projects, isLoading: authLoading } = useAuth();
@@ -288,26 +278,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-      {/* Occasions Bar */}
-      <section className="py-8 bg-[#0B0B0B] dark:bg-[#F7F3ED]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8">
-            <span className="text-[#F7F3ED]/60 dark:text-[#0B0B0B]/60 text-sm font-medium">
-              Perfect for
-            </span>
-            <div className="flex flex-wrap justify-center gap-3">
-              {occasions.map((item, i) => (
-                <span
-                  key={i}
-                  className="px-4 py-1.5 bg-[#F7F3ED]/10 dark:bg-[#0B0B0B]/10 text-[#F7F3ED] dark:text-[#0B0B0B] rounded-full text-sm"
-                >
-                  {item}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+      
       {/* Customer Reactions */}
       <CustomerReactionsSection />
       {/* How It Works */}
