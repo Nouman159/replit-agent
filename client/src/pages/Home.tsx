@@ -180,9 +180,9 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight mb-6 leading-[1.1] text-[#0B0B0B] dark:text-[#F7F3ED]">A Group Gift They Will Never Forget</h1>
+            <h1 className="sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight mb-6 text-[#0B0B0B] dark:text-[#F7F3ED] text-[54px]">A Group Gift They Will Never Forget</h1>
             
-            <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 leading-relaxed max-w-2xl mx-auto">A group gift they will never forget.</p>
+            <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 leading-relaxed max-w-2xl mx-auto">Collect video messages. Create a keepsake they'll treasure forever.</p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <Link href="/create">
