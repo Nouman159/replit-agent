@@ -172,110 +172,67 @@ export default function Home() {
         </div>
       </header>
       {/* Hero Section */}
-      <section className="relative pt-28 pb-8 lg:pt-36 lg:pb-12 overflow-hidden">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-            >
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#C9A36A]/10 border border-[#C9A36A]/20 mb-6">
-                <Sparkles className="w-4 h-4 text-[#C9A36A]" />
-                <span className="text-sm font-medium text-[#C9A36A]">
-                  The gift that makes everyone cry happy tears
-                </span>
-              </div>
+      <section className="relative pt-28 pb-10 lg:pt-36 lg:pb-14 overflow-hidden">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6">
+          <motion.div
+            className="text-center"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+          >
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#C9A36A]/10 border border-[#C9A36A]/20 mb-6">
+              <Sparkles className="w-4 h-4 text-[#C9A36A]" />
+              <span className="text-sm font-medium text-[#C9A36A]">
+                The gift that makes everyone cry happy tears
+              </span>
+            </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight mb-6 leading-[1.1] text-[#0B0B0B] dark:text-[#F7F3ED]">
-                Collect video messages. Create a keepsake they'll treasure forever.
-              </h1>
-              
-              <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 leading-relaxed max-w-lg">Gather messages from friends and family to create a group gift</p>
-              
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Link href="/create">
-                  <Button 
-                    size="lg" 
-                    className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] hover:bg-[#0B0B0B]/90 dark:hover:bg-[#F7F3ED]/90 h-14 px-8 text-base font-semibold rounded-full w-full sm:w-auto"
-                    data-testid="button-get-started-hero"
+            <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight mb-6 leading-[1.1] text-[#0B0B0B] dark:text-[#F7F3ED]">
+              Collect video messages. Create a keepsake they'll treasure forever.
+            </h1>
+            
+            <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 leading-relaxed max-w-2xl mx-auto">
+              Gather heartfelt video messages from friends and family with one simple link. We compile them into a beautiful montage.
+            </p>
+            
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+              <Link href="/create">
+                <Button 
+                  size="lg" 
+                  className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] hover:bg-[#0B0B0B]/90 dark:hover:bg-[#F7F3ED]/90 h-14 px-8 text-base font-semibold rounded-full w-full sm:w-auto"
+                  data-testid="button-get-started-hero"
+                >
+                  Create Your Gift
+                  <ArrowRight className="ml-2 w-5 h-5" />
+                </Button>
+              </Link>
+              <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50">Free to start. Pay when it's ready.</p>
+            </div>
+
+            {/* Social proof */}
+            <div className="mt-10 flex items-center justify-center gap-4">
+              <div className="flex -space-x-2">
+                {["S", "M", "J", "D"].map((initial, i) => (
+                  <div 
+                    key={i}
+                    className="w-10 h-10 rounded-full bg-[#C9A36A]/20 border-2 border-[#F7F3ED] dark:border-[#0B0B0B] flex items-center justify-center"
                   >
-                    Create Your Gift
-                    <ArrowRight className="ml-2 w-5 h-5" />
-                  </Button>
-                </Link>
-                <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 self-center">Free to start. Pay when it's ready.</p>
+                    <span className="text-sm font-semibold text-[#C9A36A]">{initial}</span>
+                  </div>
+                ))}
               </div>
-
-              {/* Social proof */}
-              <div className="mt-10 flex items-center gap-4">
-                <div className="flex -space-x-2">
-                  {["S", "M", "J", "D"].map((initial, i) => (
-                    <div 
-                      key={i}
-                      className="w-10 h-10 rounded-full bg-[#C9A36A]/20 border-2 border-[#F7F3ED] dark:border-[#0B0B0B] flex items-center justify-center"
-                    >
-                      <span className="text-sm font-semibold text-[#C9A36A]">{initial}</span>
-                    </div>
+              <div>
+                <div className="flex gap-0.5">
+                  {[1,2,3,4,5].map(i => (
+                    <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
                   ))}
                 </div>
-                <div>
-                  <div className="flex gap-0.5">
-                    {[1,2,3,4,5].map(i => (
-                      <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
-                    ))}
-                  </div>
-                  <p className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 mt-0.5">
-                    Loved by thousands of families
-                  </p>
-                </div>
+                <p className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 mt-0.5">
+                  Loved by thousands of families
+                </p>
               </div>
-            </motion.div>
-
-            {/* Hero Visual - Gift unwrapping concept */}
-            <motion.div 
-              className="relative"
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-            >
-              <div className="relative aspect-square max-w-md mx-auto">
-                {/* Decorative background */}
-                <div className="absolute inset-0 bg-gradient-to-br from-[#C9A36A]/20 to-[#C9A36A]/5 rounded-3xl" />
-                
-                {/* Main card visual */}
-                <div className="absolute inset-4 bg-white dark:bg-[#1a1a1a] rounded-2xl shadow-2xl flex flex-col items-center justify-center p-8 border border-[#0B0B0B]/5 dark:border-[#F7F3ED]/10">
-                  <div className="w-20 h-20 rounded-full bg-[#C9A36A] flex items-center justify-center mb-6 shadow-lg">
-                    <Play className="w-8 h-8 text-white fill-white ml-1" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-[#0B0B0B] dark:text-[#F7F3ED] mb-2 text-center">
-                    For Mom's 60th Birthday
-                  </h3>
-                  <p className="text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 text-sm mb-6 text-center">
-                    24 video messages from family
-                  </p>
-                  
-                  {/* Video grid preview */}
-                  <div className="grid grid-cols-4 gap-2 w-full max-w-xs">
-                    {[1,2,3,4,5,6,7,8].map(i => (
-                      <div 
-                        key={i}
-                        className="aspect-[3/4] rounded-lg bg-[#C9A36A]/10 flex items-center justify-center"
-                      >
-                        <Video className="w-4 h-4 text-[#C9A36A]/50" />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Floating badge */}
-                <div className="absolute -bottom-2 -right-2 bg-[#C9A36A] text-white px-4 py-2 rounded-full shadow-lg text-sm font-medium flex items-center gap-2">
-                  <Gift className="w-4 h-4" />
-                  Ready to unwrap
-                </div>
-              </div>
-            </motion.div>
-          </div>
+            </div>
+          </motion.div>
         </div>
       </section>
       
