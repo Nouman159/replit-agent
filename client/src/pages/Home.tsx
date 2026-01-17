@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
+import CustomerReactionsSection from "@/components/CustomerReactionsSection";
 
 const testimonials = [
   {
@@ -428,6 +429,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Customer Reactions */}
+      <CustomerReactionsSection />
 
       {/* Features */}
       <section className="py-20 bg-white dark:bg-[#111]">

@@ -169,6 +169,18 @@ export const campaigns = pgTable("campaigns", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Customer reaction videos for marketing
+export const reactionVideos = pgTable("reaction_videos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  thumbnailUrl: text("thumbnail_url").notNull(),
+  videoUrl: text("video_url"),
+  occasionType: text("occasion_type").notNull(),
+  label: text("label").notNull(),
+  displayOrder: integer("display_order").default(0),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const projectsRelations = relations(projects, ({ one, many }) => ({
   owner: one(profiles, { fields: [projects.ownerId], references: [profiles.id] }),
@@ -212,6 +224,7 @@ export const updateCampaignSchema = insertCampaignSchema.partial().refine(
   (data) => !data.title || data.title.length > 0,
   { message: "Title cannot be empty", path: ["title"] }
 );
+export const insertReactionVideoSchema = createInsertSchema(reactionVideos).omit({ id: true, createdAt: true });
 
 // Types
 export type Profile = typeof profiles.$inferSelect;
@@ -227,6 +240,7 @@ export type SmsGroupMember = typeof smsGroupMembers.$inferSelect;
 export type SmsMessage = typeof smsMessages.$inferSelect;
 export type VerificationCode = typeof verificationCodes.$inferSelect;
 export type Campaign = typeof campaigns.$inferSelect;
+export type ReactionVideo = typeof reactionVideos.$inferSelect;
 
 // Insert Types
 export type InsertProfile = z.infer<typeof insertProfileSchema>;
@@ -236,6 +250,7 @@ export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
 export type InsertAdminTask = z.infer<typeof insertAdminTaskSchema>;
 export type InsertSmsGroupMember = z.infer<typeof insertSmsGroupMemberSchema>;
 export type InsertCampaign = z.infer<typeof insertCampaignSchema>;
+export type InsertReactionVideo = z.infer<typeof insertReactionVideoSchema>;
 
 // Re-export chat models
 export * from "./models/chat";

@@ -1857,6 +1857,108 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  // Reaction videos - public endpoint
+  app.get("/api/reaction-videos", async (req, res) => {
+    try {
+      const videos = await storage.getActiveReactionVideos();
+      res.json(videos);
+    } catch (err) {
+      console.error("Reaction videos fetch error:", err);
+      res.status(500).json({ message: "Failed to fetch reaction videos" });
+    }
+  });
+
+  // Reaction videos - admin endpoints
+  app.get("/api/admin/reaction-videos", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const videos = await storage.getAllReactionVideos();
+      res.json(videos);
+    } catch (err) {
+      console.error("Reaction videos fetch error:", err);
+      res.status(500).json({ message: "Failed to fetch reaction videos" });
+    }
+  });
+
+  app.post("/api/admin/reaction-videos", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const video = await storage.createReactionVideo(req.body);
+      console.log(`[ReactionVideo] Admin ${profile.fullName || profile.email} created reaction video: ${video.label}`);
+      res.status(201).json(video);
+    } catch (err) {
+      console.error("Reaction video create error:", err);
+      res.status(500).json({ message: "Failed to create reaction video" });
+    }
+  });
+
+  app.patch("/api/admin/reaction-videos/:id", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { id } = req.params;
+      const updated = await storage.updateReactionVideo(id, req.body);
+      if (!updated) {
+        return res.status(404).json({ message: "Reaction video not found" });
+      }
+      res.json(updated);
+    } catch (err) {
+      console.error("Reaction video update error:", err);
+      res.status(500).json({ message: "Failed to update reaction video" });
+    }
+  });
+
+  app.delete("/api/admin/reaction-videos/:id", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { id } = req.params;
+      const deleted = await storage.deleteReactionVideo(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Reaction video not found" });
+      }
+      console.log(`[ReactionVideo] Admin ${profile.fullName || profile.email} deleted reaction video: ${id}`);
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Reaction video delete error:", err);
+      res.status(500).json({ message: "Failed to delete reaction video" });
+    }
+  });
+
   // Seed function and start background jobs
   seedDatabase();
   seedCampaigns();

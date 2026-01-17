@@ -1,64 +1,13 @@
 import { useState, useRef, useEffect } from "react";
-import { Play, ChevronLeft, ChevronRight, X, Cake, Heart } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
+import { Play, ChevronLeft, ChevronRight, Cake, Heart, Loader2 } from "lucide-react";
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-
-interface ReactionVideo {
-  id: string;
-  thumbnailUrl: string;
-  videoUrl: string;
-  occasionType: string;
-  label: string;
-}
-
-const reactionVideos: ReactionVideo[] = [
-  {
-    id: "1",
-    thumbnailUrl: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=400&h=600&fit=crop",
-    videoUrl: "",
-    occasionType: "mothers-day",
-    label: "Mother's Day",
-  },
-  {
-    id: "2",
-    thumbnailUrl: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&h=600&fit=crop",
-    videoUrl: "",
-    occasionType: "birthday",
-    label: "70th Birthday",
-  },
-  {
-    id: "3",
-    thumbnailUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=600&fit=crop",
-    videoUrl: "",
-    occasionType: "birthday",
-    label: "60th Birthday",
-  },
-  {
-    id: "4",
-    thumbnailUrl: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=600&fit=crop",
-    videoUrl: "",
-    occasionType: "mothers-day",
-    label: "Mother's Day",
-  },
-  {
-    id: "5",
-    thumbnailUrl: "https://images.unsplash.com/photo-1554151228-14d9def656e4?w=400&h=600&fit=crop",
-    videoUrl: "",
-    occasionType: "birthday",
-    label: "70th Birthday",
-  },
-  {
-    id: "6",
-    thumbnailUrl: "https://images.unsplash.com/photo-1499996860823-5f9dee54cb9c?w=400&h=600&fit=crop",
-    videoUrl: "",
-    occasionType: "retirement",
-    label: "Retirement",
-  },
-];
+import type { ReactionVideo } from "@shared/schema";
 
 function OccasionIcon({ type }: { type: string }) {
-  if (type === "mothers-day") {
+  if (type === "mothers-day" || type === "valentines") {
     return <Heart className="w-4 h-4 text-pink-500 fill-pink-500" />;
   }
   return <Cake className="w-4 h-4 text-amber-500" />;
@@ -70,6 +19,10 @@ export default function CustomerReactionsSection() {
   const [canScrollRight, setCanScrollRight] = useState(true);
   const [selectedVideo, setSelectedVideo] = useState<ReactionVideo | null>(null);
   const [isAutoScrolling, setIsAutoScrolling] = useState(true);
+
+  const { data: reactionVideos = [], isLoading } = useQuery<ReactionVideo[]>({
+    queryKey: ["/api/reaction-videos"],
+  });
 
   const checkScrollPosition = () => {
     if (scrollRef.current) {
@@ -86,10 +39,10 @@ export default function CustomerReactionsSection() {
       el.addEventListener("scroll", checkScrollPosition);
       return () => el.removeEventListener("scroll", checkScrollPosition);
     }
-  }, []);
+  }, [reactionVideos]);
 
   useEffect(() => {
-    if (!isAutoScrolling || !scrollRef.current) return;
+    if (!isAutoScrolling || !scrollRef.current || reactionVideos.length === 0) return;
 
     const interval = setInterval(() => {
       if (scrollRef.current) {
@@ -105,7 +58,7 @@ export default function CustomerReactionsSection() {
     }, 3000);
 
     return () => clearInterval(interval);
-  }, [isAutoScrolling]);
+  }, [isAutoScrolling, reactionVideos]);
 
   const scroll = (direction: "left" | "right") => {
     setIsAutoScrolling(false);
@@ -122,6 +75,20 @@ export default function CustomerReactionsSection() {
     setIsAutoScrolling(false);
     setSelectedVideo(video);
   };
+
+  if (isLoading) {
+    return (
+      <section className="py-16 px-4">
+        <div className="max-w-6xl mx-auto text-center">
+          <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A] mx-auto" />
+        </div>
+      </section>
+    );
+  }
+
+  if (reactionVideos.length === 0) {
+    return null;
+  }
 
   return (
     <section className="py-16 px-4 overflow-hidden">

@@ -1,12 +1,12 @@
 import { db } from "./db";
 import {
   profiles, projects, projectTokens, invitees, promptQuestions, submissions, 
-  messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes, campaigns,
+  messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes, campaigns, reactionVideos,
   type Profile, type Project, type ProjectToken, type Invitee, type PromptQuestion,
   type Submission, type AdminTask, type MessageLog, type SmsGroupMember, type SmsMessage,
-  type VerificationCode, type Campaign,
+  type VerificationCode, type Campaign, type ReactionVideo,
   type InsertProfile, type InsertProject, type InsertInvitee, type InsertSubmission,
-  type InsertAdminTask, type InsertSmsGroupMember, type InsertCampaign
+  type InsertAdminTask, type InsertSmsGroupMember, type InsertCampaign, type InsertReactionVideo
 } from "@shared/schema";
 import { eq, desc, sql, asc, and, gt } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -70,6 +70,14 @@ export interface IStorage {
   getAllCampaigns(): Promise<Campaign[]>;
   createCampaign(campaign: InsertCampaign): Promise<Campaign>;
   updateCampaign(slug: string, updates: Partial<InsertCampaign>): Promise<Campaign | undefined>;
+  incrementCampaignViews(slug: string): Promise<void>;
+  
+  // Reaction Videos
+  getActiveReactionVideos(): Promise<ReactionVideo[]>;
+  getAllReactionVideos(): Promise<ReactionVideo[]>;
+  createReactionVideo(video: InsertReactionVideo): Promise<ReactionVideo>;
+  updateReactionVideo(id: string, updates: Partial<InsertReactionVideo>): Promise<ReactionVideo | undefined>;
+  deleteReactionVideo(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -372,6 +380,31 @@ export class DatabaseStorage implements IStorage {
 
   async incrementCampaignViews(slug: string): Promise<void> {
     await db.update(campaigns).set({ viewCount: sql`COALESCE(view_count, 0) + 1` }).where(eq(campaigns.slug, slug));
+  }
+
+  async getActiveReactionVideos(): Promise<ReactionVideo[]> {
+    return db.select().from(reactionVideos)
+      .where(eq(reactionVideos.isActive, true))
+      .orderBy(asc(reactionVideos.displayOrder));
+  }
+
+  async getAllReactionVideos(): Promise<ReactionVideo[]> {
+    return db.select().from(reactionVideos).orderBy(asc(reactionVideos.displayOrder));
+  }
+
+  async createReactionVideo(video: InsertReactionVideo): Promise<ReactionVideo> {
+    const [newVideo] = await db.insert(reactionVideos).values(video).returning();
+    return newVideo;
+  }
+
+  async updateReactionVideo(id: string, updates: Partial<InsertReactionVideo>): Promise<ReactionVideo | undefined> {
+    const [updated] = await db.update(reactionVideos).set(updates).where(eq(reactionVideos.id, id)).returning();
+    return updated;
+  }
+
+  async deleteReactionVideo(id: string): Promise<boolean> {
+    const result = await db.delete(reactionVideos).where(eq(reactionVideos.id, id)).returning();
+    return result.length > 0;
   }
 }
 

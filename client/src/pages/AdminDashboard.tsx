@@ -14,11 +14,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { 
-  LayoutDashboard, Video, Users, Clock, Database, Eye, Plus,
-  ArrowRight, CheckCircle, AlertCircle, Megaphone, Pencil, ExternalLink, Filter
+  LayoutDashboard, Video, Users, Clock, Database, Eye, Plus, Play,
+  ArrowRight, CheckCircle, AlertCircle, Megaphone, Pencil, ExternalLink, Filter, Trash2
 } from "lucide-react";
 import { format, subDays, isAfter, parseISO } from "date-fns";
-import type { Campaign } from "@shared/schema";
+import type { Campaign, ReactionVideo } from "@shared/schema";
 
 interface ProjectWithOwner {
   id: string;
@@ -73,9 +73,64 @@ export default function AdminDashboard() {
     heroImageUrl: "",
     isActive: true,
   });
+  const [creatingReactionVideo, setCreatingReactionVideo] = useState(false);
+  const [newReactionVideoForm, setNewReactionVideoForm] = useState({
+    thumbnailUrl: "",
+    videoUrl: "",
+    occasionType: "birthday",
+    label: "",
+    displayOrder: 0,
+    isActive: true,
+  });
 
   const { data: projects, isLoading } = useQuery<ProjectWithOwner[]>({
     queryKey: ["/api/admin/projects"],
+  });
+
+  const { data: reactionVideos, isLoading: reactionVideosLoading } = useQuery<ReactionVideo[]>({
+    queryKey: ["/api/admin/reaction-videos"],
+    queryFn: async () => {
+      const response = await fetch("/api/admin/reaction-videos");
+      if (!response.ok) throw new Error("Failed to fetch reaction videos");
+      return response.json();
+    },
+  });
+
+  const createReactionVideoMutation = useMutation({
+    mutationFn: async (data: typeof newReactionVideoForm) => {
+      return apiRequest("POST", "/api/admin/reaction-videos", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/reaction-videos"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reaction-videos"] });
+      setCreatingReactionVideo(false);
+      setNewReactionVideoForm({
+        thumbnailUrl: "",
+        videoUrl: "",
+        occasionType: "birthday",
+        label: "",
+        displayOrder: 0,
+        isActive: true,
+      });
+      toast({ title: "Video added", description: "Customer reaction video has been added." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to add reaction video.", variant: "destructive" });
+    },
+  });
+
+  const deleteReactionVideoMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest("DELETE", `/api/admin/reaction-videos/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/reaction-videos"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reaction-videos"] });
+      toast({ title: "Video removed", description: "Reaction video has been deleted." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete reaction video.", variant: "destructive" });
+    },
   });
 
   const { data: dbStats } = useQuery<DatabaseStats>({
@@ -383,6 +438,72 @@ export default function AdminDashboard() {
         </Card>
 
         <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-4">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Play className="h-5 w-5" />
+                Customer Reaction Videos
+              </CardTitle>
+              <CardDescription>
+                Manage videos shown in the Customer Reactions carousel on the homepage
+              </CardDescription>
+            </div>
+            <Button onClick={() => setCreatingReactionVideo(true)} data-testid="button-new-reaction-video">
+              <Plus className="h-4 w-4 mr-1" />
+              Add Video
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {reactionVideosLoading ? (
+              <div className="flex justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : reactionVideos && reactionVideos.length > 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                {reactionVideos.map((video) => (
+                  <div
+                    key={video.id}
+                    className="relative group rounded-lg overflow-hidden border bg-card"
+                    data-testid={`reaction-video-${video.id}`}
+                  >
+                    <div className="aspect-[3/4] relative">
+                      <img
+                        src={video.thumbnailUrl}
+                        alt={video.label}
+                        className="w-full h-full object-cover"
+                      />
+                      {!video.isActive && (
+                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                          <Badge variant="secondary">Inactive</Badge>
+                        </div>
+                      )}
+                      <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/80 to-transparent">
+                        <p className="text-white text-xs font-medium truncate">{video.label}</p>
+                        <p className="text-white/70 text-xs">{video.occasionType}</p>
+                      </div>
+                    </div>
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-2 right-2 h-7 w-7"
+                      onClick={() => deleteReactionVideoMutation.mutate(video.id)}
+                      data-testid={`button-delete-reaction-${video.id}`}
+                      disabled={deleteReactionVideoMutation.isPending}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-center text-muted-foreground py-8">
+                No reaction videos added yet. Add videos to show customer testimonials on the homepage.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
           <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <CardTitle className="flex items-center gap-2">
@@ -684,6 +805,99 @@ export default function AdminDashboard() {
                 data-testid="button-create-campaign"
               >
                 {createCampaignMutation.isPending ? "Creating..." : "Create Campaign"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={creatingReactionVideo} onOpenChange={setCreatingReactionVideo}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add Reaction Video</DialogTitle>
+              <DialogDescription>
+                Add a customer reaction video to display on the homepage carousel.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="rv-label">Label</Label>
+                <Input
+                  id="rv-label"
+                  value={newReactionVideoForm.label}
+                  onChange={(e) => setNewReactionVideoForm({ ...newReactionVideoForm, label: e.target.value })}
+                  placeholder="60th Birthday"
+                  data-testid="input-reaction-label"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="rv-thumbnail">Thumbnail URL</Label>
+                <Input
+                  id="rv-thumbnail"
+                  value={newReactionVideoForm.thumbnailUrl}
+                  onChange={(e) => setNewReactionVideoForm({ ...newReactionVideoForm, thumbnailUrl: e.target.value })}
+                  placeholder="https://..."
+                  data-testid="input-reaction-thumbnail"
+                />
+                {newReactionVideoForm.thumbnailUrl && (
+                  <div className="w-20 h-28 rounded overflow-hidden border">
+                    <img src={newReactionVideoForm.thumbnailUrl} alt="Preview" className="w-full h-full object-cover" />
+                  </div>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="rv-video">Video URL (optional)</Label>
+                <Input
+                  id="rv-video"
+                  value={newReactionVideoForm.videoUrl}
+                  onChange={(e) => setNewReactionVideoForm({ ...newReactionVideoForm, videoUrl: e.target.value })}
+                  placeholder="https://..."
+                  data-testid="input-reaction-video"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="rv-occasion">Occasion Type</Label>
+                <Select
+                  value={newReactionVideoForm.occasionType}
+                  onValueChange={(value) => setNewReactionVideoForm({ ...newReactionVideoForm, occasionType: value })}
+                >
+                  <SelectTrigger data-testid="select-reaction-occasion">
+                    <SelectValue placeholder="Select occasion" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {OCCASION_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value.toLowerCase()}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center gap-3">
+                <Switch
+                  id="rv-active"
+                  checked={newReactionVideoForm.isActive}
+                  onCheckedChange={(checked) => setNewReactionVideoForm({ ...newReactionVideoForm, isActive: checked })}
+                  data-testid="switch-reaction-active"
+                />
+                <Label htmlFor="rv-active">Show on homepage</Label>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setCreatingReactionVideo(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  if (!newReactionVideoForm.label.trim() || !newReactionVideoForm.thumbnailUrl.trim()) {
+                    toast({ title: "Required fields", description: "Please provide a label and thumbnail URL.", variant: "destructive" });
+                    return;
+                  }
+                  createReactionVideoMutation.mutate(newReactionVideoForm);
+                }}
+                disabled={createReactionVideoMutation.isPending}
+                data-testid="button-create-reaction"
+              >
+                {createReactionVideoMutation.isPending ? "Adding..." : "Add Video"}
               </Button>
             </DialogFooter>
           </DialogContent>
