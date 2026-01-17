@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Cake, Heart, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Cake, Heart, Loader2, Play } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import type { ReactionVideo } from "@shared/schema";
@@ -17,6 +17,7 @@ export default function CustomerReactionsSection() {
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
   const [isAutoScrolling, setIsAutoScrolling] = useState(true);
+  const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
 
   const { data: reactionVideos = [], isLoading } = useQuery<ReactionVideo[]>({
     queryKey: ["/api/reaction-videos"],
@@ -110,52 +111,71 @@ export default function CustomerReactionsSection() {
             onMouseEnter={() => setIsAutoScrolling(false)}
             onMouseLeave={() => setIsAutoScrolling(true)}
           >
-            {reactionVideos.map((video) => (
-              <motion.div
-                key={video.id}
-                initial={{ opacity: 0, scale: 0.9 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.4 }}
-                viewport={{ once: true }}
-                className="flex-shrink-0 relative group rounded-2xl"
-                data-testid={`card-reaction-${video.id}`}
-              >
-                <div className="w-[200px] h-[300px] rounded-2xl overflow-hidden relative shadow-lg bg-black">
-                  {video.videoUrl ? (
-                    <video
-                      src={video.videoUrl}
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <img
-                      src={video.thumbnailUrl}
-                      alt={`${video.label} Reaction`}
-                      className="w-full h-full object-cover"
-                    />
-                  )}
-                  
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-                  
-                  <div className="absolute bottom-0 left-0 right-0 p-3 pointer-events-none">
-                    <div className="flex items-center gap-2">
-                      <OccasionIcon type={video.occasionType} />
-                      <div>
-                        <p className="text-white font-semibold text-sm leading-tight">
-                          {video.label}
-                        </p>
-                        <p className="text-white/80 text-xs">
-                          Reaction Video
-                        </p>
+            {reactionVideos.map((video) => {
+              const isPlaying = playingVideoId === video.id;
+              
+              return (
+                <motion.div
+                  key={video.id}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.4 }}
+                  viewport={{ once: true }}
+                  className="flex-shrink-0 relative group rounded-2xl cursor-pointer"
+                  data-testid={`card-reaction-${video.id}`}
+                  onClick={() => {
+                    if (video.videoUrl) {
+                      setIsAutoScrolling(false);
+                      setPlayingVideoId(isPlaying ? null : video.id);
+                    }
+                  }}
+                >
+                  <div className="w-[200px] h-[300px] rounded-2xl overflow-hidden relative shadow-lg bg-black">
+                    {isPlaying && video.videoUrl ? (
+                      <video
+                        src={video.videoUrl}
+                        autoPlay
+                        playsInline
+                        className="w-full h-full object-cover"
+                        onEnded={() => setPlayingVideoId(null)}
+                      />
+                    ) : (
+                      <>
+                        <img
+                          src={video.thumbnailUrl}
+                          alt={`${video.label} Reaction`}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        
+                        {video.videoUrl && (
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="w-14 h-14 rounded-full bg-[#C9A36A] flex items-center justify-center shadow-lg transition-transform duration-200 group-hover:scale-110">
+                              <Play className="w-6 h-6 text-white fill-white ml-1" />
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+                    
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+                    
+                    <div className="absolute bottom-0 left-0 right-0 p-3 pointer-events-none">
+                      <div className="flex items-center gap-2">
+                        <OccasionIcon type={video.occasionType} />
+                        <div>
+                          <p className="text-white font-semibold text-sm leading-tight">
+                            {video.label}
+                          </p>
+                          <p className="text-white/80 text-xs">
+                            Reaction Video
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              </motion.div>
-            ))}
+                </motion.div>
+              );
+            })}
           </div>
 
           {canScrollRight && (
