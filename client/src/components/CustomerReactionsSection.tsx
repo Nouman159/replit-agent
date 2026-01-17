@@ -18,6 +18,10 @@ export default function CustomerReactionsSection() {
   const [canScrollRight, setCanScrollRight] = useState(true);
   const [isAutoScrolling, setIsAutoScrolling] = useState(true);
   const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startX, setStartX] = useState(0);
+  const [scrollLeftStart, setScrollLeftStart] = useState(0);
+  const dragDistanceRef = useRef(0);
 
   const { data: reactionVideos = [], isLoading } = useQuery<ReactionVideo[]>({
     queryKey: ["/api/reaction-videos"],
@@ -62,12 +66,59 @@ export default function CustomerReactionsSection() {
   const scroll = (direction: "left" | "right") => {
     setIsAutoScrolling(false);
     if (scrollRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
       const scrollAmount = 300;
-      scrollRef.current.scrollBy({
-        left: direction === "left" ? -scrollAmount : scrollAmount,
-        behavior: "smooth",
-      });
+      const maxScroll = scrollWidth - clientWidth;
+      
+      if (direction === "left" && scrollLeft <= 0) {
+        scrollRef.current.scrollTo({ left: maxScroll, behavior: "smooth" });
+      } else if (direction === "right" && scrollLeft >= maxScroll - 10) {
+        scrollRef.current.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        scrollRef.current.scrollBy({
+          left: direction === "left" ? -scrollAmount : scrollAmount,
+          behavior: "smooth",
+        });
+      }
     }
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (!scrollRef.current) return;
+    setIsDragging(true);
+    setStartX(e.pageX - scrollRef.current.offsetLeft);
+    setScrollLeftStart(scrollRef.current.scrollLeft);
+    dragDistanceRef.current = 0;
+    setIsAutoScrolling(false);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging || !scrollRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - scrollRef.current.offsetLeft;
+    const walk = (x - startX) * 1.5;
+    dragDistanceRef.current = Math.abs(x - startX);
+    scrollRef.current.scrollLeft = scrollLeftStart - walk;
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!scrollRef.current) return;
+    setStartX(e.touches[0].pageX - scrollRef.current.offsetLeft);
+    setScrollLeftStart(scrollRef.current.scrollLeft);
+    dragDistanceRef.current = 0;
+    setIsAutoScrolling(false);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!scrollRef.current) return;
+    const x = e.touches[0].pageX - scrollRef.current.offsetLeft;
+    const walk = (x - startX) * 1.5;
+    dragDistanceRef.current = Math.abs(x - startX);
+    scrollRef.current.scrollLeft = scrollLeftStart - walk;
   };
 
   if (isLoading) {
@@ -92,24 +143,35 @@ export default function CustomerReactionsSection() {
         </h2>
 
         <div className="relative">
-          {canScrollLeft && (
-            <Button
-              size="icon"
-              variant="ghost"
-              className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 dark:bg-[#0B0B0B]/80 backdrop-blur-sm shadow-lg rounded-full"
-              onClick={() => scroll("left")}
-              data-testid="button-scroll-left"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </Button>
-          )}
+          <Button
+            size="icon"
+            variant="ghost"
+            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 dark:bg-[#0B0B0B]/80 backdrop-blur-sm shadow-lg rounded-full"
+            onClick={() => scroll("left")}
+            data-testid="button-scroll-left"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </Button>
 
           <div
             ref={scrollRef}
-            className="flex gap-4 overflow-x-auto scrollbar-hide pb-4 px-2"
-            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+            className={`flex gap-4 overflow-x-auto scrollbar-hide pb-4 px-2 ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
+            style={{ 
+              scrollbarWidth: "none", 
+              msOverflowStyle: "none",
+              touchAction: "pan-y pinch-zoom",
+              overscrollBehaviorX: "contain"
+            }}
             onMouseEnter={() => setIsAutoScrolling(false)}
-            onMouseLeave={() => setIsAutoScrolling(true)}
+            onMouseLeave={() => {
+              setIsAutoScrolling(true);
+              setIsDragging(false);
+            }}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
           >
             {reactionVideos.map((video) => {
               const isPlaying = playingVideoId === video.id;
@@ -124,6 +186,7 @@ export default function CustomerReactionsSection() {
                   className="flex-shrink-0 relative group rounded-2xl cursor-pointer"
                   data-testid={`card-reaction-${video.id}`}
                   onClick={() => {
+                    if (dragDistanceRef.current > 5) return;
                     if (video.videoUrl) {
                       setIsAutoScrolling(false);
                       setPlayingVideoId(isPlaying ? null : video.id);
@@ -178,17 +241,15 @@ export default function CustomerReactionsSection() {
             })}
           </div>
 
-          {canScrollRight && (
-            <Button
-              size="icon"
-              variant="ghost"
-              className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 dark:bg-[#0B0B0B]/80 backdrop-blur-sm shadow-lg rounded-full"
-              onClick={() => scroll("right")}
-              data-testid="button-scroll-right"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </Button>
-          )}
+          <Button
+            size="icon"
+            variant="ghost"
+            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 dark:bg-[#0B0B0B]/80 backdrop-blur-sm shadow-lg rounded-full"
+            onClick={() => scroll("right")}
+            data-testid="button-scroll-right"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </Button>
         </div>
       </div>
 
