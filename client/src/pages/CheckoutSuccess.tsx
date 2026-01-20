@@ -10,16 +10,25 @@ import confetti from "canvas-confetti";
 export default function CheckoutSuccess() {
   const [, setLocation] = useLocation();
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [showConfetti, setShowConfetti] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sid = params.get("session_id");
+    const pid = params.get("project_id");
     if (sid) {
       setSessionId(sid);
     }
+    if (pid) {
+      setProjectId(pid);
+      // Show confetti immediately for project_id redirects (from embedded checkout/upsell)
+      setShowConfetti(true);
+    }
   }, []);
 
-  const { data: sessionData, isLoading } = useQuery({
+  // Query for session-based redirects (from Stripe hosted checkout)
+  const { data: sessionData, isLoading: sessionLoading } = useQuery({
     queryKey: ["/api/checkout/session", sessionId],
     queryFn: async () => {
       if (!sessionId) return null;
@@ -30,8 +39,20 @@ export default function CheckoutSuccess() {
     enabled: !!sessionId,
   });
 
+  // Query for project-based redirects (from embedded checkout/upsell)
+  const { data: projectData, isLoading: projectLoading } = useQuery({
+    queryKey: ["/api/projects", projectId],
+    queryFn: async () => {
+      if (!projectId) return null;
+      const response = await fetch(`/api/projects/${projectId}`);
+      if (!response.ok) throw new Error("Failed to load project");
+      return response.json();
+    },
+    enabled: !!projectId && !sessionId,
+  });
+
   useEffect(() => {
-    if (sessionData?.status === "paid") {
+    if (sessionData?.status === "paid" || showConfetti) {
       confetti({
         particleCount: 100,
         spread: 70,
@@ -39,15 +60,22 @@ export default function CheckoutSuccess() {
         colors: ["#C9A36A", "#F7F3ED", "#0B0B0B"],
       });
     }
-  }, [sessionData?.status]);
+  }, [sessionData?.status, showConfetti]);
 
-  if (isLoading || !sessionId) {
+  const isLoading = sessionId ? sessionLoading : (projectId ? projectLoading : false);
+  const hasData = sessionId || projectId;
+
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F7F3ED] dark:bg-[#0B0B0B]">
         <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A]" />
       </div>
     );
   }
+
+  // Get data from either source
+  const displayProjectId = sessionData?.projectId || projectId;
+  const displayPackageTier = sessionData?.packageTier || projectData?.packageTier;
 
   const packageNames: Record<string, string> = {
     standard: "Standard Digital Package",
@@ -99,11 +127,11 @@ export default function CheckoutSuccess() {
                 </p>
               </div>
 
-              {sessionData?.packageTier && (
+              {displayPackageTier && (
                 <div className="bg-[#C9A36A]/5 rounded-lg p-4">
                   <p className="text-sm text-muted-foreground">Package selected</p>
                   <p className="text-lg font-semibold text-[#0B0B0B] dark:text-foreground">
-                    {packageNames[sessionData.packageTier] || sessionData.packageTier}
+                    {packageNames[displayPackageTier] || displayPackageTier}
                   </p>
                 </div>
               )}
@@ -113,9 +141,9 @@ export default function CheckoutSuccess() {
                   We'll send you updates via text as we work on your compilation.
                 </p>
                 
-                {sessionData?.projectId && (
+                {displayProjectId && (
                   <Button
-                    onClick={() => setLocation(`/project/${sessionData.projectId}`)}
+                    onClick={() => setLocation(`/project/${displayProjectId}`)}
                     className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
                     data-testid="button-back-to-project"
                   >
