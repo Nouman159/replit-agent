@@ -247,22 +247,6 @@ export function MediaCollector({
                 <Video className="w-4 h-4 mr-1" />
                 Video
               </Button>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="flex-1"
-                onClick={() => {
-                  if (!isAuthenticated) {
-                    onAuthRequired();
-                    return;
-                  }
-                  photoInputRef.current?.click();
-                }}
-                data-testid="button-add-photo"
-              >
-                <Image className="w-4 h-4 mr-1" />
-                Photo
-              </Button>
             </div>
             
             <div 
