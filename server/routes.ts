@@ -2126,9 +2126,17 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       for (const invitee of eligibleInvitees) {
         if (!invitee.phone) continue;
         
-        const formattedPhone = invitee.phone.startsWith('+') 
-          ? invitee.phone 
-          : `+1${invitee.phone.replace(/\D/g, '')}`;
+        // Normalize to E.164 format, avoiding double country code
+        let formattedPhone = invitee.phone.replace(/\D/g, '');
+        if (formattedPhone.length === 10) {
+          formattedPhone = `+1${formattedPhone}`;
+        } else if (formattedPhone.length === 11 && formattedPhone.startsWith('1')) {
+          formattedPhone = `+${formattedPhone}`;
+        } else if (!invitee.phone.startsWith('+')) {
+          formattedPhone = `+${formattedPhone}`;
+        } else {
+          formattedPhone = invitee.phone; // Already has + prefix
+        }
         
         const reminderMessage = `Hi ${invitee.name}! Friendly reminder: ${project.recipientFullName}'s video gift needs your message. Submit yours here: ${shareUrl}\n\nReply STOP to opt out.`;
         

@@ -182,6 +182,26 @@ The platform includes an AI-powered group text messaging feature that:
 - Database tables: `sms_group_members`, `sms_messages`
 - Twilio integration sends actual SMS messages
 
+### TCPA-Compliant SMS Reminder System
+The platform includes a TCPA-compliant reminder system for contributors:
+- **Opt-In Required**: Contributors must explicitly opt-in to receive reminders (stored in `reminderOptIn` field)
+- **Throttling Rules**:
+  - Maximum 3 reminders per contributor (`reminderCount` field)
+  - 24-hour cooldown between reminders (`lastRemindedAt` field)
+- **STOP Keyword Handling**:
+  - Twilio webhook at `/api/webhooks/twilio/incoming` processes incoming SMS
+  - Signature verification using X-Twilio-Signature header (enforced in production)
+  - STOP keyword sets `reminderOptIn=false` for all matching invitees
+- **API Endpoints**:
+  - `POST /api/projects/:id/send-reminders` - Send reminders to eligible invitees
+  - `GET /api/projects/:id/reminder-status` - Get count of eligible invitees
+- **Phone Normalization**: Last 10 digits used for consistent matching across formats
+- **Storage Methods**:
+  - `getEligibleInviteesForReminder(projectId)` - Filters by opt-in, phone exists, not submitted, count < 3, cooldown passed
+  - `getInviteesByPhone(phone)` - Finds invitees by normalized phone for STOP handling
+  - `updateInvitee(id, updates)` - Updates opt-in status and reminder counts
+- **All messages include**: "Reply STOP to opt out" for compliance
+
 ### Valentine's Day Template Feature
 Special music-synced video template for Valentine's Day projects:
 - Activated when occasion is "Valentines" - project owners can opt-in via dashboard
