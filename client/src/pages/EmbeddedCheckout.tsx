@@ -16,9 +16,24 @@ import { Loader2, ArrowLeft, Lock, CreditCard, CheckCircle } from "lucide-react"
 import { useToast } from "@/hooks/use-toast";
 import { SiApplepay, SiGooglepay } from "react-icons/si";
 
-const stripePromise = fetch("/api/stripe/publishable-key")
-  .then((res) => res.json())
-  .then((data) => loadStripe(data.publishableKey));
+import type { Stripe } from "@stripe/stripe-js";
+
+let stripePromise: Promise<Stripe | null> | null = null;
+
+const getStripePromise = (): Promise<Stripe | null> => {
+  if (!stripePromise) {
+    stripePromise = fetch("/api/stripe/publishable-key")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.publishableKey) {
+          return loadStripe(data.publishableKey);
+        }
+        return null;
+      })
+      .catch(() => null);
+  }
+  return stripePromise;
+};
 
 const PACKAGE_INFO = {
   standard: {
@@ -272,6 +287,8 @@ export default function EmbeddedCheckout() {
   const params = useParams<{ projectId: string; packageTier: string }>();
   const [, setLocation] = useLocation();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [stripeInstance, setStripeInstance] = useState<Awaited<ReturnType<typeof loadStripe>> | null>(null);
+  const [stripeError, setStripeError] = useState(false);
   const [paymentDetails, setPaymentDetails] = useState<{
     amount: number;
     productName: string;
@@ -279,6 +296,21 @@ export default function EmbeddedCheckout() {
   } | null>(null);
   const [paymentComplete, setPaymentComplete] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    getStripePromise()
+      .then((stripe) => {
+        if (stripe) {
+          setStripeInstance(stripe);
+        } else {
+          setStripeError(true);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to initialize Stripe:", error);
+        setStripeError(true);
+      });
+  }, []);
 
   const { data: project, isLoading: projectLoading } = useQuery({
     queryKey: ["/api/checkout/project", params.projectId],
@@ -321,10 +353,30 @@ export default function EmbeddedCheckout() {
     }
   }, [params.projectId, params.packageTier]);
 
-  if (projectLoading || createPaymentIntent.isPending) {
+  if (projectLoading || createPaymentIntent.isPending || (!stripeInstance && !stripeError)) {
     return (
       <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A]" />
+      </div>
+    );
+  }
+
+  if (stripeError) {
+    return (
+      <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] flex items-center justify-center p-4">
+        <Card className="w-full max-w-md bg-white dark:bg-[#1a1a1a] border-[#0B0B0B]/10 dark:border-[#F7F3ED]/10">
+          <CardContent className="pt-6 text-center">
+            <p className="text-red-600 dark:text-red-400 mb-4">
+              Unable to load payment system. Please refresh the page and try again.
+            </p>
+            <Button
+              onClick={() => window.location.reload()}
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90"
+            >
+              Refresh Page
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -363,9 +415,9 @@ export default function EmbeddedCheckout() {
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
-            {clientSecret && paymentDetails ? (
+            {clientSecret && paymentDetails && stripeInstance ? (
               <Elements
-                stripe={stripePromise}
+                stripe={stripeInstance}
                 options={{
                   clientSecret,
                   appearance: {
