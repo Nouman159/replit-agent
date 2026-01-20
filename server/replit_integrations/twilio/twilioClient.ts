@@ -1,5 +1,6 @@
 // Twilio integration using Replit connector
 import twilio from 'twilio';
+import { validateRequest } from 'twilio';
 
 let cachedCredentials: any = null;
 
@@ -118,5 +119,30 @@ export async function sendSMS(to: string, body: string): Promise<{ success: bool
   } catch (error: any) {
     console.error(`[SMS] Failed to send to ${to}:`, error.message);
     return { success: false, error: error.message };
+  }
+}
+
+export async function verifyTwilioWebhook(
+  signature: string | undefined, 
+  url: string, 
+  params: Record<string, any>
+): Promise<boolean> {
+  try {
+    if (!signature) {
+      return false;
+    }
+    
+    const creds = await getCredentials();
+    const authToken = creds.authToken;
+    
+    if (!authToken) {
+      console.warn('[Twilio Verify] No auth token available for webhook verification');
+      return false;
+    }
+    
+    return validateRequest(authToken, signature, url, params);
+  } catch (error: any) {
+    console.error('[Twilio Verify] Error verifying webhook:', error.message);
+    return false;
   }
 }

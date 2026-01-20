@@ -39,6 +39,8 @@ export interface IStorage {
   // Invitees
   createInvitee(invitee: InsertInvitee): Promise<Invitee>;
   getInvitees(projectId: string): Promise<Invitee[]>;
+  getInviteesByPhone(phone: string): Promise<Invitee[]>;
+  updateInvitee(id: string, updates: Partial<Invitee>): Promise<Invitee | undefined>;
   
   // Questions
   getQuestions(): Promise<PromptQuestion[]>;
@@ -270,6 +272,33 @@ export class DatabaseStorage implements IStorage {
 
   async getInvitees(projectId: string): Promise<Invitee[]> {
     return db.select().from(invitees).where(eq(invitees.projectId, projectId));
+  }
+
+  async getInviteesByPhone(phone: string): Promise<Invitee[]> {
+    // Normalize phone format for matching
+    const normalizedPhone = phone.replace(/\D/g, '');
+    const phoneVariants = [
+      phone,
+      normalizedPhone,
+      `+${normalizedPhone}`,
+      `+1${normalizedPhone}`,
+    ];
+    
+    const results = await db.select().from(invitees);
+    return results.filter(inv => {
+      if (!inv.phone) return false;
+      const invPhone = inv.phone.replace(/\D/g, '');
+      return phoneVariants.some(v => v.replace(/\D/g, '') === invPhone || 
+                                     invPhone.endsWith(v.replace(/\D/g, '')));
+    });
+  }
+
+  async updateInvitee(id: string, updates: Partial<Invitee>): Promise<Invitee | undefined> {
+    const [updated] = await db.update(invitees)
+      .set(updates)
+      .where(eq(invitees.id, id))
+      .returning();
+    return updated;
   }
 
   async getQuestions(): Promise<PromptQuestion[]> {

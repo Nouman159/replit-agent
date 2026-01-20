@@ -15,7 +15,7 @@ import { db } from "./db";
 import { registerImageRoutes } from "./replit_integrations/image";
 import { generateImage, ai } from "./replit_integrations/image/client";
 import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_integrations/object_storage";
-import { sendSMS } from "./replit_integrations/twilio/twilioClient";
+import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue } from "./jobs";
 import multer from "multer";
@@ -2079,6 +2079,54 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     } catch (err) {
       console.error("Default cover photo delete error:", err);
       res.status(500).json({ message: "Failed to delete default cover photo" });
+    }
+  });
+
+  // Twilio webhook for incoming SMS (STOP opt-out handling)
+  app.post("/api/webhooks/twilio/incoming", async (req, res) => {
+    try {
+      // Verify Twilio signature for security
+      const twilioSignature = req.headers['x-twilio-signature'] as string;
+      const webhookUrl = `${req.protocol}://${req.get('host')}${req.originalUrl}`;
+      
+      const isValid = verifyTwilioWebhook(twilioSignature, webhookUrl, req.body);
+      
+      if (!isValid) {
+        if (process.env.NODE_ENV === 'production') {
+          console.error('[Twilio Webhook] Invalid signature - rejecting request');
+          return res.status(403).send('Forbidden');
+        } else {
+          console.warn('[Twilio Webhook] Invalid signature in dev mode - allowing for testing');
+        }
+      }
+      
+      const { From, Body } = req.body;
+      const messageBody = (Body || '').trim().toUpperCase();
+      
+      // Handle STOP keyword for opt-out
+      if (messageBody === 'STOP' || messageBody.includes('STOP')) {
+        const phone = From;
+        console.log(`[Twilio Webhook] STOP received from ${phone}`);
+        
+        // Find all invitees with this phone and mark them as opted out
+        const invitees = await storage.getInviteesByPhone(phone);
+        for (const invitee of invitees) {
+          await storage.updateInvitee(invitee.id, { reminderOptIn: false });
+          console.log(`[Twilio Webhook] Opted out invitee ${invitee.id} for phone ${phone}`);
+        }
+        
+        // Twilio expects TwiML response
+        res.type('text/xml');
+        return res.send('<?xml version="1.0" encoding="UTF-8"?><Response></Response>');
+      }
+      
+      // For other messages, just acknowledge
+      res.type('text/xml');
+      res.send('<?xml version="1.0" encoding="UTF-8"?><Response></Response>');
+    } catch (err) {
+      console.error('[Twilio Webhook] Error processing incoming SMS:', err);
+      res.type('text/xml');
+      res.send('<?xml version="1.0" encoding="UTF-8"?><Response></Response>');
     }
   });
 
