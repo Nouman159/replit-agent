@@ -583,7 +583,7 @@ export default function ContributorUpload() {
   
   const rawPrompt = selectedPrompts[selectedPromptIndex]?.question || 
     project.message || 
-    "Say happy birthday! Then share your favorite thing about them -OR- Your favorite memory with them";
+    `Share your wishes with ${project.recipientFullName || "them"}`;
   const currentPrompt = personalizePrompt(rawPrompt);
 
   // Format deadline for display
