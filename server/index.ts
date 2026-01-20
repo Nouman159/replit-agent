@@ -70,7 +70,13 @@ declare module "http" {
   }
 }
 
-import { handleStripeWebhook } from "./replit_integrations/stripe";
+import { handleStripeWebhook, initStripe } from "./replit_integrations/stripe";
+
+// Initialize Stripe integration (run migrations and sync)
+initStripe().catch(err => {
+  console.error("Stripe initialization failed:", err.message);
+  // Continue running - Stripe features will fail gracefully if not configured
+});
 
 app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req, res) => {
   const signature = req.headers["stripe-signature"];

@@ -1,11 +1,55 @@
 import type { Express, Request, Response } from "express";
 import type { Session } from "express-session";
+import { runMigrations } from "stripe-replit-sync";
 import { getUncachableStripeClient, getStripePublishableKey, getStripeSync } from "./stripeClient";
 import { WebhookHandlers } from "./webhookHandlers";
 import { storage } from "../../storage";
 import { db } from "../../db";
 import { projects } from "@shared/schema";
 import { eq } from "drizzle-orm";
+
+export async function initStripe(): Promise<void> {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    console.log("[Stripe] No DATABASE_URL - skipping Stripe initialization");
+    return;
+  }
+
+  try {
+    console.log("[Stripe] Initializing schema...");
+    await runMigrations({ databaseUrl });
+    console.log("[Stripe] Schema ready");
+
+    const stripeSync = await getStripeSync();
+
+    const domains = process.env.REPLIT_DOMAINS?.split(",");
+    const webhookBaseUrl = domains?.[0] ? `https://${domains[0]}` : null;
+    if (webhookBaseUrl) {
+      console.log("[Stripe] Setting up managed webhook...");
+      try {
+        const result = await stripeSync.findOrCreateManagedWebhook(
+          `${webhookBaseUrl}/api/stripe/webhook`
+        );
+        if (result?.webhook?.url) {
+          console.log(`[Stripe] Webhook configured: ${result.webhook.url}`);
+        } else {
+          console.log("[Stripe] Webhook setup completed");
+        }
+      } catch (webhookError: any) {
+        console.log("[Stripe] Webhook setup skipped:", webhookError.message);
+      }
+    }
+
+    console.log("[Stripe] Syncing data in background...");
+    stripeSync.syncBackfill()
+      .then(() => console.log("[Stripe] Data sync complete"))
+      .catch((err: Error) => console.error("[Stripe] Sync error:", err.message));
+
+  } catch (error: any) {
+    console.error("[Stripe] Init error:", error.message);
+    throw error;
+  }
+}
 
 interface AuthenticatedSession extends Session {
   userId?: string;
@@ -152,70 +196,67 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
       return { success: false, error: "Invalid payload" };
     }
 
+    // Process webhook with stripe-replit-sync (handles signature verification internally)
     await WebhookHandlers.processWebhook(rawBody, sig);
 
-    const stripe = await getUncachableStripeClient();
-    const stripeSync = await getStripeSync();
-    const webhookSecret = stripeSync.webhookSecret;
+    // Parse the event from raw body to handle our custom logic
+    const eventData = JSON.parse(rawBody.toString());
+    const eventType = eventData.type;
 
-    if (webhookSecret) {
-      const event = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret);
+    switch (eventType) {
+      case "checkout.session.completed": {
+        const session = eventData.data?.object;
+        const projectId = session?.metadata?.projectId;
+        const packageTier = session?.metadata?.packageTier;
 
-      switch (event.type) {
-        case "checkout.session.completed": {
-          const session = event.data.object as any;
-          const projectId = session.metadata?.projectId;
-          const packageTier = session.metadata?.packageTier;
+        if (projectId && session?.payment_status === "paid") {
+          await db
+            .update(projects)
+            .set({
+              paymentStatus: "paid",
+              packageTier: packageTier as "standard" | "pro" | "video_card",
+              stripePaymentIntentId: session.payment_intent as string,
+              paidAt: new Date(),
+            })
+            .where(eq(projects.id, projectId));
 
-          if (projectId && session.payment_status === "paid") {
-            await db
-              .update(projects)
-              .set({
-                paymentStatus: "paid",
-                packageTier: packageTier as "standard" | "pro" | "video_card",
-                stripePaymentIntentId: session.payment_intent as string,
-                paidAt: new Date(),
-              })
-              .where(eq(projects.id, projectId));
-
-            console.log(`[Stripe] Payment completed for project ${projectId}, package: ${packageTier}`);
-          }
-          break;
+          console.log(`[Stripe] Payment completed for project ${projectId}, package: ${packageTier}`);
         }
-
-        case "checkout.session.expired": {
-          const session = event.data.object as any;
-          const projectId = session.metadata?.projectId;
-
-          if (projectId) {
-            await db
-              .update(projects)
-              .set({ paymentStatus: "failed" })
-              .where(eq(projects.id, projectId));
-
-            console.log(`[Stripe] Checkout expired for project ${projectId}`);
-          }
-          break;
-        }
-
-        case "charge.refunded": {
-          const charge = event.data.object as any;
-          const paymentIntent = charge.payment_intent;
-
-          if (paymentIntent) {
-            await db
-              .update(projects)
-              .set({ paymentStatus: "refunded" })
-              .where(eq(projects.stripePaymentIntentId, paymentIntent));
-
-            console.log(`[Stripe] Refund processed for payment intent ${paymentIntent}`);
-          }
-          break;
-        }
-
-        default:
-          console.log(`[Stripe] Unhandled event type: ${event.type}`);
+        break;
       }
+
+      case "checkout.session.expired": {
+        const session = eventData.data?.object;
+        const projectId = session?.metadata?.projectId;
+
+        if (projectId) {
+          await db
+            .update(projects)
+            .set({ paymentStatus: "failed" })
+            .where(eq(projects.id, projectId));
+
+          console.log(`[Stripe] Checkout expired for project ${projectId}`);
+        }
+        break;
+      }
+
+      case "charge.refunded": {
+        const charge = eventData.data?.object;
+        const paymentIntent = charge?.payment_intent;
+
+        if (paymentIntent) {
+          await db
+            .update(projects)
+            .set({ paymentStatus: "refunded" })
+            .where(eq(projects.stripePaymentIntentId, paymentIntent));
+
+          console.log(`[Stripe] Refund processed for payment intent ${paymentIntent}`);
+        }
+        break;
+      }
+
+      default:
+        console.log(`[Stripe] Received event: ${eventType}`);
     }
 
     return { success: true };
