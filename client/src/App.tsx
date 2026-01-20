@@ -97,8 +97,8 @@ function Router() {
         <Route path="/my-projects" component={MyProjects} />
         <Route path="/lp/:slug" component={CampaignLanding} />
         <Route path="/checkout/success" component={CheckoutSuccess} />
-        <Route path="/checkout/:projectId/:packageTier" component={EmbeddedCheckout} />
         <Route path="/checkout/upsell/:projectId" component={UpsellPage} />
+        <Route path="/checkout/:projectId/:packageTier" component={EmbeddedCheckout} />
         <Route component={NotFound} />
       </Switch>
     </Suspense>
