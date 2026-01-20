@@ -357,7 +357,7 @@ export default function ProjectDashboard() {
     const deadline = project?.deliveryDeadline 
       ? new Date(project.deliveryDeadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) 
       : '[Deadline]';
-    const defaultMessage = `We are creating a ${project?.occasionType || 'Special Occasion'} Gift for ${project?.recipientFullName}. It will be a compiled video of their favorite people answering a prompt or sharing their wishes using this one click link. Record your videos by ${deadline} using this link!\n\n${shareLink}\n\nThanks`;
+    const defaultMessage = `We are creating a ${project?.occasionType || 'Special Occasion'} Gift for ${project?.recipientFullName}. It will be a compiled video of their favorite people answering a prompt or sharing their wishes using this one click link. Record your videos by ${deadline}!\n\n${shareLink}\n\nThanks`;
     setInviteMessage(defaultMessage);
     setInviteOpen(true);
     if (project?.message && !customInviteMessage) {
