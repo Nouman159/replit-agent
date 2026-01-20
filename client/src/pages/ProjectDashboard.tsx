@@ -1062,7 +1062,7 @@ export default function ProjectDashboard() {
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Prompt questions</span>
+                  <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Choose Prompt(s)</span>
                   {project.promptQuestions && project.promptQuestions.length > 0 && (
                     <Badge variant="secondary" className="text-xs h-5">{project.promptQuestions.length} selected</Badge>
                   )}
