@@ -129,6 +129,37 @@ export default function AdminDashboard() {
     return objectPath;
   };
 
+  const uploadPublicFile = async (file: File): Promise<string> => {
+    const response = await fetch("/api/admin/default-cover-photos/request-upload-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        name: file.name,
+        size: file.size,
+        contentType: file.type,
+      }),
+    });
+    
+    if (!response.ok) {
+      throw new Error("Failed to get upload URL");
+    }
+    
+    const { uploadURL, objectPath } = await response.json();
+    
+    const uploadResponse = await fetch(uploadURL, {
+      method: "PUT",
+      body: file,
+      headers: { "Content-Type": file.type },
+    });
+    
+    if (!uploadResponse.ok) {
+      throw new Error("Failed to upload file");
+    }
+    
+    return objectPath;
+  };
+
   const { data: projects, isLoading } = useQuery<ProjectWithOwner[]>({
     queryKey: ["/api/admin/projects"],
   });
@@ -1209,7 +1240,7 @@ export default function AdminDashboard() {
                   }
                   
                   try {
-                    const imageUrl = await uploadFile(coverPhotoFile, "thumbnail");
+                    const imageUrl = await uploadPublicFile(coverPhotoFile);
                     await saveCoverPhotoMutation.mutateAsync({
                       occasionType: coverPhotoForm.occasionType,
                       imageUrl,

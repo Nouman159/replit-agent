@@ -1995,6 +1995,38 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  // Public upload endpoint for cover photos (admin) - uses PUBLIC object storage
+  app.post("/api/admin/default-cover-photos/request-upload-url", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { name, size, contentType } = req.body;
+
+      // Get presigned URL for upload to PUBLIC directory
+      const uploadURL = await objectStorageService.getPublicObjectEntityUploadURL();
+      const objectPath = objectStorageService.normalizePublicObjectEntityPath(uploadURL);
+
+      console.log(`[CoverPhoto] Admin ${profile.fullName || profile.email} requested PUBLIC upload URL for: ${name}`);
+      
+      res.json({
+        uploadURL,
+        objectPath,
+        metadata: { name, size, contentType },
+      });
+    } catch (error) {
+      console.error("Error generating cover photo upload URL:", error);
+      res.status(500).json({ error: "Failed to generate upload URL" });
+    }
+  });
+
   // Default Cover Photos - Get all (admin)
   app.get("/api/admin/default-cover-photos", async (req, res) => {
     try {

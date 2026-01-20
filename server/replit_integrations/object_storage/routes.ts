@@ -63,7 +63,7 @@ export function registerObjectStorageRoutes(app: Express): void {
   });
 
   /**
-   * Serve uploaded objects.
+   * Serve uploaded objects (private).
    *
    * GET /objects/:objectPath(*)
    *
@@ -76,6 +76,27 @@ export function registerObjectStorageRoutes(app: Express): void {
       await objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
       console.error("Error serving object:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.status(404).json({ error: "Object not found" });
+      }
+      return res.status(500).json({ error: "Failed to serve object" });
+    }
+  });
+
+  /**
+   * Serve PUBLIC uploaded objects.
+   *
+   * GET /public-objects/:objectPath(*)
+   *
+   * This serves files from the PUBLIC object storage directory.
+   * No authentication required - these are meant to be publicly accessible.
+   */
+  app.get("/public-objects/:objectPath(*)", async (req, res) => {
+    try {
+      const objectFile = await objectStorageService.getPublicObjectEntityFile(req.path);
+      await objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error serving public object:", error);
       if (error instanceof ObjectNotFoundError) {
         return res.status(404).json({ error: "Object not found" });
       }

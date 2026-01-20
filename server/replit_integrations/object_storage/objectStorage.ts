@@ -130,7 +130,7 @@ export class ObjectStorageService {
     }
   }
 
-  // Gets the upload URL for an object entity.
+  // Gets the upload URL for an object entity (private by default).
   async getObjectEntityUploadURL(): Promise<string> {
     const privateObjectDir = this.getPrivateObjectDir();
     if (!privateObjectDir) {
@@ -152,6 +152,84 @@ export class ObjectStorageService {
       method: "PUT",
       ttlSec: 900,
     });
+  }
+
+  // Gets the upload URL for a PUBLIC object entity.
+  async getPublicObjectEntityUploadURL(): Promise<string> {
+    const publicPaths = this.getPublicObjectSearchPaths();
+    if (!publicPaths || publicPaths.length === 0) {
+      throw new Error(
+        "PUBLIC_OBJECT_SEARCH_PATHS not set. Create a bucket in 'Object Storage' " +
+          "tool and set PUBLIC_OBJECT_SEARCH_PATHS env var."
+      );
+    }
+
+    const publicDir = publicPaths[0];
+    const objectId = randomUUID();
+    const fullPath = `${publicDir}/uploads/${objectId}`;
+
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+
+    // Sign URL for PUT method with TTL
+    return signObjectURL({
+      bucketName,
+      objectName,
+      method: "PUT",
+      ttlSec: 900,
+    });
+  }
+
+  // Normalize a public object path to /public-objects/...
+  normalizePublicObjectEntityPath(rawPath: string): string {
+    if (!rawPath.startsWith("https://storage.googleapis.com/")) {
+      return rawPath;
+    }
+
+    const url = new URL(rawPath);
+    const rawObjectPath = url.pathname;
+
+    const publicPaths = this.getPublicObjectSearchPaths();
+    for (const publicDir of publicPaths) {
+      let normalizedPublicDir = publicDir;
+      if (!normalizedPublicDir.endsWith("/")) {
+        normalizedPublicDir = `${normalizedPublicDir}/`;
+      }
+
+      if (rawObjectPath.startsWith(normalizedPublicDir)) {
+        const entityId = rawObjectPath.slice(normalizedPublicDir.length);
+        return `/public-objects/${entityId}`;
+      }
+    }
+
+    return rawPath;
+  }
+
+  // Gets the public object entity file from the object path.
+  async getPublicObjectEntityFile(objectPath: string): Promise<File> {
+    if (!objectPath.startsWith("/public-objects/")) {
+      throw new ObjectNotFoundError();
+    }
+
+    const parts = objectPath.slice(1).split("/");
+    if (parts.length < 2) {
+      throw new ObjectNotFoundError();
+    }
+
+    const entityId = parts.slice(1).join("/");
+    
+    // Search through public paths
+    for (const searchPath of this.getPublicObjectSearchPaths()) {
+      const fullPath = `${searchPath}/${entityId}`;
+      const { bucketName, objectName } = parseObjectPath(fullPath);
+      const bucket = objectStorageClient.bucket(bucketName);
+      const file = bucket.file(objectName);
+      const [exists] = await file.exists();
+      if (exists) {
+        return file;
+      }
+    }
+
+    throw new ObjectNotFoundError();
   }
 
   // Gets the object entity file from the object path.
