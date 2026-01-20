@@ -34,8 +34,6 @@ export default function ContributorUpload() {
   const [trimStartMs, setTrimStartMs] = useState<number | null>(null);
   const [contributorName, setContributorName] = useState("");
   const [contributorEmail, setContributorEmail] = useState("");
-  const [contributorPhone, setContributorPhone] = useState("");
-  const [reminderOptIn, setReminderOptIn] = useState(false);
   const [galleryAccessToken, setGalleryAccessToken] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
@@ -102,7 +100,7 @@ export default function ContributorUpload() {
   });
 
   const submitMutation = useMutation({
-    mutationFn: async (data: { contributorName: string; contributorEmail?: string; contributorPhone?: string; reminderOptIn?: boolean; videoPath: string; videoUrl?: string; durationSeconds?: number; memberToken?: string; trimStartMs?: number; trimDurationMs?: number }) => {
+    mutationFn: async (data: { contributorName: string; contributorEmail?: string; videoPath: string; videoUrl?: string; durationSeconds?: number; memberToken?: string; trimStartMs?: number; trimDurationMs?: number }) => {
       const response = await apiRequest("POST", buildUrl("/api/public/submissions/:token", { token: token! }), data);
       return response.json();
     },
@@ -482,8 +480,6 @@ export default function ContributorUpload() {
       submitMutation.mutate({
         contributorName: contributorName.trim(),
         contributorEmail: contributorEmail.trim() || undefined,
-        contributorPhone: contributorPhone.trim() || undefined,
-        reminderOptIn: reminderOptIn && contributorPhone.trim().length > 0,
         videoPath: objectPath,
         videoUrl: objectPath,
         durationSeconds: Math.round(videoDuration),
@@ -710,50 +706,6 @@ export default function ContributorUpload() {
                 <p className="text-foreground leading-relaxed text-2xl font-semibold" data-testid="text-why-message">
                   {currentPrompt}
                 </p>
-              </motion.div>
-
-              {/* Reminder Opt-In Section */}
-              <motion.div 
-                className="bg-muted/40 rounded-xl p-4 border border-border/50"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.45 }}
-              >
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Clock className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-                  </div>
-                  <div className="flex-1 space-y-3">
-                    <div>
-                      <p className="font-medium text-sm">Get a reminder if you forget</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        We'll text you once before the deadline if you haven't recorded yet
-                      </p>
-                    </div>
-                    
-                    <Input
-                      type="tel"
-                      placeholder="Your phone number"
-                      value={contributorPhone}
-                      onChange={(e) => setContributorPhone(e.target.value)}
-                      className="h-11 text-base rounded-lg"
-                      data-testid="input-contributor-phone"
-                    />
-                    
-                    <label className="flex items-start gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={reminderOptIn}
-                        onChange={(e) => setReminderOptIn(e.target.checked)}
-                        className="mt-1 h-4 w-4 rounded border-border"
-                        data-testid="checkbox-reminder-optin"
-                      />
-                      <span className="text-xs text-muted-foreground">
-                        Yes, send me a text reminder if I forget. I can reply STOP anytime.
-                      </span>
-                    </label>
-                  </div>
-                </div>
               </motion.div>
 
               {/* Spacer for fixed bottom buttons */}

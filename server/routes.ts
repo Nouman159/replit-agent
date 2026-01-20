@@ -15,9 +15,9 @@ import { db } from "./db";
 import { registerImageRoutes } from "./replit_integrations/image";
 import { generateImage, ai } from "./replit_integrations/image/client";
 import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_integrations/object_storage";
-import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
+import { sendSMS } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
-import { startCleanupJobs, startReminderJobs, compilationQueue } from "./jobs";
+import { startCleanupJobs, compilationQueue } from "./jobs";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
@@ -833,7 +833,7 @@ export async function registerRoutes(
       if (!project) return res.status(404).json({ message: "Project not found" });
 
       // Allow additional fields beyond the strict schema
-      const { contributorName, contributorEmail, contributorPhone, reminderOptIn, videoPath, videoUrl, durationSeconds, memberToken, trimStartMs, trimDurationMs } = req.body;
+      const { contributorName, contributorEmail, videoPath, videoUrl, durationSeconds, memberToken, trimStartMs, trimDurationMs } = req.body;
       
       if (!contributorName || !videoPath) {
         return res.status(400).json({ message: "Missing required fields: contributorName and videoPath" });
@@ -853,20 +853,6 @@ export async function registerRoutes(
         }
       }
       
-      // Create or update invitee with reminder opt-in
-      let inviteeId: string | undefined;
-      if (contributorPhone && reminderOptIn) {
-        const invitee = await storage.createInvitee({
-          projectId: project.id,
-          name: contributorName,
-          email: contributorEmail || null,
-          phone: contributorPhone,
-        });
-        inviteeId = invitee.id;
-        // Update reminder opt-in status
-        await storage.updateInviteeReminderOptIn(invitee.id, true);
-      }
-      
       const submission = await storage.createSubmission({
         contributorName,
         contributorEmail,
@@ -876,7 +862,6 @@ export async function registerRoutes(
         durationSeconds,
         displayOrder,
         smsMemberId,
-        inviteeId,
         trimStartMs: trimStartMs !== undefined ? trimStartMs : null,
         trimDurationMs: trimDurationMs !== undefined ? trimDurationMs : null,
       });
@@ -2097,194 +2082,10 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
-  // === SMS Reminder System ===
-  
-  // Twilio webhook for incoming SMS (opt-out handling) - NO AUTH REQUIRED
-  app.post("/api/webhooks/twilio/incoming", async (req, res) => {
-    try {
-      const { From, Body } = req.body;
-      const phone = From || "";
-      const message = (Body || "").trim().toUpperCase();
-      
-      if (!phone) {
-        res.type("text/xml").send(`<?xml version="1.0" encoding="UTF-8"?><Response></Response>`);
-        return;
-      }
-      
-      // Check for STOP keywords
-      const stopKeywords = ["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"];
-      if (stopKeywords.includes(message)) {
-        // Opt out invitees with this phone number
-        const matchingInvitees = await storage.getInviteesByPhone(phone);
-        
-        for (const invitee of matchingInvitees) {
-          await storage.optOutInvitee(invitee.id);
-        }
-        
-        console.log(`[SMS] Opt-out received from ${phone}, opted out ${matchingInvitees.length} invitees`);
-        
-        res.type("text/xml").send(`<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-  <Message>You have been unsubscribed from 103Legacy reminders. Reply START to re-subscribe.</Message>
-</Response>`);
-        return;
-      }
-      
-      // Check for START keyword (re-subscribe)
-      if (message === "START") {
-        console.log(`[SMS] Re-subscribe request from ${phone}`);
-        res.type("text/xml").send(`<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-  <Message>You have been re-subscribed to 103Legacy reminders.</Message>
-</Response>`);
-        return;
-      }
-      
-      // Default response for other messages
-      res.type("text/xml").send(`<?xml version="1.0" encoding="UTF-8"?><Response></Response>`);
-    } catch (err) {
-      console.error("Twilio webhook error:", err);
-      res.type("text/xml").send(`<?xml version="1.0" encoding="UTF-8"?><Response></Response>`);
-    }
-  });
-  
-  // Send reminders to all opted-in invitees who haven't submitted
-  app.post("/api/projects/:id/send-reminders", async (req, res) => {
-    try {
-      const session = req.session as AuthenticatedSession;
-      if (!session.userId) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-      
-      const projectId = req.params.id;
-      const project = await storage.getProject(projectId);
-      
-      if (!project) {
-        return res.status(404).json({ message: "Project not found" });
-      }
-      
-      if (project.ownerId !== session.userId) {
-        return res.status(403).json({ message: "Not authorized" });
-      }
-      
-      // Get project share token for the link
-      const shareToken = await storage.getProjectToken(projectId);
-      if (!shareToken) {
-        return res.status(400).json({ message: "Project has no share link" });
-      }
-      
-      // Get eligible invitees (opted-in, not at limit, not recently reminded)
-      const invitees = await storage.getEligibleInviteesForReminder(projectId);
-      
-      if (invitees.length === 0) {
-        return res.json({ sent: 0, message: "No contributors are eligible for reminders right now. They may have already been reminded recently or reached the reminder limit." });
-      }
-      
-      let sentCount = 0;
-      let failedCount = 0;
-      
-      for (const invitee of invitees) {
-        if (!invitee.phone) continue;
-        
-        // Build reminder message with TCPA-compliant opt-out
-        const recordLink = `${process.env.REPLIT_DEV_DOMAIN ? 'https://' + process.env.REPLIT_DEV_DOMAIN : 'http://localhost:5000'}/contribute/${shareToken}`;
-        const reminderMessage = `Hey ${invitee.name}! Just a friendly reminder to record your video message for ${project.recipientFullName}. Tap here to record: ${recordLink}\n\nReply STOP to opt out.`;
-        
-        try {
-          const result = await sendSMS(invitee.phone, reminderMessage);
-          if (result.success) {
-            await storage.markInviteeReminded(invitee.id);
-            sentCount++;
-          } else {
-            failedCount++;
-            console.error(`[Reminder] Failed to send to ${invitee.phone}: ${result.error}`);
-          }
-        } catch (smsErr) {
-          failedCount++;
-          console.error(`[Reminder] SMS error for ${invitee.phone}:`, smsErr);
-        }
-      }
-      
-      console.log(`[Reminder] Sent ${sentCount} reminders for project ${projectId}`);
-      res.json({ sent: sentCount, failed: failedCount });
-    } catch (err) {
-      console.error("Send reminders error:", err);
-      res.status(500).json({ message: "Failed to send reminders" });
-    }
-  });
-  
-  // Toggle auto-pilot reminders for a project
-  app.patch("/api/projects/:id/auto-reminders", async (req, res) => {
-    try {
-      const session = req.session as AuthenticatedSession;
-      if (!session.userId) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-      
-      const projectId = req.params.id;
-      const { enabled } = req.body;
-      
-      const project = await storage.getProject(projectId);
-      if (!project) {
-        return res.status(404).json({ message: "Project not found" });
-      }
-      
-      if (project.ownerId !== session.userId) {
-        return res.status(403).json({ message: "Not authorized" });
-      }
-      
-      await storage.updateProjectAutoReminders(projectId, enabled);
-      console.log(`[AutoReminder] Project ${projectId} auto-reminders set to ${enabled}`);
-      
-      res.json({ success: true, autoRemindersEnabled: enabled });
-    } catch (err) {
-      console.error("Toggle auto-reminders error:", err);
-      res.status(500).json({ message: "Failed to update auto-reminders setting" });
-    }
-  });
-  
-  // Get reminder stats for a project
-  app.get("/api/projects/:id/reminder-stats", async (req, res) => {
-    try {
-      const session = req.session as AuthenticatedSession;
-      if (!session.userId) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-      
-      const projectId = req.params.id;
-      const project = await storage.getProject(projectId);
-      
-      if (!project) {
-        return res.status(404).json({ message: "Project not found" });
-      }
-      
-      if (project.ownerId !== session.userId) {
-        return res.status(403).json({ message: "Not authorized" });
-      }
-      
-      const invitees = await storage.getInvitees(projectId);
-      const optedIn = invitees.filter(i => i.reminderOptIn && !i.optedOutAt);
-      const submitted = invitees.filter(i => i.inviteStatus === "submitted");
-      const pendingReminders = optedIn.filter(i => i.inviteStatus === "invited");
-      
-      res.json({
-        totalInvitees: invitees.length,
-        optedInCount: optedIn.length,
-        submittedCount: submitted.length,
-        pendingRemindersCount: pendingReminders.length,
-        autoRemindersEnabled: project.autoRemindersEnabled
-      });
-    } catch (err) {
-      console.error("Reminder stats error:", err);
-      res.status(500).json({ message: "Failed to get reminder stats" });
-    }
-  });
-
   // Seed function and start background jobs
   seedDatabase();
   seedCampaigns();
   startCleanupJobs();
-  startReminderJobs();
 
   return httpServer;
 }

@@ -41,8 +41,7 @@ import {
   MediaCollector, 
   VideoPreviewPlayer, 
   ContributorsList, 
-  PackageOption,
-  ReminderSection
+  PackageOption 
 } from "@/components/dashboard/components";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 import valentinePreviewVideo from "@assets/Vid_2_1768253191183.mp4";
@@ -1158,19 +1157,6 @@ export default function ProjectDashboard() {
                 themeTextSecondary={theme.textSecondary}
                 themeBodyFont={theme.bodyFont}
                 themeAccent={theme.accent}
-              />
-
-              {/* SMS Reminders Section */}
-              <ReminderSection
-                projectId={project.id}
-                autoRemindersEnabled={project.autoRemindersEnabled}
-                themeCardBg={theme.cardBg}
-                themeTextPrimary={theme.textPrimary}
-                themeTextSecondary={theme.textSecondary}
-                themeBodyFont={theme.bodyFont}
-                themeAccent={theme.accent}
-                isAuthenticated={isAuthenticated}
-                onAuthRequired={() => setShowSignupPrompt(true)}
               />
             </div>
 
