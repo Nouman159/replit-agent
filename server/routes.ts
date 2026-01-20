@@ -2082,6 +2082,122 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  // Send reminders to eligible invitees (TCPA compliant)
+  app.post("/api/projects/:id/send-reminders", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const projectId = req.params.id;
+      if (!isValidUUID(projectId)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Get eligible invitees (opted in, not submitted, not at max reminders, cooled down)
+      const eligibleInvitees = await storage.getEligibleInviteesForReminder(projectId);
+      
+      if (eligibleInvitees.length === 0) {
+        return res.json({ 
+          sent: 0, 
+          message: "No eligible contributors to remind. They may have already submitted, opted out, or been reminded recently." 
+        });
+      }
+
+      // Get project share token for the link
+      const token = await storage.getProjectToken(projectId);
+      if (!token) {
+        return res.status(400).json({ message: "Project share link not found" });
+      }
+
+      const shareUrl = `${req.protocol}://${req.get('host')}/c/${token}`;
+      let sent = 0;
+      const errors: string[] = [];
+
+      for (const invitee of eligibleInvitees) {
+        if (!invitee.phone) continue;
+        
+        const formattedPhone = invitee.phone.startsWith('+') 
+          ? invitee.phone 
+          : `+1${invitee.phone.replace(/\D/g, '')}`;
+        
+        const reminderMessage = `Hi ${invitee.name}! Friendly reminder: ${project.recipientFullName}'s video gift needs your message. Submit yours here: ${shareUrl}\n\nReply STOP to opt out.`;
+        
+        try {
+          const result = await sendSMS(formattedPhone, reminderMessage);
+          if (result.success) {
+            // Update invitee: increment reminder count, update last reminded time
+            await storage.updateInvitee(invitee.id, {
+              lastRemindedAt: new Date(),
+              reminderCount: (invitee.reminderCount || 0) + 1
+            });
+            sent++;
+          } else {
+            errors.push(`${invitee.name}: ${result.error}`);
+          }
+        } catch (smsErr: any) {
+          errors.push(`${invitee.name}: ${smsErr.message}`);
+        }
+      }
+
+      console.log(`[Reminders] Sent ${sent}/${eligibleInvitees.length} reminders for project ${projectId}`);
+      
+      res.json({ 
+        sent, 
+        total: eligibleInvitees.length,
+        errors: errors.length > 0 ? errors : undefined
+      });
+    } catch (err) {
+      console.error("Send reminders error:", err);
+      res.status(500).json({ message: "Failed to send reminders" });
+    }
+  });
+
+  // Get eligible invitees count for reminders
+  app.get("/api/projects/:id/reminder-status", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const projectId = req.params.id;
+      if (!isValidUUID(projectId)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const eligibleInvitees = await storage.getEligibleInviteesForReminder(projectId);
+      const allInvitees = await storage.getInvitees(projectId);
+      
+      res.json({
+        eligible: eligibleInvitees.length,
+        total: allInvitees.length,
+        optedIn: allInvitees.filter(i => i.reminderOptIn).length,
+        submitted: allInvitees.filter(i => i.inviteStatus === 'submitted').length
+      });
+    } catch (err) {
+      console.error("Reminder status error:", err);
+      res.status(500).json({ message: "Failed to get reminder status" });
+    }
+  });
+
   // Twilio webhook for incoming SMS (STOP opt-out handling)
   app.post("/api/webhooks/twilio/incoming", async (req, res) => {
     try {

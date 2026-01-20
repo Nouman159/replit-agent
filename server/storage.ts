@@ -41,6 +41,7 @@ export interface IStorage {
   getInvitees(projectId: string): Promise<Invitee[]>;
   getInviteesByPhone(phone: string): Promise<Invitee[]>;
   updateInvitee(id: string, updates: Partial<Invitee>): Promise<Invitee | undefined>;
+  getEligibleInviteesForReminder(projectId: string): Promise<Invitee[]>;
   
   // Questions
   getQuestions(): Promise<PromptQuestion[]>;
@@ -275,21 +276,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getInviteesByPhone(phone: string): Promise<Invitee[]> {
-    // Normalize phone format for matching
-    const normalizedPhone = phone.replace(/\D/g, '');
-    const phoneVariants = [
-      phone,
-      normalizedPhone,
-      `+${normalizedPhone}`,
-      `+1${normalizedPhone}`,
-    ];
+    // Normalize phone to last 10 digits for consistent matching
+    // This handles E.164 format (+15551234567), with/without country code, etc.
+    const normalizeToLast10 = (p: string): string => {
+      const digits = p.replace(/\D/g, '');
+      return digits.length >= 10 ? digits.slice(-10) : digits;
+    };
+    
+    const targetLast10 = normalizeToLast10(phone);
+    if (targetLast10.length < 10) {
+      // Can't reliably match without at least 10 digits
+      console.warn(`[Storage] getInviteesByPhone: phone ${phone} has <10 digits, skipping lookup`);
+      return [];
+    }
     
     const results = await db.select().from(invitees);
     return results.filter(inv => {
       if (!inv.phone) return false;
-      const invPhone = inv.phone.replace(/\D/g, '');
-      return phoneVariants.some(v => v.replace(/\D/g, '') === invPhone || 
-                                     invPhone.endsWith(v.replace(/\D/g, '')));
+      const invLast10 = normalizeToLast10(inv.phone);
+      return invLast10 === targetLast10;
     });
   }
 
@@ -299,6 +304,31 @@ export class DatabaseStorage implements IStorage {
       .where(eq(invitees.id, id))
       .returning();
     return updated;
+  }
+
+  async getEligibleInviteesForReminder(projectId: string): Promise<Invitee[]> {
+    const allInvitees = await this.getInvitees(projectId);
+    const now = new Date();
+    const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    
+    return allInvitees.filter(inv => {
+      // Must have opted in
+      if (!inv.reminderOptIn) return false;
+      
+      // Must have a phone number
+      if (!inv.phone) return false;
+      
+      // Must not have submitted yet
+      if (inv.inviteStatus === 'submitted') return false;
+      
+      // Must not have exceeded max 3 reminders
+      if ((inv.reminderCount || 0) >= 3) return false;
+      
+      // Must not have been reminded in the last 24 hours
+      if (inv.lastRemindedAt && new Date(inv.lastRemindedAt) > twentyFourHoursAgo) return false;
+      
+      return true;
+    });
   }
 
   async getQuestions(): Promise<PromptQuestion[]> {
