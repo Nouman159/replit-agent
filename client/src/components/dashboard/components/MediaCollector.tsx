@@ -5,9 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Video, Image, X, Upload, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 
 interface MediaCollectorProps {
   projectId: string;
+  projectToken?: string;
   theme: {
     bg: string;
     accentBg: string;
@@ -25,12 +27,14 @@ interface MediaCollectorProps {
 
 export function MediaCollector({
   projectId,
+  projectToken,
   theme,
   onUploadComplete,
   isAuthenticated,
   onAuthRequired,
 }: MediaCollectorProps) {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [contributorName, setContributorName] = useState("");
@@ -236,11 +240,9 @@ export function MediaCollector({
                 size="sm" 
                 className="flex-1"
                 onClick={() => {
-                  if (!isAuthenticated) {
-                    onAuthRequired();
-                    return;
+                  if (projectToken) {
+                    setLocation(`/c/${projectToken}`);
                   }
-                  videoInputRef.current?.click();
                 }}
                 data-testid="button-add-video"
               >

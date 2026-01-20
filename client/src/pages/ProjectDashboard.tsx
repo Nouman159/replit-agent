@@ -1129,6 +1129,7 @@ export default function ProjectDashboard() {
             <div className="order-10 lg:order-none">
               <MediaCollector 
                 projectId={project.id}
+                projectToken={project.token}
                 theme={theme}
                 onUploadComplete={() => {
                   queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
