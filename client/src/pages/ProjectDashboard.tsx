@@ -1837,7 +1837,7 @@ export default function ProjectDashboard() {
             </DialogTitle>
             <DialogDescription>
               {authStep === "info" 
-                ? `Enter your details to get a shareable link for ${project?.recipientFullName || 'your recipient'}'s ${project?.occasionType?.toLowerCase() || 'special occasion'} gift.`
+                ? "Your number is only used for verification & project updates. We won't call you or give it to anyone."
                 : "We sent a code to your phone."}
             </DialogDescription>
           </DialogHeader>
