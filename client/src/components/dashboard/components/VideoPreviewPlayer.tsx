@@ -167,15 +167,6 @@ export function VideoPreviewPlayer({
               )}
             </div>
 
-            <div className="absolute top-3 right-3 z-20">
-              <div className={`px-2 py-1 rounded-full ${theme.accentBg} flex items-center gap-1 shadow-lg border-2 border-white dark:border-gray-800`}>
-                <Video className="w-3 h-3 text-white" />
-                <span className="text-white font-bold text-sm" data-testid="badge-video-count">
-                  {videosWithUrls.length}
-                </span>
-              </div>
-            </div>
-
             <div className="absolute bottom-3 left-3 z-20">
               <Button 
                 size="sm" 
