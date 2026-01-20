@@ -1570,7 +1570,7 @@ export default function ProjectDashboard() {
                 type="button"
                 className="text-xs text-[#C9A36A] hover:underline"
                 onClick={() => {
-                  const defaultMsg = getDefaultWhyMessage(project?.occasionType || 'Special Occasion', project?.recipientFullName || 'the recipient');
+                  const defaultMsg = getDefaultWhyMessage(project?.recipientFullName || 'the recipient', project?.occasionType || 'special occasion');
                   setEditMessageValue(defaultMsg);
                   debouncedSave({ message: defaultMsg });
                 }}
