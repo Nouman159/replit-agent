@@ -1977,23 +1977,7 @@ export default function ProjectDashboard() {
                   )}
                 </Button>
                 
-                <div className="pt-3 border-t border-border/50">
-                  <p className="text-xs font-medium text-muted-foreground mb-2">What happens next:</p>
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Check className="w-3.5 h-3.5 text-[#C9A36A]" />
-                      <span>Your project is saved</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Check className="w-3.5 h-3.5 text-[#C9A36A]" />
-                      <span>Get a link to share with friends & family</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Check className="w-3.5 h-3.5 text-[#C9A36A]" />
-                      <span>Collect video messages for {project?.recipientFullName || 'your recipient'}</span>
-                    </div>
-                  </div>
-                </div>
+                
               </div>
             ) : (
               <div className="space-y-4">
