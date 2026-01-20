@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Video, Play, Edit3 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 
 function generateOccasionMessage(occasionType: string | null, recipientName: string): string {
@@ -72,8 +73,17 @@ export function VideoPreviewPlayer({
   const [playingCompiled, setPlayingCompiled] = useState(false);
   const videoRef = React.useRef<HTMLVideoElement>(null);
 
+  // Fetch default cover photo for this occasion type
+  const { data: defaultCoverPhoto } = useQuery<{ imageUrl: string } | null>({
+    queryKey: ['/api/default-cover-photos', occasionType],
+    enabled: !!occasionType && !cardImage,
+  });
+
   const videosWithUrls = submissions.filter(s => s.videoUrl);
   const occasionMessage = generateOccasionMessage(occasionType, recipientName);
+  
+  // Use custom card image, then default cover for occasion, then static fallback
+  const displayImage = cardImage || defaultCoverPhoto?.imageUrl || defaultTitleCard;
   
   const canPlay = useValentineTemplate 
     ? Boolean(compiledVideoUrl) 
@@ -143,7 +153,7 @@ export function VideoPreviewPlayer({
             style={{ opacity: titleCardOpacity }}
           >
             <img 
-              src={cardImage || defaultTitleCard} 
+              src={displayImage} 
               alt="Title card"
               className="absolute inset-0 w-full h-full object-cover"
             />
