@@ -10,10 +10,37 @@ export function serveStatic(app: Express) {
     );
   }
 
-  app.use(express.static(distPath));
+  app.use(
+    express.static(distPath, {
+      maxAge: "1y",
+      immutable: true,
+      etag: true,
+      lastModified: true,
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith(".html")) {
+          res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        } else if (
+          filePath.endsWith(".js") ||
+          filePath.endsWith(".css") ||
+          filePath.endsWith(".woff2")
+        ) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        } else if (
+          filePath.endsWith(".png") ||
+          filePath.endsWith(".jpg") ||
+          filePath.endsWith(".jpeg") ||
+          filePath.endsWith(".gif") ||
+          filePath.endsWith(".webp") ||
+          filePath.endsWith(".svg")
+        ) {
+          res.setHeader("Cache-Control", "public, max-age=86400");
+        }
+      },
+    })
+  );
 
-  // fall through to index.html if the file doesn't exist
   app.use("*", (_req, res) => {
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     res.sendFile(path.resolve(distPath, "index.html"));
   });
 }
