@@ -257,15 +257,21 @@ function CheckoutForm({
   );
 }
 
-function SuccessView({ projectId }: { projectId: string }) {
+function SuccessView({ projectId, packageTier }: { projectId: string; packageTier: string }) {
   const [, setLocation] = useLocation();
 
   useEffect(() => {
+    // Redirect to upsell page for standard and pro tiers
+    // Video card is the highest tier - no upsell available
     const timer = setTimeout(() => {
-      setLocation(`/project/${projectId}`);
-    }, 3000);
+      if (packageTier === "video_card") {
+        setLocation(`/checkout/success?project_id=${projectId}`);
+      } else {
+        setLocation(`/checkout/upsell/${projectId}`);
+      }
+    }, 1500);
     return () => clearTimeout(timer);
-  }, [projectId, setLocation]);
+  }, [projectId, packageTier, setLocation]);
 
   return (
     <div className="text-center py-12">
@@ -276,7 +282,7 @@ function SuccessView({ projectId }: { projectId: string }) {
         Payment Successful!
       </h2>
       <p className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-6">
-        Redirecting you back to your project...
+        One moment please...
       </p>
       <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#C9A36A]" />
     </div>
@@ -386,7 +392,7 @@ export default function EmbeddedCheckout() {
       <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] flex items-center justify-center p-4">
         <Card className="w-full max-w-md bg-white dark:bg-[#1a1a1a] border-[#0B0B0B]/10 dark:border-[#F7F3ED]/10">
           <CardContent className="pt-6">
-            <SuccessView projectId={params.projectId!} />
+            <SuccessView projectId={params.projectId!} packageTier={params.packageTier!} />
           </CardContent>
         </Card>
       </div>

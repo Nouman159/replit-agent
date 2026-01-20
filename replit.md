@@ -159,6 +159,17 @@ Marketing campaign system for targeted landing pages:
     - Falls back to card payment form when express checkout unavailable
   - **Webhook Events Handled**: `payment_intent.succeeded`, `checkout.session.expired`, `charge.refunded`
   - **Security**: Requires authenticated session and project ownership for checkout
+  - **One-Click Upsell Flow**:
+    1. After successful payment, user is redirected to `/checkout/upsell/:projectId`
+    2. Upsell page shows upgrade offer based on current tier (Standard→Pro or Pro→Video Card)
+    3. User can accept (one-click charge using saved payment method) or decline
+    4. On accept, backend charges only the price difference using off-session payment
+    5. On decline, user goes to success page
+  - **Upsell Endpoints**:
+    - `GET /api/checkout/upsell/:projectId` - Get available upsell offer for project
+    - `POST /api/checkout/upsell` - Process one-click upsell charge
+  - **Upsell Security**: Verifies initial payment intent succeeded, checks project ownership, validates payment method exists
+  - **Stripe Customer Storage**: `stripeCustomerId` field on profiles table for saved payment methods
 
 ### Planned Integrations
 - **Resend**: Transactional email service (not yet configured)

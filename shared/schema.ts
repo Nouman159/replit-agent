@@ -24,6 +24,7 @@ export const profiles = pgTable("profiles", {
   email: text("email").notNull().unique(),
   phone: text("phone"),
   passwordHash: text("password_hash"),
+  stripeCustomerId: text("stripe_customer_id"),
   role: roleEnum("role").default("owner"),
   createdAt: timestamp("created_at").defaultNow(),
 });

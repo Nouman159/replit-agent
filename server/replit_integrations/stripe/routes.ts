@@ -108,9 +108,33 @@ export function registerStripeRoutes(app: Express) {
       const amount = PACKAGE_PRICES[packageTier as keyof typeof PACKAGE_PRICES];
       const productName = PACKAGE_NAMES[packageTier as keyof typeof PACKAGE_NAMES];
 
+      // Get or create a Stripe customer for this user
+      const profile = await storage.getProfile(session.userId);
+      let customerId = profile?.stripeCustomerId;
+      
+      if (!customerId && profile) {
+        const customer = await stripe.customers.create({
+          name: profile.fullName || undefined,
+          metadata: {
+            userId: session.userId,
+            phone: profile.phone || "",
+          },
+        });
+        customerId = customer.id;
+        // Save customer ID to profile for future use
+        await storage.updateProfileStripeCustomer(session.userId, customerId);
+      }
+      
+      // If no profile exists, payment can still proceed but upsell won't be available
+      if (!profile) {
+        console.log(`[Stripe] Warning: No profile found for user ${session.userId} during checkout`);
+      }
+
       const paymentIntent = await stripe.paymentIntents.create({
         amount,
         currency: "usd",
+        customer: customerId || undefined, // Convert null to undefined for Stripe
+        setup_future_usage: customerId ? "off_session" : undefined, // Only save payment method if customer exists
         automatic_payment_methods: {
           enabled: true,
         },
@@ -277,6 +301,194 @@ export function registerStripeRoutes(app: Express) {
     } catch (error) {
       console.error("Error retrieving checkout session:", error);
       res.status(500).json({ message: "Failed to retrieve checkout session" });
+    }
+  });
+
+  // One-click upsell endpoint
+  app.post("/api/checkout/upsell", async (req: Request, res: Response) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      const { projectId, newPackageTier } = req.body;
+
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      if (!projectId || !newPackageTier) {
+        return res.status(400).json({ message: "Project ID and new package tier are required" });
+      }
+
+      if (!["pro", "video_card"].includes(newPackageTier)) {
+        return res.status(400).json({ message: "Invalid upgrade tier" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      if (project.paymentStatus !== "paid") {
+        return res.status(400).json({ message: "Initial payment not completed" });
+      }
+
+      const stripe = await getUncachableStripeClient();
+
+      // Verify initial payment with Stripe
+      if (project.stripePaymentIntentId) {
+        const originalPaymentIntent = await stripe.paymentIntents.retrieve(project.stripePaymentIntentId);
+        if (originalPaymentIntent.status !== "succeeded") {
+          return res.status(400).json({ message: "Initial payment not verified" });
+        }
+      }
+
+      // Calculate upgrade amount
+      const currentTier = project.packageTier || "standard";
+      const currentPrice = PACKAGE_PRICES[currentTier as keyof typeof PACKAGE_PRICES];
+      const newPrice = PACKAGE_PRICES[newPackageTier as keyof typeof PACKAGE_PRICES];
+      const upgradeAmount = newPrice - currentPrice;
+
+      if (upgradeAmount <= 0) {
+        return res.status(400).json({ message: "Invalid upgrade - new tier must be higher priced" });
+      }
+
+      // Get customer's saved payment method
+      const profile = await storage.getProfile(session.userId);
+      if (!profile?.stripeCustomerId) {
+        return res.status(400).json({ message: "No saved payment method found" });
+      }
+
+      // Get the customer and their default payment method
+      const customer = await stripe.customers.retrieve(profile.stripeCustomerId);
+      if (customer.deleted) {
+        return res.status(400).json({ message: "Customer account not found" });
+      }
+
+      // Try to use the default payment method first
+      let paymentMethodId = customer.invoice_settings?.default_payment_method as string | null;
+      
+      // If no default, get the most recent saved payment method
+      if (!paymentMethodId) {
+        const paymentMethods = await stripe.paymentMethods.list({
+          customer: profile.stripeCustomerId,
+          type: "card",
+          limit: 1,
+        });
+
+        if (paymentMethods.data.length === 0) {
+          return res.status(400).json({ message: "No saved payment method found" });
+        }
+        paymentMethodId = paymentMethods.data[0].id;
+      }
+      const productName = PACKAGE_NAMES[newPackageTier as keyof typeof PACKAGE_NAMES];
+
+      // Create and confirm payment intent for the upgrade amount
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: upgradeAmount,
+        currency: "usd",
+        customer: profile.stripeCustomerId,
+        payment_method: paymentMethodId,
+        off_session: true,
+        confirm: true,
+        metadata: {
+          projectId,
+          packageTier: newPackageTier,
+          isUpsell: "true",
+          originalTier: currentTier,
+        },
+        description: `Upgrade to ${productName} for ${project.recipientFullName}`,
+      });
+
+      if (paymentIntent.status === "succeeded") {
+        // Update project with new tier
+        await db
+          .update(projects)
+          .set({
+            packageTier: newPackageTier as "standard" | "pro" | "video_card",
+          })
+          .where(eq(projects.id, projectId));
+
+        console.log(`[Stripe] Upsell successful: ${currentTier} -> ${newPackageTier} for project ${projectId}`);
+
+        res.json({
+          success: true,
+          message: "Upgrade successful!",
+          newPackageTier,
+          amountCharged: upgradeAmount,
+        });
+      } else {
+        res.status(400).json({
+          success: false,
+          message: "Payment requires additional action",
+          status: paymentIntent.status,
+        });
+      }
+    } catch (error: any) {
+      console.error("Error processing upsell:", error);
+      
+      // Handle card decline or payment failure
+      if (error.type === "StripeCardError") {
+        return res.status(400).json({
+          success: false,
+          message: error.message || "Card was declined",
+        });
+      }
+      
+      res.status(500).json({ message: "Failed to process upgrade" });
+    }
+  });
+
+  // Get upsell offer info
+  app.get("/api/checkout/upsell/:projectId", async (req: Request, res: Response) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      const { projectId } = req.params;
+
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const currentTier = project.packageTier || "standard";
+      let upsellTier: string | null = null;
+      let upsellAmount = 0;
+
+      // Determine upsell offer based on current tier
+      if (currentTier === "standard") {
+        upsellTier = "pro";
+        upsellAmount = PACKAGE_PRICES.pro - PACKAGE_PRICES.standard;
+      } else if (currentTier === "pro") {
+        upsellTier = "video_card";
+        upsellAmount = PACKAGE_PRICES.video_card - PACKAGE_PRICES.pro;
+      }
+
+      if (!upsellTier) {
+        return res.json({ hasUpsell: false });
+      }
+
+      res.json({
+        hasUpsell: true,
+        currentTier,
+        currentTierName: PACKAGE_NAMES[currentTier as keyof typeof PACKAGE_NAMES],
+        upsellTier,
+        upsellTierName: PACKAGE_NAMES[upsellTier as keyof typeof PACKAGE_NAMES],
+        upsellAmount,
+        recipientName: project.recipientFullName,
+      });
+    } catch (error) {
+      console.error("Error getting upsell info:", error);
+      res.status(500).json({ message: "Failed to get upsell info" });
     }
   });
 }

@@ -17,6 +17,8 @@ export interface IStorage {
   getProfileByEmail(email: string): Promise<Profile | undefined>;
   getProfileByPhone(phone: string): Promise<Profile | undefined>;
   getProfileById(id: string): Promise<Profile | undefined>;
+  getProfile(id: string): Promise<Profile | undefined>;
+  updateProfileStripeCustomer(id: string, stripeCustomerId: string): Promise<void>;
   
   // Verification Codes
   createVerificationCode(phone: string, code: string, expiresAt: Date): Promise<VerificationCode>;
@@ -112,6 +114,15 @@ export class DatabaseStorage implements IStorage {
   async getProfileById(id: string): Promise<Profile | undefined> {
     const [profile] = await db.select().from(profiles).where(eq(profiles.id, id));
     return profile;
+  }
+
+  async getProfile(id: string): Promise<Profile | undefined> {
+    const [profile] = await db.select().from(profiles).where(eq(profiles.id, id));
+    return profile;
+  }
+
+  async updateProfileStripeCustomer(id: string, stripeCustomerId: string): Promise<void> {
+    await db.update(profiles).set({ stripeCustomerId }).where(eq(profiles.id, id));
   }
 
   async createVerificationCode(phone: string, code: string, expiresAt: Date): Promise<VerificationCode> {
