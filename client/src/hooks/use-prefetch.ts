@@ -2,16 +2,6 @@ import { useCallback, useEffect } from "react";
 
 const prefetchedRoutes = new Set<string>();
 
-type IdleCallbackHandle = number;
-type IdleRequestCallback = (deadline: { didTimeout: boolean; timeRemaining: () => number }) => void;
-
-declare global {
-  interface Window {
-    requestIdleCallback?: (callback: IdleRequestCallback, options?: { timeout: number }) => IdleCallbackHandle;
-    cancelIdleCallback?: (handle: IdleCallbackHandle) => void;
-  }
-}
-
 export function usePrefetchRoute() {
   const prefetch = useCallback((routePath: string) => {
     if (prefetchedRoutes.has(routePath)) return;
@@ -53,19 +43,18 @@ export function usePrefetchOnIdle(routes: string[]) {
   const prefetch = usePrefetchRoute();
   
   useEffect(() => {
-    const ric = window.requestIdleCallback;
-    const cic = window.cancelIdleCallback;
+    const hasRIC = typeof window !== 'undefined' && 'requestIdleCallback' in window;
     
-    if (ric && cic) {
-      const id = ric(() => {
+    if (hasRIC) {
+      const id = window.requestIdleCallback(() => {
         routes.forEach(route => prefetch(route));
       }, { timeout: 3000 });
-      return () => cic(id);
-    } else {
-      const id = window.setTimeout(() => {
-        routes.forEach(route => prefetch(route));
-      }, 2000);
-      return () => window.clearTimeout(id);
+      return () => window.cancelIdleCallback(id);
     }
+    
+    const id = setTimeout(() => {
+      routes.forEach(route => prefetch(route));
+    }, 2000);
+    return () => clearTimeout(id);
   }, [routes, prefetch]);
 }
