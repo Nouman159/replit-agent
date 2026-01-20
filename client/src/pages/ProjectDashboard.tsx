@@ -1086,34 +1086,6 @@ export default function ProjectDashboard() {
               )}
             </button>
 
-            {/* Expected Contributors Input */}
-            <div className={`p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 order-7 lg:order-none ${
-              expectedContributorsValue ? 'border-green-500/50' : 'border-red-400/50'
-            }`}>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Expected contributors</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 mt-2">
-                <Input
-                  type="number"
-                  min="1"
-                  max="100"
-                  placeholder="e.g. 10"
-                  value={expectedContributorsValue}
-                  onChange={(e) => {
-                    setExpectedContributorsValue(e.target.value);
-                    const value = e.target.value ? parseInt(e.target.value) : null;
-                    debouncedSave({ expectedContributors: value });
-                  }}
-                  className="w-24 h-8 text-sm"
-                  data-testid="input-expected-contributors"
-                />
-                <span className="text-xs text-muted-foreground">people will record</span>
-              </div>
-            </div>
-
             {/* Share Link - Highlighted when ready */}
             {(() => {
               const isReady = project.message && project.promptQuestions && project.promptQuestions.length > 0;
