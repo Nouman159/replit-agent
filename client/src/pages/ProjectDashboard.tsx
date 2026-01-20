@@ -128,6 +128,19 @@ export default function ProjectDashboard() {
   
   // Gift wrap animation state
   const [giftUnwrapped, setGiftUnwrapped] = useState(false);
+  
+  // Keepsake card order states
+  const [cardOrderDialogOpen, setCardOrderDialogOpen] = useState(false);
+  const [cardOrderShipping, setCardOrderShipping] = useState({
+    name: "",
+    address1: "",
+    address2: "",
+    city: "",
+    state: "",
+    zip: "",
+    country: "US"
+  });
+  const [cardOrderSubmitting, setCardOrderSubmitting] = useState(false);
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -231,6 +244,43 @@ export default function ProjectDashboard() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+    },
+  });
+
+  // Query for existing card orders
+  const { data: cardOrders } = useQuery({
+    queryKey: ["/api/card-orders/project", id],
+    queryFn: async () => {
+      const res = await fetch(`/api/card-orders/project/${id}`);
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!id && isAuthenticated,
+  });
+
+  // Card order checkout mutation
+  const cardOrderCheckout = useMutation({
+    mutationFn: async (shipping: typeof cardOrderShipping) => {
+      const res = await apiRequest("POST", "/api/card-orders/checkout", {
+        projectId: id,
+        shippingName: shipping.name,
+        shippingAddress1: shipping.address1,
+        shippingAddress2: shipping.address2,
+        shippingCity: shipping.city,
+        shippingState: shipping.state,
+        shippingZip: shipping.zip,
+        shippingCountry: shipping.country,
+      });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    },
+    onError: (error: Error) => {
+      toast({ title: "Failed to create order", description: error.message, variant: "destructive" });
+      setCardOrderSubmitting(false);
     },
   });
 
@@ -1437,10 +1487,194 @@ export default function ProjectDashboard() {
             )}
             </div>
 
+            {/* Keepsake Card Order Section - shown for paid projects without video_card */}
+            {project?.paymentStatus === "paid" && project?.packageTier !== "video_card" && (
+              <div className="order-5 lg:order-none">
+                <Card className="border-[#C9A36A]/30 bg-gradient-to-br from-[#C9A36A]/10 to-transparent dark:from-[#C9A36A]/5">
+                  <CardContent className="pt-6 space-y-4">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-[#C9A36A]/20 flex items-center justify-center shrink-0">
+                        <CreditCard className="w-5 h-5 text-[#C9A36A]" />
+                      </div>
+                      <div>
+                        <h3 className="font-medium text-[#0B0B0B] dark:text-foreground">Add a Keepsake Card</h3>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Turn your video into a beautiful physical gift card with a built-in 1080p screen
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2 text-sm">
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Check className="w-4 h-4 text-[#C9A36A]" />
+                        Premium linen finish card
+                      </div>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Check className="w-4 h-4 text-[#C9A36A]" />
+                        Built-in 1080p video screen
+                      </div>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Check className="w-4 h-4 text-[#C9A36A]" />
+                        Free shipping included
+                      </div>
+                    </div>
+
+                    {cardOrders && cardOrders.length > 0 ? (
+                      <div className="p-3 bg-green-500/10 rounded-lg">
+                        <div className="flex items-center gap-2 text-green-700 dark:text-green-400">
+                          <CheckCircle className="w-4 h-4" />
+                          <span className="text-sm font-medium">Card Order Placed</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Status: {cardOrders[0].status}
+                        </p>
+                      </div>
+                    ) : (
+                      <Button 
+                        className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+                        onClick={() => {
+                          setCardOrderShipping({ ...cardOrderShipping, name: user?.fullName || "" });
+                          setCardOrderDialogOpen(true);
+                        }}
+                        data-testid="button-order-keepsake-card"
+                      >
+                        <CreditCard className="mr-2 h-4 w-4" />
+                        Order for $100
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            )}
             
           </motion.div>
         </div>
       </div>
+      
+      {/* Keepsake Card Order Dialog */}
+      <Dialog open={cardOrderDialogOpen} onOpenChange={setCardOrderDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-[#C9A36A]" />
+              Order Keepsake Card
+            </DialogTitle>
+            <DialogDescription>
+              Enter shipping details for your physical video card
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="ship-name">Full Name</Label>
+              <Input
+                id="ship-name"
+                value={cardOrderShipping.name}
+                onChange={(e) => setCardOrderShipping({ ...cardOrderShipping, name: e.target.value })}
+                placeholder="John Smith"
+                data-testid="input-shipping-name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="ship-address1">Address Line 1</Label>
+              <Input
+                id="ship-address1"
+                value={cardOrderShipping.address1}
+                onChange={(e) => setCardOrderShipping({ ...cardOrderShipping, address1: e.target.value })}
+                placeholder="123 Main Street"
+                data-testid="input-shipping-address1"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="ship-address2">Address Line 2 (Optional)</Label>
+              <Input
+                id="ship-address2"
+                value={cardOrderShipping.address2}
+                onChange={(e) => setCardOrderShipping({ ...cardOrderShipping, address2: e.target.value })}
+                placeholder="Apt 4B"
+                data-testid="input-shipping-address2"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="ship-city">City</Label>
+                <Input
+                  id="ship-city"
+                  value={cardOrderShipping.city}
+                  onChange={(e) => setCardOrderShipping({ ...cardOrderShipping, city: e.target.value })}
+                  placeholder="New York"
+                  data-testid="input-shipping-city"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ship-state">State</Label>
+                <Input
+                  id="ship-state"
+                  value={cardOrderShipping.state}
+                  onChange={(e) => setCardOrderShipping({ ...cardOrderShipping, state: e.target.value })}
+                  placeholder="NY"
+                  data-testid="input-shipping-state"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="ship-zip">ZIP Code</Label>
+                <Input
+                  id="ship-zip"
+                  value={cardOrderShipping.zip}
+                  onChange={(e) => setCardOrderShipping({ ...cardOrderShipping, zip: e.target.value })}
+                  placeholder="10001"
+                  data-testid="input-shipping-zip"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ship-country">Country</Label>
+                <Input
+                  id="ship-country"
+                  value={cardOrderShipping.country}
+                  onChange={(e) => setCardOrderShipping({ ...cardOrderShipping, country: e.target.value })}
+                  placeholder="US"
+                  data-testid="input-shipping-country"
+                />
+              </div>
+            </div>
+            <div className="pt-2 border-t">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Total</span>
+                <span className="text-xl font-semibold text-[#C9A36A]">$100</span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">Includes free shipping</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCardOrderDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+              disabled={cardOrderSubmitting || !cardOrderShipping.name || !cardOrderShipping.address1 || !cardOrderShipping.city || !cardOrderShipping.state || !cardOrderShipping.zip}
+              onClick={() => {
+                setCardOrderSubmitting(true);
+                cardOrderCheckout.mutate(cardOrderShipping);
+              }}
+              data-testid="button-submit-card-order"
+            >
+              {cardOrderSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  <CreditCard className="mr-2 h-4 w-4" />
+                  Continue to Payment
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Edit Recipient Dialog */}
       <Dialog open={editRecipientOpen} onOpenChange={setEditRecipientOpen}>
         <DialogContent>
