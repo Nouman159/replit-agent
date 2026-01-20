@@ -1833,18 +1833,21 @@ export default function ProjectDashboard() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {authStep === "info" ? "Create your account" : "Enter verification code"}
+              {authStep === "info" ? "Almost there! Sign up to share" : "Enter verification code"}
             </DialogTitle>
             <DialogDescription>
-              {authStep === "info" ? "Sign up to save and share your project." : "We sent a code to your phone."}
+              {authStep === "info" ? "One quick step to get your shareable invite link." : "We sent a code to your phone."}
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
             {authStep === "info" ? (
               <div className="space-y-4">
-                <p className="text-muted-foreground text-sm">
-                  Enter your details to save your project.
-                </p>
+                <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-950/30 rounded-lg border border-green-200 dark:border-green-800">
+                  <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0" />
+                  <p className="text-sm text-green-700 dark:text-green-300">
+                    Your project for <span className="font-medium">{project?.recipientFullName}</span> is saved!
+                  </p>
+                </div>
                 <div className="space-y-3">
                   <div>
                     <Label htmlFor="auth-name">Your name</Label>
