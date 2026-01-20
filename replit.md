@@ -137,21 +137,27 @@ Marketing campaign system for targeted landing pages:
 
 - **Stripe**: Payment processing for keepsake packages
   - Integration module: `server/replit_integrations/stripe/`
-    - `stripeClient.ts`: Stripe client initialization via Replit connector
-    - `webhookHandlers.ts`: Webhook processing with stripe-replit-sync
-    - `routes.ts`: Checkout session creation and webhook handling
+    - `stripeClient.ts`: Stripe client initialization via Replit connector with stripe-replit-sync
+    - `webhookHandlers.ts`: Webhook processing with stripe-replit-sync (managed webhooks)
+    - `routes.ts`: Payment intent creation and webhook handling
   - **Package Tiers**:
     - Standard ($20): Digital vertical montage compilation
     - Pro Edit ($35): Captions, music & transitions
     - Video Card ($100): Premium linen card with 1080p screen
   - **Database Fields**: `packageTier`, `paymentStatus`, `stripeSessionId`, `stripePaymentIntentId`, `paidAt` on projects table
-  - **Payment Flow**:
+  - **Embedded Checkout Flow** (with Apple Pay/Google Pay):
     1. User selects package on ProjectDashboard and clicks "Finalize & Pay"
-    2. Backend creates Stripe checkout session via `POST /api/checkout/create-session`
-    3. User redirected to Stripe hosted checkout
-    4. On success, user lands on `/checkout/success` with confetti animation
-    5. Stripe webhook updates project payment status to "paid"
-  - **Webhook Events Handled**: `checkout.session.completed`, `checkout.session.expired`, `charge.refunded`
+    2. User redirected to `/checkout/:projectId/:packageTier` (embedded checkout page)
+    3. Backend creates payment intent via `POST /api/checkout/create-payment-intent`
+    4. Stripe Elements renders PaymentElement for card entry
+    5. PaymentRequestButtonElement shows Apple Pay/Google Pay when available on device
+    6. On success, user lands on `/checkout/success` with confetti animation
+    7. Stripe webhook updates project payment status to "paid"
+  - **Checkout Components**:
+    - `EmbeddedCheckout.tsx`: Full checkout page with Stripe Elements
+    - Uses `stripe.paymentRequest()` for Apple Pay/Google Pay detection
+    - Falls back to card payment form when express checkout unavailable
+  - **Webhook Events Handled**: `payment_intent.succeeded`, `checkout.session.expired`, `charge.refunded`
   - **Security**: Requires authenticated session and project ownership for checkout
 
 ### Planned Integrations
