@@ -245,7 +245,7 @@ export function MediaCollector({
                 data-testid="button-add-video"
               >
                 <Video className="w-4 h-4 mr-1" />
-                Video
+                Record Video
               </Button>
             </div>
             
