@@ -1096,6 +1096,8 @@ export default function ProjectDashboard() {
             {/* Share Link - Highlighted when ready */}
             {(() => {
               const isReady = project.message && project.promptQuestions && project.promptQuestions.length > 0;
+              const hasMessage = Boolean(project.message);
+              const hasPrompts = project.promptQuestions && project.promptQuestions.length > 0;
               return (
                 <div className={`p-3 rounded-lg transition-all order-8 lg:order-none ${isReady ? 'bg-[#C9A36A]/10 border-2 border-[#C9A36A] shadow-lg' : 'bg-muted/20 border border-border/40'}`}>
                   <div className="flex items-center justify-between">
@@ -1124,9 +1126,27 @@ export default function ProjectDashboard() {
                     </Button>
                   </div>
                   {!isReady && (
-                    <p className="text-xs text-muted-foreground mt-2">
-                      Complete the "Why" message and prompts above to unlock sharing
-                    </p>
+                    <div className="mt-3 space-y-2">
+                      <p className="text-xs font-medium text-muted-foreground">Next steps to unlock sharing:</p>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2 text-xs">
+                          <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${hasMessage ? 'bg-[#C9A36A] text-white' : 'bg-muted text-muted-foreground'}`}>
+                            {hasMessage ? <Check className="w-3 h-3" /> : '1'}
+                          </div>
+                          <span className={hasMessage ? 'text-muted-foreground line-through' : 'text-foreground'}>
+                            Tap "Why are we making this?" above
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs">
+                          <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${hasPrompts ? 'bg-[#C9A36A] text-white' : 'bg-muted text-muted-foreground'}`}>
+                            {hasPrompts ? <Check className="w-3 h-3" /> : '2'}
+                          </div>
+                          <span className={hasPrompts ? 'text-muted-foreground line-through' : 'text-foreground'}>
+                            Tap "Choose Prompt(s)" to pick questions
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   )}
                 </div>
               );
