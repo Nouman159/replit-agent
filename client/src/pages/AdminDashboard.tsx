@@ -37,7 +37,11 @@ const OCCASION_OPTIONS = [
   { value: "Retirement", label: "Retirement" },
   { value: "Anniversary", label: "Anniversary" },
   { value: "Graduation", label: "Graduation" },
-  { value: "BabyShower", label: "Baby Shower" },
+  { value: "Baby Shower", label: "Baby Shower" },
+  { value: "Farewell", label: "Farewell" },
+  { value: "Get Well Soon", label: "Get Well Soon" },
+  { value: "Thank You", label: "Thank You" },
+  { value: "Special Occasion", label: "Special Occasion" },
   { value: "Other", label: "Other" },
 ];
 
