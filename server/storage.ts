@@ -39,6 +39,10 @@ export interface IStorage {
   // Invitees
   createInvitee(invitee: InsertInvitee): Promise<Invitee>;
   getInvitees(projectId: string): Promise<Invitee[]>;
+  updateInviteeReminderOptIn(inviteeId: string, optIn: boolean): Promise<void>;
+  getOptedInInviteesForReminder(projectId: string): Promise<Invitee[]>;
+  markInviteeReminded(inviteeId: string): Promise<void>;
+  optOutInvitee(inviteeId: string): Promise<void>;
   
   // Questions
   getQuestions(): Promise<PromptQuestion[]>;
@@ -270,6 +274,40 @@ export class DatabaseStorage implements IStorage {
 
   async getInvitees(projectId: string): Promise<Invitee[]> {
     return db.select().from(invitees).where(eq(invitees.projectId, projectId));
+  }
+
+  async updateInviteeReminderOptIn(inviteeId: string, optIn: boolean): Promise<void> {
+    await db.update(invitees)
+      .set({ reminderOptIn: optIn })
+      .where(eq(invitees.id, inviteeId));
+  }
+
+  async getOptedInInviteesForReminder(projectId: string): Promise<Invitee[]> {
+    return db.select().from(invitees)
+      .where(and(
+        eq(invitees.projectId, projectId),
+        eq(invitees.reminderOptIn, true),
+        eq(invitees.inviteStatus, "invited"),
+        sql`${invitees.optedOutAt} IS NULL`
+      ));
+  }
+
+  async markInviteeReminded(inviteeId: string): Promise<void> {
+    await db.update(invitees)
+      .set({ 
+        lastRemindedAt: new Date(),
+        reminderCount: sql`COALESCE(${invitees.reminderCount}, 0) + 1`
+      })
+      .where(eq(invitees.id, inviteeId));
+  }
+
+  async optOutInvitee(inviteeId: string): Promise<void> {
+    await db.update(invitees)
+      .set({ 
+        optedOutAt: new Date(),
+        reminderOptIn: false
+      })
+      .where(eq(invitees.id, inviteeId));
   }
 
   async getQuestions(): Promise<PromptQuestion[]> {

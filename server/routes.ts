@@ -833,7 +833,7 @@ export async function registerRoutes(
       if (!project) return res.status(404).json({ message: "Project not found" });
 
       // Allow additional fields beyond the strict schema
-      const { contributorName, contributorEmail, videoPath, videoUrl, durationSeconds, memberToken, trimStartMs, trimDurationMs } = req.body;
+      const { contributorName, contributorEmail, contributorPhone, reminderOptIn, videoPath, videoUrl, durationSeconds, memberToken, trimStartMs, trimDurationMs } = req.body;
       
       if (!contributorName || !videoPath) {
         return res.status(400).json({ message: "Missing required fields: contributorName and videoPath" });
@@ -853,6 +853,20 @@ export async function registerRoutes(
         }
       }
       
+      // Create or update invitee with reminder opt-in
+      let inviteeId: string | undefined;
+      if (contributorPhone && reminderOptIn) {
+        const invitee = await storage.createInvitee({
+          projectId: project.id,
+          name: contributorName,
+          email: contributorEmail || null,
+          phone: contributorPhone,
+        });
+        inviteeId = invitee.id;
+        // Update reminder opt-in status
+        await storage.updateInviteeReminderOptIn(invitee.id, true);
+      }
+      
       const submission = await storage.createSubmission({
         contributorName,
         contributorEmail,
@@ -862,6 +876,7 @@ export async function registerRoutes(
         durationSeconds,
         displayOrder,
         smsMemberId,
+        inviteeId,
         trimStartMs: trimStartMs !== undefined ? trimStartMs : null,
         trimDurationMs: trimDurationMs !== undefined ? trimDurationMs : null,
       });
