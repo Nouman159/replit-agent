@@ -39,8 +39,10 @@ export interface IStorage {
   // Invitees
   createInvitee(invitee: InsertInvitee): Promise<Invitee>;
   getInvitees(projectId: string): Promise<Invitee[]>;
+  getInviteesByPhone(phone: string): Promise<Invitee[]>;
   updateInviteeReminderOptIn(inviteeId: string, optIn: boolean): Promise<void>;
   getOptedInInviteesForReminder(projectId: string): Promise<Invitee[]>;
+  getEligibleInviteesForReminder(projectId: string): Promise<Invitee[]>;
   markInviteeReminded(inviteeId: string): Promise<void>;
   optOutInvitee(inviteeId: string): Promise<void>;
   
@@ -67,6 +69,9 @@ export interface IStorage {
   getSmsGroupMembers(projectId: string): Promise<SmsGroupMember[]>;
   getSmsGroupMemberByToken(memberToken: string): Promise<SmsGroupMember | undefined>;
   markSmsGroupMemberSubmitted(memberId: string): Promise<void>;
+  
+  // Project auto-reminders
+  updateProjectAutoReminders(projectId: string, enabled: boolean): Promise<void>;
   
   // Delete project
   deleteProject(projectId: string): Promise<void>;
@@ -276,6 +281,18 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(invitees).where(eq(invitees.projectId, projectId));
   }
 
+  async getInviteesByPhone(phone: string): Promise<Invitee[]> {
+    const normalizedPhone = phone.replace(/\D/g, "");
+    const last10 = normalizedPhone.slice(-10);
+    
+    const allInvitees = await db.select().from(invitees);
+    return allInvitees.filter(inv => {
+      if (!inv.phone) return false;
+      const invPhone = inv.phone.replace(/\D/g, "");
+      return invPhone === normalizedPhone || invPhone.slice(-10) === last10;
+    });
+  }
+
   async updateInviteeReminderOptIn(inviteeId: string, optIn: boolean): Promise<void> {
     await db.update(invitees)
       .set({ reminderOptIn: optIn })
@@ -290,6 +307,20 @@ export class DatabaseStorage implements IStorage {
         eq(invitees.inviteStatus, "invited"),
         sql`${invitees.optedOutAt} IS NULL`
       ));
+  }
+
+  async getEligibleInviteesForReminder(projectId: string): Promise<Invitee[]> {
+    const REMINDER_COOLDOWN_HOURS = 24;
+    const MAX_REMINDERS = 3;
+    const cooldownTime = new Date(Date.now() - REMINDER_COOLDOWN_HOURS * 60 * 60 * 1000);
+    
+    const optedIn = await this.getOptedInInviteesForReminder(projectId);
+    
+    return optedIn.filter(inv => {
+      if ((inv.reminderCount || 0) >= MAX_REMINDERS) return false;
+      if (inv.lastRemindedAt && new Date(inv.lastRemindedAt) > cooldownTime) return false;
+      return true;
+    });
   }
 
   async markInviteeReminded(inviteeId: string): Promise<void> {
@@ -399,6 +430,12 @@ export class DatabaseStorage implements IStorage {
 
   async markSmsGroupMemberSubmitted(memberId: string): Promise<void> {
     await db.update(smsGroupMembers).set({ hasSubmitted: true }).where(eq(smsGroupMembers.id, memberId));
+  }
+
+  async updateProjectAutoReminders(projectId: string, enabled: boolean): Promise<void> {
+    await db.update(projects)
+      .set({ autoRemindersEnabled: enabled })
+      .where(eq(projects.id, projectId));
   }
 
   async deleteProject(projectId: string): Promise<void> {
