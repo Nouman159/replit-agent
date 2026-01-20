@@ -31,6 +31,7 @@ The application uses a modern web stack with React 18 (TypeScript, Vite) for the
 - **SMS Group Feature**: AI-powered group messaging for welcome, submission notifications, and deadline reminders, leveraging Twilio.
 - **TCPA-Compliant Reminders**: Opt-in required, throttled SMS reminders with "STOP" keyword handling.
 - **Valentine's Day Template**: A specialized template for Valentine's Day projects featuring music-synced video compilation, 1-second highlight trimming, and optional slow-motion effects.
+- **Keepsake Card Orders**: Physical video cards with built-in 1080p screens, orderable as an add-on for $100 with Stripe checkout and shipping address collection.
 
 ## External Dependencies
 
