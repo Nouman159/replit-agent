@@ -1995,6 +1995,93 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  // Default Cover Photos - Get all (admin)
+  app.get("/api/admin/default-cover-photos", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const photos = await storage.getAllDefaultCoverPhotos();
+      res.json(photos);
+    } catch (err) {
+      console.error("Default cover photos fetch error:", err);
+      res.status(500).json({ message: "Failed to fetch default cover photos" });
+    }
+  });
+
+  // Default Cover Photos - Get by occasion (public for frontend use)
+  app.get("/api/default-cover-photos/:occasionType", async (req, res) => {
+    try {
+      const photo = await storage.getDefaultCoverPhotoByOccasion(req.params.occasionType);
+      if (!photo) {
+        return res.status(404).json({ message: "No default cover photo for this occasion" });
+      }
+      res.json(photo);
+    } catch (err) {
+      console.error("Default cover photo fetch error:", err);
+      res.status(500).json({ message: "Failed to fetch default cover photo" });
+    }
+  });
+
+  // Default Cover Photos - Create/Update (admin)
+  app.post("/api/admin/default-cover-photos", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { occasionType, imageUrl } = req.body;
+      if (!occasionType || !imageUrl) {
+        return res.status(400).json({ message: "occasionType and imageUrl required" });
+      }
+
+      const photo = await storage.upsertDefaultCoverPhoto(occasionType, imageUrl);
+      console.log(`[CoverPhoto] Admin ${profile.fullName || profile.email} set default cover for ${occasionType}`);
+      res.json(photo);
+    } catch (err) {
+      console.error("Default cover photo upsert error:", err);
+      res.status(500).json({ message: "Failed to save default cover photo" });
+    }
+  });
+
+  // Default Cover Photos - Delete (admin)
+  app.delete("/api/admin/default-cover-photos/:id", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const deleted = await storage.deleteDefaultCoverPhoto(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Cover photo not found" });
+      }
+      console.log(`[CoverPhoto] Admin ${profile.fullName || profile.email} deleted cover photo ${req.params.id}`);
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Default cover photo delete error:", err);
+      res.status(500).json({ message: "Failed to delete default cover photo" });
+    }
+  });
+
   // Seed function and start background jobs
   seedDatabase();
   seedCampaigns();

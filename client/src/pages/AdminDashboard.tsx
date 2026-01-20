@@ -18,7 +18,7 @@ import {
   ArrowRight, CheckCircle, AlertCircle, Megaphone, Pencil, ExternalLink, Filter, Trash2
 } from "lucide-react";
 import { format, subDays, isAfter, parseISO } from "date-fns";
-import type { Campaign, ReactionVideo } from "@shared/schema";
+import type { Campaign, ReactionVideo, DefaultCoverPhoto } from "@shared/schema";
 
 interface ProjectWithOwner {
   id: string;
@@ -87,6 +87,11 @@ export default function AdminDashboard() {
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
+  
+  const [addingCoverPhoto, setAddingCoverPhoto] = useState(false);
+  const [coverPhotoForm, setCoverPhotoForm] = useState({ occasionType: "Birthday", imageUrl: "" });
+  const [coverPhotoFile, setCoverPhotoFile] = useState<File | null>(null);
+  const coverPhotoInputRef = useRef<HTMLInputElement>(null);
 
   const uploadFile = async (file: File, fileType: "thumbnail" | "video"): Promise<string> => {
     const response = await fetch("/api/admin/reaction-videos/request-upload-url", {
@@ -167,6 +172,44 @@ export default function AdminDashboard() {
     },
     onError: () => {
       toast({ title: "Error", description: "Failed to delete reaction video.", variant: "destructive" });
+    },
+  });
+
+  const { data: coverPhotos, isLoading: coverPhotosLoading } = useQuery<DefaultCoverPhoto[]>({
+    queryKey: ["/api/admin/default-cover-photos"],
+    queryFn: async () => {
+      const response = await fetch("/api/admin/default-cover-photos", { credentials: "include" });
+      if (!response.ok) throw new Error("Failed to fetch cover photos");
+      return response.json();
+    },
+  });
+
+  const saveCoverPhotoMutation = useMutation({
+    mutationFn: async (data: { occasionType: string; imageUrl: string }) => {
+      return apiRequest("POST", "/api/admin/default-cover-photos", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/default-cover-photos"] });
+      setAddingCoverPhoto(false);
+      setCoverPhotoForm({ occasionType: "Birthday", imageUrl: "" });
+      setCoverPhotoFile(null);
+      toast({ title: "Cover photo saved", description: "Default cover photo has been updated." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to save cover photo.", variant: "destructive" });
+    },
+  });
+
+  const deleteCoverPhotoMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest("DELETE", `/api/admin/default-cover-photos/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/default-cover-photos"] });
+      toast({ title: "Cover photo removed", description: "Default cover photo has been deleted." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete cover photo.", variant: "destructive" });
     },
   });
 
@@ -469,6 +512,66 @@ export default function AdminDashboard() {
             ) : (
               <p className="text-center text-muted-foreground py-8">
                 No campaigns created yet.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-4">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Eye className="h-5 w-5" />
+                Default Cover Photos
+              </CardTitle>
+              <CardDescription>
+                Set default cover photos for the video preview by occasion type
+              </CardDescription>
+            </div>
+            <Button onClick={() => setAddingCoverPhoto(true)} data-testid="button-new-cover-photo">
+              <Plus className="h-4 w-4 mr-1" />
+              Add Cover Photo
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {coverPhotosLoading ? (
+              <div className="flex justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : coverPhotos && coverPhotos.length > 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                {coverPhotos.map((photo) => (
+                  <div
+                    key={photo.id}
+                    className="relative group rounded-lg overflow-hidden border bg-card"
+                    data-testid={`cover-photo-${photo.occasionType}`}
+                  >
+                    <div className="aspect-[9/16] relative">
+                      <img
+                        src={photo.imageUrl}
+                        alt={photo.occasionType}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/80 to-transparent">
+                        <p className="text-white text-xs font-medium truncate">{photo.occasionType}</p>
+                      </div>
+                    </div>
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-2 right-2 h-7 w-7"
+                      onClick={() => deleteCoverPhotoMutation.mutate(photo.id)}
+                      data-testid={`button-delete-cover-${photo.id}`}
+                      disabled={deleteCoverPhotoMutation.isPending}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-center text-muted-foreground py-8">
+                No default cover photos set. Add cover photos for each occasion type.
               </p>
             )}
           </CardContent>
@@ -1018,6 +1121,104 @@ export default function AdminDashboard() {
                 data-testid="button-create-reaction"
               >
                 {uploadProgress ? "Uploading..." : "Add Video"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={addingCoverPhoto} onOpenChange={setAddingCoverPhoto}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add Default Cover Photo</DialogTitle>
+              <DialogDescription>
+                Set a default cover photo for video previews by occasion type.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="cp-occasion">Occasion Type</Label>
+                <Select
+                  value={coverPhotoForm.occasionType}
+                  onValueChange={(value) => setCoverPhotoForm({ ...coverPhotoForm, occasionType: value })}
+                >
+                  <SelectTrigger data-testid="select-cover-photo-occasion">
+                    <SelectValue placeholder="Select occasion" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {OCCASION_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Cover Photo Image</Label>
+                <input
+                  ref={coverPhotoInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setCoverPhotoFile(file);
+                  }}
+                  data-testid="input-cover-photo-file"
+                />
+                <div 
+                  className="border-2 border-dashed rounded-lg p-4 text-center cursor-pointer hover-elevate transition-colors"
+                  onClick={() => coverPhotoInputRef.current?.click()}
+                >
+                  {coverPhotoFile ? (
+                    <div className="flex items-center gap-3">
+                      <div className="w-16 h-28 rounded overflow-hidden border flex-shrink-0">
+                        <img src={URL.createObjectURL(coverPhotoFile)} alt="Preview" className="w-full h-full object-cover" />
+                      </div>
+                      <div className="text-left">
+                        <p className="font-medium text-sm truncate">{coverPhotoFile.name}</p>
+                        <p className="text-xs text-muted-foreground">{(coverPhotoFile.size / 1024).toFixed(1)} KB</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="py-4">
+                      <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                      <p className="text-sm text-muted-foreground">Click to upload image</p>
+                      <p className="text-xs text-muted-foreground mt-1">Recommended: 9:16 aspect ratio (portrait)</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => {
+                setAddingCoverPhoto(false);
+                setCoverPhotoFile(null);
+              }}>
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  if (!coverPhotoFile) {
+                    toast({ title: "Required field", description: "Please upload an image.", variant: "destructive" });
+                    return;
+                  }
+                  
+                  try {
+                    const imageUrl = await uploadFile(coverPhotoFile, "thumbnail");
+                    await saveCoverPhotoMutation.mutateAsync({
+                      occasionType: coverPhotoForm.occasionType,
+                      imageUrl,
+                    });
+                  } catch (error) {
+                    console.error("Upload error:", error);
+                    toast({ title: "Upload failed", description: "Failed to upload image. Please try again.", variant: "destructive" });
+                  }
+                }}
+                disabled={saveCoverPhotoMutation.isPending}
+                data-testid="button-save-cover-photo"
+              >
+                {saveCoverPhotoMutation.isPending ? "Saving..." : "Save Cover Photo"}
               </Button>
             </DialogFooter>
           </DialogContent>

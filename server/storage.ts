@@ -1,12 +1,12 @@
 import { db } from "./db";
 import {
   profiles, projects, projectTokens, invitees, promptQuestions, submissions, 
-  messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes, campaigns, reactionVideos,
+  messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes, campaigns, reactionVideos, defaultCoverPhotos,
   type Profile, type Project, type ProjectToken, type Invitee, type PromptQuestion,
   type Submission, type AdminTask, type MessageLog, type SmsGroupMember, type SmsMessage,
-  type VerificationCode, type Campaign, type ReactionVideo,
+  type VerificationCode, type Campaign, type ReactionVideo, type DefaultCoverPhoto,
   type InsertProfile, type InsertProject, type InsertInvitee, type InsertSubmission,
-  type InsertAdminTask, type InsertSmsGroupMember, type InsertCampaign, type InsertReactionVideo
+  type InsertAdminTask, type InsertSmsGroupMember, type InsertCampaign, type InsertReactionVideo, type InsertDefaultCoverPhoto
 } from "@shared/schema";
 import { eq, desc, sql, asc, and, gt } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -80,6 +80,12 @@ export interface IStorage {
   createReactionVideo(video: InsertReactionVideo): Promise<ReactionVideo>;
   updateReactionVideo(id: string, updates: Partial<InsertReactionVideo>): Promise<ReactionVideo | undefined>;
   deleteReactionVideo(id: string): Promise<boolean>;
+  
+  // Default Cover Photos
+  getAllDefaultCoverPhotos(): Promise<DefaultCoverPhoto[]>;
+  getDefaultCoverPhotoByOccasion(occasionType: string): Promise<DefaultCoverPhoto | undefined>;
+  upsertDefaultCoverPhoto(occasionType: string, imageUrl: string): Promise<DefaultCoverPhoto>;
+  deleteDefaultCoverPhoto(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -415,6 +421,35 @@ export class DatabaseStorage implements IStorage {
 
   async deleteReactionVideo(id: string): Promise<boolean> {
     const result = await db.delete(reactionVideos).where(eq(reactionVideos.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getAllDefaultCoverPhotos(): Promise<DefaultCoverPhoto[]> {
+    return db.select().from(defaultCoverPhotos).orderBy(asc(defaultCoverPhotos.occasionType));
+  }
+
+  async getDefaultCoverPhotoByOccasion(occasionType: string): Promise<DefaultCoverPhoto | undefined> {
+    const [photo] = await db.select().from(defaultCoverPhotos).where(eq(defaultCoverPhotos.occasionType, occasionType));
+    return photo;
+  }
+
+  async upsertDefaultCoverPhoto(occasionType: string, imageUrl: string): Promise<DefaultCoverPhoto> {
+    const existing = await this.getDefaultCoverPhotoByOccasion(occasionType);
+    if (existing) {
+      const [updated] = await db.update(defaultCoverPhotos)
+        .set({ imageUrl, updatedAt: new Date() })
+        .where(eq(defaultCoverPhotos.occasionType, occasionType))
+        .returning();
+      return updated;
+    }
+    const [created] = await db.insert(defaultCoverPhotos)
+      .values({ occasionType, imageUrl })
+      .returning();
+    return created;
+  }
+
+  async deleteDefaultCoverPhoto(id: string): Promise<boolean> {
+    const result = await db.delete(defaultCoverPhotos).where(eq(defaultCoverPhotos.id, id)).returning();
     return result.length > 0;
   }
 }
