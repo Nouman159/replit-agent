@@ -78,6 +78,100 @@ export function registerStripeRoutes(app: Express) {
     }
   });
 
+  app.post("/api/checkout/create-payment-intent", async (req: Request, res: Response) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      const { projectId, packageTier } = req.body;
+
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      if (!projectId || !packageTier) {
+        return res.status(400).json({ message: "Project ID and package tier are required" });
+      }
+
+      if (!["standard", "pro", "video_card"].includes(packageTier)) {
+        return res.status(400).json({ message: "Invalid package tier" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized to checkout this project" });
+      }
+
+      const stripe = await getUncachableStripeClient();
+      const amount = PACKAGE_PRICES[packageTier as keyof typeof PACKAGE_PRICES];
+      const productName = PACKAGE_NAMES[packageTier as keyof typeof PACKAGE_NAMES];
+
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount,
+        currency: "usd",
+        automatic_payment_methods: {
+          enabled: true,
+        },
+        metadata: {
+          projectId,
+          packageTier,
+        },
+        description: `${productName} for ${project.recipientFullName}`,
+      });
+
+      await db
+        .update(projects)
+        .set({
+          packageTier: packageTier as "standard" | "pro" | "video_card",
+          stripePaymentIntentId: paymentIntent.id,
+        })
+        .where(eq(projects.id, projectId));
+
+      res.json({
+        clientSecret: paymentIntent.client_secret,
+        amount,
+        productName,
+        recipientName: project.recipientFullName,
+      });
+    } catch (error) {
+      console.error("Error creating payment intent:", error);
+      res.status(500).json({ message: "Failed to create payment intent" });
+    }
+  });
+
+  app.get("/api/checkout/project/:projectId", async (req: Request, res: Response) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      const { projectId } = req.params;
+
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      res.json({
+        id: project.id,
+        recipientFullName: project.recipientFullName,
+        occasionType: project.occasionType,
+        packageTier: project.packageTier,
+        paymentStatus: project.paymentStatus,
+      });
+    } catch (error) {
+      console.error("Error getting checkout project:", error);
+      res.status(500).json({ message: "Failed to get project details" });
+    }
+  });
+
   app.post("/api/checkout/create-session", async (req: Request, res: Response) => {
     try {
       const session = req.session as AuthenticatedSession;
@@ -236,6 +330,27 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
             .where(eq(projects.id, projectId));
 
           console.log(`[Stripe] Checkout expired for project ${projectId}`);
+        }
+        break;
+      }
+
+      case "payment_intent.succeeded": {
+        const paymentIntent = eventData.data?.object;
+        const projectId = paymentIntent?.metadata?.projectId;
+        const packageTier = paymentIntent?.metadata?.packageTier;
+
+        if (projectId) {
+          await db
+            .update(projects)
+            .set({
+              paymentStatus: "paid",
+              packageTier: packageTier as "standard" | "pro" | "video_card",
+              stripePaymentIntentId: paymentIntent.id as string,
+              paidAt: new Date(),
+            })
+            .where(eq(projects.id, projectId));
+
+          console.log(`[Stripe] PaymentIntent succeeded for project ${projectId}, package: ${packageTier}`);
         }
         break;
       }

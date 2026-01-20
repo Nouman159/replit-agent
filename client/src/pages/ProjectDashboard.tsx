@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,7 @@ import valentinePreviewVideo from "@assets/Vid_2_1768253191183.mp4";
 
 export default function ProjectDashboard() {
   const { id } = useParams<{ id: string }>();
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { user, isAuthenticated, isLoading: authStateLoading } = useAuth();
   const logout = useLogout();
@@ -1436,27 +1437,9 @@ export default function ProjectDashboard() {
 
                       <Button 
                         className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-10 text-sm"
-                        onClick={() => requireAuth(async () => {
-                          try {
-                            const packageTier = selectedPackage === "card" ? "video_card" : selectedPackage;
-                            const response = await apiRequest("POST", "/api/checkout/create-session", {
-                              projectId: id,
-                              packageTier,
-                            });
-                            const data = await response.json();
-                            if (data.url) {
-                              window.location.href = data.url;
-                            } else {
-                              throw new Error("No checkout URL returned");
-                            }
-                          } catch (error) {
-                            console.error("Checkout error:", error);
-                            toast({
-                              title: "Checkout failed",
-                              description: "Please try again or contact support.",
-                              variant: "destructive",
-                            });
-                          }
+                        onClick={() => requireAuth(() => {
+                          const packageTier = selectedPackage === "card" ? "video_card" : selectedPackage;
+                          setLocation(`/checkout/${id}/${packageTier}`);
                         })}
                         data-testid="button-finalize-order"
                       >
@@ -1465,7 +1448,7 @@ export default function ProjectDashboard() {
                         <ArrowRight className="ml-2 h-3.5 w-3.5" />
                       </Button>
                       <p className="text-center text-xs text-muted-foreground">
-                        Secure checkout powered by Stripe
+                        Secure checkout with Apple Pay, Google Pay & card
                       </p>
                     </>
                   )}
