@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Loader2 } from "lucide-react";
+import { usePrefetchOnIdle } from "@/hooks/use-prefetch";
 
 // Mobile keyboard optimization - scroll input into view when focused
 // Only activates on mobile devices (viewport < 768px or touch device)
@@ -108,6 +109,9 @@ function Router() {
 function App() {
   // Enable mobile keyboard optimization globally
   useMobileInputFocus();
+  
+  // Prefetch common routes when browser is idle (after initial load)
+  usePrefetchOnIdle(['/how-it-works', '/pricing', '/create', '/login']);
   
   return (
     <QueryClientProvider client={queryClient}>

@@ -4,11 +4,24 @@ import pgSession from "connect-pg-simple";
 import pg from "pg";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
+import compression from "compression";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 
 const app = express();
+
+// Enable gzip compression for all responses (reduces transfer size by 60-80%)
+app.use(compression({
+  level: 6, // Balanced compression level (1-9, higher = more compression but slower)
+  threshold: 1024, // Only compress responses larger than 1KB
+  filter: (req, res) => {
+    // Don't compress if client doesn't accept it
+    if (req.headers['x-no-compression']) return false;
+    // Use compression's default filter (compresses text-based content)
+    return compression.filter(req, res);
+  },
+}));
 
 // Security headers with Helmet
 app.use(helmet({
