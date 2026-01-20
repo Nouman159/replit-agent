@@ -1,6 +1,6 @@
 // Twilio integration using Replit connector
 import twilio from 'twilio';
-import { validateRequest } from 'twilio';
+const { validateRequest } = twilio;
 
 let cachedCredentials: any = null;
 

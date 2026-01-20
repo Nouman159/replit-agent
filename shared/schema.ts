@@ -68,6 +68,8 @@ export const invitees = pgTable("invitees", {
   phone: text("phone"),
   inviteStatus: inviteStatusEnum("invite_status").default("invited"),
   lastRemindedAt: timestamp("last_reminded_at"),
+  reminderOptIn: boolean("reminder_opt_in").default(false),
+  reminderCount: integer("reminder_count").default(0),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
