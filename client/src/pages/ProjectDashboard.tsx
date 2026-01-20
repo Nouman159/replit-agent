@@ -101,6 +101,7 @@ export default function ProjectDashboard() {
   // New dialog states
   const [textBlastOpen, setTextBlastOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteMessage, setInviteMessage] = useState("");
   const [selectedPrompts, setSelectedPrompts] = useState<string[]>([]);
   const [customPromptInput, setCustomPromptInput] = useState("");
   const [customInviteMessage, setCustomInviteMessage] = useState("");
@@ -352,6 +353,13 @@ export default function ProjectDashboard() {
   };
 
   const handleOpenInvite = () => requireAuth(() => {
+    // Initialize the editable invite message
+    const deadline = project?.deliveryDeadline 
+      ? new Date(project.deliveryDeadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) 
+      : '[Deadline]';
+    const firstName = project?.recipientFullName?.split(" ")[0] || 'them';
+    const defaultMessage = `We are creating a ${project?.occasionType || 'Special Occasion'} Gift for ${project?.recipientFullName}. It is a video of their loved ones sending wishes, saying why they love ${firstName}, or any fun message they want to share as well as any fun pics. Submit your pics and videos by ${deadline} using this link!\n\n${shareLink}\n\nThanks`;
+    setInviteMessage(defaultMessage);
     setInviteOpen(true);
     if (project?.message && !customInviteMessage) {
       fetchAiSummary();
@@ -1762,12 +1770,17 @@ export default function ProjectDashboard() {
             <DialogDescription>Copy this message to share with friends and family.</DialogDescription>
           </DialogHeader>
           <div className="py-4 space-y-4">
-            <div className="p-4 bg-muted/30 rounded-lg">
-              <p className="text-sm font-medium mb-2">Message Preview</p>
-              <div className="text-sm">
-                <p className="mb-2">We are creating a {project?.occasionType || 'Special Occasion'} Gift for {project?.recipientFullName}. It is a video of their loved ones sending wishes, saying why they love {project?.recipientFullName?.split(" ")[0]}, or any fun message they want to share as well as any fun pics. Submit your pics and videos by {project?.deliveryDeadline ? new Date(project.deliveryDeadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : '[Deadline]'} using this link! Thanks</p>
-                <p className="text-muted-foreground">{shareLink.replace(window.location.origin, '[link]')}</p>
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="invite-message">Your Message</Label>
+              <Textarea
+                id="invite-message"
+                value={inviteMessage}
+                onChange={(e) => setInviteMessage(e.target.value)}
+                className="min-h-[180px] text-sm"
+                placeholder="Enter your invite message..."
+                data-testid="textarea-invite-message"
+              />
+              <p className="text-xs text-muted-foreground">Edit the message above, then copy to share</p>
             </div>
 
             <div className="p-4 bg-muted/30 rounded-lg">
@@ -1795,12 +1808,7 @@ export default function ProjectDashboard() {
             <Button 
               variant="outline"
               onClick={async () => {
-                const deadline = project?.deliveryDeadline 
-                  ? new Date(project.deliveryDeadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) 
-                  : '[Deadline]';
-                const firstName = project?.recipientFullName?.split(" ")[0] || 'them';
-                const fullMessage = `We are creating a ${project?.occasionType || 'Special Occasion'} Gift for ${project?.recipientFullName}. It is a video of their loved ones sending wishes, saying why they love ${firstName}, or any fun message they want to share as well as any fun pics. Submit your pics and videos by ${deadline} using this link!\n\n${shareLink}\n\nThanks`;
-                await navigator.clipboard.writeText(fullMessage);
+                await navigator.clipboard.writeText(inviteMessage);
                 toast({ title: "Message copied!", description: "Paste it in your group chat or text" });
               }}
               data-testid="button-copy-invite"
