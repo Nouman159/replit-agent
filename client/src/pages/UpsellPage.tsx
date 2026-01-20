@@ -148,6 +148,17 @@ export default function UpsellPage() {
   const upsellInfo = PACKAGE_FEATURES[upsellData.upsellTier as keyof typeof PACKAGE_FEATURES];
   const currentInfo = PACKAGE_FEATURES[upsellData.currentTier as keyof typeof PACKAGE_FEATURES];
 
+  // Defensive check - if package info not found, redirect to success
+  if (!upsellInfo || !currentInfo) {
+    console.error("Missing package info:", { upsellTier: upsellData.upsellTier, currentTier: upsellData.currentTier });
+    setLocation(`/checkout/success?project_id=${params.projectId}`);
+    return (
+      <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A]" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#0B0B0B] to-[#1a1a1a] py-8 px-4">
       <div className="max-w-lg mx-auto">
