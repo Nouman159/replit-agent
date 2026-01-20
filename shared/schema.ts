@@ -16,6 +16,7 @@ export const smsConsentStatusEnum = pgEnum("sms_consent_status", ["pending", "op
 export const smsMessageTypeEnum = pgEnum("sms_message_type", ["welcome", "submission_update", "fomo_nudge", "deadline_reminder", "completion"]);
 export const paymentStatusEnum = pgEnum("payment_status", ["pending", "paid", "failed", "refunded"]);
 export const packageTierEnum = pgEnum("package_tier", ["standard", "pro", "video_card"]);
+export const cardOrderStatusEnum = pgEnum("card_order_status", ["pending", "paid", "processing", "shipped", "delivered"]);
 
 // Tables
 export const profiles = pgTable("profiles", {
@@ -200,6 +201,29 @@ export const reactionVideos = pgTable("reaction_videos", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Keepsake card orders - physical video cards that can be purchased before video is finalized
+export const cardOrders = pgTable("card_orders", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").references(() => projects.id),
+  profileId: uuid("profile_id").references(() => profiles.id),
+  status: cardOrderStatusEnum("status").default("pending"),
+  priceInCents: integer("price_in_cents").default(10000),
+  shippingName: text("shipping_name").notNull(),
+  shippingAddress1: text("shipping_address_1").notNull(),
+  shippingAddress2: text("shipping_address_2"),
+  shippingCity: text("shipping_city").notNull(),
+  shippingState: text("shipping_state").notNull(),
+  shippingZip: text("shipping_zip").notNull(),
+  shippingCountry: text("shipping_country").default("US"),
+  trackingNumber: text("tracking_number"),
+  stripeSessionId: text("stripe_session_id"),
+  stripePaymentIntentId: text("stripe_payment_intent_id"),
+  paidAt: timestamp("paid_at"),
+  shippedAt: timestamp("shipped_at"),
+  deliveredAt: timestamp("delivered_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const projectsRelations = relations(projects, ({ one, many }) => ({
   owner: one(profiles, { fields: [projects.ownerId], references: [profiles.id] }),
@@ -209,6 +233,12 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   assets: many(projectAssets),
   token: one(projectTokens, { fields: [projects.id], references: [projectTokens.projectId] }),
   smsGroupMembers: many(smsGroupMembers),
+  cardOrders: many(cardOrders),
+}));
+
+export const cardOrdersRelations = relations(cardOrders, ({ one }) => ({
+  project: one(projects, { fields: [cardOrders.projectId], references: [projects.id] }),
+  profile: one(profiles, { fields: [cardOrders.profileId], references: [profiles.id] }),
 }));
 
 export const smsGroupMembersRelations = relations(smsGroupMembers, ({ one, many }) => ({
@@ -245,6 +275,7 @@ export const updateCampaignSchema = insertCampaignSchema.partial().refine(
 );
 export const insertReactionVideoSchema = createInsertSchema(reactionVideos).omit({ id: true, createdAt: true });
 export const insertDefaultCoverPhotoSchema = createInsertSchema(defaultCoverPhotos).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertCardOrderSchema = createInsertSchema(cardOrders).omit({ id: true, createdAt: true, paidAt: true, shippedAt: true, deliveredAt: true, status: true });
 
 // Types
 export type Profile = typeof profiles.$inferSelect;
@@ -262,6 +293,7 @@ export type VerificationCode = typeof verificationCodes.$inferSelect;
 export type Campaign = typeof campaigns.$inferSelect;
 export type ReactionVideo = typeof reactionVideos.$inferSelect;
 export type DefaultCoverPhoto = typeof defaultCoverPhotos.$inferSelect;
+export type CardOrder = typeof cardOrders.$inferSelect;
 
 // Insert Types
 export type InsertProfile = z.infer<typeof insertProfileSchema>;
@@ -273,6 +305,7 @@ export type InsertSmsGroupMember = z.infer<typeof insertSmsGroupMemberSchema>;
 export type InsertCampaign = z.infer<typeof insertCampaignSchema>;
 export type InsertReactionVideo = z.infer<typeof insertReactionVideoSchema>;
 export type InsertDefaultCoverPhoto = z.infer<typeof insertDefaultCoverPhotoSchema>;
+export type InsertCardOrder = z.infer<typeof insertCardOrderSchema>;
 
 // Re-export chat models
 export * from "./models/chat";

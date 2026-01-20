@@ -491,6 +491,157 @@ export function registerStripeRoutes(app: Express) {
       res.status(500).json({ message: "Failed to get upsell info" });
     }
   });
+
+  // Create checkout session for keepsake card order
+  app.post("/api/card-orders/checkout", async (req: Request, res: Response) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      const { projectId, shippingName, shippingAddress1, shippingAddress2, shippingCity, shippingState, shippingZip, shippingCountry } = req.body;
+
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      if (!projectId || !shippingName || !shippingAddress1 || !shippingCity || !shippingState || !shippingZip) {
+        return res.status(400).json({ message: "Project ID and shipping address are required" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const stripe = await getUncachableStripeClient();
+      const domains = process.env.REPLIT_DOMAINS?.split(",");
+      const baseUrl = domains?.[0] ? `https://${domains[0]}` : "http://localhost:5000";
+
+      // Get or create customer
+      const profile = await storage.getProfile(session.userId);
+      let customerId = profile?.stripeCustomerId;
+      
+      if (!customerId && profile) {
+        const customer = await stripe.customers.create({
+          name: profile.fullName || undefined,
+          metadata: { userId: session.userId },
+        });
+        customerId = customer.id;
+        await storage.updateProfileStripeCustomer(session.userId, customerId);
+      }
+
+      // Create the card order first with pending status
+      const cardOrder = await storage.createCardOrder({
+        projectId,
+        profileId: session.userId,
+        priceInCents: 10000,
+        shippingName,
+        shippingAddress1,
+        shippingAddress2: shippingAddress2 || null,
+        shippingCity,
+        shippingState,
+        shippingZip,
+        shippingCountry: shippingCountry || "US",
+      });
+
+      // Create checkout session for the card
+      const checkoutSession = await stripe.checkout.sessions.create({
+        payment_method_types: ["card"],
+        customer: customerId || undefined,
+        line_items: [
+          {
+            price_data: {
+              currency: "usd",
+              product_data: {
+                name: "Keepsake Video Card",
+                description: `Physical video card for ${project.recipientFullName}'s ${project.occasionType}`,
+              },
+              unit_amount: 10000,
+            },
+            quantity: 1,
+          },
+        ],
+        mode: "payment",
+        success_url: `${baseUrl}/p/${projectId}?card_order=success&orderId=${cardOrder.id}`,
+        cancel_url: `${baseUrl}/p/${projectId}?card_order=cancelled`,
+        metadata: {
+          cardOrderId: cardOrder.id,
+          projectId,
+          type: "keepsake_card",
+        },
+      });
+
+      // Update card order with session ID
+      await storage.updateCardOrder(cardOrder.id, {
+        stripeSessionId: checkoutSession.id,
+      });
+
+      res.json({
+        sessionId: checkoutSession.id,
+        url: checkoutSession.url,
+        orderId: cardOrder.id,
+      });
+    } catch (error) {
+      console.error("Error creating card order checkout:", error);
+      res.status(500).json({ message: "Failed to create checkout session" });
+    }
+  });
+
+  // Get card orders for a project
+  app.get("/api/card-orders/project/:projectId", async (req: Request, res: Response) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      const { projectId } = req.params;
+
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const orders = await storage.getCardOrdersByProject(projectId);
+      res.json(orders);
+    } catch (error) {
+      console.error("Error getting card orders:", error);
+      res.status(500).json({ message: "Failed to get card orders" });
+    }
+  });
+
+  // Get single card order
+  app.get("/api/card-orders/:orderId", async (req: Request, res: Response) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      const { orderId } = req.params;
+
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const order = await storage.getCardOrder(orderId);
+      if (!order) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+
+      // Verify ownership through project
+      if (order.profileId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      res.json(order);
+    } catch (error) {
+      console.error("Error getting card order:", error);
+      res.status(500).json({ message: "Failed to get card order" });
+    }
+  });
 }
 
 export async function handleStripeWebhook(rawBody: Buffer, signature: string): Promise<{ success: boolean; error?: string }> {
@@ -514,8 +665,20 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
         const session = eventData.data?.object;
         const projectId = session?.metadata?.projectId;
         const packageTier = session?.metadata?.packageTier;
+        const cardOrderId = session?.metadata?.cardOrderId;
+        const orderType = session?.metadata?.type;
 
-        if (projectId && session?.payment_status === "paid") {
+        // Handle keepsake card order payment
+        if (orderType === "keepsake_card" && cardOrderId && session?.payment_status === "paid") {
+          await storage.updateCardOrder(cardOrderId, {
+            status: "paid",
+            stripePaymentIntentId: session.payment_intent as string,
+            paidAt: new Date(),
+          });
+          console.log(`[Stripe] Keepsake card order paid: ${cardOrderId}`);
+        }
+        // Handle regular project payment
+        else if (projectId && session?.payment_status === "paid") {
           await db
             .update(projects)
             .set({

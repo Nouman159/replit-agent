@@ -1,12 +1,12 @@
 import { db } from "./db";
 import {
   profiles, projects, projectTokens, invitees, promptQuestions, submissions, 
-  messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes, campaigns, reactionVideos, defaultCoverPhotos,
+  messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes, campaigns, reactionVideos, defaultCoverPhotos, cardOrders,
   type Profile, type Project, type ProjectToken, type Invitee, type PromptQuestion,
   type Submission, type AdminTask, type MessageLog, type SmsGroupMember, type SmsMessage,
-  type VerificationCode, type Campaign, type ReactionVideo, type DefaultCoverPhoto,
+  type VerificationCode, type Campaign, type ReactionVideo, type DefaultCoverPhoto, type CardOrder,
   type InsertProfile, type InsertProject, type InsertInvitee, type InsertSubmission,
-  type InsertAdminTask, type InsertSmsGroupMember, type InsertCampaign, type InsertReactionVideo, type InsertDefaultCoverPhoto
+  type InsertAdminTask, type InsertSmsGroupMember, type InsertCampaign, type InsertReactionVideo, type InsertDefaultCoverPhoto, type InsertCardOrder
 } from "@shared/schema";
 import { eq, desc, sql, asc, and, gt } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -89,6 +89,14 @@ export interface IStorage {
   getDefaultCoverPhotoByOccasion(occasionType: string): Promise<DefaultCoverPhoto | undefined>;
   upsertDefaultCoverPhoto(occasionType: string, imageUrl: string): Promise<DefaultCoverPhoto>;
   deleteDefaultCoverPhoto(id: string): Promise<boolean>;
+  
+  // Card Orders
+  createCardOrder(order: InsertCardOrder): Promise<CardOrder>;
+  getCardOrder(id: string): Promise<CardOrder | undefined>;
+  getCardOrdersByProject(projectId: string): Promise<CardOrder[]>;
+  getCardOrdersByProfile(profileId: string): Promise<CardOrder[]>;
+  getAllCardOrders(): Promise<CardOrder[]>;
+  updateCardOrder(id: string, updates: Partial<CardOrder>): Promise<CardOrder | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -510,6 +518,34 @@ export class DatabaseStorage implements IStorage {
   async deleteDefaultCoverPhoto(id: string): Promise<boolean> {
     const result = await db.delete(defaultCoverPhotos).where(eq(defaultCoverPhotos.id, id)).returning();
     return result.length > 0;
+  }
+
+  // Card Orders
+  async createCardOrder(order: InsertCardOrder): Promise<CardOrder> {
+    const [newOrder] = await db.insert(cardOrders).values(order).returning();
+    return newOrder;
+  }
+
+  async getCardOrder(id: string): Promise<CardOrder | undefined> {
+    const [order] = await db.select().from(cardOrders).where(eq(cardOrders.id, id));
+    return order;
+  }
+
+  async getCardOrdersByProject(projectId: string): Promise<CardOrder[]> {
+    return db.select().from(cardOrders).where(eq(cardOrders.projectId, projectId)).orderBy(desc(cardOrders.createdAt));
+  }
+
+  async getCardOrdersByProfile(profileId: string): Promise<CardOrder[]> {
+    return db.select().from(cardOrders).where(eq(cardOrders.profileId, profileId)).orderBy(desc(cardOrders.createdAt));
+  }
+
+  async getAllCardOrders(): Promise<CardOrder[]> {
+    return db.select().from(cardOrders).orderBy(desc(cardOrders.createdAt));
+  }
+
+  async updateCardOrder(id: string, updates: Partial<CardOrder>): Promise<CardOrder | undefined> {
+    const [updated] = await db.update(cardOrders).set(updates).where(eq(cardOrders.id, id)).returning();
+    return updated;
   }
 }
 
