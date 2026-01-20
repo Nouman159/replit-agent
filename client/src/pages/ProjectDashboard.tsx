@@ -1564,7 +1564,21 @@ export default function ProjectDashboard() {
               className="mt-2 min-h-[100px]"
               data-testid="input-edit-message"
             />
-            <p className="text-xs text-muted-foreground mt-2">Changes save automatically</p>
+            <div className="flex items-center justify-between mt-2">
+              <p className="text-xs text-muted-foreground">Changes save automatically</p>
+              <button
+                type="button"
+                className="text-xs text-[#C9A36A] hover:underline"
+                onClick={() => {
+                  const defaultMsg = getDefaultWhyMessage(project?.occasionType || 'Special Occasion', project?.recipientFullName || 'the recipient');
+                  setEditMessageValue(defaultMsg);
+                  debouncedSave({ message: defaultMsg });
+                }}
+                data-testid="button-use-default-message"
+              >
+                Use default message
+              </button>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditMessageOpen(false)}>
