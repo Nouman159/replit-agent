@@ -357,8 +357,7 @@ export default function ProjectDashboard() {
     const deadline = project?.deliveryDeadline 
       ? new Date(project.deliveryDeadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) 
       : '[Deadline]';
-    const firstName = project?.recipientFullName?.split(" ")[0] || 'them';
-    const defaultMessage = `We are creating a ${project?.occasionType || 'Special Occasion'} Gift for ${project?.recipientFullName}. It is a video of their loved ones sending wishes, saying why they love ${firstName}, or any fun message they want to share as well as any fun pics. Submit your pics and videos by ${deadline} using this link!\n\n${shareLink}\n\nThanks`;
+    const defaultMessage = `We are creating a ${project?.occasionType || 'Special Occasion'} Gift for ${project?.recipientFullName}. It will be a compiled video of their favorite people answering a prompt or sharing their wishes using this one click link. Record your videos by ${deadline} using this link!\n\n${shareLink}\n\nThanks`;
     setInviteMessage(defaultMessage);
     setInviteOpen(true);
     if (project?.message && !customInviteMessage) {
@@ -1783,23 +1782,7 @@ export default function ProjectDashboard() {
               <p className="text-xs text-muted-foreground">Edit the message above, then copy to share</p>
             </div>
 
-            <div className="p-4 bg-muted/30 rounded-lg">
-              <p className="text-sm font-medium mb-2">Invitees ({project?.smsGroupMembers?.length || 0})</p>
-              {project?.smsGroupMembers && project.smsGroupMembers.length > 0 ? (
-                <div className="space-y-2 max-h-32 overflow-y-auto">
-                  {project.smsGroupMembers.map((member: any) => (
-                    <div key={member.id} className="flex items-center gap-2 text-sm">
-                      <div className="w-6 h-6 rounded-full bg-[#C9A36A]/20 flex items-center justify-center text-xs font-medium">
-                        {member.name.charAt(0)}
-                      </div>
-                      <span>{member.name}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">No invitees added yet</p>
-              )}
-            </div>
+            
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setInviteOpen(false)}>
