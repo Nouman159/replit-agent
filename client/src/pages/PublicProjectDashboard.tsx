@@ -172,6 +172,27 @@ export default function PublicProjectDashboard() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >
+            {/* Project Title + Deadline */}
+            <div className="order-1 lg:order-none pl-1">
+              <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-bold ${theme.titleFont} tracking-tight leading-tight mb-2`}>
+                <span className={`${theme.textPrimary} dark:text-foreground`} data-testid="text-project-title">
+                  {project.recipientFullName}'s
+                </span>{" "}
+                <span className={theme.accent} data-testid="text-occasion-type">
+                  {project.occasionType || "Special Occasion"}
+                </span>{" "}
+                <span className={`${theme.textPrimary} dark:text-foreground`}>Gift</span>
+              </h1>
+              
+              <div className="flex items-baseline gap-1.5">
+                <span className={`${theme.textSecondary} ${theme.bodyFont} text-sm sm:text-base`}>Submit videos by</span>
+                <span className={`text-sm sm:text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>
+                  {project.deliveryDeadline 
+                    ? format(new Date(project.deliveryDeadline), "MMMM d, yyyy")
+                    : "No deadline set"}
+                </span>
+              </div>
+            </div>
 
             {/* Contributors Section */}
             <div className="order-5 lg:order-none">
