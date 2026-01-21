@@ -177,19 +177,7 @@ export function VideoPreviewPlayer({
               )}
             </div>
 
-            <div className="absolute bottom-3 left-3 z-20">
-              <Button 
-                size="sm" 
-                variant="secondary"
-                className="rounded-full shadow-lg"
-                onClick={onUploadImage}
-                data-testid="button-upload-card-image"
-              >
-                <Edit3 className="w-4 h-4 mr-1" />
-                Change Cover Photo
-              </Button>
             </div>
-          </div>
         ) : (
           <>
             {playingCompiled && compiledVideoUrl ? (
