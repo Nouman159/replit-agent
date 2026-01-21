@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Video, Play, Edit3 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
+import bgMusicUrl from "@assets/g6a8wy6nki4mnehyeskzhydpgkcw_1769039430344.mp3";
 
 function generateOccasionMessage(occasionType: string | null, recipientName: string): string {
   const name = recipientName ? recipientName.split(' ')[0] : "You";
@@ -72,6 +73,7 @@ export function VideoPreviewPlayer({
   const [titleCardOpacity, setTitleCardOpacity] = useState(1);
   const [playingCompiled, setPlayingCompiled] = useState(false);
   const videoRef = React.useRef<HTMLVideoElement>(null);
+  const bgMusicRef = React.useRef<HTMLAudioElement>(null);
 
   // Fetch default cover photo for this occasion type
   const { data: defaultCoverPhoto } = useQuery<{ imageUrl: string } | null>({
@@ -107,6 +109,13 @@ export function VideoPreviewPlayer({
         setIsPlaying(true);
         setIsFading(false);
         setTitleCardOpacity(1);
+        
+        // Start background music at 35% volume
+        if (bgMusicRef.current) {
+          bgMusicRef.current.currentTime = 0;
+          bgMusicRef.current.volume = 0.35;
+          bgMusicRef.current.play().catch(() => {});
+        }
       }, 500);
     }, 1000);
   };
@@ -116,12 +125,22 @@ export function VideoPreviewPlayer({
       setIsPlaying(false);
       setShowTitleCard(true);
       setPlayingCompiled(false);
+      // Stop background music
+      if (bgMusicRef.current) {
+        bgMusicRef.current.pause();
+        bgMusicRef.current.currentTime = 0;
+      }
     } else if (currentVideoIndex < videosWithUrls.length - 1) {
       setCurrentVideoIndex(currentVideoIndex + 1);
     } else {
       setIsPlaying(false);
       setShowTitleCard(true);
       setCurrentVideoIndex(-1);
+      // Stop background music
+      if (bgMusicRef.current) {
+        bgMusicRef.current.pause();
+        bgMusicRef.current.currentTime = 0;
+      }
     }
   };
 
@@ -134,6 +153,11 @@ export function VideoPreviewPlayer({
     setTitleCardOpacity(1);
     if (videoRef.current) {
       videoRef.current.pause();
+    }
+    // Stop background music
+    if (bgMusicRef.current) {
+      bgMusicRef.current.pause();
+      bgMusicRef.current.currentTime = 0;
     }
   };
 
@@ -232,6 +256,7 @@ export function VideoPreviewPlayer({
         )}
         </div>
       </div>
+      <audio ref={bgMusicRef} src={bgMusicUrl} loop preload="auto" />
     </Card>
   );
 }
