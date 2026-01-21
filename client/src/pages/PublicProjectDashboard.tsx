@@ -267,28 +267,6 @@ export default function PublicProjectDashboard() {
               )}
             </div>
 
-            {/* Stats Summary */}
-            <div className="order-4 lg:order-none flex gap-3">
-              <Card className={`flex-1 ${theme.cardBg} dark:bg-card border-border/40`}>
-                <CardContent className="pt-4 text-center">
-                  <div className={`text-2xl font-bold ${theme.accent}`}>{videoGallery?.length || 0}</div>
-                  <p className={`text-sm ${theme.textSecondary}`}>Videos</p>
-                </CardContent>
-              </Card>
-              <Card className={`flex-1 ${theme.cardBg} dark:bg-card border-border/40`}>
-                <CardContent className="pt-4 text-center">
-                  <div className={`text-2xl font-bold ${theme.accent}`}>{submittedCount}</div>
-                  <p className={`text-sm ${theme.textSecondary}`}>Submitted</p>
-                </CardContent>
-              </Card>
-              <Card className={`flex-1 ${theme.cardBg} dark:bg-card border-border/40`}>
-                <CardContent className="pt-4 text-center">
-                  <div className={`text-2xl font-bold ${theme.accent}`}>{totalContributors}</div>
-                  <p className={`text-sm ${theme.textSecondary}`}>Total</p>
-                </CardContent>
-              </Card>
-            </div>
-
             {/* Submissions List - Read Only */}
             <div className="order-6 lg:order-none">
               <div className="flex items-center justify-between mb-4">
