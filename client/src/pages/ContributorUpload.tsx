@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Video, Upload, CheckCircle, AlertCircle, Play, Square, 
-  RotateCcw, Heart, Camera, ChevronRight, ChevronLeft, Star, Sparkles, Quote, Users, Check, Clock, ChevronDown, Music, Gift, Film, Send, Lightbulb, Loader2
+  RotateCcw, Heart, Camera, ChevronRight, ChevronLeft, Star, Sparkles, Quote, Users, Check, Clock, ChevronDown, Music, Gift, Film, Send, Lightbulb, Loader2, HelpCircle, X, Pause, Phone
 } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { buildUrl } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
@@ -17,7 +18,7 @@ import { VideoTrimmer } from "@/components/VideoTrimmer";
 import { loadFaceMeshModel, extractFaceRegions, applyBeautyFilter, drawFaceDebug } from "@/lib/faceMesh";
 import type { FaceLandmarksDetector } from '@tensorflow-models/face-landmarks-detection';
 
-type Step = "intro" | "record" | "trim" | "details" | "success";
+type Step = "intro" | "record" | "review" | "uploading" | "trim" | "details" | "success";
 
 export default function ContributorUpload() {
   const { token } = useParams<{ token: string }>();
@@ -34,7 +35,13 @@ export default function ContributorUpload() {
   const [trimStartMs, setTrimStartMs] = useState<number | null>(null);
   const [contributorName, setContributorName] = useState("");
   const [contributorEmail, setContributorEmail] = useState("");
+  const [contributorPhone, setContributorPhone] = useState("");
   const [galleryAccessToken, setGalleryAccessToken] = useState<string | null>(null);
+  const [showFaqDialog, setShowFaqDialog] = useState(false);
+  const [isReviewPlaying, setIsReviewPlaying] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadedVideoPath, setUploadedVideoPath] = useState<string | null>(null);
+  const reviewVideoRef = useRef<HTMLVideoElement>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const [selectedPromptIndex, setSelectedPromptIndex] = useState(0);
@@ -395,18 +402,12 @@ export default function ContributorUpload() {
       videoEl.src = previewUrl;
       videoEl.onloadedmetadata = () => {
         setVideoDuration(videoEl.duration);
-        if (projectData?.useValentineTemplate) {
-          setStep("trim");
-        } else {
-          setStep("details");
-        }
+        // Go to review step for recorded videos
+        setStep("review");
       };
       videoEl.onerror = () => {
-        if (projectData?.useValentineTemplate) {
-          setStep("trim");
-        } else {
-          setStep("details");
-        }
+        // Go to review step even on error
+        setStep("review");
       };
       
       if (streamRef.current) {
@@ -435,12 +436,12 @@ export default function ContributorUpload() {
   };
 
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
 
-  const handleSubmit = async () => {
-    if (!contributorName.trim() || !videoFile) return;
+  // Upload video to cloud storage (called from Save button in review step)
+  const uploadVideoToCloud = async () => {
+    if (!videoFile) return;
     
-    setIsUploading(true);
+    setStep("uploading");
     setUploadProgress(0);
     
     try {
@@ -461,7 +462,7 @@ export default function ContributorUpload() {
       }
       
       const { uploadURL, objectPath } = await urlResponse.json();
-      setUploadProgress(30);
+      setUploadProgress(50);
       
       // Step 2: Upload directly to cloud storage
       const uploadResponse = await fetch(uploadURL, {
@@ -475,13 +476,75 @@ export default function ContributorUpload() {
       }
       
       setUploadProgress(100);
+      setUploadedVideoPath(objectPath);
       
-      // Step 3: Submit metadata with cloud object path
+      // Wait a moment to show 100%, then go to details
+      setTimeout(() => {
+        setStep("details");
+      }, 500);
+    } catch (err) {
+      console.error("Upload error:", err);
+      toast({ 
+        title: "Upload failed", 
+        description: "Please try again",
+        variant: "destructive" 
+      });
+      setStep("review");
+    }
+  };
+
+  // Submit form data
+  const handleSubmit = async () => {
+    if (!contributorName.trim() || !videoFile) return;
+    
+    setIsUploading(true);
+    setUploadProgress(0);
+    
+    try {
+      let videoPath = uploadedVideoPath;
+      
+      // If video wasn't already uploaded (device upload flow), upload it now
+      if (!videoPath) {
+        // Step 1: Request presigned URL for cloud upload
+        const urlResponse = await fetch("/api/videos/request-upload-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            projectToken: token,
+            name: videoFile.name,
+            size: videoFile.size,
+            contentType: videoFile.type || "video/mp4",
+          }),
+        });
+        
+        if (!urlResponse.ok) {
+          throw new Error("Failed to get upload URL");
+        }
+        
+        const { uploadURL, objectPath } = await urlResponse.json();
+        setUploadProgress(50);
+        
+        // Step 2: Upload directly to cloud storage
+        const uploadResponse = await fetch(uploadURL, {
+          method: "PUT",
+          body: videoFile,
+          headers: { "Content-Type": videoFile.type || "video/mp4" },
+        });
+        
+        if (!uploadResponse.ok) {
+          throw new Error("Failed to upload video");
+        }
+        
+        setUploadProgress(100);
+        videoPath = objectPath;
+      }
+      
+      // Submit metadata with cloud object path
       submitMutation.mutate({
         contributorName: contributorName.trim(),
-        contributorEmail: contributorEmail.trim() || undefined,
-        videoPath: objectPath,
-        videoUrl: objectPath,
+        contributorEmail: contributorPhone.trim() || undefined, // Using phone field, stored in email field for now
+        videoPath: videoPath!,
+        videoUrl: videoPath!,
         durationSeconds: Math.round(videoDuration),
         memberToken,
         ...(projectData?.useValentineTemplate && trimStartMs !== null ? {
@@ -722,6 +785,16 @@ export default function ContributorUpload() {
               transition={{ delay: 0.45 }}
             >
               <div className="max-w-md mx-auto space-y-3">
+                {/* FAQ Link */}
+                <button
+                  onClick={() => setShowFaqDialog(true)}
+                  className="w-full text-center text-sm text-[#C9A36A] hover:text-[#C9A36A]/80 underline underline-offset-2 flex items-center justify-center gap-1.5 py-2"
+                  data-testid="button-faq"
+                >
+                  <HelpCircle className="w-4 h-4" />
+                  FAQs: What is this for and why are we making this?
+                </button>
+                
                 <Button 
                   className="w-full h-14 text-base btn-primary-solid rounded-xl" 
                   size="lg"
@@ -969,7 +1042,8 @@ export default function ContributorUpload() {
                 clipDuration={1500}
                 onTrimConfirm={(startMs) => {
                   setTrimStartMs(startMs);
-                  setStep("details");
+                  // Start upload after trim
+                  uploadVideoToCloud();
                 }}
                 onCancel={() => {
                   setVideoFile(null);
@@ -980,36 +1054,178 @@ export default function ContributorUpload() {
             </motion.div>
           )}
 
+          {/* Review Step - Full screen video replay with redo/save */}
+          {step === "review" && videoPreview && (
+            <motion.div
+              key="review"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 bg-black flex flex-col"
+            >
+              {/* Full screen video preview */}
+              <video 
+                ref={reviewVideoRef}
+                src={videoPreview}
+                playsInline
+                loop
+                className="absolute inset-0 w-full h-full object-contain"
+                onClick={() => {
+                  if (reviewVideoRef.current) {
+                    if (isReviewPlaying) {
+                      reviewVideoRef.current.pause();
+                    } else {
+                      reviewVideoRef.current.play();
+                    }
+                    setIsReviewPlaying(!isReviewPlaying);
+                  }
+                }}
+                onEnded={() => setIsReviewPlaying(false)}
+                data-testid="video-review"
+              />
+              
+              {/* Play/Pause overlay */}
+              {!isReviewPlaying && (
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <div className="w-20 h-20 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <Play className="w-10 h-10 text-white fill-white ml-1" />
+                  </div>
+                </div>
+              )}
+              
+              {/* Top bar with close */}
+              <div className="relative z-10 flex items-center justify-between px-4 pt-4">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-white hover:bg-white/20"
+                  onClick={() => {
+                    setVideoFile(null);
+                    setVideoPreview(null);
+                    setStep("intro");
+                  }}
+                  data-testid="button-close-review"
+                >
+                  <X className="w-6 h-6" />
+                </Button>
+                <span className="text-white/80 text-sm">Tap video to play</span>
+                <div className="w-10" /> {/* Spacer */}
+              </div>
+              
+              {/* Bottom controls */}
+              <div className="relative z-10 mt-auto pb-8 px-4">
+                <div className="max-w-md mx-auto flex gap-3">
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="flex-1 h-14 rounded-xl border-white/30 text-white hover:bg-white/20"
+                    onClick={() => {
+                      setVideoFile(null);
+                      setVideoPreview(null);
+                      setStep("record");
+                    }}
+                    data-testid="button-redo-review"
+                  >
+                    <RotateCcw className="w-5 h-5 mr-2" />
+                    Redo
+                  </Button>
+                  <Button
+                    size="lg"
+                    className="flex-1 h-14 rounded-xl bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+                    onClick={() => {
+                      // Check if Valentine template - go to trim, otherwise start upload
+                      if (projectData?.useValentineTemplate) {
+                        setStep("trim");
+                      } else {
+                        uploadVideoToCloud();
+                      }
+                    }}
+                    data-testid="button-save-review"
+                  >
+                    <Check className="w-5 h-5 mr-2" />
+                    Save
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Uploading Step - DO NOT EXIT screen */}
+          {step === "uploading" && (
+            <motion.div
+              key="uploading"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center"
+            >
+              <div className="text-center px-6">
+                {/* Circular progress */}
+                <div className="relative w-32 h-32 mx-auto mb-8">
+                  <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="45"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.1)"
+                      strokeWidth="6"
+                    />
+                    <motion.circle
+                      cx="50"
+                      cy="50"
+                      r="45"
+                      fill="none"
+                      stroke="#22c55e"
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                      strokeDasharray={283}
+                      initial={{ strokeDashoffset: 283 }}
+                      animate={{ strokeDashoffset: 283 - (283 * uploadProgress / 100) }}
+                      transition={{ duration: 0.3 }}
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <Loader2 className="w-12 h-12 text-green-500 animate-spin" />
+                  </div>
+                </div>
+                
+                <h2 className="text-2xl font-bold text-white mb-2">DO NOT EXIT</h2>
+                <p className="text-white/70 text-sm">
+                  Your video is uploading... {uploadProgress > 0 ? `${uploadProgress}%` : ''}
+                </p>
+              </div>
+            </motion.div>
+          )}
+
           {step === "details" && (
             <motion.div
               key="details"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="space-y-6"
+              className="space-y-5"
             >
+              {/* Header with urgency messaging */}
               <div className="text-center">
-                <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                  <CheckCircle className="h-7 w-7 text-green-500" />
+                <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-[#C9A36A] flex items-center justify-center">
+                  <CheckCircle className="h-7 w-7 text-white" />
                 </div>
-                <h2 className="text-xl font-bold">Looking great!</h2>
-                <p className="text-sm text-muted-foreground">Add your name to finish</p>
+                <h2 className="text-xl font-bold">Fill Out To Save</h2>
+                <p className="text-sm text-red-500 font-medium mt-1">Videos may not save without this form completed</p>
               </div>
 
-              {videoPreview && !projectData?.useValentineTemplate && (
-                <div className="bg-card rounded-xl border border-border overflow-hidden relative">
-                  <video 
-                    src={videoPreview} 
-                    controls 
-                    playsInline
-                    className="w-full aspect-video"
-                    data-testid="video-preview"
-                  />
-                  <p className="text-xs text-center text-muted-foreground py-2">
-                    Tap to play your video
+              {/* Video gallery tease */}
+              <div className="bg-gradient-to-r from-[#C9A36A]/10 to-[#C9A36A]/5 rounded-xl p-4 border border-[#C9A36A]/20">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-[#C9A36A]/20 flex items-center justify-center flex-shrink-0">
+                    <Users className="w-5 h-5 text-[#C9A36A]" />
+                  </div>
+                  <p className="text-sm text-foreground">
+                    <span className="font-medium">Want to see what others recorded?</span> Complete the form below to view all submissions!
                   </p>
                 </div>
-              )}
+              </div>
 
               {videoPreview && projectData?.useValentineTemplate && trimStartMs !== null && (
                 <div className="bg-gradient-to-r from-pink-50 to-red-50 dark:from-pink-950/30 dark:to-red-950/30 rounded-xl border-2 border-pink-400/50 p-4">
@@ -1047,15 +1263,22 @@ export default function ContributorUpload() {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium mb-2 block text-muted-foreground">Email</label>
-                  <Input
-                    type="email"
-                    placeholder="you@email.com"
-                    value={contributorEmail}
-                    onChange={(e) => setContributorEmail(e.target.value)}
-                    className="h-12 text-base rounded-xl"
-                    data-testid="input-contributor-email"
-                  />
+                  <label className="text-sm font-medium mb-2 block">Phone Number</label>
+                  <div className="relative">
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                    <Input
+                      type="tel"
+                      placeholder="(555) 123-4567"
+                      value={contributorPhone}
+                      onChange={(e) => setContributorPhone(e.target.value)}
+                      className="h-12 text-base rounded-xl pl-10"
+                      data-testid="input-contributor-phone"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2 flex items-start gap-1.5">
+                    <span className="text-[#C9A36A]">*</span>
+                    Your number will not be used for any marketing purposes ever. We will only contact you if there is an issue with your submission.
+                  </p>
                 </div>
               </div>
 
@@ -1230,6 +1453,38 @@ export default function ContributorUpload() {
           )}
         </AnimatePresence>
       </main>
+
+      {/* FAQ Dialog */}
+      <Dialog open={showFaqDialog} onOpenChange={setShowFaqDialog}>
+        <DialogContent className="max-w-md mx-4">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <HelpCircle className="w-5 h-5 text-[#C9A36A]" />
+              Frequently Asked Questions
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-5 pt-2">
+            <div>
+              <h3 className="font-semibold text-sm mb-2">Why are we making this?</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {project?.message || `We're creating a special video gift for ${project?.recipientFullName || 'someone special'}! This is a collaborative project where friends and family can share their heartfelt messages.`}
+              </p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-sm mb-2">What happens after I record?</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                All the videos submitted will be compiled and edited together to be sent to {project?.recipientFullName || 'the recipient'} as a {project?.occasionType || 'special occasion'} gift.
+              </p>
+            </div>
+            <Button 
+              className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+              onClick={() => setShowFaqDialog(false)}
+            >
+              Got it!
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
