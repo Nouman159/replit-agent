@@ -1398,7 +1398,7 @@ export default function ContributorUpload() {
                       data-testid="button-view-project"
                     >
                       <Users className="w-4 h-4 mr-2" />
-                      View Submissions & Preview
+                      View All Submissions
                     </Button>
                   </Link>
                 </div>
