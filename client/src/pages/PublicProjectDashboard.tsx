@@ -362,6 +362,9 @@ export default function PublicProjectDashboard() {
             transition={{ delay: 0.2 }}
           >
             <div className="order-2 lg:order-none lg:sticky lg:top-24">
+              <h3 className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground mb-3`}>
+                Video Preview:
+              </h3>
               <GiftWrapAnimation
                 isReady={Boolean(project.compiledVideoUrl)}
                 onUnwrap={() => setGiftUnwrapped(true)}
