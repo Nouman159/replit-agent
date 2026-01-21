@@ -1490,67 +1490,7 @@ export default function ProjectDashboard() {
             )}
             </div>
 
-            {/* Keepsake Card Order Section - shown for paid projects without video_card */}
-            {project?.paymentStatus === "paid" && project?.packageTier !== "video_card" && (
-              <div className="order-5 lg:order-none">
-                <Card className="border-[#C9A36A]/30 bg-gradient-to-br from-[#C9A36A]/10 to-transparent dark:from-[#C9A36A]/5">
-                  <CardContent className="pt-6 space-y-4">
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-[#C9A36A]/20 flex items-center justify-center shrink-0">
-                        <CreditCard className="w-5 h-5 text-[#C9A36A]" />
-                      </div>
-                      <div>
-                        <h3 className="font-medium text-[#0B0B0B] dark:text-foreground">Add a Keepsake Card</h3>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          Turn your video into a beautiful physical gift card with a built-in 1080p screen
-                        </p>
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-2 text-sm">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Check className="w-4 h-4 text-[#C9A36A]" />
-                        Premium linen finish card
-                      </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Check className="w-4 h-4 text-[#C9A36A]" />
-                        Built-in 1080p video screen
-                      </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Check className="w-4 h-4 text-[#C9A36A]" />
-                        Free shipping included
-                      </div>
-                    </div>
-
-                    {cardOrders && cardOrders.length > 0 ? (
-                      <div className="p-3 bg-green-500/10 rounded-lg">
-                        <div className="flex items-center gap-2 text-green-700 dark:text-green-400">
-                          <CheckCircle className="w-4 h-4" />
-                          <span className="text-sm font-medium">Card Order Placed</span>
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Status: {cardOrders[0].status}
-                        </p>
-                      </div>
-                    ) : (
-                      <Button 
-                        className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
-                        onClick={() => {
-                          setCardOrderShipping({ ...cardOrderShipping, name: user?.fullName || "" });
-                          setCardOrderDialogOpen(true);
-                        }}
-                        data-testid="button-order-keepsake-card"
-                      >
-                        <CreditCard className="mr-2 h-4 w-4" />
-                        Order for $100
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-            
-          </motion.div>
+            </motion.div>
         </div>
       </div>
       
