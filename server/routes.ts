@@ -1239,17 +1239,27 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         }
       }
       
+      // Background music track at 35% volume
+      const bgMusicPath = path.join(process.cwd(), 'attached_assets', 'g6a8wy6nki4mnehyeskzhydpgkcw_1769039430344.mp3');
+      
       await new Promise<void>((resolve, reject) => {
         let command = ffmpeg();
         
-        // Add all input files
+        // Add all input video files
         inputPaths.forEach(inputPath => {
           command = command.input(inputPath);
         });
         
-        // Build the filter complex string for concat
+        // Add background music as last input
+        command = command.input(bgMusicPath);
+        
+        const musicInputIndex = inputPaths.length;
+        
+        // Build the filter complex string for concat + audio mixing
+        // First concat all video/audio streams, then apply 35% volume to music and mix
         const filterInputs = inputPaths.map((_, i) => `[${i}:v:0][${i}:a:0]`).join("");
-        const filterComplex = `${filterInputs}concat=n=${inputPaths.length}:v=1:a=1[outv][outa]`;
+        // Apply volume filter to music before mixing (35% = 0.35)
+        const filterComplex = `${filterInputs}concat=n=${inputPaths.length}:v=1:a=1[outv][concat_audio];[${musicInputIndex}:a]volume=0.35[musicv];[concat_audio][musicv]amix=inputs=2:duration=first[outa]`;
         
         command
           .complexFilter(filterComplex)
@@ -1320,8 +1330,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         fs.mkdirSync(tempDir, { recursive: true });
       }
 
-      // Audio track path (fixed audio for Valentine template)
-      const audioTrackPath = path.join(process.cwd(), 'attached_assets', 'ssstik.io_1766178598829_1768257551088.mp3');
+      // Audio track path (background music for Valentine template)
+      const audioTrackPath = path.join(process.cwd(), 'attached_assets', 'g6a8wy6nki4mnehyeskzhydpgkcw_1769039430344.mp3');
       
       const clipDurationSec = 1; // 1 second per clip
       const trimmedClipPaths: string[] = [];
@@ -1417,17 +1427,18 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           .run();
       });
 
-      // Step 3: Add audio track (trimmed to video length)
+      // Step 3: Add audio track at 35% volume (trimmed to video length)
       await new Promise<void>((resolve, reject) => {
         ffmpeg()
           .input(silentVideoPath)
           .input(audioTrackPath)
+          .complexFilter('[1:a]volume=0.35[musicv]')
           .outputOptions([
             "-c:v", "copy",
             "-c:a", "aac",
             "-t", String(totalVideoDuration), // Trim audio to video length
             "-map", "0:v:0",
-            "-map", "1:a:0",
+            "-map", "[musicv]",
             "-shortest"
           ])
           .output(outputPath)
