@@ -208,47 +208,6 @@ export default function PublicProjectDashboard() {
               </div>
             )}
 
-            {/* My Video (if submitted) */}
-            {hasSubmitted && myVideo && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="order-2 lg:order-none"
-              >
-                <div className="flex items-center gap-2 mb-3">
-                  <CheckCircle className="w-5 h-5 text-green-500" />
-                  <h3 className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>
-                    Your Submitted Video
-                  </h3>
-                </div>
-                <Card className="border-green-200 dark:border-green-800/50 bg-green-50/50 dark:bg-green-950/20 overflow-hidden">
-                  <CardContent className="p-0">
-                    <div className="aspect-video bg-black relative">
-                      <video
-                        src={myVideo.videoUrl}
-                        className="w-full h-full object-contain"
-                        controls
-                        playsInline
-                        data-testid="video-my-submission"
-                      />
-                    </div>
-                    <div className="p-4 flex items-center justify-between">
-                      <div>
-                        <p className="font-medium text-foreground">{myVideo.contributorName}</p>
-                        <p className="text-sm text-muted-foreground">
-                          Submitted {format(new Date(myVideo.createdAt), "MMM d, yyyy")}
-                        </p>
-                      </div>
-                      <Badge variant="outline" className="text-green-600 border-green-300">
-                        <CheckCircle className="w-3 h-3 mr-1" />
-                        Received
-                      </Badge>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            )}
-
             {/* Contributors Section */}
             <div className="order-5 lg:order-none">
               <button
