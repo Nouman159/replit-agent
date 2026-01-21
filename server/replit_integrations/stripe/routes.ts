@@ -7,6 +7,7 @@ import { storage } from "../../storage";
 import { db } from "../../db";
 import { projects } from "@shared/schema";
 import { eq } from "drizzle-orm";
+import { shopifyService } from "../../shopify";
 
 export async function initStripe(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
@@ -676,6 +677,38 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
             paidAt: new Date(),
           });
           console.log(`[Stripe] Keepsake card order paid: ${cardOrderId}`);
+
+          // Send order to Shopify for fulfillment
+          if (shopifyService.isConfigured()) {
+            try {
+              const cardOrder = await storage.getCardOrder(cardOrderId);
+              if (cardOrder) {
+                const project = cardOrder.projectId 
+                  ? await storage.getProject(cardOrder.projectId)
+                  : null;
+                
+                const customerEmail = session?.customer_details?.email || undefined;
+                const projectName = project?.recipientFullName 
+                  ? `${project.occasionType} for ${project.recipientFullName}`
+                  : undefined;
+
+                const shopifyResult = await shopifyService.createDraftOrderFromCardOrder(
+                  cardOrder,
+                  projectName,
+                  customerEmail
+                );
+
+                await storage.updateCardOrder(cardOrderId, {
+                  shopifyOrderId: shopifyResult.orderId,
+                  shopifyOrderNumber: shopifyResult.orderNumber,
+                });
+
+                console.log(`[Shopify] Draft order created: ${shopifyResult.orderNumber} for card order ${cardOrderId}`);
+              }
+            } catch (shopifyError) {
+              console.error(`[Shopify] Failed to create order for ${cardOrderId}:`, shopifyError);
+            }
+          }
         }
         // Handle regular project payment
         else if (projectId && session?.payment_status === "paid") {

@@ -218,6 +218,8 @@ export const cardOrders = pgTable("card_orders", {
   trackingNumber: text("tracking_number"),
   stripeSessionId: text("stripe_session_id"),
   stripePaymentIntentId: text("stripe_payment_intent_id"),
+  shopifyOrderId: text("shopify_order_id"),
+  shopifyOrderNumber: text("shopify_order_number"),
   paidAt: timestamp("paid_at"),
   shippedAt: timestamp("shipped_at"),
   deliveredAt: timestamp("delivered_at"),
