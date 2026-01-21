@@ -23,7 +23,7 @@ const OCCASION_OPTIONS = [
   "Mother's Day",
   "Father's Day",
   "Thank You",
-  "Get Well",
+  "Get Well Soon",
   "Farewell",
   "Other",
 ];

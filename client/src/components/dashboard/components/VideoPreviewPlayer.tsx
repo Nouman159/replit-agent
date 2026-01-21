@@ -75,7 +75,7 @@ export function VideoPreviewPlayer({
 
   // Fetch default cover photo for this occasion type
   const { data: defaultCoverPhoto } = useQuery<{ imageUrl: string } | null>({
-    queryKey: ['/api/default-cover-photos', occasionType],
+    queryKey: [`/api/default-cover-photos/${encodeURIComponent(occasionType || '')}`],
     enabled: !!occasionType && !cardImage,
   });
 
