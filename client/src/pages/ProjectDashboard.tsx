@@ -2066,7 +2066,7 @@ export default function ProjectDashboard() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {authStep === "info" ? "Sign up to save project and send invites" : "Enter verification code"}
+              {authStep === "info" ? "Save project to send invites" : "Enter verification code"}
             </DialogTitle>
             <DialogDescription>
               {authStep === "info" 
