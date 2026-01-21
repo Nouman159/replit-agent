@@ -1392,7 +1392,7 @@ export default function ContributorUpload() {
 
                 {/* View Project Link */}
                 <div className="p-4">
-                  <Link href={memberToken ? `/preview/${token}?m=${memberToken}` : galleryAccessToken ? `/preview/${token}?s=${galleryAccessToken}` : `/preview/${token}`}>
+                  <Link href={memberToken ? `/view/${token}?m=${memberToken}` : galleryAccessToken ? `/view/${token}?s=${galleryAccessToken}` : `/view/${token}`}>
                     <Button 
                       className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-xl"
                       data-testid="button-view-project"

@@ -58,6 +58,7 @@ const Login = lazy(() => import("@/pages/Login"));
 const Verify = lazy(() => import("@/pages/Verify"));
 const Projects = lazy(() => import("@/pages/Projects"));
 const ProjectPreview = lazy(() => import("@/pages/ProjectPreview"));
+const PublicProjectDashboard = lazy(() => import("@/pages/PublicProjectDashboard"));
 const MyProjects = lazy(() => import("@/pages/MyProjects"));
 const VocalRecorder = lazy(() => import("@/pages/VocalRecorder"));
 const NotFound = lazy(() => import("@/pages/not-found"));
@@ -88,6 +89,7 @@ function Router() {
         <Route path="/c/:token" component={ContributorUpload} />
         <Route path="/vocal/:token" component={VocalRecorder} />
         <Route path="/preview/:token" component={ProjectPreview} />
+        <Route path="/view/:token" component={PublicProjectDashboard} />
         <Route path="/p/:id" component={ProjectDashboard} />
         <Route path="/project/:id" component={ProjectDashboard} />
         <Route path="/admin" component={AdminDashboard} />
