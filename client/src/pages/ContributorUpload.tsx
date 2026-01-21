@@ -1352,22 +1352,56 @@ export default function ContributorUpload() {
                 </div>
               </motion.div>
 
-              {/* View Project Link */}
+              {/* Project Info Card */}
               <motion.div 
-                className="mb-6"
+                className="bg-card rounded-2xl overflow-hidden border border-border/50 mb-6 shadow-sm"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 }}
               >
-                <Link href={memberToken ? `/view/${token}?m=${memberToken}` : galleryAccessToken ? `/view/${token}?s=${galleryAccessToken}` : `/view/${token}`}>
-                  <Button 
-                    className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-xl"
-                    data-testid="button-view-project"
-                  >
-                    <Users className="w-4 h-4 mr-2" />
-                    View Submissions & Preview
-                  </Button>
-                </Link>
+                {/* Project Header */}
+                <div className="bg-gradient-to-r from-[#0B0B0B] to-[#1a1a1a] dark:from-[#1a1a1a] dark:to-[#0B0B0B] p-5 text-white">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Gift className="w-5 h-5 text-[#C9A36A]" />
+                    <span className="text-xs uppercase tracking-wider text-[#C9A36A]">{project.occasionType}</span>
+                  </div>
+                  <h3 className="text-xl font-bold">
+                    {project.recipientFullName}'s {project.occasionType} Gift
+                  </h3>
+                  {project.deliveryDeadline && (
+                    <p className="text-white/70 text-sm mt-2 flex items-center gap-2">
+                      <Clock className="w-4 h-4" />
+                      Submit videos by {formattedDeadline}
+                    </p>
+                  )}
+                </div>
+
+                {/* Stats */}
+                <div className="p-5 flex items-center justify-between border-b border-border/50">
+                  <div className="flex items-center gap-2">
+                    <Video className="w-4 h-4 text-[#C9A36A]" />
+                    <span className="text-sm text-foreground">{submissionCount} video{submissionCount !== 1 ? 's' : ''} submitted</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">
+                      {projectData?.contributors?.length || 0} contributors
+                    </span>
+                  </div>
+                </div>
+
+                {/* View Project Link */}
+                <div className="p-4">
+                  <Link href={memberToken ? `/view/${token}?m=${memberToken}` : galleryAccessToken ? `/view/${token}?s=${galleryAccessToken}` : `/view/${token}`}>
+                    <Button 
+                      className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-xl"
+                      data-testid="button-view-project"
+                    >
+                      <Users className="w-4 h-4 mr-2" />
+                      View Submissions & Preview
+                    </Button>
+                  </Link>
+                </div>
               </motion.div>
 
               {/* Contributors List */}
