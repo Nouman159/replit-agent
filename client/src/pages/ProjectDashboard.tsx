@@ -835,40 +835,6 @@ export default function ProjectDashboard() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            {/* Project Title + Deadline */}
-            <div className="order-1 lg:order-none pl-1">
-              <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-bold ${theme.titleFont} tracking-tight leading-tight mb-2`}>
-                <span 
-                  onClick={openEditRecipient}
-                  className={`${theme.textPrimary} dark:text-foreground cursor-pointer hover:opacity-70 transition-opacity`}
-                  data-testid="text-project-title"
-                >{project.recipientFullName}'s</span>{" "}
-                <span 
-                  onClick={openEditOccasion}
-                  className={`${theme.accent} cursor-pointer hover:opacity-70 transition-opacity ${
-                    project.occasionType === "Special Occasion" || !project.occasionType 
-                      ? 'border-b-2 border-amber-400' 
-                      : ''
-                  }`}
-                  data-testid="button-edit-occasion-inline"
-                >{project.occasionType || "Select Occasion"}</span>{" "}
-                <span className={`${theme.textPrimary} dark:text-foreground`}>Gift</span>
-              </h1>
-              
-              <button 
-                onClick={openEditDeadline}
-                className="text-left group flex items-baseline gap-1.5"
-                data-testid="button-edit-deadline"
-              >
-                <span className={`${theme.textSecondary} ${theme.bodyFont} text-sm sm:text-base`}>Submit videos by</span>
-                <span className={`text-sm sm:text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>
-                  {project.deliveryDeadline 
-                    ? format(new Date(project.deliveryDeadline), "MMMM d, yyyy")
-                    : "Set a deadline..."}
-                </span>
-                <Edit3 className={`w-3 h-3 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
-              </button>
-            </div>
 
             {/* Valentine's Template Section - Moved above Why section */}
             {project.occasionType === "Valentines" && !project.useValentineTemplate && (
