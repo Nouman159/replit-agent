@@ -149,16 +149,15 @@ export default function Home() {
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <Link href="/login">
-              <Button 
-                variant="ghost" 
-                size="sm"
-                className="text-[#0B0B0B] dark:text-[#F7F3ED]"
-                data-testid="button-login-header"
-              >
-                Log In
-              </Button>
-            </Link>
+            <Button 
+              variant="ghost" 
+              size="sm"
+              className="text-[#0B0B0B] dark:text-[#F7F3ED]"
+              onClick={() => setLocation("/login")}
+              data-testid="button-login-header"
+            >
+              Log In
+            </Button>
             <Link href="/create">
               <Button 
                 size="sm"
