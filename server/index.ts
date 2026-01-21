@@ -84,11 +84,17 @@ declare module "http" {
 }
 
 import { handleStripeWebhook, initStripe } from "./replit_integrations/stripe";
+import { seedProductionData } from "./productionSeed";
 
 // Initialize Stripe integration (run migrations and sync)
 initStripe().catch(err => {
   console.error("Stripe initialization failed:", err.message);
   // Continue running - Stripe features will fail gracefully if not configured
+});
+
+// Seed production data (admin account and cover photos)
+seedProductionData().catch(err => {
+  console.error("Production seeding failed:", err.message);
 });
 
 app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req, res) => {
