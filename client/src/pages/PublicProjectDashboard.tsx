@@ -194,20 +194,6 @@ export default function PublicProjectDashboard() {
               </div>
             </div>
 
-            {/* Why Message - Read Only */}
-            {project.message && (
-              <div className="order-3 lg:order-none">
-                <Card className={`${theme.cardBg} dark:bg-card border-border/40`}>
-                  <CardContent className="pt-4">
-                    <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont} mb-2`}>A message from the organizer:</p>
-                    <p className={`${theme.textPrimary} ${theme.bodyFont} dark:text-foreground italic`}>
-                      "{project.message}"
-                    </p>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-
             {/* Contributors Section */}
             <div className="order-5 lg:order-none">
               <button
