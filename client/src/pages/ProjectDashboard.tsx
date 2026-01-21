@@ -1378,42 +1378,7 @@ export default function ProjectDashboard() {
                 <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
                   Arrange Videos
                 </h3>
-                {project.submissions?.length > 1 && (
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    onClick={handleCompilePreview}
-                    disabled={isCompiling}
-                    data-testid="button-compile-preview"
-                  >
-                    {isCompiling ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                        Compiling...
-                      </>
-                    ) : (
-                      <>
-                        <Play className="w-4 h-4 mr-1" />
-                        Compile Preview
-                      </>
-                    )}
-                  </Button>
-                )}
               </div>
-              
-              {previewUrl && (
-                <Card className="mb-4 overflow-hidden">
-                  <div className="p-3 bg-muted/50">
-                    <p className="text-sm font-medium">Preview Compilation</p>
-                  </div>
-                  <video 
-                    src={previewUrl} 
-                    controls 
-                    className="w-full aspect-video bg-black"
-                    data-testid="video-preview-compilation"
-                  />
-                </Card>
-              )}
               
               {project.submissions?.length > 0 ? (
                 <DndContext 
