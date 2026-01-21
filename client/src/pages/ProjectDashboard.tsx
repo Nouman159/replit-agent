@@ -1426,6 +1426,9 @@ export default function ProjectDashboard() {
           >
             {/* Video Preview Player */}
             <div className="order-3 lg:order-none mx-4 lg:mx-0">
+              <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300 mb-3`}>
+                Video Preview:
+              </h3>
               <GiftWrapAnimation
                 isReady={Boolean(project.compiledVideoUrl)}
                 onUnwrap={() => setGiftUnwrapped(true)}
