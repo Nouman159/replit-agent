@@ -1101,42 +1101,90 @@ export default function ContributorUpload() {
               key="success"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="text-center py-8"
+              className="py-4"
             >
+              {/* Project Card Header */}
               <motion.div 
-                className="w-24 h-24 mx-auto mb-6 rounded-full gold-bg flex items-center justify-center"
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: "spring", delay: 0.2 }}
+                className="bg-gradient-to-br from-[#C9A36A]/20 to-[#C9A36A]/5 rounded-2xl p-6 mb-6 border border-[#C9A36A]/30"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
               >
-                <Heart className="h-12 w-12 text-white" />
+                <div className="text-center">
+                  <motion.div 
+                    className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A] flex items-center justify-center"
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", delay: 0.3 }}
+                  >
+                    <Check className="h-8 w-8 text-white" />
+                  </motion.div>
+                  
+                  <h2 className="text-xl font-bold text-[#0B0B0B] dark:text-foreground mb-1" data-testid="text-success">
+                    Video Submitted!
+                  </h2>
+                  <p className="text-muted-foreground text-sm">
+                    Your message for {project.recipientFullName} has been received
+                  </p>
+                </div>
               </motion.div>
-              
-              <motion.div
+
+              {/* Project Info Card */}
+              <motion.div 
+                className="bg-card rounded-2xl overflow-hidden border border-border/50 mb-6 shadow-sm"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 }}
               >
-                <h2 className="text-2xl font-bold mb-2" data-testid="text-success">Thank you!</h2>
-                <p className="text-muted-foreground mb-4">
-                  Your video for {project.recipientFullName} has been submitted.
-                </p>
-                <Link href={memberToken ? `/preview/${token}?m=${memberToken}` : galleryAccessToken ? `/preview/${token}?s=${galleryAccessToken}` : `/preview/${token}`}>
-                  <Button 
-                    variant="outline" 
-                    className="mb-6 rounded-xl border-[#C9A36A] text-[#C9A36A] hover:bg-[#C9A36A]/10"
-                    data-testid="button-view-project"
-                  >
-                    <Users className="w-4 h-4 mr-2" />
-                    View Project
-                  </Button>
-                </Link>
+                {/* Project Header */}
+                <div className="bg-gradient-to-r from-[#0B0B0B] to-[#1a1a1a] dark:from-[#1a1a1a] dark:to-[#0B0B0B] p-5 text-white">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Gift className="w-5 h-5 text-[#C9A36A]" />
+                    <span className="text-xs uppercase tracking-wider text-[#C9A36A]">{project.occasionType}</span>
+                  </div>
+                  <h3 className="text-xl font-bold">
+                    {project.recipientFullName}'s {project.occasionType} Gift
+                  </h3>
+                  {project.deliveryDeadline && (
+                    <p className="text-white/70 text-sm mt-2 flex items-center gap-2">
+                      <Clock className="w-4 h-4" />
+                      Submit videos by {formattedDeadline}
+                    </p>
+                  )}
+                </div>
+
+                {/* Stats */}
+                <div className="p-5 flex items-center justify-between border-b border-border/50">
+                  <div className="flex items-center gap-2">
+                    <Video className="w-4 h-4 text-[#C9A36A]" />
+                    <span className="text-sm text-foreground">{submissionCount} video{submissionCount !== 1 ? 's' : ''} submitted</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">
+                      {projectData?.contributors?.length || 0} contributors
+                    </span>
+                  </div>
+                </div>
+
+                {/* View Project Link */}
+                <div className="p-4">
+                  <Link href={memberToken ? `/preview/${token}?m=${memberToken}` : galleryAccessToken ? `/preview/${token}?s=${galleryAccessToken}` : `/preview/${token}`}>
+                    <Button 
+                      className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-xl"
+                      data-testid="button-view-project"
+                    >
+                      <Users className="w-4 h-4 mr-2" />
+                      View All Submissions
+                    </Button>
+                  </Link>
+                </div>
               </motion.div>
 
               {/* Contributors List */}
               {projectData?.contributors && projectData.contributors.length > 0 && (
                 <motion.div 
-                  className="bg-card rounded-xl p-5 mb-6 border border-border/50 text-left"
+                  className="bg-card rounded-xl p-5 mb-6 border border-border/50"
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.5 }}
@@ -1166,14 +1214,15 @@ export default function ContributorUpload() {
                 </motion.div>
               )}
 
+              {/* Thank you message */}
               <motion.div 
-                className="bg-muted/30 rounded-xl p-6 text-sm text-muted-foreground border border-border/50"
+                className="bg-[#C9A36A]/5 rounded-xl p-5 text-center border border-[#C9A36A]/20"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.6 }}
               >
-                <Sparkles className="w-6 h-6 mx-auto mb-3 gold-accent" />
-                <p className="leading-relaxed">
+                <Sparkles className="w-6 h-6 mx-auto mb-3 text-[#C9A36A]" />
+                <p className="text-sm text-muted-foreground leading-relaxed">
                   Your heartfelt message will be part of a beautiful video gift that {project.recipientFullName} will treasure forever.
                 </p>
               </motion.div>

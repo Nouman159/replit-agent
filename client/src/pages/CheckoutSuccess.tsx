@@ -3,7 +3,7 @@ import { useLocation, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, Loader2, Heart, ArrowRight, Download, Copy, Share2, Check, Play, ExternalLink } from "lucide-react";
+import { CheckCircle, Loader2, Heart, ArrowRight, Download, Copy, Share2, Check, Play, ExternalLink, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
 import { useToast } from "@/hooks/use-toast";
@@ -85,6 +85,7 @@ export default function CheckoutSuccess() {
   const displayPackageTier = sessionData?.packageTier || projectData?.packageTier;
   const compiledVideoUrl = projectData?.compiledVideoUrl;
   const recipientName = projectData?.recipientFullName || projectData?.recipientName || "your loved one";
+  const projectToken = projectData?.token;
 
   const packageNames: Record<string, string> = {
     standard: "Standard Digital Package",
@@ -92,8 +93,8 @@ export default function CheckoutSuccess() {
     video_card: "Video Card Keepsake",
   };
 
-  const shareUrl = displayProjectId 
-    ? `${window.location.origin}/gift/${displayProjectId}`
+  const shareUrl = projectToken
+    ? `${window.location.origin}/preview/${projectToken}`
     : '';
 
   const handleCopyLink = async () => {
@@ -285,9 +286,9 @@ export default function CheckoutSuccess() {
 
               {!compiledVideoUrl && (
                 <div className="bg-[#C9A36A]/5 border border-[#C9A36A]/20 rounded-lg p-4 text-center">
-                  <Loader2 className="w-6 h-6 animate-spin text-[#C9A36A] mx-auto mb-2" />
+                  <Sparkles className="w-6 h-6 text-[#C9A36A] mx-auto mb-2" />
                   <p className="text-sm text-muted-foreground">
-                    Your video is being compiled. We'll notify you via text when it's ready!
+                    You can compile your video gift from your project dashboard when all videos are in. We'll notify you via text with updates!
                   </p>
                 </div>
               )}
@@ -304,9 +305,9 @@ export default function CheckoutSuccess() {
                   </Button>
                 )}
 
-                {compiledVideoUrl && displayProjectId && (
+                {projectToken && (
                   <Button
-                    onClick={() => setLocation(`/gift/${displayProjectId}`)}
+                    onClick={() => setLocation(`/preview/${projectToken}`)}
                     variant="outline"
                     className="w-full border-[#C9A36A]/30 hover:bg-[#C9A36A]/5"
                     data-testid="button-view-gift"
