@@ -7,3 +7,5 @@ export {
 } from "./DashboardContext";
 
 export { ValentineTemplateSection } from "./ValentineTemplateSection";
+
+export { VideoPreviewPlayer } from "./components/VideoPreviewPlayer";

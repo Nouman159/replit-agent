@@ -13,9 +13,11 @@ import { useState, useMemo } from "react";
 import { Link } from "wouter";
 import { 
   THEME_STYLES,
-  type ThemeStyle 
+  type ThemeStyle,
+  VideoPreviewPlayer
 } from "@/components/dashboard";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
+import { GiftWrapAnimation } from "@/components/GiftWrapAnimation";
 
 interface VideoGalleryItem {
   id: string;
@@ -59,6 +61,7 @@ export default function PublicProjectDashboard() {
   const [themeStyle] = useState<ThemeStyle>("classic");
   const [showContributors, setShowContributors] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState<VideoGalleryItem | null>(null);
+  const [giftUnwrapped, setGiftUnwrapped] = useState(false);
   
   const theme = THEME_STYLES[themeStyle];
 
@@ -422,53 +425,27 @@ export default function PublicProjectDashboard() {
             transition={{ delay: 0.2 }}
           >
             <div className="order-2 lg:order-none lg:sticky lg:top-24">
-              <Card className="overflow-hidden shadow-xl">
-                <div className="relative aspect-video bg-black">
-                  {project.compiledVideoUrl ? (
-                    <video
-                      src={project.compiledVideoUrl}
-                      className="w-full h-full object-contain"
-                      controls
-                      poster={defaultTitleCard}
-                      data-testid="video-compiled-preview"
-                    />
-                  ) : (
-                    <>
-                      <img 
-                        src={defaultTitleCard}
-                        alt="Video Gift Preview"
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="text-center">
-                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center mx-auto mb-3">
-                            <Heart className="w-8 h-8 text-white" />
-                          </div>
-                          <p className="text-white text-lg font-medium drop-shadow-lg">
-                            {project.recipientFullName}'s Gift
-                          </p>
-                          <p className="text-white/70 text-sm mt-1">
-                            Video compilation in progress...
-                          </p>
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
-                <CardContent className="p-4 bg-gradient-to-b from-amber-50/50 to-white dark:from-card dark:to-card">
-                  <div className="text-center space-y-3">
-                    <p className={`text-sm ${theme.textSecondary}`}>
-                      {videoGallery?.length || 0} video{(videoGallery?.length || 0) !== 1 ? 's' : ''} collected
-                    </p>
-                    <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-                      <Clock className="w-3 h-3" />
-                      {project.deliveryDeadline 
-                        ? `Due ${format(new Date(project.deliveryDeadline), "MMM d")}`
-                        : "No deadline set"}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <GiftWrapAnimation
+                isReady={Boolean(project.compiledVideoUrl)}
+                onUnwrap={() => setGiftUnwrapped(true)}
+                recipientName={project.recipientFullName}
+                compiledVideoUrl={project.compiledVideoUrl}
+              >
+                <VideoPreviewPlayer
+                  submissions={videoGallery?.map(v => ({
+                    id: v.id,
+                    videoUrl: v.videoUrl,
+                    contributorName: v.contributorName
+                  })) || []}
+                  recipientName={project.recipientFullName}
+                  occasionType={project.occasionType}
+                  cardImage={null}
+                  onUploadImage={() => {}}
+                  theme={theme}
+                  useValentineTemplate={project.useValentineTemplate || false}
+                  compiledVideoUrl={project.compiledVideoUrl}
+                />
+              </GiftWrapAnimation>
             </div>
           </motion.div>
         </div>
