@@ -1234,7 +1234,7 @@ export default function ProjectDashboard() {
             <div className="order-12 lg:order-none">
               <div className="flex items-center justify-between mb-4">
                 <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
-                  Video Submissions ({project.submissions?.length || 0})
+                  Arrange Videos
                 </h3>
                 {project.submissions?.length > 1 && (
                   <Button 
