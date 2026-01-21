@@ -62,16 +62,17 @@ export default function PublicProjectDashboard() {
   const theme = THEME_STYLES[themeStyle];
 
   const { data: projectData, isLoading, error } = useQuery<ProjectData>({
-    queryKey: ["/api/public/projects", token],
+    queryKey: ["/api/public/projects", token, submissionToken || null, memberToken || null],
     queryFn: async () => {
       if (!token) throw new Error("No token");
       // Build URL properly - token should be clean from route params
       let url = `/api/public/projects/${token}`;
-      const params: string[] = [];
-      if (memberToken) params.push(`m=${encodeURIComponent(memberToken)}`);
-      if (submissionToken) params.push(`s=${encodeURIComponent(submissionToken)}`);
-      if (params.length > 0) url += `?${params.join("&")}`;
+      const queryParams: string[] = [];
+      if (memberToken) queryParams.push(`m=${encodeURIComponent(memberToken)}`);
+      if (submissionToken) queryParams.push(`s=${encodeURIComponent(submissionToken)}`);
+      if (queryParams.length > 0) url += `?${queryParams.join("&")}`;
       
+      console.log("Fetching public project:", url);
       const res = await fetch(url);
       if (!res.ok) throw new Error("Project not found");
       return res.json();
