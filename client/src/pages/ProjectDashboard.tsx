@@ -1146,32 +1146,39 @@ export default function ProjectDashboard() {
             {(() => {
               const isReady = project.message && project.promptQuestions && project.promptQuestions.length > 0;
               return (
-                <div className={`p-3 rounded-lg transition-all order-8 lg:order-none ${isReady ? 'bg-[#C9A36A]/10 border-2 border-[#C9A36A] shadow-lg' : 'bg-muted/20 border border-border/40'}`}>
+                <div className={`p-4 rounded-xl transition-all order-8 lg:order-none ${isReady ? 'bg-[#C9A36A] shadow-lg' : 'bg-muted/20 border border-border/40'}`}>
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${isReady ? 'bg-[#C9A36A]' : 'bg-muted'}`}>
-                        <Link2 className={`w-4 h-4 ${isReady ? 'text-white' : 'text-muted-foreground'}`} />
+                    <div className="flex items-center gap-3">
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isReady ? 'bg-white/20' : 'bg-muted'}`}>
+                        <Link2 className={`w-5 h-5 ${isReady ? 'text-white' : 'text-muted-foreground'}`} />
                       </div>
                       <div>
-                        <p className={`text-sm font-medium ${isReady ? 'text-[#C9A36A]' : theme.textSecondary}`}>
-                          {isReady ? 'Send Invites!' : 'Send Invites'}
+                        <p className={`text-base font-semibold ${isReady ? 'text-white' : theme.textSecondary}`}>
+                          {isReady ? 'Ready! Send Invites' : 'Send Invites'}
                         </p>
-                        <code className="text-xs text-muted-foreground">
-                          {shareLink.replace(window.location.origin, "").slice(0, 25)}...
-                        </code>
+                        <p className={`text-sm ${isReady ? 'text-white/80' : 'text-muted-foreground'}`}>
+                          {isReady ? 'Invite friends & family to record' : 'Complete setup to unlock'}
+                        </p>
                       </div>
                     </div>
                     <Button 
-                      size="sm" 
-                      className={isReady ? 'bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white' : ''}
+                      size="default" 
+                      className={isReady ? 'bg-white text-[#C9A36A] hover:bg-white/90 font-semibold' : ''}
                       variant={isReady ? 'default' : 'outline'}
                       onClick={handleOpenInvite}
                       data-testid="button-copy-link"
                     >
                       <Send className="w-4 h-4 mr-2" />
-                      Invite
+                      {isReady ? 'Send Invites' : 'Invite'}
                     </Button>
                   </div>
+                  {isReady && (
+                    <div className="mt-3 px-3 py-2 bg-white/20 rounded-lg">
+                      <code className="text-xs text-white/90 font-mono">
+                        {shareLink.replace(window.location.origin, "").slice(0, 30)}...
+                      </code>
+                    </div>
+                  )}
                   {!isReady && (
                     <p className="text-xs text-muted-foreground mt-2">
                       Complete the "Why" message and prompts above to unlock sharing
