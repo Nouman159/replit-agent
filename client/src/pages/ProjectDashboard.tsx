@@ -1154,7 +1154,7 @@ export default function ProjectDashboard() {
                       </div>
                       <div>
                         <p className={`text-sm font-medium ${isReady ? 'text-[#C9A36A]' : theme.textSecondary}`}>
-                          {isReady ? 'Send Recording Link!' : 'Send Recording Link'}
+                          {isReady ? 'Send Invites!' : 'Send Invites'}
                         </p>
                         <code className="text-xs text-muted-foreground">
                           {shareLink.replace(window.location.origin, "").slice(0, 25)}...
