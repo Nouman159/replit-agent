@@ -36,6 +36,7 @@ interface ProjectData {
     message: string;
     useValentineTemplate: boolean;
     status: string;
+    compiledVideoUrl: string | null;
   };
   hasSubmitted: boolean;
   submissionCount: number;
@@ -423,21 +424,36 @@ export default function PublicProjectDashboard() {
             <div className="order-2 lg:order-none lg:sticky lg:top-24">
               <Card className="overflow-hidden shadow-xl">
                 <div className="relative aspect-video bg-black">
-                  <img 
-                    src={defaultTitleCard}
-                    alt="Video Gift Preview"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="text-center">
-                      <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center mx-auto mb-3">
-                        <Heart className="w-8 h-8 text-white" />
+                  {project.compiledVideoUrl ? (
+                    <video
+                      src={project.compiledVideoUrl}
+                      className="w-full h-full object-contain"
+                      controls
+                      poster={defaultTitleCard}
+                      data-testid="video-compiled-preview"
+                    />
+                  ) : (
+                    <>
+                      <img 
+                        src={defaultTitleCard}
+                        alt="Video Gift Preview"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="text-center">
+                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center mx-auto mb-3">
+                            <Heart className="w-8 h-8 text-white" />
+                          </div>
+                          <p className="text-white text-lg font-medium drop-shadow-lg">
+                            {project.recipientFullName}'s Gift
+                          </p>
+                          <p className="text-white/70 text-sm mt-1">
+                            Video compilation in progress...
+                          </p>
+                        </div>
                       </div>
-                      <p className="text-white text-lg font-medium drop-shadow-lg">
-                        {project.recipientFullName}'s Gift
-                      </p>
-                    </div>
-                  </div>
+                    </>
+                  )}
                 </div>
                 <CardContent className="p-4 bg-gradient-to-b from-amber-50/50 to-white dark:from-card dark:to-card">
                   <div className="text-center space-y-3">
