@@ -1346,9 +1346,18 @@ export default function ContributorUpload() {
                   <h2 className="text-xl font-bold text-[#0B0B0B] dark:text-foreground mb-1" data-testid="text-success">
                     Video Submitted!
                   </h2>
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-muted-foreground text-sm mb-4">
                     Your message for {project.recipientFullName} has been received
                   </p>
+                  <Link href={memberToken ? `/view/${token}?m=${memberToken}` : galleryAccessToken ? `/view/${token}?s=${galleryAccessToken}` : `/view/${token}`}>
+                    <Button 
+                      className="bg-[#0B0B0B] hover:bg-[#0B0B0B]/90 text-white rounded-xl"
+                      data-testid="button-view-submissions-preview"
+                    >
+                      <Play className="w-4 h-4 mr-2" />
+                      View Submissions & Preview Video
+                    </Button>
+                  </Link>
                 </div>
               </motion.div>
 
