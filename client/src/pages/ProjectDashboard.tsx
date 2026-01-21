@@ -1228,15 +1228,6 @@ export default function ProjectDashboard() {
                 <Link2 className="w-4 h-4 mr-2" />
                 Copy Link
               </Button>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="rounded-full"
-                data-testid="button-send-reminders"
-              >
-                <Bell className="w-4 h-4 mr-2" />
-                Reminders
-              </Button>
             </div>
 
             {/* Submissions List */}
@@ -1391,22 +1382,28 @@ export default function ProjectDashboard() {
             {/* Package Selection - Right below preview */}
             <div className="order-4 lg:order-none">
             {submissionCount > 0 && (
-              <Card className="border-[#C9A36A]/30 bg-white dark:bg-card">
+              <Card className={`border-2 shadow-lg transition-all ${readyToFinalize ? 'border-[#C9A36A] bg-[#C9A36A]/5' : 'border-[#C9A36A] bg-gradient-to-br from-[#C9A36A]/10 to-[#C9A36A]/5'}`}>
                 <CardContent className="pt-6 space-y-4">
-                  <div className="flex items-center gap-3 mb-2">
+                  <div 
+                    className="flex items-center gap-3 mb-2 p-3 bg-[#C9A36A]/10 rounded-lg cursor-pointer hover:bg-[#C9A36A]/20 transition-colors"
+                    onClick={() => setReadyToFinalize(!readyToFinalize)}
+                  >
                     <Checkbox 
                       id="ready-to-finalize"
                       checked={readyToFinalize}
                       onCheckedChange={(checked) => setReadyToFinalize(checked === true)}
-                      className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A]"
+                      className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A] h-5 w-5"
                       data-testid="checkbox-ready-to-finalize"
                     />
                     <label 
                       htmlFor="ready-to-finalize" 
-                      className="flex items-center gap-2 cursor-pointer"
+                      className="flex items-center gap-2 cursor-pointer flex-1"
                     >
-                      <Package className="w-5 h-5 text-[#C9A36A]" />
-                      <span className="font-medium text-[#0B0B0B] dark:text-foreground">Ready to finalize?</span>
+                      <Package className="w-6 h-6 text-[#C9A36A]" />
+                      <div>
+                        <span className="font-semibold text-lg text-[#0B0B0B] dark:text-foreground">Ready to finalize your video?</span>
+                        <p className="text-sm text-muted-foreground">Check this box to see package options</p>
+                      </div>
                     </label>
                   </div>
 

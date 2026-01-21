@@ -101,8 +101,16 @@ export function registerStripeRoutes(app: Express) {
         return res.status(404).json({ message: "Project not found" });
       }
 
-      if (project.ownerId !== session.userId) {
-        return res.status(403).json({ message: "Not authorized to checkout this project" });
+      // Allow checkout if user owns the project OR if it's an unclaimed draft
+      const isDraftOwner = !project.ownerId && (session as any).draftProjectId === projectId;
+      if (project.ownerId !== session.userId && !isDraftOwner) {
+        // Auto-claim the project if it's unclaimed and user is logged in
+        if (!project.ownerId && session.userId) {
+          await storage.claimDraftProject(projectId, session.userId);
+          console.log(`[Stripe] Auto-claimed project ${projectId} for user ${session.userId}`);
+        } else {
+          return res.status(403).json({ message: "Not authorized to checkout this project" });
+        }
       }
 
       const stripe = await getUncachableStripeClient();
@@ -160,9 +168,10 @@ export function registerStripeRoutes(app: Express) {
         productName,
         recipientName: project.recipientFullName,
       });
-    } catch (error) {
-      console.error("Error creating payment intent:", error);
-      res.status(500).json({ message: "Failed to create payment intent" });
+    } catch (error: any) {
+      console.error("Error creating payment intent:", error?.message || error);
+      console.error("Stack:", error?.stack);
+      res.status(500).json({ message: "Failed to create payment intent", details: error?.message });
     }
   });
 

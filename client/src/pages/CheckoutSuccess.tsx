@@ -3,15 +3,18 @@ import { useLocation, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, Loader2, Heart, ArrowRight } from "lucide-react";
+import { CheckCircle, Loader2, Heart, ArrowRight, Download, Copy, Share2, Check, Play, ExternalLink } from "lucide-react";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
+import { useToast } from "@/hooks/use-toast";
 
 export default function CheckoutSuccess() {
   const [, setLocation] = useLocation();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -22,12 +25,10 @@ export default function CheckoutSuccess() {
     }
     if (pid) {
       setProjectId(pid);
-      // Show confetti immediately for project_id redirects (from embedded checkout/upsell)
       setShowConfetti(true);
     }
   }, []);
 
-  // Query for session-based redirects (from Stripe hosted checkout)
   const { data: sessionData, isLoading: sessionLoading } = useQuery({
     queryKey: ["/api/checkout/session", sessionId],
     queryFn: async () => {
@@ -39,7 +40,6 @@ export default function CheckoutSuccess() {
     enabled: !!sessionId,
   });
 
-  // Query for project-based redirects (from embedded checkout/upsell)
   const { data: projectData, isLoading: projectLoading } = useQuery({
     queryKey: ["/api/projects", projectId],
     queryFn: async () => {
@@ -48,11 +48,20 @@ export default function CheckoutSuccess() {
       if (!response.ok) throw new Error("Failed to load project");
       return response.json();
     },
-    enabled: !!projectId && !sessionId,
+    enabled: !!projectId,
   });
 
   useEffect(() => {
-    if (sessionData?.status === "paid" || showConfetti) {
+    if (sessionData?.projectId && !projectId) {
+      setProjectId(sessionData.projectId);
+    }
+    if (sessionData?.status === "paid" && !showConfetti) {
+      setShowConfetti(true);
+    }
+  }, [sessionData, projectId, showConfetti]);
+
+  useEffect(() => {
+    if (showConfetti) {
       confetti({
         particleCount: 100,
         spread: 70,
@@ -60,10 +69,9 @@ export default function CheckoutSuccess() {
         colors: ["#C9A36A", "#F7F3ED", "#0B0B0B"],
       });
     }
-  }, [sessionData?.status, showConfetti]);
+  }, [showConfetti]);
 
-  const isLoading = sessionId ? sessionLoading : (projectId ? projectLoading : false);
-  const hasData = sessionId || projectId;
+  const isLoading = sessionLoading || (projectId && projectLoading);
 
   if (isLoading) {
     return (
@@ -73,14 +81,82 @@ export default function CheckoutSuccess() {
     );
   }
 
-  // Get data from either source
   const displayProjectId = sessionData?.projectId || projectId;
   const displayPackageTier = sessionData?.packageTier || projectData?.packageTier;
+  const compiledVideoUrl = projectData?.compiledVideoUrl;
+  const recipientName = projectData?.recipientFullName || projectData?.recipientName || "your loved one";
 
   const packageNames: Record<string, string> = {
     standard: "Standard Digital Package",
     pro: "Pro Edit Package",
     video_card: "Video Card Keepsake",
+  };
+
+  const shareUrl = displayProjectId 
+    ? `${window.location.origin}/gift/${displayProjectId}`
+    : '';
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      toast({
+        title: "Link copied!",
+        description: "Share this link with the recipient to let them view their gift.",
+      });
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      toast({
+        title: "Failed to copy",
+        description: "Please try copying the link manually.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!compiledVideoUrl) return;
+    
+    try {
+      const response = await fetch(compiledVideoUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `video-gift-for-${recipientName.replace(/\s+/g, '-').toLowerCase()}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast({
+        title: "Download started!",
+        description: "Your video gift is being downloaded.",
+      });
+    } catch (err) {
+      toast({
+        title: "Download failed",
+        description: "Please try again or right-click the video to save.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `A special video gift for ${recipientName}`,
+          text: `Someone made a heartfelt video gift for ${recipientName}!`,
+          url: shareUrl,
+        });
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          handleCopyLink();
+        }
+      }
+    } else {
+      handleCopyLink();
+    }
   };
 
   return (
@@ -105,30 +181,30 @@ export default function CheckoutSuccess() {
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
-          className="w-full max-w-md"
+          className="w-full max-w-lg"
         >
           <Card className="border-[#C9A36A]/30 bg-white dark:bg-card shadow-xl">
-            <CardContent className="pt-8 pb-6 text-center space-y-6">
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                className="w-20 h-20 mx-auto rounded-full bg-[#C9A36A]/10 flex items-center justify-center"
-              >
-                <CheckCircle className="w-12 h-12 text-[#C9A36A]" />
-              </motion.div>
+            <CardContent className="pt-8 pb-6 space-y-6">
+              <div className="text-center">
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+                  className="w-20 h-20 mx-auto rounded-full bg-[#C9A36A]/10 flex items-center justify-center mb-4"
+                >
+                  <CheckCircle className="w-12 h-12 text-[#C9A36A]" />
+                </motion.div>
 
-              <div className="space-y-2">
                 <h1 className="text-2xl font-bold text-[#0B0B0B] dark:text-foreground">
                   Payment Successful!
                 </h1>
-                <p className="text-muted-foreground">
+                <p className="text-muted-foreground mt-2">
                   Thank you for your order. We'll start working on your video gift right away.
                 </p>
               </div>
 
               {displayPackageTier && (
-                <div className="bg-[#C9A36A]/5 rounded-lg p-4">
+                <div className="bg-[#C9A36A]/5 rounded-lg p-4 text-center">
                   <p className="text-sm text-muted-foreground">Package selected</p>
                   <p className="text-lg font-semibold text-[#0B0B0B] dark:text-foreground">
                     {packageNames[displayPackageTier] || displayPackageTier}
@@ -136,15 +212,91 @@ export default function CheckoutSuccess() {
                 </div>
               )}
 
+              {compiledVideoUrl && (
+                <div className="space-y-4">
+                  <div className="relative rounded-xl overflow-hidden bg-black aspect-video">
+                    <video
+                      src={compiledVideoUrl}
+                      controls
+                      className="w-full h-full object-contain"
+                      poster="/api/placeholder/video-poster"
+                      data-testid="video-preview"
+                    >
+                      Your browser does not support the video tag.
+                    </video>
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 hover:opacity-100 transition-opacity">
+                      <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                        <Play className="w-8 h-8 text-white fill-white" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button
+                      onClick={handleDownload}
+                      className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+                      data-testid="button-download-video"
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Download
+                    </Button>
+                    <Button
+                      onClick={handleShare}
+                      variant="outline"
+                      className="border-[#C9A36A] text-[#C9A36A] hover:bg-[#C9A36A]/10"
+                      data-testid="button-share-video"
+                    >
+                      <Share2 className="w-4 h-4 mr-2" />
+                      Share
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {shareUrl && (
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground text-center">
+                    Share this link with {recipientName} when you're ready:
+                  </p>
+                  <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
+                    <input
+                      type="text"
+                      value={shareUrl}
+                      readOnly
+                      className="flex-1 bg-transparent text-sm text-foreground border-none outline-none"
+                      data-testid="input-share-link"
+                    />
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleCopyLink}
+                      className="shrink-0"
+                      data-testid="button-copy-link"
+                    >
+                      {copied ? (
+                        <Check className="w-4 h-4 text-green-500" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {!compiledVideoUrl && (
+                <div className="bg-[#C9A36A]/5 border border-[#C9A36A]/20 rounded-lg p-4 text-center">
+                  <Loader2 className="w-6 h-6 animate-spin text-[#C9A36A] mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">
+                    Your video is being compiled. We'll notify you via text when it's ready!
+                  </p>
+                </div>
+              )}
+
               <div className="space-y-3 pt-2">
-                <p className="text-sm text-muted-foreground">
-                  We'll send you updates via text as we work on your compilation.
-                </p>
-                
                 {displayProjectId && (
                   <Button
                     onClick={() => setLocation(`/project/${displayProjectId}`)}
-                    className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+                    className="w-full bg-[#0B0B0B] dark:bg-white dark:text-[#0B0B0B] hover:bg-[#0B0B0B]/90 dark:hover:bg-white/90 text-white"
                     data-testid="button-back-to-project"
                   >
                     Back to Your Project
@@ -152,10 +304,22 @@ export default function CheckoutSuccess() {
                   </Button>
                 )}
 
-                <Link href="/">
+                {compiledVideoUrl && displayProjectId && (
                   <Button
+                    onClick={() => setLocation(`/gift/${displayProjectId}`)}
                     variant="outline"
                     className="w-full border-[#C9A36A]/30 hover:bg-[#C9A36A]/5"
+                    data-testid="button-view-gift"
+                  >
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                    Preview Gift Experience
+                  </Button>
+                )}
+
+                <Link href="/">
+                  <Button
+                    variant="ghost"
+                    className="w-full text-muted-foreground hover:text-foreground"
                     data-testid="button-go-home"
                   >
                     Go to Homepage
