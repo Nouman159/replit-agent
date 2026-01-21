@@ -23,8 +23,25 @@ import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { useDropzone } from "react-dropzone";
 import { useAuth, useLogout } from "@/hooks/use-auth";
 import { useDebouncedCallback } from "@/hooks/use-debounce";
@@ -45,6 +62,86 @@ import {
 } from "@/components/dashboard/components";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 import valentinePreviewVideo from "@assets/Vid_2_1768253191183.mp4";
+
+interface SortableVideoCardProps {
+  sub: any;
+  index: number;
+  theme: any;
+  onDelete?: (id: string) => void;
+}
+
+function SortableVideoCard({ sub, index, theme, onDelete }: SortableVideoCardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: sub.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 50 : 'auto',
+  };
+
+  return (
+    <Card 
+      ref={setNodeRef}
+      style={style}
+      className={`overflow-hidden ${theme.cardBg} dark:bg-card border-border/40 transition-colors duration-300 ${isDragging ? 'shadow-lg ring-2 ring-[#C9A36A]' : ''}`}
+      data-testid={`submission-${sub.id}`}
+    >
+      <div className="p-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div 
+            {...attributes} 
+            {...listeners}
+            className="cursor-grab active:cursor-grabbing p-1 hover:bg-muted/50 rounded"
+            data-testid={`drag-handle-${sub.id}`}
+          >
+            <GripVertical className="w-5 h-5 text-muted-foreground" />
+          </div>
+          <span className={`text-sm font-medium ${theme.textSecondary} w-6`}>#{index + 1}</span>
+          <div>
+            <p className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>{sub.contributorName}</p>
+            <p className={`text-xs ${theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
+              {format(new Date(sub.createdAt), "MMM d, h:mm a")}
+              {sub.durationSeconds && ` • ${Math.floor(sub.durationSeconds / 60)}:${(sub.durationSeconds % 60).toString().padStart(2, '0')}`}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge variant="outline" className="rounded-full">
+            <CheckCircle className="h-3 w-3 mr-1 text-green-500" />
+            Received
+          </Badge>
+          {onDelete && (
+            <Button 
+              size="icon" 
+              variant="ghost" 
+              className="h-8 w-8 text-muted-foreground hover:text-destructive"
+              onClick={() => onDelete(sub.id)}
+              data-testid={`button-delete-${sub.id}`}
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+      {sub.videoUrl && (
+        <video 
+          src={sub.videoUrl} 
+          controls 
+          className="w-full aspect-video bg-black"
+          data-testid={`video-player-${sub.id}`}
+        />
+      )}
+    </Card>
+  );
+}
 
 export default function ProjectDashboard() {
   const { id } = useParams<{ id: string }>();
@@ -479,6 +576,51 @@ export default function ProjectDashboard() {
       toast({ title: "Failed to reorder", variant: "destructive" });
     }
   });
+
+  // Drag and drop sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  // Submission IDs for sortable context
+  const submissionIds = useMemo(() => 
+    project?.submissions?.map((s: any) => s.id) || [], 
+    [project?.submissions]
+  );
+
+  // Drag end handler
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    
+    if (!over || active.id === over.id || !project?.submissions) return;
+    
+    const oldIndex = project.submissions.findIndex((s: any) => s.id === active.id);
+    const newIndex = project.submissions.findIndex((s: any) => s.id === over.id);
+    
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reorderedSubmissions = arrayMove(project.submissions, oldIndex, newIndex);
+    
+    // Update order on backend
+    const newOrder = reorderedSubmissions.map((s: any, i: number) => ({
+      submissionId: s.id,
+      displayOrder: i + 1
+    }));
+    
+    try {
+      await apiRequest("PATCH", `/api/projects/${id}/submissions/order`, { order: newOrder });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+    } catch (err) {
+      toast({ title: "Failed to reorder", variant: "destructive" });
+    }
+  };
 
   const openEditRecipient = () => {
     setEditRecipientValue(project?.recipientFullName || "");
@@ -1274,62 +1416,28 @@ export default function ProjectDashboard() {
               )}
               
               {project.submissions?.length > 0 ? (
-                <div className="space-y-3">
-                  {project.submissions.map((sub: any, index: number) => (
-                    <Card 
-                      key={sub.id} 
-                      className={`overflow-hidden ${theme.cardBg} dark:bg-card border-border/40 transition-colors duration-300`}
-                      data-testid={`submission-${sub.id}`}
-                    >
-                      <div className="p-3 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="flex flex-col gap-1">
-                            <Button 
-                              size="icon" 
-                              variant="ghost" 
-                              className="h-6 w-6"
-                              disabled={index === 0}
-                              onClick={() => moveSubmission(sub.id, 'up')}
-                              data-testid={`button-move-up-${sub.id}`}
-                            >
-                              <ChevronUp className="w-4 h-4" />
-                            </Button>
-                            <Button 
-                              size="icon" 
-                              variant="ghost" 
-                              className="h-6 w-6"
-                              disabled={index === project.submissions.length - 1}
-                              onClick={() => moveSubmission(sub.id, 'down')}
-                              data-testid={`button-move-down-${sub.id}`}
-                            >
-                              <ChevronDown className="w-4 h-4" />
-                            </Button>
-                          </div>
-                          <span className={`text-sm font-medium ${theme.textSecondary} w-6`}>#{index + 1}</span>
-                          <div>
-                            <p className={`font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>{sub.contributorName}</p>
-                            <p className={`text-xs ${theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
-                              {format(new Date(sub.createdAt), "MMM d, h:mm a")}
-                              {sub.durationSeconds && ` • ${Math.floor(sub.durationSeconds / 60)}:${(sub.durationSeconds % 60).toString().padStart(2, '0')}`}
-                            </p>
-                          </div>
-                        </div>
-                        <Badge variant="outline" className="rounded-full">
-                          <CheckCircle className="h-3 w-3 mr-1 text-green-500" />
-                          Received
-                        </Badge>
-                      </div>
-                      {sub.videoUrl && (
-                        <video 
-                          src={sub.videoUrl} 
-                          controls 
-                          className="w-full aspect-video bg-black"
-                          data-testid={`video-player-${sub.id}`}
+                <DndContext 
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleDragEnd}
+                >
+                  <SortableContext 
+                    items={submissionIds}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <div className="space-y-3">
+                      {project.submissions.map((sub: any, index: number) => (
+                        <SortableVideoCard
+                          key={sub.id}
+                          sub={sub}
+                          index={index}
+                          theme={theme}
+                          onDelete={(id) => setDeleteClipId(id)}
                         />
-                      )}
-                    </Card>
-                  ))}
-                </div>
+                      ))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
               ) : (
                 <div className={`text-center py-8 px-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-dashed border-border/60 transition-colors duration-300`}>
                   <div className={`w-12 h-12 mx-auto mb-3 rounded-full ${theme.cardBg} flex items-center justify-center`}>
