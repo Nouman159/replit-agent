@@ -260,23 +260,6 @@ export default function CheckoutSuccess() {
 
               {compiledVideoUrl && (
                 <div className="space-y-4">
-                  <div className="relative rounded-xl overflow-hidden bg-black aspect-[9/16] max-h-[500px] mx-auto">
-                    <video
-                      src={compiledVideoUrl}
-                      controls
-                      className="w-full h-full object-contain"
-                      poster="/api/placeholder/video-poster"
-                      data-testid="video-preview"
-                    >
-                      Your browser does not support the video tag.
-                    </video>
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 hover:opacity-100 transition-opacity">
-                      <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                        <Play className="w-8 h-8 text-white fill-white" />
-                      </div>
-                    </div>
-                  </div>
-
                   <div className="grid grid-cols-2 gap-3">
                     <Button
                       onClick={handleDownload}
