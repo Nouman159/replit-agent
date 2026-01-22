@@ -95,10 +95,20 @@ export function VideoPreviewPlayer({
     if (!canPlay) return;
     setIsFading(true);
     
-    if (useValentineTemplate && compiledVideoUrl) {
+    const isCompiledPlayback = useValentineTemplate && compiledVideoUrl;
+    
+    if (isCompiledPlayback) {
       setPlayingCompiled(true);
     } else {
       setCurrentVideoIndex(0);
+    }
+    
+    // Start background music during title card intro (only for individual video previews)
+    // Compiled videos already have music baked in at 6% volume
+    if (bgMusicRef.current && !isCompiledPlayback) {
+      bgMusicRef.current.currentTime = 0;
+      bgMusicRef.current.volume = 0.06;
+      bgMusicRef.current.play().catch(() => {});
     }
     
     setTimeout(() => {
@@ -110,9 +120,11 @@ export function VideoPreviewPlayer({
         setIsFading(false);
         setTitleCardOpacity(1);
         
-        // Background music is now only baked into the final compiled video via FFmpeg
-        // Don't play separate background music during preview - it conflicts with video audio
-        // and causes issues on mobile where only one audio source can play at a time
+        // Pause background music when individual videos start playing
+        // so you can hear what contributors said clearly
+        if (bgMusicRef.current && !isCompiledPlayback) {
+          bgMusicRef.current.pause();
+        }
       }, 500);
     }, 1000);
   };
