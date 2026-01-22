@@ -110,13 +110,9 @@ export function VideoPreviewPlayer({
         setIsFading(false);
         setTitleCardOpacity(1);
         
-        // Only play background music for individual video previews (not compiled videos)
-        // Compiled videos already have music baked in at 6% volume during FFmpeg compilation
-        if (bgMusicRef.current && !(useValentineTemplate && compiledVideoUrl)) {
-          bgMusicRef.current.currentTime = 0;
-          bgMusicRef.current.volume = 0.06;
-          bgMusicRef.current.play().catch(() => {});
-        }
+        // Background music is now only baked into the final compiled video via FFmpeg
+        // Don't play separate background music during preview - it conflicts with video audio
+        // and causes issues on mobile where only one audio source can play at a time
       }, 500);
     }, 1000);
   };
