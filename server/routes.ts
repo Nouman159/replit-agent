@@ -1258,8 +1258,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         // Build the filter complex string for concat + audio mixing
         // First concat all video/audio streams, then apply 35% volume to music and mix
         const filterInputs = inputPaths.map((_, i) => `[${i}:v:0][${i}:a:0]`).join("");
-        // Apply volume filter to music before mixing (35% = 0.35)
-        const filterComplex = `${filterInputs}concat=n=${inputPaths.length}:v=1:a=1[outv][concat_audio];[${musicInputIndex}:a]volume=0.35[musicv];[concat_audio][musicv]amix=inputs=2:duration=first[outa]`;
+        // Apply volume filter to music before mixing (15% for subtle background)
+        const filterComplex = `${filterInputs}concat=n=${inputPaths.length}:v=1:a=1[outv][concat_audio];[${musicInputIndex}:a]volume=0.15[musicv];[concat_audio][musicv]amix=inputs=2:duration=first[outa]`;
         
         command
           .complexFilter(filterComplex)
@@ -1427,12 +1427,12 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           .run();
       });
 
-      // Step 3: Add audio track at 35% volume (trimmed to video length)
+      // Step 3: Add audio track at 15% volume for subtle background (trimmed to video length)
       await new Promise<void>((resolve, reject) => {
         ffmpeg()
           .input(silentVideoPath)
           .input(audioTrackPath)
-          .complexFilter('[1:a]volume=0.35[musicv]')
+          .complexFilter('[1:a]volume=0.15[musicv]')
           .outputOptions([
             "-c:v", "copy",
             "-c:a", "aac",
