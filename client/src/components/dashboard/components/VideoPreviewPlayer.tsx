@@ -119,12 +119,7 @@ export function VideoPreviewPlayer({
         setIsPlaying(true);
         setIsFading(false);
         setTitleCardOpacity(1);
-        
-        // Pause background music when individual videos start playing
-        // so you can hear what contributors said clearly
-        if (bgMusicRef.current && !isCompiledPlayback) {
-          bgMusicRef.current.pause();
-        }
+        // Background music continues playing throughout at 6% volume
       }, 500);
     }, 1000);
   };
