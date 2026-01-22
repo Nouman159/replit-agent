@@ -110,8 +110,9 @@ export function VideoPreviewPlayer({
         setIsFading(false);
         setTitleCardOpacity(1);
         
-        // Start background music at 35% volume
-        if (bgMusicRef.current) {
+        // Only play background music for individual video previews (not compiled videos)
+        // Compiled videos already have music baked in at 6% volume during FFmpeg compilation
+        if (bgMusicRef.current && !(useValentineTemplate && compiledVideoUrl)) {
           bgMusicRef.current.currentTime = 0;
           bgMusicRef.current.volume = 0.06;
           bgMusicRef.current.play().catch(() => {});
