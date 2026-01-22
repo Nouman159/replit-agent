@@ -17,6 +17,7 @@ export default function CheckoutSuccess() {
   const [copied, setCopied] = useState(false);
   const [isCompiling, setIsCompiling] = useState(false);
   const [compilationStarted, setCompilationStarted] = useState(false);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -62,8 +63,11 @@ export default function CheckoutSuccess() {
       if (!response.ok) throw new Error("Failed to compile video");
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       setIsCompiling(false);
+      if (data.previewUrl) {
+        setLocalPreviewUrl(data.previewUrl);
+      }
       refetchProject();
       toast({
         title: "Video compiled!",
@@ -124,7 +128,7 @@ export default function CheckoutSuccess() {
 
   const displayProjectId = sessionData?.projectId || projectId;
   const displayPackageTier = sessionData?.packageTier || projectData?.packageTier;
-  const compiledVideoUrl = projectData?.compiledVideoUrl;
+  const compiledVideoUrl = localPreviewUrl || projectData?.compiledVideoUrl;
   const recipientName = projectData?.recipientFullName || projectData?.recipientName || "your loved one";
   const projectToken = projectData?.token;
 
