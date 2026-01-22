@@ -33,7 +33,12 @@ const objectStorageService = new ObjectStorageService();
 async function getLocalVideoPath(videoUrl: string, projectId: string, index: number): Promise<string> {
   // If it's a cloud storage path, download to temp file
   if (videoUrl.startsWith('/objects/')) {
-    const tempDir = path.join(uploadDir, projectId, 'temp_downloads');
+    // Ensure project directory and temp_downloads exist
+    const projectDir = path.join(uploadDir, projectId);
+    if (!fs.existsSync(projectDir)) {
+      fs.mkdirSync(projectDir, { recursive: true });
+    }
+    const tempDir = path.join(projectDir, 'temp_downloads');
     if (!fs.existsSync(tempDir)) {
       fs.mkdirSync(tempDir, { recursive: true });
     }
@@ -1259,8 +1264,14 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(400).json({ message: "No valid video files found" });
       }
 
+      // Ensure project upload directory exists
+      const projectUploadDir = path.join(uploadDir, projectId);
+      if (!fs.existsSync(projectUploadDir)) {
+        fs.mkdirSync(projectUploadDir, { recursive: true });
+      }
+
       const outputFilename = `preview-${Date.now()}.mp4`;
-      const outputPath = path.join(uploadDir, projectId, outputFilename);
+      const outputPath = path.join(projectUploadDir, outputFilename);
       const outputUrl = `/uploads/${projectId}/${outputFilename}`;
 
       // Download cloud videos and build input paths
