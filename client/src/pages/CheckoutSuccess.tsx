@@ -3,14 +3,14 @@ import { useLocation, Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, Loader2, Heart, ArrowRight, Download, Copy, Share2, Check, Play, ExternalLink, Sparkles } from "lucide-react";
+import { CheckCircle, Loader2, Heart, Download, Copy, Share2, Check, Play, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 
 export default function CheckoutSuccess() {
-  const [, setLocation] = useLocation();
+  const [location] = useLocation();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
@@ -353,40 +353,6 @@ export default function CheckoutSuccess() {
                 </div>
               )}
 
-              <div className="space-y-3 pt-2">
-                {displayProjectId && (
-                  <Button
-                    onClick={() => setLocation(`/project/${displayProjectId}`)}
-                    className="w-full bg-[#0B0B0B] dark:bg-white dark:text-[#0B0B0B] hover:bg-[#0B0B0B]/90 dark:hover:bg-white/90 text-white"
-                    data-testid="button-back-to-project"
-                  >
-                    Back to Your Project
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                )}
-
-                {projectToken && (
-                  <Button
-                    onClick={() => setLocation(`/preview/${projectToken}`)}
-                    variant="outline"
-                    className="w-full border-[#C9A36A]/30 hover:bg-[#C9A36A]/5"
-                    data-testid="button-view-gift"
-                  >
-                    <ExternalLink className="mr-2 h-4 w-4" />
-                    Preview Gift Experience
-                  </Button>
-                )}
-
-                <Link href="/">
-                  <Button
-                    variant="ghost"
-                    className="w-full text-muted-foreground hover:text-foreground"
-                    data-testid="button-go-home"
-                  >
-                    Go to Homepage
-                  </Button>
-                </Link>
-              </div>
             </CardContent>
           </Card>
         </motion.div>
