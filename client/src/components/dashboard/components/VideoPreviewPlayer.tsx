@@ -113,7 +113,7 @@ export function VideoPreviewPlayer({
         // Start background music at 35% volume
         if (bgMusicRef.current) {
           bgMusicRef.current.currentTime = 0;
-          bgMusicRef.current.volume = 0.15;
+          bgMusicRef.current.volume = 0.08;
           bgMusicRef.current.play().catch(() => {});
         }
       }, 500);
