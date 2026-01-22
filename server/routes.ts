@@ -1286,11 +1286,45 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         }
       }
       
-      // Background music track at 35% volume
+      // Get cover photo for the project's occasion type
+      const coverPhoto = await storage.getDefaultCoverPhotoByOccasion(project.occasionType);
+      let coverImagePath: string | null = null;
+      
+      if (coverPhoto && coverPhoto.imageUrl) {
+        // Download cover image if it's from cloud storage
+        const tempDir = path.join(projectUploadDir, 'temp_downloads');
+        if (!fs.existsSync(tempDir)) {
+          fs.mkdirSync(tempDir, { recursive: true });
+        }
+        
+        if (coverPhoto.imageUrl.startsWith('/objects/') || coverPhoto.imageUrl.startsWith('/public-objects/')) {
+          try {
+            const objectFile = await objectStorageService.getObjectEntityFile(coverPhoto.imageUrl);
+            const [buffer] = await objectFile.download();
+            coverImagePath = path.join(tempDir, 'cover_image.jpg');
+            fs.writeFileSync(coverImagePath, buffer);
+          } catch (e) {
+            console.log("Could not download cover image:", e);
+          }
+        }
+      }
+      
+      // Background music track at 6% volume
       const bgMusicPath = path.join(process.cwd(), 'attached_assets', 'g6a8wy6nki4mnehyeskzhydpgkcw_1769039430344.mp3');
+      
+      // Output dimensions: 9:16 vertical format (1080x1920)
+      const outWidth = 1080;
+      const outHeight = 1920;
       
       await new Promise<void>((resolve, reject) => {
         let command = ffmpeg();
+        let inputIndex = 0;
+        
+        // Add cover image as first input if available (for 2-second intro)
+        if (coverImagePath) {
+          command = command.input(coverImagePath).inputOptions(['-loop', '1', '-t', '2']);
+          inputIndex++;
+        }
         
         // Add all input video files
         inputPaths.forEach(inputPath => {
@@ -1300,13 +1334,38 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         // Add background music as last input
         command = command.input(bgMusicPath);
         
-        const musicInputIndex = inputPaths.length;
+        const musicInputIndex = (coverImagePath ? 1 : 0) + inputPaths.length;
         
-        // Build the filter complex string for concat + audio mixing
-        // First concat all video/audio streams, then apply 35% volume to music and mix
-        const filterInputs = inputPaths.map((_, i) => `[${i}:v:0][${i}:a:0]`).join("");
-        // Apply volume filter to music before mixing (6% for subtle background)
-        const filterComplex = `${filterInputs}concat=n=${inputPaths.length}:v=1:a=1[outv][concat_audio];[${musicInputIndex}:a]volume=0.06[musicv];[concat_audio][musicv]amix=inputs=2:duration=first[outa]`;
+        // Build filter complex for 9:16 output with cover intro
+        // Each video: scale to fit within 1080x1920, pad with black bars
+        let filterParts: string[] = [];
+        let concatInputs: string[] = [];
+        
+        // Cover image filter (if present): scale to 9:16, no audio needed (will use silent)
+        if (coverImagePath) {
+          filterParts.push(`[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30[cover]`);
+          filterParts.push(`anullsrc=channel_layout=stereo:sample_rate=44100,atrim=0:2[cover_audio]`);
+          concatInputs.push('[cover][cover_audio]');
+        }
+        
+        // Video filters: scale each to fit 9:16 with black padding
+        const videoStartIndex = coverImagePath ? 1 : 0;
+        for (let i = 0; i < inputPaths.length; i++) {
+          const idx = videoStartIndex + i;
+          filterParts.push(`[${idx}:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30[v${i}]`);
+          filterParts.push(`[${idx}:a]aformat=sample_rates=44100:channel_layouts=stereo[a${i}]`);
+          concatInputs.push(`[v${i}][a${i}]`);
+        }
+        
+        // Concat all segments
+        const totalSegments = (coverImagePath ? 1 : 0) + inputPaths.length;
+        filterParts.push(`${concatInputs.join('')}concat=n=${totalSegments}:v=1:a=1[outv][concat_audio]`);
+        
+        // Mix in background music at 6% volume
+        filterParts.push(`[${musicInputIndex}:a]volume=0.06[musicv]`);
+        filterParts.push(`[concat_audio][musicv]amix=inputs=2:duration=first[outa]`);
+        
+        const filterComplex = filterParts.join(';');
         
         command
           .complexFilter(filterComplex)
@@ -1316,7 +1375,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
             "-c:v", "libx264",
             "-c:a", "aac",
             "-preset", "fast",
-            "-crf", "23"
+            "-crf", "23",
+            "-s", `${outWidth}x${outHeight}`
           ])
           .output(outputPath)
           .on("end", () => resolve())
