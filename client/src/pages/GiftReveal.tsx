@@ -206,9 +206,9 @@ export default function GiftReveal() {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.3 }}
-                className="w-full max-w-2xl"
+                className="w-full max-w-md"
               >
-                <div className="relative rounded-2xl overflow-hidden bg-black shadow-2xl aspect-video">
+                <div className="relative rounded-2xl overflow-hidden bg-black shadow-2xl aspect-[9/16] max-h-[80vh]">
                   <video
                     ref={videoRef}
                     src={giftData.compiledVideoUrl}

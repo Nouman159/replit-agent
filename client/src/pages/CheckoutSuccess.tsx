@@ -260,7 +260,7 @@ export default function CheckoutSuccess() {
 
               {compiledVideoUrl && (
                 <div className="space-y-4">
-                  <div className="relative rounded-xl overflow-hidden bg-black aspect-video">
+                  <div className="relative rounded-xl overflow-hidden bg-black aspect-[9/16] max-h-[500px] mx-auto">
                     <video
                       src={compiledVideoUrl}
                       controls
