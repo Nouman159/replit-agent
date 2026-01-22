@@ -26,25 +26,37 @@ export default function CustomerReactionsSection() {
     queryKey: ["/api/reaction-videos"],
   });
 
-  const duplicatedVideos = [...reactionVideos, ...reactionVideos, ...reactionVideos];
   const cardWidth = 240 + 16;
   const singleSetWidth = reactionVideos.length * cardWidth;
+  const numDuplicates = 7;
+  const duplicatedVideos = reactionVideos.length > 0
+    ? Array(numDuplicates).fill(reactionVideos).flat()
+    : reactionVideos;
 
   const checkScrollPosition = () => {
-    if (scrollRef.current && reactionVideos.length > 0) {
-      const { scrollLeft } = scrollRef.current;
-      
-      if (scrollLeft >= singleSetWidth * 2) {
-        scrollRef.current.scrollLeft = scrollLeft - singleSetWidth;
-      } else if (scrollLeft < singleSetWidth * 0.5) {
-        scrollRef.current.scrollLeft = scrollLeft + singleSetWidth;
-      }
+    if (!scrollRef.current || reactionVideos.length === 0 || singleSetWidth === 0) return;
+    
+    const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
+    const maxScrollLeft = scrollWidth - clientWidth;
+    
+    if (maxScrollLeft <= singleSetWidth) return;
+    
+    const buffer = cardWidth * 2;
+    
+    if (scrollLeft >= maxScrollLeft - buffer) {
+      scrollRef.current.scrollLeft = scrollLeft - singleSetWidth;
+    } else if (scrollLeft <= buffer) {
+      scrollRef.current.scrollLeft = scrollLeft + singleSetWidth;
     }
   };
 
   useEffect(() => {
-    if (scrollRef.current && reactionVideos.length > 0) {
-      scrollRef.current.scrollLeft = singleSetWidth;
+    if (scrollRef.current && reactionVideos.length > 0 && singleSetWidth > 0) {
+      const { scrollWidth, clientWidth } = scrollRef.current;
+      const maxScrollLeft = scrollWidth - clientWidth;
+      const middleSetIndex = Math.floor(numDuplicates / 2);
+      const targetPosition = Math.min(middleSetIndex * singleSetWidth, maxScrollLeft / 2);
+      scrollRef.current.scrollLeft = targetPosition;
     }
   }, [reactionVideos, singleSetWidth]);
 
