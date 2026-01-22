@@ -296,6 +296,39 @@ export default function CheckoutSuccess() {
                       Share
                     </Button>
                   </div>
+
+                  {projectToken && (
+                    <div className="bg-gradient-to-r from-[#C9A36A]/10 to-[#C9A36A]/5 border border-[#C9A36A]/20 rounded-lg p-4">
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-10 h-10 rounded-full bg-[#C9A36A]/20 flex items-center justify-center">
+                          <Sparkles className="w-5 h-5 text-[#C9A36A]" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-[#0B0B0B] dark:text-foreground">
+                            Send as a Gift
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Share a special animated reveal experience
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        onClick={() => {
+                          const giftUrl = `${window.location.origin}/gift/${projectToken}`;
+                          navigator.clipboard.writeText(giftUrl);
+                          toast({
+                            title: "Gift link copied!",
+                            description: "Share this magical link with the recipient.",
+                          });
+                        }}
+                        className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+                        data-testid="button-copy-gift-link"
+                      >
+                        <Copy className="w-4 h-4 mr-2" />
+                        Copy Gift Link
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
 

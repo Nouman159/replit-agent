@@ -556,6 +556,42 @@ export async function registerRoutes(
     });
   });
 
+  // Gift reveal endpoint - returns compiled video for gift reveal page
+  app.get("/api/gift/:token", async (req, res) => {
+    try {
+      const token = req.params.token;
+      const project = await storage.getProjectByToken(token);
+      
+      if (!project) {
+        return res.status(404).json({ message: "Gift not found" });
+      }
+
+      // Only return gift data if project is paid
+      if (project.paymentStatus !== "paid") {
+        return res.status(404).json({ message: "Gift not available" });
+      }
+
+      // Get owner name
+      let ownerName = "Someone special";
+      if (project.ownerId) {
+        const owner = await storage.getProfileById(project.ownerId);
+        if (owner?.fullName) {
+          ownerName = owner.fullName;
+        }
+      }
+
+      res.json({
+        recipientName: project.recipientFullName,
+        occasionType: project.occasionType,
+        compiledVideoUrl: project.compiledVideoUrl,
+        ownerName,
+      });
+    } catch (err) {
+      console.error("Gift fetch error:", err);
+      res.status(500).json({ message: "Failed to fetch gift" });
+    }
+  });
+
   // Video upload endpoint
   app.post("/api/public/upload/:token", upload.single("video"), async (req, res) => {
     try {
@@ -1279,6 +1315,9 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
       // Clean up temp files
       cleanupTempDirectories(projectId);
+
+      // Save the compiled video URL to the project
+      await storage.updateProject(projectId, { compiledVideoUrl: outputUrl });
 
       res.json({ 
         previewUrl: outputUrl,
