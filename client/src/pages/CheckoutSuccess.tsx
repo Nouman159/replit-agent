@@ -267,7 +267,7 @@ export default function CheckoutSuccess() {
                       data-testid="button-download-video"
                     >
                       <Download className="w-4 h-4 mr-2" />
-                      Download
+                      Download Video
                     </Button>
                     <Button
                       onClick={handleShare}
