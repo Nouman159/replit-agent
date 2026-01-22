@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useLocation, Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, Loader2, Heart, ArrowRight, Download, Copy, Share2, Check, Play, ExternalLink, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
 import { useToast } from "@/hooks/use-toast";
+import { queryClient } from "@/lib/queryClient";
 
 export default function CheckoutSuccess() {
   const [, setLocation] = useLocation();
@@ -14,6 +15,8 @@ export default function CheckoutSuccess() {
   const [projectId, setProjectId] = useState<string | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [isCompiling, setIsCompiling] = useState(false);
+  const [compilationStarted, setCompilationStarted] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -40,7 +43,7 @@ export default function CheckoutSuccess() {
     enabled: !!sessionId,
   });
 
-  const { data: projectData, isLoading: projectLoading } = useQuery({
+  const { data: projectData, isLoading: projectLoading, refetch: refetchProject } = useQuery({
     queryKey: ["/api/projects", projectId],
     queryFn: async () => {
       if (!projectId) return null;
@@ -50,6 +53,44 @@ export default function CheckoutSuccess() {
     },
     enabled: !!projectId,
   });
+
+  const compileMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/projects/${id}/compile-preview`, {
+        method: "POST",
+      });
+      if (!response.ok) throw new Error("Failed to compile video");
+      return response.json();
+    },
+    onSuccess: () => {
+      setIsCompiling(false);
+      refetchProject();
+      toast({
+        title: "Video compiled!",
+        description: "Your video gift is ready to download.",
+      });
+    },
+    onError: () => {
+      setIsCompiling(false);
+      toast({
+        title: "Compilation failed",
+        description: "Please try again from your project dashboard.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  useEffect(() => {
+    if (projectData && !projectData.compiledVideoUrl && !compilationStarted && projectId) {
+      const submissions = projectData.submissions || [];
+      const hasVideos = submissions.some((s: any) => s.videoUrl);
+      if (hasVideos) {
+        setCompilationStarted(true);
+        setIsCompiling(true);
+        compileMutation.mutate(projectId);
+      }
+    }
+  }, [projectData, projectId, compilationStarted]);
 
   useEffect(() => {
     if (sessionData?.projectId && !projectId) {
@@ -254,41 +295,23 @@ export default function CheckoutSuccess() {
                 </div>
               )}
 
-              {shareUrl && (
-                <div className="space-y-3">
-                  <p className="text-sm text-muted-foreground text-center">
-                    Share this link with {recipientName} when you're ready:
+              {isCompiling && (
+                <div className="bg-[#C9A36A]/5 border border-[#C9A36A]/20 rounded-lg p-6 text-center">
+                  <Loader2 className="w-8 h-8 text-[#C9A36A] mx-auto mb-3 animate-spin" />
+                  <p className="text-sm font-medium text-[#0B0B0B] dark:text-foreground">
+                    Compiling your video gift...
                   </p>
-                  <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
-                    <input
-                      type="text"
-                      value={shareUrl}
-                      readOnly
-                      className="flex-1 bg-transparent text-sm text-foreground border-none outline-none"
-                      data-testid="input-share-link"
-                    />
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={handleCopyLink}
-                      className="shrink-0"
-                      data-testid="button-copy-link"
-                    >
-                      {copied ? (
-                        <Check className="w-4 h-4 text-green-500" />
-                      ) : (
-                        <Copy className="w-4 h-4" />
-                      )}
-                    </Button>
-                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    This may take a moment
+                  </p>
                 </div>
               )}
 
-              {!compiledVideoUrl && (
+              {!compiledVideoUrl && !isCompiling && (
                 <div className="bg-[#C9A36A]/5 border border-[#C9A36A]/20 rounded-lg p-4 text-center">
                   <Sparkles className="w-6 h-6 text-[#C9A36A] mx-auto mb-2" />
                   <p className="text-sm text-muted-foreground">
-                    You can compile your video gift from your project dashboard when all videos are in. We'll notify you via text with updates!
+                    Your video will be compiled automatically once contributors submit their videos. We'll notify you via text with updates!
                   </p>
                 </div>
               )}
