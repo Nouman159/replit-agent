@@ -44,6 +44,8 @@ export const projects = pgTable("projects", {
   partyMode: boolean("party_mode").default(false),
   useValentineTemplate: boolean("use_valentine_template").default(false),
   compiledVideoUrl: text("compiled_video_url"),
+  lastCompiledAt: timestamp("last_compiled_at"),
+  compiledSubmissionCount: integer("compiled_submission_count").default(0),
   expectedContributors: integer("expected_contributors"),
   status: projectStatusEnum("status").default("collecting"),
   packageTier: packageTierEnum("package_tier"),
