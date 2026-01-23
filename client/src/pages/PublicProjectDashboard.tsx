@@ -39,6 +39,7 @@ interface ProjectData {
     useValentineTemplate: boolean;
     status: string;
     compiledVideoUrl: string | null;
+    compiledSubmissionCount: number | null;
   };
   hasSubmitted: boolean;
   submissionCount: number;
@@ -370,6 +371,7 @@ export default function PublicProjectDashboard() {
                   theme={theme}
                   useValentineTemplate={project.useValentineTemplate || false}
                   compiledVideoUrl={project.compiledVideoUrl}
+                  compiledSubmissionCount={project.compiledSubmissionCount}
                   projectId={project.id}
                 />
               </GiftWrapAnimation>

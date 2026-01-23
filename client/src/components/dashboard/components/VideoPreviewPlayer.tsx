@@ -53,6 +53,7 @@ interface VideoPreviewPlayerProps {
   };
   useValentineTemplate?: boolean;
   compiledVideoUrl?: string | null;
+  compiledSubmissionCount?: number | null;
   projectId?: string;
 }
 
@@ -65,6 +66,7 @@ export function VideoPreviewPlayer({
   theme,
   useValentineTemplate,
   compiledVideoUrl,
+  compiledSubmissionCount,
   projectId,
 }: VideoPreviewPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -133,8 +135,17 @@ export function VideoPreviewPlayer({
   const handlePlay = () => {
     if (!canPlay) return;
     
-    // Always recompile to ensure all submissions are included
-    if (projectId) {
+    // Check if we have a cached compiled video that's up-to-date
+    const isCompiledUpToDate = effectiveCompiledUrl && 
+      compiledSubmissionCount !== null && 
+      compiledSubmissionCount !== undefined &&
+      compiledSubmissionCount === videosWithUrls.length;
+    
+    if (isCompiledUpToDate) {
+      // Use cached compiled video
+      startPlayback();
+    } else if (projectId) {
+      // Need to compile (new submissions added)
       compileMutation.mutate();
     }
   };

@@ -1404,11 +1404,16 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       // Clean up temp files
       cleanupTempDirectories(projectId);
 
-      // Save the compiled video URL to the project
-      await storage.updateProject(projectId, { compiledVideoUrl: outputUrl });
+      // Save the compiled video URL and submission count to the project
+      await storage.updateProject(projectId, { 
+        compiledVideoUrl: outputUrl,
+        lastCompiledAt: new Date(),
+        compiledSubmissionCount: validSubmissions.length
+      });
 
       res.json({ 
         previewUrl: outputUrl,
+        compiledVideoUrl: outputUrl,
         videoCount: validSubmissions.length 
       });
     } catch (err) {
@@ -1591,11 +1596,16 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       // Clean up temp directories (including downloaded cloud videos)
       cleanupTempDirectories(projectId);
 
-      // Save compiled video URL to project
-      await storage.updateProject(projectId, { compiledVideoUrl: outputUrl });
+      // Save compiled video URL and submission count to project
+      await storage.updateProject(projectId, { 
+        compiledVideoUrl: outputUrl,
+        lastCompiledAt: new Date(),
+        compiledSubmissionCount: validSubmissions.length
+      });
 
       res.json({ 
         previewUrl: outputUrl,
+        compiledVideoUrl: outputUrl,
         videoCount: validSubmissions.length,
         totalDuration: totalVideoDuration
       });
