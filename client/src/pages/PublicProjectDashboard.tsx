@@ -370,6 +370,7 @@ export default function PublicProjectDashboard() {
                   theme={theme}
                   useValentineTemplate={project.useValentineTemplate || false}
                   compiledVideoUrl={project.compiledVideoUrl}
+                  projectId={project.id}
                 />
               </GiftWrapAnimation>
             </div>

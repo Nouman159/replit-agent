@@ -2,8 +2,8 @@ import React, { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Video, Play, Edit3 } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { Video, Play, Edit3, Loader2 } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 
 function generateOccasionMessage(occasionType: string | null, recipientName: string): string {
@@ -53,6 +53,7 @@ interface VideoPreviewPlayerProps {
   };
   useValentineTemplate?: boolean;
   compiledVideoUrl?: string | null;
+  projectId?: string;
 }
 
 export function VideoPreviewPlayer({
@@ -64,6 +65,7 @@ export function VideoPreviewPlayer({
   theme,
   useValentineTemplate,
   compiledVideoUrl,
+  projectId,
 }: VideoPreviewPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentVideoIndex, setCurrentVideoIndex] = useState(-1);
@@ -71,12 +73,33 @@ export function VideoPreviewPlayer({
   const [isFading, setIsFading] = useState(false);
   const [titleCardOpacity, setTitleCardOpacity] = useState(1);
   const [playingCompiled, setPlayingCompiled] = useState(false);
+  const [localCompiledUrl, setLocalCompiledUrl] = useState<string | null>(null);
   const videoRef = React.useRef<HTMLVideoElement>(null);
+  const queryClient = useQueryClient();
 
   // Fetch default cover photo for this occasion type
   const { data: defaultCoverPhoto } = useQuery<{ imageUrl: string } | null>({
     queryKey: [`/api/default-cover-photos/${encodeURIComponent(occasionType || '')}`],
     enabled: !!occasionType && !cardImage,
+  });
+
+  // Mutation to compile video when play is clicked
+  const compileMutation = useMutation({
+    mutationFn: async () => {
+      if (!projectId) throw new Error("No project ID");
+      const endpoint = useValentineTemplate 
+        ? `/api/projects/${projectId}/compile-valentine`
+        : `/api/projects/${projectId}/compile-preview`;
+      const response = await fetch(endpoint, { method: "POST" });
+      if (!response.ok) throw new Error("Failed to compile");
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setLocalCompiledUrl(data.compiledVideoUrl);
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId] });
+      // Start playing after compilation
+      startPlayback();
+    },
   });
 
   const videosWithUrls = submissions.filter(s => s.videoUrl);
@@ -85,11 +108,13 @@ export function VideoPreviewPlayer({
   // Use custom card image, then default cover for occasion, then static fallback
   const displayImage = cardImage || defaultCoverPhoto?.imageUrl || defaultTitleCard;
   
-  // Can only play if there's a compiled video (which has background music baked in)
-  const canPlay = Boolean(compiledVideoUrl);
+  // Use local compiled URL or prop
+  const effectiveCompiledUrl = localCompiledUrl || compiledVideoUrl;
+  
+  // Can play if there are videos to compile or already compiled
+  const canPlay = videosWithUrls.length > 0;
 
-  const handlePlay = () => {
-    if (!canPlay) return;
+  const startPlayback = () => {
     setIsFading(true);
     setPlayingCompiled(true);
     
@@ -101,9 +126,20 @@ export function VideoPreviewPlayer({
         setIsPlaying(true);
         setIsFading(false);
         setTitleCardOpacity(1);
-        // Background music is baked into compiled videos via FFmpeg
       }, 500);
     }, 1000);
+  };
+
+  const handlePlay = () => {
+    if (!canPlay) return;
+    
+    // If already compiled, play directly
+    if (effectiveCompiledUrl) {
+      startPlayback();
+    } else if (projectId) {
+      // Otherwise, compile first then play
+      compileMutation.mutate();
+    }
   };
 
   const handleVideoEnd = () => {
@@ -158,12 +194,14 @@ export function VideoPreviewPlayer({
                 <div className="text-center px-4 relative z-10 bg-black/40 py-6 px-6 rounded-xl backdrop-blur-sm">
                   <p className="text-sm text-white/80 transition-all duration-300">No videos submitted for preview yet</p>
                 </div>
-              ) : !compiledVideoUrl ? (
-                <div className="text-center px-4 relative z-10 bg-black/40 py-6 px-6 rounded-xl backdrop-blur-sm">
-                  <p className="text-sm text-white/80 transition-all duration-300">
-                    {videosWithUrls.length} video{videosWithUrls.length > 1 ? 's' : ''} ready
-                  </p>
-                  <p className="text-xs text-white/60 mt-1">Compile to preview with music</p>
+              ) : compileMutation.isPending ? (
+                <div className="flex flex-col items-center gap-3">
+                  <div className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
+                    <Loader2 className="w-6 h-6 animate-spin text-[#0B0B0B]" />
+                  </div>
+                  <div className="bg-black/50 backdrop-blur-sm px-3 py-1.5 rounded-full">
+                    <p className="text-xs text-white/80">Compiling video...</p>
+                  </div>
                 </div>
               ) : (
                 canPlay && !isFading && (
@@ -183,19 +221,10 @@ export function VideoPreviewPlayer({
             </div>
         ) : (
           <>
-            {playingCompiled && compiledVideoUrl ? (
+            {playingCompiled && effectiveCompiledUrl && (
               <video
                 ref={videoRef}
-                src={compiledVideoUrl}
-                className="absolute inset-0 w-full h-full object-cover"
-                onEnded={handleVideoEnd}
-                playsInline
-                data-testid="video-preview-player"
-              />
-            ) : currentVideoIndex >= 0 && videosWithUrls[currentVideoIndex]?.videoUrl && (
-              <video
-                ref={videoRef}
-                src={videosWithUrls[currentVideoIndex].videoUrl}
+                src={effectiveCompiledUrl}
                 className="absolute inset-0 w-full h-full object-cover"
                 onEnded={handleVideoEnd}
                 playsInline

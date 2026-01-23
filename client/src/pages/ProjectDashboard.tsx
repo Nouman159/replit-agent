@@ -1444,6 +1444,7 @@ export default function ProjectDashboard() {
                   theme={theme}
                   useValentineTemplate={project.useValentineTemplate || false}
                   compiledVideoUrl={project.compiledVideoUrl}
+                  projectId={id}
                 />
               </GiftWrapAnimation>
               <input
