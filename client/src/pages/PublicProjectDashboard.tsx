@@ -271,22 +271,14 @@ export default function PublicProjectDashboard() {
                       onClick={() => setSelectedVideo(video)}
                       data-testid={`video-thumbnail-${video.id}`}
                     >
-                      {video.thumbnailUrl ? (
-                        <img 
-                          src={video.thumbnailUrl} 
-                          alt={`Video by ${video.contributorName}`}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-purple-600 to-pink-500 flex flex-col items-center justify-center">
-                          <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center mb-2">
-                            <Play className="w-8 h-8 text-white ml-1" />
-                          </div>
-                          <p className="text-white text-sm font-medium text-center px-2">
-                            {video.contributorName}
-                          </p>
+                      <div className="w-full h-full bg-gradient-to-br from-purple-600 to-pink-500 flex flex-col items-center justify-center">
+                        <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center mb-2">
+                          <Play className="w-8 h-8 text-white ml-1" />
                         </div>
-                      )}
+                        <p className="text-white text-sm font-medium text-center px-2">
+                          {video.contributorName}
+                        </p>
+                      </div>
                       <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                         <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center">
                           <Play className="w-6 h-6 text-[#0B0B0B] ml-1" />
