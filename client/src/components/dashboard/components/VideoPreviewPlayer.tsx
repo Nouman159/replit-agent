@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Video, Play, Edit3, Loader2 } from "lucide-react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Play, Edit3 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 
 function generateOccasionMessage(occasionType: string | null, recipientName: string): string {
@@ -70,55 +70,26 @@ export function VideoPreviewPlayer({
   projectId,
 }: VideoPreviewPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentVideoIndex, setCurrentVideoIndex] = useState(-1);
+  const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
   const [showTitleCard, setShowTitleCard] = useState(true);
   const [isFading, setIsFading] = useState(false);
   const [titleCardOpacity, setTitleCardOpacity] = useState(1);
-  const [playingCompiled, setPlayingCompiled] = useState(false);
-  const [localCompiledUrl, setLocalCompiledUrl] = useState<string | null>(null);
   const videoRef = React.useRef<HTMLVideoElement>(null);
-  const queryClient = useQueryClient();
 
-  // Fetch default cover photo for this occasion type
   const { data: defaultCoverPhoto } = useQuery<{ imageUrl: string } | null>({
     queryKey: [`/api/default-cover-photos/${encodeURIComponent(occasionType || '')}`],
     enabled: !!occasionType && !cardImage,
   });
 
-  // Mutation to compile video when play is clicked
-  const compileMutation = useMutation({
-    mutationFn: async () => {
-      if (!projectId) throw new Error("No project ID");
-      const endpoint = useValentineTemplate 
-        ? `/api/projects/${projectId}/compile-valentine`
-        : `/api/projects/${projectId}/compile-preview`;
-      const response = await fetch(endpoint, { method: "POST" });
-      if (!response.ok) throw new Error("Failed to compile");
-      return response.json();
-    },
-    onSuccess: (data) => {
-      setLocalCompiledUrl(data.compiledVideoUrl);
-      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId] });
-      // Start playing after compilation
-      startPlayback();
-    },
-  });
-
   const videosWithUrls = submissions.filter(s => s.videoUrl);
   const occasionMessage = generateOccasionMessage(occasionType, recipientName);
-  
-  // Use custom card image, then default cover for occasion, then static fallback
   const displayImage = cardImage || defaultCoverPhoto?.imageUrl || defaultTitleCard;
-  
-  // Use local compiled URL or prop
-  const effectiveCompiledUrl = localCompiledUrl || compiledVideoUrl;
-  
-  // Can play if there are videos to compile or already compiled
   const canPlay = videosWithUrls.length > 0;
 
-  const startPlayback = () => {
+  const handlePlay = () => {
+    if (!canPlay) return;
+    
     setIsFading(true);
-    setPlayingCompiled(true);
     
     setTimeout(() => {
       setTitleCardOpacity(0);
@@ -126,49 +97,27 @@ export function VideoPreviewPlayer({
       setTimeout(() => {
         setShowTitleCard(false);
         setIsPlaying(true);
+        setCurrentVideoIndex(0);
         setIsFading(false);
         setTitleCardOpacity(1);
       }, 500);
     }, 1000);
   };
 
-  const handlePlay = () => {
-    if (!canPlay) return;
-    
-    // Check if we have a cached compiled video that's up-to-date
-    const isCompiledUpToDate = effectiveCompiledUrl && 
-      compiledSubmissionCount !== null && 
-      compiledSubmissionCount !== undefined &&
-      compiledSubmissionCount === videosWithUrls.length;
-    
-    if (isCompiledUpToDate) {
-      // Use cached compiled video
-      startPlayback();
-    } else if (projectId) {
-      // Need to compile (new submissions added)
-      compileMutation.mutate();
-    }
-  };
-
   const handleVideoEnd = () => {
-    if (playingCompiled) {
-      setIsPlaying(false);
-      setShowTitleCard(true);
-      setPlayingCompiled(false);
-    } else if (currentVideoIndex < videosWithUrls.length - 1) {
+    if (currentVideoIndex < videosWithUrls.length - 1) {
       setCurrentVideoIndex(currentVideoIndex + 1);
     } else {
       setIsPlaying(false);
       setShowTitleCard(true);
-      setCurrentVideoIndex(-1);
+      setCurrentVideoIndex(0);
     }
   };
 
   const handleStop = () => {
     setIsPlaying(false);
     setShowTitleCard(true);
-    setCurrentVideoIndex(-1);
-    setPlayingCompiled(false);
+    setCurrentVideoIndex(0);
     setIsFading(false);
     setTitleCardOpacity(1);
     if (videoRef.current) {
@@ -180,7 +129,9 @@ export function VideoPreviewPlayer({
     if (isPlaying && videoRef.current) {
       videoRef.current.play().catch(() => {});
     }
-  }, [isPlaying, playingCompiled, currentVideoIndex]);
+  }, [isPlaying, currentVideoIndex]);
+
+  const currentVideo = videosWithUrls[currentVideoIndex];
 
   return (
     <Card className={`overflow-hidden border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
@@ -202,15 +153,6 @@ export function VideoPreviewPlayer({
                 <div className="text-center px-4 relative z-10 bg-black/40 py-6 px-6 rounded-xl backdrop-blur-sm">
                   <p className="text-sm text-white/80 transition-all duration-300">No videos submitted for preview yet</p>
                 </div>
-              ) : compileMutation.isPending ? (
-                <div className="flex flex-col items-center gap-3">
-                  <div className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
-                    <Loader2 className="w-6 h-6 animate-spin text-[#0B0B0B]" />
-                  </div>
-                  <div className="bg-black/50 backdrop-blur-sm px-3 py-1.5 rounded-full">
-                    <p className="text-xs text-white/80">Compiling video...</p>
-                  </div>
-                </div>
               ) : (
                 canPlay && !isFading && (
                   <Button 
@@ -229,10 +171,11 @@ export function VideoPreviewPlayer({
             </div>
         ) : (
           <>
-            {playingCompiled && effectiveCompiledUrl && (
+            {currentVideo && (
               <video
                 ref={videoRef}
-                src={effectiveCompiledUrl}
+                key={currentVideo.id}
+                src={currentVideo.videoUrl}
                 className="absolute inset-0 w-full h-full object-cover"
                 onEnded={handleVideoEnd}
                 playsInline
@@ -241,20 +184,12 @@ export function VideoPreviewPlayer({
             )}
             
             <div className="absolute top-4 left-4 right-4 flex justify-between z-20">
-              {playingCompiled ? (
-                <Badge className="bg-black/60 text-white border-0">
-                  Final Video
-                </Badge>
-              ) : (
-                <>
-                  <Badge className="bg-black/60 text-white border-0">
-                    {currentVideoIndex + 1} / {videosWithUrls.length}
-                  </Badge>
-                  <Badge className="bg-black/60 text-white border-0">
-                    {videosWithUrls[currentVideoIndex]?.contributorName}
-                  </Badge>
-                </>
-              )}
+              <Badge className="bg-black/60 text-white border-0">
+                {currentVideoIndex + 1} / {videosWithUrls.length}
+              </Badge>
+              <Badge className="bg-black/60 text-white border-0">
+                {currentVideo?.contributorName}
+              </Badge>
             </div>
             
             <div className="absolute bottom-4 right-4 z-20">
