@@ -8,9 +8,12 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { Loader2, Calendar, ArrowRight, ArrowLeft, Heart, Check, Gift } from "lucide-react";
+import { Loader2, Calendar as CalendarIcon, ArrowRight, ArrowLeft, Heart, Check, Gift } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { format } from "date-fns";
 
 const OCCASION_OPTIONS = [
   "Birthday",
@@ -273,7 +276,7 @@ export default function CreateProject() {
                   >
                     <div className="text-center">
                       <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
-                        <Calendar className="w-8 h-8 text-white" />
+                        <CalendarIcon className="w-8 h-8 text-white" />
                       </div>
                       <p className="text-sm text-muted-foreground mb-2">Step 3 of 3</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">When do you need it?</h1>
@@ -286,18 +289,38 @@ export default function CreateProject() {
                       control={form.control}
                       name="deliveryDeadline"
                       render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <div className="relative">
-                              <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                              <Input
-                                type="date"
-                                {...field}
-                                className="h-14 text-lg text-center pl-12 border-2 rounded-xl"
-                                data-testid="input-deadline"
+                        <FormItem className="flex flex-col items-center">
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant="outline"
+                                  className="w-full h-14 text-lg border-2 rounded-xl justify-start pl-4"
+                                  data-testid="input-deadline"
+                                >
+                                  <CalendarIcon className="mr-3 h-5 w-5 text-muted-foreground" />
+                                  {field.value ? (
+                                    format(new Date(field.value), "MMMM d, yyyy")
+                                  ) : (
+                                    <span className="text-muted-foreground">Pick a date</span>
+                                  )}
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="center">
+                              <Calendar
+                                mode="single"
+                                selected={field.value ? new Date(field.value) : undefined}
+                                onSelect={(date) => {
+                                  if (date) {
+                                    field.onChange(format(date, "yyyy-MM-dd"));
+                                  }
+                                }}
+                                disabled={(date) => date < new Date()}
+                                initialFocus
                               />
-                            </div>
-                          </FormControl>
+                            </PopoverContent>
+                          </Popover>
                           <FormMessage className="text-center" />
                         </FormItem>
                       )}
