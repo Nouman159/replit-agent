@@ -18,7 +18,6 @@ import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_inte
 import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue } from "./jobs";
-import { queueBackgroundCompile } from "./backgroundCompile";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
@@ -723,9 +722,6 @@ export async function registerRoutes(
       
       console.log(`[Vocal] New submission for ${project.recipientFullName} from ${contributorName}`);
 
-      // Queue background compilation
-      queueBackgroundCompile(project.id);
-
       res.status(201).json({
         ...submission,
         galleryAccessToken: submission.id
@@ -814,11 +810,6 @@ export async function registerRoutes(
         displayOrder,
       });
 
-      // Queue background compilation if a video was uploaded
-      if (isVideo) {
-        queueBackgroundCompile(projectId);
-      }
-
       res.status(201).json(submission);
     } catch (err) {
       console.error("Dashboard upload error:", err);
@@ -869,11 +860,6 @@ export async function registerRoutes(
         displayOrder,
       });
 
-      // Queue background compilation if a video was uploaded
-      if (videoUrl || videoPath) {
-        queueBackgroundCompile(projectId);
-      }
-
       res.status(201).json(submission);
     } catch (err) {
       console.error("Dashboard submission error:", err);
@@ -922,9 +908,6 @@ export async function registerRoutes(
       });
       
       console.log(`[Email] New submission for ${project.recipientFullName} from ${contributorName}`);
-
-      // Queue background compilation
-      queueBackgroundCompile(project.id);
 
       // Return submission with galleryAccessToken (submission ID) for gallery access
       res.status(201).json({
