@@ -133,11 +133,8 @@ export function VideoPreviewPlayer({
   const handlePlay = () => {
     if (!canPlay) return;
     
-    // If already compiled, play directly
-    if (effectiveCompiledUrl) {
-      startPlayback();
-    } else if (projectId) {
-      // Otherwise, compile first then play
+    // Always recompile to ensure all submissions are included
+    if (projectId) {
       compileMutation.mutate();
     }
   };
