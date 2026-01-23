@@ -29,7 +29,7 @@ export interface IStorage {
   createProject(project: InsertProject, ownerId: string): Promise<Project>;
   createDraftProject(project: InsertProject): Promise<Project>;
   claimDraftProject(projectId: string, ownerId: string): Promise<Project | undefined>;
-  updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'expectedContributors'>>): Promise<Project | undefined>;
+  updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'lastCompiledAt' | 'compiledSubmissionCount' | 'expectedContributors'>>): Promise<Project | undefined>;
   getProject(id: string): Promise<Project | undefined>;
   getProjectsByOwnerId(ownerId: string): Promise<Project[]>;
   getProjectByToken(token: string): Promise<Project | undefined>;
@@ -213,7 +213,7 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(projects).where(eq(projects.ownerId, ownerId)).orderBy(desc(projects.createdAt));
   }
 
-  async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'expectedContributors'>>): Promise<Project | undefined> {
+  async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'lastCompiledAt' | 'compiledSubmissionCount' | 'expectedContributors'>>): Promise<Project | undefined> {
     const updateData: Record<string, any> = {};
     
     if (updates.recipientFullName !== undefined) {
@@ -242,6 +242,12 @@ export class DatabaseStorage implements IStorage {
     }
     if (updates.compiledVideoUrl !== undefined) {
       updateData.compiledVideoUrl = updates.compiledVideoUrl;
+    }
+    if (updates.lastCompiledAt !== undefined) {
+      updateData.lastCompiledAt = updates.lastCompiledAt;
+    }
+    if (updates.compiledSubmissionCount !== undefined) {
+      updateData.compiledSubmissionCount = updates.compiledSubmissionCount;
     }
     if (updates.expectedContributors !== undefined) {
       updateData.expectedContributors = updates.expectedContributors;
