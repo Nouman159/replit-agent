@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Video, Play, Edit3 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
-import bgMusicUrl from "@assets/g6a8wy6nki4mnehyeskzhydpgkcw_1769039430344.mp3";
 
 function generateOccasionMessage(occasionType: string | null, recipientName: string): string {
   const name = recipientName ? recipientName.split(' ')[0] : "You";
@@ -73,7 +72,6 @@ export function VideoPreviewPlayer({
   const [titleCardOpacity, setTitleCardOpacity] = useState(1);
   const [playingCompiled, setPlayingCompiled] = useState(false);
   const videoRef = React.useRef<HTMLVideoElement>(null);
-  const bgMusicRef = React.useRef<HTMLAudioElement>(null);
 
   // Fetch default cover photo for this occasion type
   const { data: defaultCoverPhoto } = useQuery<{ imageUrl: string } | null>({
@@ -87,29 +85,13 @@ export function VideoPreviewPlayer({
   // Use custom card image, then default cover for occasion, then static fallback
   const displayImage = cardImage || defaultCoverPhoto?.imageUrl || defaultTitleCard;
   
-  const canPlay = useValentineTemplate 
-    ? Boolean(compiledVideoUrl) 
-    : videosWithUrls.length > 0;
+  // Can only play if there's a compiled video (which has background music baked in)
+  const canPlay = Boolean(compiledVideoUrl);
 
   const handlePlay = () => {
     if (!canPlay) return;
     setIsFading(true);
-    
-    const isCompiledPlayback = useValentineTemplate && compiledVideoUrl;
-    
-    if (isCompiledPlayback) {
-      setPlayingCompiled(true);
-    } else {
-      setCurrentVideoIndex(0);
-    }
-    
-    // Start background music during title card intro (only for individual video previews)
-    // Compiled videos already have music baked in at 6% volume
-    if (bgMusicRef.current && !isCompiledPlayback) {
-      bgMusicRef.current.currentTime = 0;
-      bgMusicRef.current.volume = 0.06;
-      bgMusicRef.current.play().catch(() => {});
-    }
+    setPlayingCompiled(true);
     
     setTimeout(() => {
       setTitleCardOpacity(0);
@@ -119,7 +101,7 @@ export function VideoPreviewPlayer({
         setIsPlaying(true);
         setIsFading(false);
         setTitleCardOpacity(1);
-        // Background music continues playing throughout at 6% volume
+        // Background music is baked into compiled videos via FFmpeg
       }, 500);
     }, 1000);
   };
@@ -129,22 +111,12 @@ export function VideoPreviewPlayer({
       setIsPlaying(false);
       setShowTitleCard(true);
       setPlayingCompiled(false);
-      // Stop background music
-      if (bgMusicRef.current) {
-        bgMusicRef.current.pause();
-        bgMusicRef.current.currentTime = 0;
-      }
     } else if (currentVideoIndex < videosWithUrls.length - 1) {
       setCurrentVideoIndex(currentVideoIndex + 1);
     } else {
       setIsPlaying(false);
       setShowTitleCard(true);
       setCurrentVideoIndex(-1);
-      // Stop background music
-      if (bgMusicRef.current) {
-        bgMusicRef.current.pause();
-        bgMusicRef.current.currentTime = 0;
-      }
     }
   };
 
@@ -157,11 +129,6 @@ export function VideoPreviewPlayer({
     setTitleCardOpacity(1);
     if (videoRef.current) {
       videoRef.current.pause();
-    }
-    // Stop background music
-    if (bgMusicRef.current) {
-      bgMusicRef.current.pause();
-      bgMusicRef.current.currentTime = 0;
     }
   };
 
@@ -191,15 +158,23 @@ export function VideoPreviewPlayer({
                 <div className="text-center px-4 relative z-10 bg-black/40 py-6 px-6 rounded-xl backdrop-blur-sm">
                   <p className="text-sm text-white/80 transition-all duration-300">No videos submitted for preview yet</p>
                 </div>
+              ) : !compiledVideoUrl ? (
+                <div className="text-center px-4 relative z-10 bg-black/40 py-6 px-6 rounded-xl backdrop-blur-sm">
+                  <p className="text-sm text-white/80 transition-all duration-300">
+                    {videosWithUrls.length} video{videosWithUrls.length > 1 ? 's' : ''} ready
+                  </p>
+                  <p className="text-xs text-white/60 mt-1">Compile to preview with music</p>
+                </div>
               ) : (
                 canPlay && !isFading && (
                   <Button 
-                    size="lg"
-                    className="rounded-full shadow-lg bg-white/90 text-[#0B0B0B] hover:bg-white w-14 h-14"
+                    size="icon"
+                    variant="secondary"
+                    className="rounded-full shadow-lg"
                     onClick={handlePlay}
                     data-testid="button-play-preview"
                   >
-                    <Play className="w-6 h-6 ml-1" fill="#0B0B0B" />
+                    <Play className="w-5 h-5 ml-0.5" />
                   </Button>
                 )
               )}
@@ -231,7 +206,7 @@ export function VideoPreviewPlayer({
             <div className="absolute top-4 left-4 right-4 flex justify-between z-20">
               {playingCompiled ? (
                 <Badge className="bg-black/60 text-white border-0">
-                  Valentine Video
+                  Final Video
                 </Badge>
               ) : (
                 <>
@@ -260,7 +235,6 @@ export function VideoPreviewPlayer({
         )}
         </div>
       </div>
-      <audio ref={bgMusicRef} src={bgMusicUrl} loop preload="auto" />
     </Card>
   );
 }
