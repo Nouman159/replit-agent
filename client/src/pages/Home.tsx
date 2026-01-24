@@ -141,12 +141,6 @@ export default function Home() {
       <header className="fixed top-0 left-0 right-0 z-50 bg-[#0a1628]/95 backdrop-blur-md border-b border-cyan-500/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-              <Heart className="w-4 h-4 text-white fill-white" />
-            </div>
-            <span className="text-xl font-semibold tracking-tight text-white" data-testid="logo-header">
-              103Legacy
-            </span>
           </div>
           <div className="flex items-center gap-3">
             <Button 
