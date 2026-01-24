@@ -133,7 +133,7 @@ export default function CustomerReactionsSection() {
     return (
       <section className="py-16 px-4">
         <div className="max-w-6xl mx-auto text-center">
-          <Loader2 className="w-8 h-8 animate-spin text-cyan-400 mx-auto" />
+          <Loader2 className="w-8 h-8 animate-spin text-stone-400 mx-auto" />
         </div>
       </section>
     );
@@ -150,7 +150,7 @@ export default function CustomerReactionsSection() {
           <Button
             size="icon"
             variant="ghost"
-            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-[#0f1c30]/90 backdrop-blur-sm shadow-lg rounded-full text-gray-300 hover:text-cyan-400"
+            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 backdrop-blur-sm shadow-lg rounded-full text-stone-500 hover:text-stone-800"
             onClick={() => scroll("left")}
             data-testid="button-scroll-left"
           >
@@ -212,7 +212,7 @@ export default function CustomerReactionsSection() {
                         
                         {video.videoUrl && (
                           <div className="absolute inset-0 flex items-center justify-center">
-                            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30 transition-transform duration-200 group-hover:scale-110">
+                            <div className="w-14 h-14 rounded-full bg-stone-800/90 flex items-center justify-center shadow-lg transition-transform duration-200 group-hover:scale-110">
                               <Play className="w-6 h-6 text-white fill-white ml-1" />
                             </div>
                           </div>
@@ -244,7 +244,7 @@ export default function CustomerReactionsSection() {
           <Button
             size="icon"
             variant="ghost"
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-[#0f1c30]/90 backdrop-blur-sm shadow-lg rounded-full text-gray-300 hover:text-cyan-400"
+            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 backdrop-blur-sm shadow-lg rounded-full text-stone-500 hover:text-stone-800"
             onClick={() => scroll("right")}
             data-testid="button-scroll-right"
           >

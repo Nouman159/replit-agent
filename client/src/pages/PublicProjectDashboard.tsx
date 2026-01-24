@@ -100,10 +100,10 @@ export default function PublicProjectDashboard() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0a1628]">
+      <div className="min-h-screen flex items-center justify-center bg-stone-50">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-gray-400">Loading project...</p>
+          <div className="w-12 h-12 border-4 border-stone-300 border-t-stone-600 rounded-full animate-spin" />
+          <p className="text-stone-500">Loading project...</p>
         </div>
       </div>
     );
@@ -111,16 +111,16 @@ export default function PublicProjectDashboard() {
 
   if (error || !projectData) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0a1628]">
-        <Card className="max-w-md mx-4 bg-[#0f1c30] border-cyan-500/20">
+      <div className="min-h-screen flex items-center justify-center bg-stone-50">
+        <Card className="max-w-md mx-4 bg-white border-stone-100">
           <CardContent className="pt-6 text-center">
-            <Heart className="w-12 h-12 mx-auto mb-4 text-gray-500" />
-            <h2 className="text-xl font-semibold mb-2 text-white">Project Not Found</h2>
-            <p className="text-gray-400 mb-4">
+            <Heart className="w-12 h-12 mx-auto mb-4 text-stone-300" />
+            <h2 className="text-xl font-medium mb-2 text-stone-800">Project Not Found</h2>
+            <p className="text-stone-500 mb-4">
               This project may have been removed or the link is invalid.
             </p>
             <Link href="/">
-              <Button className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white">
+              <Button className="bg-stone-800 hover:bg-stone-700 text-white rounded-full">
                 Go Home
               </Button>
             </Link>
@@ -145,22 +145,17 @@ export default function PublicProjectDashboard() {
   const submittedCount = submissionCount || 0;
 
   return (
-    <div className="min-h-screen bg-[#0a1628]">
+    <div className="min-h-screen bg-stone-50">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-cyan-500/10 bg-[#0a1628]/95 backdrop-blur-lg">
+      <header className="sticky top-0 z-30 border-b border-stone-100 bg-stone-50/90 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
-            <Heart className="w-5 h-5 text-cyan-400" />
-            <span className="font-semibold text-cyan-400">103Legacy</span>
+            <span className="font-medium text-stone-800">103Legacy</span>
           </Link>
           <div className="flex items-center gap-2">
-            <Badge 
-              variant="outline" 
-              className="bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
-              data-testid="badge-status"
-            >
+            <span className="text-sm text-stone-500" data-testid="badge-status">
               {statusLabels[project.status] || project.status}
-            </Badge>
+            </span>
           </div>
         </div>
       </header>

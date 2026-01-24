@@ -114,11 +114,11 @@ export default function CreateProject() {
   const stepNumber = step === "recipient" ? 1 : step === "occasion" ? 2 : 3;
 
   return (
-    <div className="min-h-screen bg-[#0a1628] flex flex-col">
-      <header className="border-b border-cyan-500/10">
+    <div className="min-h-screen bg-stone-50 flex flex-col">
+      <header className="border-b border-stone-100">
         <div className="container-width flex items-center justify-between h-16">
           <Link href="/">
-            <span className="text-xl font-semibold tracking-tight text-white">103Legacy</span>
+            <span className="text-lg font-medium text-stone-800">103Legacy</span>
           </Link>
           
           <div className="flex items-center gap-2">
@@ -126,14 +126,14 @@ export default function CreateProject() {
               <div 
                 key={num}
                 className={`w-2 h-2 rounded-full transition-colors ${
-                  num <= stepNumber ? "bg-gradient-to-r from-cyan-500 to-blue-600" : "bg-gray-700"
+                  num <= stepNumber ? "bg-stone-800" : "bg-stone-200"
                 }`}
               />
             ))}
           </div>
 
           <Link href="/">
-            <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white">Cancel</Button>
+            <Button variant="ghost" size="sm" className="text-stone-500 hover:text-stone-800">Cancel</Button>
           </Link>
         </div>
       </header>
@@ -152,12 +152,12 @@ export default function CreateProject() {
                     className="space-y-8"
                   >
                     <div className="text-center">
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
-                        <Heart className="w-8 h-8 text-white" />
+                      <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-stone-100 flex items-center justify-center">
+                        <Heart className="w-7 h-7 text-stone-600" />
                       </div>
-                      <p className="text-sm text-gray-400 mb-2">Step 1 of 3</p>
-                      <h1 className="text-3xl sm:text-4xl font-bold text-white">Who is this for?</h1>
-                      <p className="text-gray-400 mt-2">The person who will receive this video gift</p>
+                      <p className="text-sm text-stone-400 mb-2">Step 1 of 3</p>
+                      <h1 className="text-3xl sm:text-4xl font-medium text-stone-800">Who is this for?</h1>
+                      <p className="text-stone-500 mt-3">The person who will receive this video gift</p>
                     </div>
 
                     <FormField
@@ -169,7 +169,7 @@ export default function CreateProject() {
                             <Input
                               {...field}
                               placeholder="Their name"
-                              className="h-14 text-lg text-center border-2 rounded-xl"
+                              className="h-14 text-lg text-center border border-stone-200 bg-white rounded-xl focus:border-stone-400 focus:ring-0"
                               autoFocus
                               data-testid="input-recipient-name"
                             />
@@ -182,13 +182,12 @@ export default function CreateProject() {
                     <Button
                       type="button"
                       size="lg"
-                      className="w-full h-14 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/25"
+                      className="w-full h-14 rounded-full bg-stone-800 hover:bg-stone-700 text-white"
                       disabled={!canProceedFromRecipient}
                       onClick={nextStep}
                       data-testid="button-next-recipient"
                     >
                       Continue
-                      <ArrowRight className="ml-2 w-4 h-4" />
                     </Button>
                   </motion.div>
                 )}
@@ -202,12 +201,12 @@ export default function CreateProject() {
                     className="space-y-6"
                   >
                     <div className="text-center">
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
-                        <Gift className="w-8 h-8 text-white" />
+                      <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-stone-100 flex items-center justify-center">
+                        <Gift className="w-7 h-7 text-stone-600" />
                       </div>
-                      <p className="text-sm text-gray-400 mb-2">Step 2 of 3</p>
-                      <h1 className="text-3xl sm:text-4xl font-bold text-white">What's the occasion?</h1>
-                      <p className="text-gray-400 mt-2">
+                      <p className="text-sm text-stone-400 mb-2">Step 2 of 3</p>
+                      <h1 className="text-3xl sm:text-4xl font-medium text-stone-800">What's the occasion?</h1>
+                      <p className="text-stone-500 mt-3">
                         Video gift for {recipientName}
                       </p>
                     </div>
@@ -224,10 +223,10 @@ export default function CreateProject() {
                                   key={occasion}
                                   type="button"
                                   onClick={() => field.onChange(occasion)}
-                                  className={`p-3 rounded-xl border-2 text-sm font-medium transition-all ${
+                                  className={`p-3 rounded-xl border text-sm font-medium transition-all ${
                                     field.value === occasion
-                                      ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
-                                      : "border-gray-700 text-gray-300 hover:border-cyan-500/50"
+                                      ? "border-stone-800 bg-stone-800 text-white"
+                                      : "border-stone-200 text-stone-600 hover:border-stone-400 bg-white"
                                   }`}
                                   data-testid={`button-occasion-${occasion.toLowerCase().replace(/[^a-z]/g, '-')}`}
                                 >
@@ -246,7 +245,7 @@ export default function CreateProject() {
                         type="button"
                         variant="outline"
                         size="lg"
-                        className="h-14 px-6 rounded-xl border-gray-700 text-gray-300 hover:bg-gray-800"
+                        className="h-14 px-6 rounded-full border-stone-200 text-stone-600 hover:bg-stone-50"
                         onClick={prevStep}
                       >
                         <ArrowLeft className="w-4 h-4" />
@@ -254,13 +253,12 @@ export default function CreateProject() {
                       <Button
                         type="button"
                         size="lg"
-                        className="flex-1 h-14 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/25"
+                        className="flex-1 h-14 rounded-full bg-stone-800 hover:bg-stone-700 text-white"
                         disabled={!canProceedFromOccasion}
                         onClick={nextStep}
                         data-testid="button-next-occasion"
                       >
                         Continue
-                        <ArrowRight className="ml-2 w-4 h-4" />
                       </Button>
                     </div>
                   </motion.div>
@@ -275,12 +273,12 @@ export default function CreateProject() {
                     className="space-y-8"
                   >
                     <div className="text-center">
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
-                        <CalendarIcon className="w-8 h-8 text-white" />
+                      <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-stone-100 flex items-center justify-center">
+                        <CalendarIcon className="w-7 h-7 text-stone-600" />
                       </div>
-                      <p className="text-sm text-gray-400 mb-2">Step 3 of 3</p>
-                      <h1 className="text-3xl sm:text-4xl font-bold text-white">When do you need it?</h1>
-                      <p className="text-gray-400 mt-2">
+                      <p className="text-sm text-stone-400 mb-2">Step 3 of 3</p>
+                      <h1 className="text-3xl sm:text-4xl font-medium text-stone-800">When do you need it?</h1>
+                      <p className="text-stone-500 mt-3">
                         {recipientName}'s {occasionType} Gift
                       </p>
                     </div>
@@ -295,14 +293,14 @@ export default function CreateProject() {
                               <FormControl>
                                 <Button
                                   variant="outline"
-                                  className="w-full h-14 text-lg border-2 border-gray-700 rounded-xl justify-start pl-4 text-gray-300 hover:bg-gray-800"
+                                  className="w-full h-14 text-lg border border-stone-200 bg-white rounded-xl justify-start pl-4 text-stone-600 hover:bg-stone-50"
                                   data-testid="input-deadline"
                                 >
-                                  <CalendarIcon className="mr-3 h-5 w-5 text-gray-400" />
+                                  <CalendarIcon className="mr-3 h-5 w-5 text-stone-400" />
                                   {field.value ? (
                                     format(new Date(field.value), "MMMM d, yyyy")
                                   ) : (
-                                    <span className="text-gray-400">Pick a date</span>
+                                    <span className="text-stone-400">Pick a date</span>
                                   )}
                                 </Button>
                               </FormControl>
@@ -326,7 +324,7 @@ export default function CreateProject() {
                       )}
                     />
 
-                    <p className="text-sm text-gray-400 text-center">
+                    <p className="text-sm text-stone-400 text-center">
                       Contributors will be reminded to submit before this date
                     </p>
 
@@ -335,7 +333,7 @@ export default function CreateProject() {
                         type="button"
                         variant="outline"
                         size="lg"
-                        className="h-14 px-6 rounded-xl border-gray-700 text-gray-300 hover:bg-gray-800"
+                        className="h-14 px-6 rounded-full border-stone-200 text-stone-600 hover:bg-stone-50"
                         onClick={prevStep}
                       >
                         <ArrowLeft className="w-4 h-4" />
@@ -343,7 +341,7 @@ export default function CreateProject() {
                       <Button
                         type="submit"
                         size="lg"
-                        className="flex-1 h-14 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/25"
+                        className="flex-1 h-14 rounded-full bg-stone-800 hover:bg-stone-700 text-white"
                         disabled={createProject.isPending || !canSubmit}
                         data-testid="button-create-project"
                       >
@@ -368,8 +366,8 @@ export default function CreateProject() {
         </div>
       </main>
 
-      <footer className="py-4 text-center text-sm text-gray-500 border-t border-cyan-500/10">
-        <p>Questions? <a href="mailto:support@103legacy.com" className="underline text-cyan-400">support@103legacy.com</a></p>
+      <footer className="py-4 text-center text-sm text-stone-400 border-t border-stone-100">
+        <p>Questions? <a href="mailto:support@103legacy.com" className="underline hover:text-stone-600">support@103legacy.com</a></p>
       </footer>
     </div>
   );

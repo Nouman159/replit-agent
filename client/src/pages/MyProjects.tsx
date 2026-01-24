@@ -74,16 +74,16 @@ export default function MyProjects() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0a1628] flex items-center justify-center">
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
         <motion.div 
           className="text-center"
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
         >
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
-            <Heart className="w-8 h-8 text-white animate-pulse" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-stone-100 flex items-center justify-center">
+            <Heart className="w-8 h-8 text-stone-500 animate-pulse" />
           </div>
-          <p className="text-gray-400">Loading your projects...</p>
+          <p className="text-stone-500">Loading your projects...</p>
         </motion.div>
       </div>
     );
@@ -94,28 +94,25 @@ export default function MyProjects() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a1628]">
+    <div className="min-h-screen bg-stone-50">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-[#0a1628]/95 backdrop-blur-md border-b border-cyan-500/10">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+      <header className="sticky top-0 z-50 bg-stone-50/90 backdrop-blur-sm border-b border-stone-100">
+        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link href="/">
-            <span className="text-xl font-semibold tracking-tight text-white cursor-pointer" data-testid="logo-header">
+            <span className="text-lg font-medium text-stone-800 cursor-pointer" data-testid="logo-header">
               103Legacy
             </span>
           </Link>
           
           {user && (
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30">
-                <User className="w-4 h-4 text-cyan-400" />
-                <span className="text-sm font-medium text-cyan-400" data-testid="text-user-name">
-                  {user.fullName || "User"}
-                </span>
-              </div>
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-stone-500" data-testid="text-user-name">
+                {user.fullName || "User"}
+              </span>
               <Button
                 size="icon"
                 variant="ghost"
-                className="text-gray-400 hover:text-white"
+                className="text-stone-400 hover:text-stone-800"
                 onClick={() => {
                   logout.mutate();
                   setLocation("/");
@@ -135,18 +132,18 @@ export default function MyProjects() {
           animate={{ opacity: 1, y: 0 }}
         >
           {/* Page Title */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-white" data-testid="text-page-title">
+              <h1 className="text-2xl sm:text-3xl font-medium text-stone-800" data-testid="text-page-title">
                 My Projects
               </h1>
-              <p className="text-gray-400 mt-1">
+              <p className="text-stone-500 mt-1">
                 Select a project to continue or start a new one
               </p>
             </div>
             <Link href="/create">
               <Button 
-                className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/25"
+                className="bg-stone-800 hover:bg-stone-700 text-white rounded-full px-5"
                 data-testid="button-create-new"
               >
                 <Plus className="w-4 h-4 mr-2" />
@@ -165,28 +162,22 @@ export default function MyProjects() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.05 }}
                 >
-                  <Card className="bg-[#0f1c30] border-cyan-500/20 hover-elevate cursor-pointer group">
+                  <Card className="bg-white border-stone-100 hover-elevate cursor-pointer group">
                     <Link href={`/p/${project.id}`}>
                       <CardContent className="p-5">
                         <div className="flex items-center justify-between gap-4">
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-full bg-cyan-500/10 flex items-center justify-center flex-shrink-0">
-                                <Heart className="w-5 h-5 text-cyan-400" />
+                            <div className="flex items-center gap-4">
+                              <div className="w-10 h-10 rounded-full bg-stone-100 flex items-center justify-center flex-shrink-0">
+                                <Heart className="w-5 h-5 text-stone-500" />
                               </div>
                               <div className="min-w-0">
-                                <h3 className="font-semibold text-white truncate" data-testid={`text-project-name-${project.id}`}>
+                                <h3 className="font-medium text-stone-800 truncate" data-testid={`text-project-name-${project.id}`}>
                                   {project.recipientFullName}'s {project.occasionType}
                                 </h3>
-                                <div className="flex items-center gap-3 mt-1 text-sm text-gray-400">
-                                  <Badge 
-                                    variant="outline" 
-                                    className="text-xs bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
-                                    data-testid={`badge-status-${project.id}`}
-                                  >
-                                    {(project.status && statusLabels[project.status]) || project.status || "Collecting"}
-                                  </Badge>
-                                </div>
+                                <p className="text-sm text-stone-400 mt-0.5" data-testid={`badge-status-${project.id}`}>
+                                  {(project.status && statusLabels[project.status]) || project.status || "Collecting"}
+                                </p>
                               </div>
                             </div>
                           </div>
@@ -203,12 +194,10 @@ export default function MyProjects() {
                             </Button>
                             <Button 
                               size="sm" 
-                              className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white opacity-80 group-hover:opacity-100 transition-opacity"
+                              className="bg-stone-800 hover:bg-stone-700 text-white rounded-full opacity-80 group-hover:opacity-100 transition-opacity"
                               data-testid={`button-open-${project.id}`}
                             >
-                              <Video className="w-4 h-4 mr-1" />
                               Open
-                              <ArrowRight className="w-4 h-4 ml-1" />
                             </Button>
                           </div>
                         </div>
@@ -219,20 +208,19 @@ export default function MyProjects() {
               ))}
             </div>
           ) : (
-            <Card className="bg-[#0f1c30] border-cyan-500/20">
+            <Card className="bg-white border-stone-100">
               <CardContent className="p-12 text-center">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-cyan-500/10 flex items-center justify-center">
-                  <Video className="w-8 h-8 text-cyan-400" />
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-stone-100 flex items-center justify-center">
+                  <Video className="w-8 h-8 text-stone-500" />
                 </div>
-                <h3 className="text-lg font-semibold text-white mb-2">
+                <h3 className="text-lg font-medium text-stone-800 mb-2">
                   No projects yet
                 </h3>
-                <p className="text-gray-400 mb-6">
+                <p className="text-stone-500 mb-6">
                   Create your first video gift project to get started
                 </p>
                 <Link href="/create">
-                  <Button className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white" data-testid="button-create-first">
-                    <Plus className="w-4 h-4 mr-2" />
+                  <Button className="bg-stone-800 hover:bg-stone-700 text-white rounded-full" data-testid="button-create-first">
                     Create Your First Project
                   </Button>
                 </Link>
@@ -245,38 +233,35 @@ export default function MyProjects() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="mt-12"
+            className="mt-16"
           >
-            <div className="flex items-center gap-2 mb-6">
-              <Settings className="w-5 h-5 text-cyan-400" />
-              <h2 className="text-xl font-semibold text-white" data-testid="text-account-settings">
-                Account Settings
-              </h2>
-            </div>
+            <h2 className="text-lg font-medium text-stone-800 mb-4" data-testid="text-account-settings">
+              Account
+            </h2>
             
-            <Card className="bg-[#0f1c30] border-cyan-500/20">
+            <Card className="bg-white border-stone-100">
               <CardContent className="p-6">
                 <div className="space-y-6">
                   {/* User Info */}
                   <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-full bg-cyan-500/10 flex items-center justify-center">
-                      <User className="w-8 h-8 text-cyan-400" />
+                    <div className="w-12 h-12 rounded-full bg-stone-100 flex items-center justify-center">
+                      <User className="w-6 h-6 text-stone-500" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-semibold text-white" data-testid="text-settings-name">
+                      <h3 className="font-medium text-stone-800" data-testid="text-settings-name">
                         {user?.fullName || "User"}
                       </h3>
-                      <p className="text-sm text-gray-400">Account Owner</p>
+                      <p className="text-sm text-stone-400">Account Owner</p>
                     </div>
                   </div>
 
                   {user?.phone && (
-                    <div className="border-t border-cyan-500/10 pt-6 space-y-4">
+                    <div className="border-t border-stone-100 pt-6 space-y-4">
                       <div className="flex items-center gap-3">
-                        <Phone className="w-5 h-5 text-gray-400" />
+                        <Phone className="w-5 h-5 text-stone-400" />
                         <div>
-                          <p className="text-xs text-gray-400">Phone</p>
-                          <p className="text-sm text-white" data-testid="text-settings-phone">
+                          <p className="text-xs text-stone-400">Phone</p>
+                          <p className="text-sm text-stone-800" data-testid="text-settings-phone">
                             {user.phone}
                           </p>
                         </div>
@@ -285,10 +270,10 @@ export default function MyProjects() {
                   )}
 
                   {/* Logout Button */}
-                  <div className="border-t border-cyan-500/10 pt-6">
+                  <div className="border-t border-stone-100 pt-6">
                     <Button
                       variant="outline"
-                      className="text-red-400 border-red-500/30 hover:bg-red-950/30"
+                      className="text-stone-500 border-stone-200 hover:bg-stone-50"
                       onClick={() => {
                         logout.mutate();
                         setLocation("/");
@@ -308,10 +293,10 @@ export default function MyProjects() {
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent className="sm:max-w-md bg-[#0f1c30] border-cyan-500/20">
+        <DialogContent className="sm:max-w-md bg-white border-stone-200">
           <DialogHeader>
-            <DialogTitle className="text-white">Delete Project?</DialogTitle>
-            <DialogDescription className="text-gray-400">
+            <DialogTitle className="text-stone-800">Delete Project?</DialogTitle>
+            <DialogDescription className="text-stone-500">
               Are you sure you want to delete "{projectToDelete?.name}"? This will permanently remove all videos and data associated with this project. This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
