@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { 
-  Video, Gift, Users, Star, 
-  Heart, Check, ChevronDown, ChevronUp
+  ArrowRight, Video, Gift, Users, Star, Play, 
+  Heart, Check, ChevronDown, ChevronUp,
+  Clock, Sparkles, MessageSquare, Share2,
+  Smartphone, Package
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
@@ -11,56 +13,88 @@ import CustomerReactionsSection from "@/components/CustomerReactionsSection";
 
 const testimonials = [
   {
-    quote: "My mom couldn't stop crying. 24 of her closest friends and family all recorded messages. Pure magic.",
+    quote: "My mom literally couldn't stop crying. 24 of her closest friends and family all recorded messages, and seeing them all together was pure magic.",
     author: "Sarah M.",
     occasion: "Mom's 60th Birthday",
     avatar: "S"
   },
   {
-    quote: "Zero editing skills needed. I just shared one link and everything was handled beautifully.",
+    quote: "I have zero editing skills and was dreading trying to compile videos from everyone. This made it SO easy. I just shared one link and everything was handled.",
     author: "Michael T.",
     occasion: "Dad's Retirement",
     avatar: "M"
   },
   {
-    quote: "The video card feels like a real keepsake. Grandma watches it every single day.",
+    quote: "The video card is beautiful. It feels like a real keepsake, not just another digital file. Grandma watches it every single day.",
     author: "Jennifer K.",
     occasion: "Grandma's 80th",
     avatar: "J"
+  },
+  {
+    quote: "Our whole family is spread across 4 countries. This was the only way we could all be 'together' for Dad's birthday. He said it was the most thoughtful gift ever.",
+    author: "David R.",
+    occasion: "Dad's 70th Birthday",
+    avatar: "D"
   },
 ];
 
 const features = [
   { 
+    icon: Share2, 
     title: "One link for everyone", 
-    desc: "Share a single link. Friends record from their phones — no app needed." 
+    desc: "Share a single link. Friends record from their phones — no app downloads, no accounts needed." 
   },
   { 
-    title: "We handle the editing", 
-    desc: "All videos combined into a beautiful montage with music and captions." 
+    icon: Smartphone, 
+    title: "Phone-native recording", 
+    desc: "Vertical videos that look great on any screen. Short, heartfelt messages from people who matter." 
   },
   { 
+    icon: Video, 
+    title: "Professional compilation", 
+    desc: "We combine all videos into a beautiful montage. Add captions and music with Pro Edit." 
+  },
+  { 
+    icon: Package, 
     title: "Premium keepsake card", 
-    desc: "A beautiful card with embedded screen. A gift they can hold forever." 
+    desc: "Beautiful linen card with embedded screen. A gift they can hold, not just another email." 
+  },
+  { 
+    icon: Clock, 
+    title: "Fast turnaround", 
+    desc: "Ships approximately 2 days after your deadline. Rush options available when you need it." 
+  },
+  { 
+    icon: MessageSquare, 
+    title: "Real human support", 
+    desc: "Text or email us anytime. We'll help make this the best gift you've ever given." 
   },
 ];
 
 const faqs = [
   {
     q: "Do contributors need to download an app?",
-    a: "No. Contributors just tap the link and record directly from their browser. No app, no account required."
+    a: "No. Contributors just tap the link you share and can record or upload a video directly from their phone's browser. No app, no account required."
+  },
+  {
+    q: "How long should each video be?",
+    a: "We recommend 15–60 seconds per person. Short, heartfelt messages work best and keep the final compilation engaging."
   },
   {
     q: "How many people can contribute?",
-    a: "As many as you want! Most projects have 15–30 contributors, but we've handled 50+ videos."
+    a: "As many as you want! Most projects average 15–30 contributors, but we've had compilations with 50+ videos."
   },
   {
     q: "How fast will I receive the card?",
-    a: "We compile within 24–48 hours after your deadline and ship immediately. Most arrive within 5–7 days."
+    a: "Once all videos are in and your deadline passes, we compile within 24–48 hours and ship immediately. Most customers receive their card within 5–7 days total."
+  },
+  {
+    q: "What if I need it sooner?",
+    a: "We offer rush options! Contact us and we'll do everything we can to meet your timeline."
   },
   {
     q: "Can I preview before it ships?",
-    a: "Yes! You'll receive a digital preview to approve before we ship."
+    a: "Yes! You'll receive a digital preview to approve before we load it onto the card and ship."
   },
 ];
 
@@ -68,20 +102,20 @@ const howItWorks = [
   {
     step: "1",
     icon: Gift,
-    title: "Create your project",
-    desc: "Tell us about the recipient and set a deadline."
+    title: "Tell us about the recipient",
+    desc: "Create your project in seconds. Choose the occasion and set a deadline for video collection."
   },
   {
     step: "2",
     icon: Users,
-    title: "Invite contributors",
-    desc: "Share one link. Everyone records from their phone."
+    title: "Invite friends & family",
+    desc: "Share one simple link. Everyone records heartfelt messages from their phone — no app needed."
   },
   {
     step: "3",
     icon: Heart,
-    title: "Receive your gift",
-    desc: "We compile everything and ship your keepsake card."
+    title: "Receive your keepsake",
+    desc: "We compile everything into a beautiful montage and ship a premium video card to your door."
   },
 ];
 
@@ -102,323 +136,437 @@ export default function Home() {
   }, [authLoading, isAuthenticated, projects, setLocation]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-stone-50">
+    <div className="flex flex-col min-h-screen bg-[#0a1628]">
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-stone-50/90 backdrop-blur-sm">
-        <div className="max-w-4xl mx-auto px-6 flex items-center justify-between h-16">
-          <span className="text-lg font-medium text-stone-800" data-testid="logo-header">
-            103Legacy
-          </span>
-          <div className="flex items-center gap-4">
-            <button 
-              className="text-sm text-stone-500 hover:text-stone-800 transition-colors"
+      <header className="fixed top-0 left-0 right-0 z-50 bg-[#0a1628]/95 backdrop-blur-md border-b border-cyan-500/10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+              <Heart className="w-4 h-4 text-white fill-white" />
+            </div>
+            <span className="text-xl font-semibold tracking-tight text-white" data-testid="logo-header">
+              103Legacy
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button 
+              variant="ghost" 
+              size="sm"
+              className="text-gray-300 hover:text-cyan-400"
               onClick={() => setLocation("/login")}
               data-testid="button-login-header"
             >
-              Log in
-            </button>
+              Log In
+            </Button>
             <Link href="/create">
               <Button 
-                className="btn-primary text-sm h-10 px-5"
+                size="sm"
+                className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white rounded-full px-5 shadow-lg shadow-cyan-500/25"
                 data-testid="button-start-header"
               >
-                Get Started
+                Start Free
               </Button>
             </Link>
           </div>
         </div>
       </header>
-
       {/* Hero Section */}
-      <section className="pt-32 pb-20 md:pt-40 md:pb-28">
-        <div className="max-w-3xl mx-auto px-6 text-center">
+      <section className="relative pt-28 pb-10 lg:pt-36 lg:pb-14 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0a1628] via-[#0f1c30] to-[#0a1628]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-cyan-500/10 via-transparent to-transparent" />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 relative">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            className="text-center"
+            initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.6 }}
           >
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-medium text-stone-800 leading-tight tracking-tight mb-6">
-              A group gift they'll treasure forever
+            <h1 className="sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight mb-6 text-white text-[38px]">
+              A Group Gift They Will <span className="gradient-text">Never Forget</span>
             </h1>
             
-            <p className="text-lg md:text-xl text-stone-500 mb-10 max-w-xl mx-auto leading-relaxed">
-              Collect video messages from friends and family. 
-              We create a beautiful keepsake they can hold.
+            <p className="text-lg text-gray-400 mb-8 leading-relaxed max-w-2xl mx-auto">
+              Collect video messages. Create a keepsake they'll treasure forever.
             </p>
             
-            <Link href="/create">
-              <Button 
-                className="btn-primary h-14 px-10 text-base"
-                data-testid="button-get-started-hero"
-              >
-                Create Your Gift
-              </Button>
-            </Link>
-            
-            <p className="mt-4 text-sm text-stone-400">
-              Free to start. Pay when it's ready.
-            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+              <Link href="/create">
+                <Button 
+                  size="lg" 
+                  className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white h-14 px-8 text-base font-semibold rounded-full w-full sm:w-auto shadow-lg shadow-cyan-500/25"
+                  data-testid="button-get-started-hero"
+                >
+                  Create Your Gift
+                  <ArrowRight className="ml-2 w-5 h-5" />
+                </Button>
+              </Link>
+              <p className="text-sm text-gray-500">Free to start. Pay when it's ready.</p>
+            </div>
+
+            {/* Social proof */}
+            <div className="mt-10 flex items-center justify-center gap-4">
+              <div className="flex -space-x-2">
+                {["S", "M", "J", "D"].map((initial, i) => (
+                  <div 
+                    key={i}
+                    className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500/20 to-purple-500/20 border-2 border-[#0a1628] flex items-center justify-center"
+                  >
+                    <span className="text-sm font-semibold text-cyan-400">{initial}</span>
+                  </div>
+                ))}
+              </div>
+              <div>
+                <div className="flex gap-0.5">
+                  {[1,2,3,4,5].map(i => (
+                    <Star key={i} className="w-4 h-4 text-cyan-400 fill-cyan-400" />
+                  ))}
+                </div>
+                <p className="text-sm text-gray-500 mt-0.5">
+                  Loved by thousands of families
+                </p>
+              </div>
+            </div>
           </motion.div>
         </div>
       </section>
-
       {/* Customer Reactions */}
       <CustomerReactionsSection />
-
       {/* How It Works */}
-      <section className="py-24 bg-white">
-        <div className="max-w-4xl mx-auto px-6">
+      <section className="py-20 bg-[#0f1c30]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
             className="text-center mb-16"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl md:text-4xl font-medium text-stone-800 mb-4">
-              How it works
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-white">
+              Simple as <span className="gradient-text">1, 2, 3</span>
             </h2>
-            <p className="text-stone-500 max-w-md mx-auto">
-              Create a meaningful gift in just a few minutes.
+            <p className="text-gray-400 max-w-xl mx-auto">
+              No editing skills required. Create a meaningful gift in minutes.
             </p>
           </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-12 md:gap-8">
+          <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
             {howItWorks.map((item, i) => (
               <motion.div
                 key={i}
-                className="text-center"
-                initial={{ opacity: 0, y: 20 }}
+                className="text-center relative"
+                initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
+                transition={{ delay: i * 0.15 }}
               >
-                <div className="w-12 h-12 mx-auto mb-5 rounded-full bg-stone-100 flex items-center justify-center">
-                  <span className="text-lg font-medium text-stone-600">{item.step}</span>
+                {/* Connection line */}
+                {i < 2 && (
+                  <div className="hidden md:block absolute top-10 left-[60%] w-[80%] h-[2px] bg-gradient-to-r from-cyan-500/40 to-cyan-500/10" />
+                )}
+                
+                <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-cyan-500/10 to-purple-500/10 border border-cyan-500/20 flex items-center justify-center relative">
+                  <item.icon className="w-8 h-8 text-cyan-400" />
+                  <div className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                    <span className="text-sm font-bold text-white">{item.step}</span>
+                  </div>
                 </div>
-                <h3 className="text-lg font-medium text-stone-800 mb-2">{item.title}</h3>
-                <p className="text-stone-500 text-sm leading-relaxed">{item.desc}</p>
+                <h3 className="text-lg font-semibold mb-3 text-white">{item.title}</h3>
+                <p className="text-sm text-gray-400 leading-relaxed max-w-xs mx-auto">{item.desc}</p>
               </motion.div>
             ))}
           </div>
-        </div>
-      </section>
 
-      {/* Features */}
-      <section className="py-24 bg-stone-50">
-        <div className="max-w-4xl mx-auto px-6">
           <motion.div 
-            className="text-center mb-16"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
+            className="text-center mt-14"
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl md:text-4xl font-medium text-stone-800 mb-4">
-              Everything you need
+            <Link href="/create">
+              <Button 
+                size="lg" 
+                className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white h-14 px-10 text-base font-semibold rounded-full shadow-lg shadow-cyan-500/25"
+                data-testid="button-start-creating"
+              >
+                Start Creating — It's Free
+                <ArrowRight className="ml-2 w-4 h-4" />
+              </Button>
+            </Link>
+          </motion.div>
+        </div>
+      </section>
+      {/* Testimonials */}
+      <section className="py-20 bg-[#0a1628]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <motion.div 
+            className="text-center mb-16"
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-white">
+              Stories that <span className="gradient-text">warm our hearts</span>
             </h2>
-            <p className="text-stone-500 max-w-md mx-auto">
-              We handle the hard parts so you can focus on the people.
+            <p className="text-gray-400 max-w-xl mx-auto">
+              See why families trust us with their most meaningful moments.
             </p>
           </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-8">
-            {features.map((item, i) => (
-              <motion.div
-                key={i}
-                className="bg-white rounded-2xl p-8 border border-stone-100"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.08 }}
-              >
-                <h3 className="font-medium text-stone-800 mb-3">{item.title}</h3>
-                <p className="text-sm text-stone-500 leading-relaxed">{item.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials */}
-      <section className="py-24 bg-white">
-        <div className="max-w-4xl mx-auto px-6">
-          <motion.div 
-            className="text-center mb-16"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-          >
-            <h2 className="text-3xl md:text-4xl font-medium text-stone-800 mb-4">
-              Loved by families everywhere
-            </h2>
-          </motion.div>
-
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-2 gap-6">
             {testimonials.map((item, i) => (
               <motion.div
                 key={i}
-                className="bg-stone-50 rounded-2xl p-6"
+                className="bg-[#0f1c30] rounded-2xl p-6 md:p-8 border border-cyan-500/10"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
                 data-testid={`testimonial-${i}`}
               >
-                <div className="flex gap-0.5 mb-4">
+                <div className="flex gap-1 mb-4">
                   {[1,2,3,4,5].map(j => (
-                    <Star key={j} className="w-4 h-4 text-amber-400 fill-amber-400" />
+                    <Star key={j} className="w-4 h-4 text-cyan-400 fill-cyan-400" />
                   ))}
                 </div>
-                <p className="text-stone-600 mb-6 text-sm leading-relaxed">
+                <p className="text-gray-300 mb-6 leading-relaxed">
                   "{item.quote}"
                 </p>
-                <div>
-                  <p className="font-medium text-sm text-stone-800">{item.author}</p>
-                  <p className="text-xs text-stone-400">{item.occasion}</p>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center">
+                    <span className="text-sm font-semibold text-white">{item.avatar}</span>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-sm text-white">{item.author}</p>
+                    <p className="text-xs text-cyan-400">{item.occasion}</p>
+                  </div>
                 </div>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
-
-      {/* Pricing */}
-      <section ref={pricingRef} className="py-24 bg-stone-50">
-        <div className="max-w-4xl mx-auto px-6">
+      {/* Features */}
+      <section className="py-20 bg-[#0f1c30]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
             className="text-center mb-16"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl md:text-4xl font-medium text-stone-800 mb-4">
-              Simple pricing
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-white">
+              Everything you need, <span className="gradient-text">nothing you don't</span>
             </h2>
-            <p className="text-stone-500 max-w-md mx-auto">
-              Start free. Pay only when you're happy with the result.
+            <p className="text-gray-400 max-w-xl mx-auto">
+              We handle the hard parts so you can focus on what matters — the people.
             </p>
           </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {features.map((item, i) => (
+              <motion.div
+                key={i}
+                className="bg-[#0a1628] rounded-2xl p-6 border border-cyan-500/10"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.08 }}
+              >
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center mb-4 shadow-lg shadow-cyan-500/20">
+                  <item.icon className="w-6 h-6 text-white" />
+                </div>
+                <h3 className="font-semibold mb-2 text-white">{item.title}</h3>
+                <p className="text-sm text-gray-400 leading-relaxed">{item.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+      {/* Pricing */}
+      <section ref={pricingRef} className="py-20 bg-[#0a1628]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <motion.div 
+            className="text-center mb-16"
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-white">
+              <span className="gradient-text">Transparent</span> pricing
+            </h2>
+            <p className="text-gray-400 max-w-xl mx-auto">
+              Start free. Only pay when you're ready to receive your keepsake.
+            </p>
+          </motion.div>
+
+          <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
             {/* Standard */}
             <motion.div
-              className="bg-white rounded-2xl p-6 border border-stone-100"
+              className="bg-[#0f1c30] rounded-3xl p-6 border border-cyan-500/10"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
             >
-              <h3 className="font-medium text-stone-800 mb-1">Standard</h3>
-              <p className="text-stone-400 text-xs mb-4">Digital montage</p>
+              <div className="mb-4">
+                <h3 className="text-lg font-bold mb-1 text-white">Standard</h3>
+                <p className="text-gray-500 text-xs">Digital montage</p>
+              </div>
               <div className="mb-6">
-                <span className="text-3xl font-medium text-stone-800">$20</span>
+                <span className="text-4xl font-bold text-white">$20</span>
               </div>
               <ul className="space-y-3 mb-6">
-                {["Vertical video montage", "Unlimited contributors", "Digital download"].map((item, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-stone-600">
-                    <Check className="w-4 h-4 text-stone-400 flex-shrink-0 mt-0.5" />
+                {[
+                  "Vertical video montage",
+                  "Unlimited contributors",
+                  "Digital download",
+                  "Basic transitions"
+                ].map((item, i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
+                    <Check className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
               <Link href="/create" className="block">
-                <Button variant="outline" className="w-full h-11 rounded-full text-sm">
-                  Get Started
+                <Button 
+                  size="lg" 
+                  variant="outline"
+                  className="w-full h-12 font-semibold rounded-full border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10"
+                  data-testid="button-start-standard"
+                >
+                  Start Free
                 </Button>
               </Link>
             </motion.div>
 
             {/* Pro Edit */}
             <motion.div
-              className="bg-stone-800 rounded-2xl p-6 text-white"
+              className="bg-[#0f1c30] rounded-3xl p-6 border-2 border-cyan-500 relative shadow-lg shadow-cyan-500/10"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: 0.1 }}
             >
-              <h3 className="font-medium mb-1">Pro Edit</h3>
-              <p className="text-stone-400 text-xs mb-4">Professional polish</p>
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full">
+                POPULAR
+              </div>
+              <div className="mb-4">
+                <h3 className="text-lg font-bold mb-1 text-white">Pro Edit</h3>
+                <p className="text-gray-500 text-xs">Professional polish</p>
+              </div>
               <div className="mb-6">
-                <span className="text-3xl font-medium">$35</span>
+                <span className="text-4xl font-bold text-white">$35</span>
               </div>
               <ul className="space-y-3 mb-6">
-                {["Everything in Standard", "Background music", "Professional captions", "Priority support"].map((item, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-stone-300">
-                    <Check className="w-4 h-4 text-stone-500 flex-shrink-0 mt-0.5" />
+                {[
+                  "Everything in Standard",
+                  "Professional captions",
+                  "Background music",
+                  "Smooth transitions",
+                  "Color correction"
+                ].map((item, i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
+                    <Check className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
               <Link href="/create" className="block">
-                <Button className="w-full h-11 rounded-full text-sm bg-white text-stone-800 hover:bg-stone-100">
-                  Get Started
+                <Button 
+                  size="lg" 
+                  className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white h-12 font-semibold rounded-full shadow-lg shadow-cyan-500/25"
+                  data-testid="button-start-pro"
+                >
+                  Start Free
                 </Button>
               </Link>
             </motion.div>
 
-            {/* Keepsake Card */}
+            {/* Video Card */}
             <motion.div
-              className="bg-white rounded-2xl p-6 border border-stone-100"
+              className="bg-gradient-to-br from-purple-600 to-blue-600 rounded-3xl p-6 relative overflow-hidden"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: 0.2 }}
             >
-              <h3 className="font-medium text-stone-800 mb-1">Keepsake Card</h3>
-              <p className="text-stone-400 text-xs mb-4">Physical video card</p>
+              <div className="mb-4">
+                <h3 className="text-lg font-bold mb-1 text-white">Video Card</h3>
+                <p className="text-white/60 text-xs">Premium keepsake</p>
+              </div>
               <div className="mb-6">
-                <span className="text-3xl font-medium text-stone-800">$100</span>
+                <span className="text-4xl font-bold text-white">$100</span>
               </div>
               <ul className="space-y-3 mb-6">
-                {["Everything in Pro Edit", "Premium linen card", "Built-in HD screen", "Ships to your door"].map((item, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-stone-600">
-                    <Check className="w-4 h-4 text-stone-400 flex-shrink-0 mt-0.5" />
+                {[
+                  "Physical video card",
+                  "1080p embedded screen",
+                  "Includes Pro Edit",
+                  "Beautiful linen finish",
+                  "Ships to your door"
+                ].map((item, i) => (
+                  <li key={i} className="flex items-start gap-2 text-sm text-white/90">
+                    <Check className="w-4 h-4 text-cyan-300 flex-shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
               <Link href="/create" className="block">
-                <Button variant="outline" className="w-full h-11 rounded-full text-sm">
-                  Get Started
+                <Button 
+                  size="lg" 
+                  variant="outline"
+                  className="w-full h-12 font-semibold rounded-full border-white/30 text-white hover:bg-white/10"
+                  data-testid="button-start-card"
+                >
+                  Start Free
                 </Button>
               </Link>
             </motion.div>
           </div>
-        </div>
-      </section>
 
-      {/* FAQ */}
-      <section className="py-24 bg-white">
-        <div className="max-w-2xl mx-auto px-6">
-          <motion.div 
-            className="text-center mb-12"
+          <motion.p 
+            className="text-center text-sm text-gray-500 mt-8"
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl font-medium text-stone-800">
-              Questions
+            Shipping included. Rush options available.
+          </motion.p>
+        </div>
+      </section>
+      {/* FAQ */}
+      <section className="py-20 bg-[#0f1c30]">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6">
+          <motion.div 
+            className="text-center mb-12"
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-white">
+              Questions? <span className="gradient-text">We've got answers.</span>
             </h2>
           </motion.div>
 
-          <div className="space-y-2">
-            {faqs.map((faq, i) => (
+          <div className="space-y-3">
+            {faqs.map((item, i) => (
               <motion.div
                 key={i}
-                className="border-b border-stone-100 last:border-0"
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
+                className="bg-[#0a1628] rounded-xl overflow-hidden border border-cyan-500/10"
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.05 }}
               >
                 <button
                   onClick={() => setExpandedFaq(expandedFaq === i ? null : i)}
-                  className="w-full py-5 flex items-center justify-between text-left"
-                  data-testid={`faq-${i}`}
+                  className="w-full flex items-center justify-between p-5 text-left"
+                  data-testid={`faq-toggle-${i}`}
                 >
-                  <span className="font-medium text-stone-800 pr-4">{faq.q}</span>
+                  <span className="font-semibold text-white pr-4">{item.q}</span>
                   {expandedFaq === i ? (
-                    <ChevronUp className="w-5 h-5 text-stone-400 flex-shrink-0" />
+                    <ChevronUp className="w-5 h-5 text-cyan-400 flex-shrink-0" />
                   ) : (
-                    <ChevronDown className="w-5 h-5 text-stone-400 flex-shrink-0" />
+                    <ChevronDown className="w-5 h-5 text-cyan-400 flex-shrink-0" />
                   )}
                 </button>
                 <AnimatePresence>
@@ -428,11 +576,10 @@ export default function Home() {
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
                       transition={{ duration: 0.2 }}
-                      className="overflow-hidden"
                     >
-                      <p className="pb-5 text-stone-500 text-sm leading-relaxed">
-                        {faq.a}
-                      </p>
+                      <div className="px-5 pb-5">
+                        <p className="text-sm text-gray-400 leading-relaxed">{item.a}</p>
+                      </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -441,35 +588,49 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      {/* CTA */}
-      <section className="py-24 bg-stone-50">
-        <div className="max-w-2xl mx-auto px-6 text-center">
-          <h2 className="text-3xl md:text-4xl font-medium text-stone-800 mb-4">
-            Ready to create something special?
-          </h2>
-          <p className="text-stone-500 mb-8 max-w-md mx-auto">
-            Start collecting video messages today. It only takes a minute.
-          </p>
-          <Link href="/create">
-            <Button className="btn-primary h-14 px-10 text-base">
-              Create Your Gift
-            </Button>
-          </Link>
+      {/* Final CTA */}
+      <section className="py-20 bg-gradient-to-br from-cyan-600 via-blue-600 to-purple-700">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <Heart className="w-12 h-12 text-white/80 mx-auto mb-6" />
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-white">
+              Ready to create something unforgettable?
+            </h2>
+            <p className="text-white/80 mb-8 max-w-xl mx-auto text-lg">
+              Imagine their face when they realize all those messages are for them.
+            </p>
+            <Link href="/create">
+              <Button 
+                size="lg" 
+                className="bg-white text-blue-600 hover:bg-white/90 h-14 px-10 text-base font-semibold rounded-full shadow-xl"
+                data-testid="button-final-cta"
+              >
+                Create Your Gift — Free
+                <ArrowRight className="ml-2 w-5 h-5" />
+              </Button>
+            </Link>
+          </motion.div>
         </div>
       </section>
-
       {/* Footer */}
-      <footer className="py-12 bg-white border-t border-stone-100">
-        <div className="max-w-4xl mx-auto px-6">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <span className="text-stone-400 text-sm">
-              103Legacy
-            </span>
-            <div className="flex items-center gap-6 text-sm text-stone-400">
-              <a href="mailto:support@103legacy.com" className="hover:text-stone-600 transition-colors">
+      <footer className="py-10 bg-[#060d18]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-6">
+            <div className="flex items-center gap-2">
+              <div className="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center">
+                <Heart className="w-3 h-3 text-white fill-white" />
+              </div>
+              <span className="font-semibold text-white" data-testid="text-footer-logo">103Legacy</span>
+            </div>
+            <div className="flex items-center gap-6 text-sm text-gray-500">
+              <a href="mailto:support@103legacy.com" className="hover:text-cyan-400 transition-colors" data-testid="link-email-support">
                 support@103legacy.com
               </a>
+              <span data-testid="text-footer-copyright">&copy; {new Date().getFullYear()} 103Legacy</span>
             </div>
           </div>
         </div>
