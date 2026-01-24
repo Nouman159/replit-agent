@@ -136,15 +136,15 @@ export default function Home() {
   }, [authLoading, isAuthenticated, projects, setLocation]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B]">
+    <div className="flex flex-col min-h-screen bg-[#0a1628]">
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-[#F7F3ED]/95 dark:bg-[#0B0B0B]/95 backdrop-blur-md border-b border-[#0B0B0B]/5 dark:border-[#F7F3ED]/5">
+      <header className="fixed top-0 left-0 right-0 z-50 bg-[#0a1628]/95 backdrop-blur-md border-b border-cyan-500/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#C9A36A] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
               <Heart className="w-4 h-4 text-white fill-white" />
             </div>
-            <span className="text-xl font-semibold tracking-tight text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="logo-header">
+            <span className="text-xl font-semibold tracking-tight text-white" data-testid="logo-header">
               103Legacy
             </span>
           </div>
@@ -152,7 +152,7 @@ export default function Home() {
             <Button 
               variant="ghost" 
               size="sm"
-              className="text-[#0B0B0B] dark:text-[#F7F3ED]"
+              className="text-gray-300 hover:text-cyan-400"
               onClick={() => setLocation("/login")}
               data-testid="button-login-header"
             >
@@ -161,7 +161,7 @@ export default function Home() {
             <Link href="/create">
               <Button 
                 size="sm"
-                className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-full px-5"
+                className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white rounded-full px-5 shadow-lg shadow-cyan-500/25"
                 data-testid="button-start-header"
               >
                 Start Free
@@ -172,29 +172,35 @@ export default function Home() {
       </header>
       {/* Hero Section */}
       <section className="relative pt-28 pb-10 lg:pt-36 lg:pb-14 overflow-hidden">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6">
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0a1628] via-[#0f1c30] to-[#0a1628]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-cyan-500/10 via-transparent to-transparent" />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 relative">
           <motion.div
             className="text-center"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <h1 className="sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight mb-6 text-[#0B0B0B] dark:text-[#F7F3ED] text-[38px]">A Group Gift They Will Never Forget</h1>
+            <h1 className="sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight mb-6 text-white text-[38px]">
+              A Group Gift They Will <span className="gradient-text">Never Forget</span>
+            </h1>
             
-            <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 leading-relaxed max-w-2xl mx-auto">Collect video messages. Create a keepsake they'll treasure forever.</p>
+            <p className="text-lg text-gray-400 mb-8 leading-relaxed max-w-2xl mx-auto">
+              Collect video messages. Create a keepsake they'll treasure forever.
+            </p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <Link href="/create">
                 <Button 
                   size="lg" 
-                  className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] hover:bg-[#0B0B0B]/90 dark:hover:bg-[#F7F3ED]/90 h-14 px-8 text-base font-semibold rounded-full w-full sm:w-auto"
+                  className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white h-14 px-8 text-base font-semibold rounded-full w-full sm:w-auto shadow-lg shadow-cyan-500/25"
                   data-testid="button-get-started-hero"
                 >
                   Create Your Gift
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </Button>
               </Link>
-              <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50">Free to start. Pay when it's ready.</p>
+              <p className="text-sm text-gray-500">Free to start. Pay when it's ready.</p>
             </div>
 
             {/* Social proof */}
@@ -203,19 +209,19 @@ export default function Home() {
                 {["S", "M", "J", "D"].map((initial, i) => (
                   <div 
                     key={i}
-                    className="w-10 h-10 rounded-full bg-[#C9A36A]/20 border-2 border-[#F7F3ED] dark:border-[#0B0B0B] flex items-center justify-center"
+                    className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500/20 to-purple-500/20 border-2 border-[#0a1628] flex items-center justify-center"
                   >
-                    <span className="text-sm font-semibold text-[#C9A36A]">{initial}</span>
+                    <span className="text-sm font-semibold text-cyan-400">{initial}</span>
                   </div>
                 ))}
               </div>
               <div>
                 <div className="flex gap-0.5">
                   {[1,2,3,4,5].map(i => (
-                    <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
+                    <Star key={i} className="w-4 h-4 text-cyan-400 fill-cyan-400" />
                   ))}
                 </div>
-                <p className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 mt-0.5">
+                <p className="text-sm text-gray-500 mt-0.5">
                   Loved by thousands of families
                 </p>
               </div>
@@ -226,7 +232,7 @@ export default function Home() {
       {/* Customer Reactions */}
       <CustomerReactionsSection />
       {/* How It Works */}
-      <section className="py-20 bg-white dark:bg-[#111]">
+      <section className="py-20 bg-[#0f1c30]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
             className="text-center mb-16"
@@ -234,10 +240,10 @@ export default function Home() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[#0B0B0B] dark:text-[#F7F3ED]">
-              Simple as 1, 2, 3
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-white">
+              Simple as <span className="gradient-text">1, 2, 3</span>
             </h2>
-            <p className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 max-w-xl mx-auto">
+            <p className="text-gray-400 max-w-xl mx-auto">
               No editing skills required. Create a meaningful gift in minutes.
             </p>
           </motion.div>
@@ -254,17 +260,17 @@ export default function Home() {
               >
                 {/* Connection line */}
                 {i < 2 && (
-                  <div className="hidden md:block absolute top-10 left-[60%] w-[80%] h-[2px] bg-gradient-to-r from-[#C9A36A]/40 to-[#C9A36A]/10" />
+                  <div className="hidden md:block absolute top-10 left-[60%] w-[80%] h-[2px] bg-gradient-to-r from-cyan-500/40 to-cyan-500/10" />
                 )}
                 
-                <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-[#C9A36A]/10 flex items-center justify-center relative">
-                  <item.icon className="w-8 h-8 text-[#C9A36A]" />
-                  <div className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-[#C9A36A] flex items-center justify-center">
+                <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-cyan-500/10 to-purple-500/10 border border-cyan-500/20 flex items-center justify-center relative">
+                  <item.icon className="w-8 h-8 text-cyan-400" />
+                  <div className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
                     <span className="text-sm font-bold text-white">{item.step}</span>
                   </div>
                 </div>
-                <h3 className="text-lg font-semibold mb-3 text-[#0B0B0B] dark:text-[#F7F3ED]">{item.title}</h3>
-                <p className="text-sm text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 leading-relaxed max-w-xs mx-auto">{item.desc}</p>
+                <h3 className="text-lg font-semibold mb-3 text-white">{item.title}</h3>
+                <p className="text-sm text-gray-400 leading-relaxed max-w-xs mx-auto">{item.desc}</p>
               </motion.div>
             ))}
           </div>
@@ -278,7 +284,7 @@ export default function Home() {
             <Link href="/create">
               <Button 
                 size="lg" 
-                className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white h-14 px-10 text-base font-semibold rounded-full"
+                className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white h-14 px-10 text-base font-semibold rounded-full shadow-lg shadow-cyan-500/25"
                 data-testid="button-start-creating"
               >
                 Start Creating — It's Free
@@ -289,7 +295,7 @@ export default function Home() {
         </div>
       </section>
       {/* Testimonials */}
-      <section className="py-20 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
+      <section className="py-20 bg-[#0a1628]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
             className="text-center mb-16"
@@ -297,10 +303,10 @@ export default function Home() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[#0B0B0B] dark:text-[#F7F3ED]">
-              Stories that warm our hearts
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-white">
+              Stories that <span className="gradient-text">warm our hearts</span>
             </h2>
-            <p className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 max-w-xl mx-auto">
+            <p className="text-gray-400 max-w-xl mx-auto">
               See why families trust us with their most meaningful moments.
             </p>
           </motion.div>
@@ -309,7 +315,7 @@ export default function Home() {
             {testimonials.map((item, i) => (
               <motion.div
                 key={i}
-                className="bg-white dark:bg-[#1a1a1a] rounded-2xl p-6 md:p-8 border border-[#C9A36A]/10"
+                className="bg-[#0f1c30] rounded-2xl p-6 md:p-8 border border-cyan-500/10"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
@@ -318,19 +324,19 @@ export default function Home() {
               >
                 <div className="flex gap-1 mb-4">
                   {[1,2,3,4,5].map(j => (
-                    <Star key={j} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
+                    <Star key={j} className="w-4 h-4 text-cyan-400 fill-cyan-400" />
                   ))}
                 </div>
-                <p className="text-[#0B0B0B] dark:text-[#F7F3ED] mb-6 leading-relaxed">
+                <p className="text-gray-300 mb-6 leading-relaxed">
                   "{item.quote}"
                 </p>
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#C9A36A] flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center">
                     <span className="text-sm font-semibold text-white">{item.avatar}</span>
                   </div>
                   <div>
-                    <p className="font-semibold text-sm text-[#0B0B0B] dark:text-[#F7F3ED]">{item.author}</p>
-                    <p className="text-xs text-[#C9A36A]">{item.occasion}</p>
+                    <p className="font-semibold text-sm text-white">{item.author}</p>
+                    <p className="text-xs text-cyan-400">{item.occasion}</p>
                   </div>
                 </div>
               </motion.div>
@@ -339,7 +345,7 @@ export default function Home() {
         </div>
       </section>
       {/* Features */}
-      <section className="py-20 bg-white dark:bg-[#111]">
+      <section className="py-20 bg-[#0f1c30]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
             className="text-center mb-16"
@@ -347,10 +353,10 @@ export default function Home() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[#0B0B0B] dark:text-[#F7F3ED]">
-              Everything you need, nothing you don't
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-white">
+              Everything you need, <span className="gradient-text">nothing you don't</span>
             </h2>
-            <p className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 max-w-xl mx-auto">
+            <p className="text-gray-400 max-w-xl mx-auto">
               We handle the hard parts so you can focus on what matters — the people.
             </p>
           </motion.div>
@@ -359,24 +365,24 @@ export default function Home() {
             {features.map((item, i) => (
               <motion.div
                 key={i}
-                className="bg-[#F7F3ED] dark:bg-[#1a1a1a] rounded-2xl p-6 border border-[#0B0B0B]/5 dark:border-[#F7F3ED]/10"
+                className="bg-[#0a1628] rounded-2xl p-6 border border-cyan-500/10"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.08 }}
               >
-                <div className="w-12 h-12 rounded-xl bg-[#C9A36A] flex items-center justify-center mb-4">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center mb-4 shadow-lg shadow-cyan-500/20">
                   <item.icon className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="font-semibold mb-2 text-[#0B0B0B] dark:text-[#F7F3ED]">{item.title}</h3>
-                <p className="text-sm text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 leading-relaxed">{item.desc}</p>
+                <h3 className="font-semibold mb-2 text-white">{item.title}</h3>
+                <p className="text-sm text-gray-400 leading-relaxed">{item.desc}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
       {/* Pricing */}
-      <section ref={pricingRef} className="py-20 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
+      <section ref={pricingRef} className="py-20 bg-[#0a1628]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
             className="text-center mb-16"
@@ -384,10 +390,10 @@ export default function Home() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[#0B0B0B] dark:text-[#F7F3ED]">
-              Transparent pricing
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-white">
+              <span className="gradient-text">Transparent</span> pricing
             </h2>
-            <p className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 max-w-xl mx-auto">
+            <p className="text-gray-400 max-w-xl mx-auto">
               Start free. Only pay when you're ready to receive your keepsake.
             </p>
           </motion.div>
@@ -395,17 +401,17 @@ export default function Home() {
           <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
             {/* Standard */}
             <motion.div
-              className="bg-white dark:bg-[#1a1a1a] rounded-3xl p-6 border border-[#0B0B0B]/5 dark:border-[#F7F3ED]/10"
+              className="bg-[#0f1c30] rounded-3xl p-6 border border-cyan-500/10"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
             >
               <div className="mb-4">
-                <h3 className="text-lg font-bold mb-1 text-[#0B0B0B] dark:text-[#F7F3ED]">Standard</h3>
-                <p className="text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 text-xs">Digital montage</p>
+                <h3 className="text-lg font-bold mb-1 text-white">Standard</h3>
+                <p className="text-gray-500 text-xs">Digital montage</p>
               </div>
               <div className="mb-6">
-                <span className="text-4xl font-bold text-[#0B0B0B] dark:text-[#F7F3ED]">$20</span>
+                <span className="text-4xl font-bold text-white">$20</span>
               </div>
               <ul className="space-y-3 mb-6">
                 {[
@@ -414,8 +420,8 @@ export default function Home() {
                   "Digital download",
                   "Basic transitions"
                 ].map((item, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-[#0B0B0B]/80 dark:text-[#F7F3ED]/80">
-                    <Check className="w-4 h-4 text-[#C9A36A] flex-shrink-0 mt-0.5" />
+                  <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
+                    <Check className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -424,7 +430,7 @@ export default function Home() {
                 <Button 
                   size="lg" 
                   variant="outline"
-                  className="w-full h-12 font-semibold rounded-full border-[#0B0B0B] dark:border-[#F7F3ED] text-[#0B0B0B] dark:text-[#F7F3ED]"
+                  className="w-full h-12 font-semibold rounded-full border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10"
                   data-testid="button-start-standard"
                 >
                   Start Free
@@ -434,21 +440,21 @@ export default function Home() {
 
             {/* Pro Edit */}
             <motion.div
-              className="bg-white dark:bg-[#1a1a1a] rounded-3xl p-6 border-2 border-[#C9A36A] relative"
+              className="bg-[#0f1c30] rounded-3xl p-6 border-2 border-cyan-500 relative shadow-lg shadow-cyan-500/10"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: 0.1 }}
             >
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#C9A36A] text-white text-xs font-bold px-3 py-1 rounded-full">
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full">
                 POPULAR
               </div>
               <div className="mb-4">
-                <h3 className="text-lg font-bold mb-1 text-[#0B0B0B] dark:text-[#F7F3ED]">Pro Edit</h3>
-                <p className="text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 text-xs">Professional polish</p>
+                <h3 className="text-lg font-bold mb-1 text-white">Pro Edit</h3>
+                <p className="text-gray-500 text-xs">Professional polish</p>
               </div>
               <div className="mb-6">
-                <span className="text-4xl font-bold text-[#0B0B0B] dark:text-[#F7F3ED]">$35</span>
+                <span className="text-4xl font-bold text-white">$35</span>
               </div>
               <ul className="space-y-3 mb-6">
                 {[
@@ -458,8 +464,8 @@ export default function Home() {
                   "Smooth transitions",
                   "Color correction"
                 ].map((item, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-[#0B0B0B]/80 dark:text-[#F7F3ED]/80">
-                    <Check className="w-4 h-4 text-[#C9A36A] flex-shrink-0 mt-0.5" />
+                  <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
+                    <Check className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -467,7 +473,7 @@ export default function Home() {
               <Link href="/create" className="block">
                 <Button 
                   size="lg" 
-                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white h-12 font-semibold rounded-full"
+                  className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white h-12 font-semibold rounded-full shadow-lg shadow-cyan-500/25"
                   data-testid="button-start-pro"
                 >
                   Start Free
@@ -477,18 +483,18 @@ export default function Home() {
 
             {/* Video Card */}
             <motion.div
-              className="bg-[#0B0B0B] dark:bg-[#F7F3ED] rounded-3xl p-6 relative overflow-hidden"
+              className="bg-gradient-to-br from-purple-600 to-blue-600 rounded-3xl p-6 relative overflow-hidden"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: 0.2 }}
             >
               <div className="mb-4">
-                <h3 className="text-lg font-bold mb-1 text-[#F7F3ED] dark:text-[#0B0B0B]">Video Card</h3>
-                <p className="text-[#F7F3ED]/60 dark:text-[#0B0B0B]/60 text-xs">Premium keepsake</p>
+                <h3 className="text-lg font-bold mb-1 text-white">Video Card</h3>
+                <p className="text-white/60 text-xs">Premium keepsake</p>
               </div>
               <div className="mb-6">
-                <span className="text-4xl font-bold text-[#F7F3ED] dark:text-[#0B0B0B]">$100</span>
+                <span className="text-4xl font-bold text-white">$100</span>
               </div>
               <ul className="space-y-3 mb-6">
                 {[
@@ -498,8 +504,8 @@ export default function Home() {
                   "Beautiful linen finish",
                   "Ships to your door"
                 ].map((item, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-[#F7F3ED]/80 dark:text-[#0B0B0B]/80">
-                    <Check className="w-4 h-4 text-[#C9A36A] flex-shrink-0 mt-0.5" />
+                  <li key={i} className="flex items-start gap-2 text-sm text-white/90">
+                    <Check className="w-4 h-4 text-cyan-300 flex-shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -508,7 +514,7 @@ export default function Home() {
                 <Button 
                   size="lg" 
                   variant="outline"
-                  className="w-full h-12 font-semibold rounded-full border-[#F7F3ED] dark:border-[#0B0B0B] text-[#F7F3ED] dark:text-[#0B0B0B]"
+                  className="w-full h-12 font-semibold rounded-full border-white/30 text-white hover:bg-white/10"
                   data-testid="button-start-card"
                 >
                   Start Free
@@ -518,7 +524,7 @@ export default function Home() {
           </div>
 
           <motion.p 
-            className="text-center text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mt-8"
+            className="text-center text-sm text-gray-500 mt-8"
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
@@ -528,7 +534,7 @@ export default function Home() {
         </div>
       </section>
       {/* FAQ */}
-      <section className="py-20 bg-white dark:bg-[#111]">
+      <section className="py-20 bg-[#0f1c30]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <motion.div 
             className="text-center mb-12"
@@ -536,8 +542,8 @@ export default function Home() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[#0B0B0B] dark:text-[#F7F3ED]">
-              Questions? We've got answers.
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-white">
+              Questions? <span className="gradient-text">We've got answers.</span>
             </h2>
           </motion.div>
 
@@ -545,7 +551,7 @@ export default function Home() {
             {faqs.map((item, i) => (
               <motion.div
                 key={i}
-                className="bg-[#F7F3ED] dark:bg-[#1a1a1a] rounded-xl overflow-hidden"
+                className="bg-[#0a1628] rounded-xl overflow-hidden border border-cyan-500/10"
                 initial={{ opacity: 0, y: 10 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
@@ -556,11 +562,11 @@ export default function Home() {
                   className="w-full flex items-center justify-between p-5 text-left"
                   data-testid={`faq-toggle-${i}`}
                 >
-                  <span className="font-semibold text-[#0B0B0B] dark:text-[#F7F3ED] pr-4">{item.q}</span>
+                  <span className="font-semibold text-white pr-4">{item.q}</span>
                   {expandedFaq === i ? (
-                    <ChevronUp className="w-5 h-5 text-[#C9A36A] flex-shrink-0" />
+                    <ChevronUp className="w-5 h-5 text-cyan-400 flex-shrink-0" />
                   ) : (
-                    <ChevronDown className="w-5 h-5 text-[#C9A36A] flex-shrink-0" />
+                    <ChevronDown className="w-5 h-5 text-cyan-400 flex-shrink-0" />
                   )}
                 </button>
                 <AnimatePresence>
@@ -572,7 +578,7 @@ export default function Home() {
                       transition={{ duration: 0.2 }}
                     >
                       <div className="px-5 pb-5">
-                        <p className="text-sm text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 leading-relaxed">{item.a}</p>
+                        <p className="text-sm text-gray-400 leading-relaxed">{item.a}</p>
                       </div>
                     </motion.div>
                   )}
@@ -583,7 +589,7 @@ export default function Home() {
         </div>
       </section>
       {/* Final CTA */}
-      <section className="py-20 bg-gradient-to-br from-[#C9A36A] to-[#a88a54]">
+      <section className="py-20 bg-gradient-to-br from-cyan-600 via-blue-600 to-purple-700">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -600,7 +606,7 @@ export default function Home() {
             <Link href="/create">
               <Button 
                 size="lg" 
-                className="bg-white text-[#C9A36A] hover:bg-white/90 h-14 px-10 text-base font-semibold rounded-full"
+                className="bg-white text-blue-600 hover:bg-white/90 h-14 px-10 text-base font-semibold rounded-full shadow-xl"
                 data-testid="button-final-cta"
               >
                 Create Your Gift — Free
@@ -611,17 +617,17 @@ export default function Home() {
         </div>
       </section>
       {/* Footer */}
-      <footer className="py-10 bg-[#0B0B0B] dark:bg-[#F7F3ED]">
+      <footer className="py-10 bg-[#060d18]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row justify-between items-center gap-6">
             <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-[#C9A36A] flex items-center justify-center">
+              <div className="w-6 h-6 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center">
                 <Heart className="w-3 h-3 text-white fill-white" />
               </div>
-              <span className="font-semibold text-[#F7F3ED] dark:text-[#0B0B0B]" data-testid="text-footer-logo">103Legacy</span>
+              <span className="font-semibold text-white" data-testid="text-footer-logo">103Legacy</span>
             </div>
-            <div className="flex items-center gap-6 text-sm text-[#F7F3ED]/60 dark:text-[#0B0B0B]/60">
-              <a href="mailto:support@103legacy.com" className="hover:text-[#C9A36A] transition-colors" data-testid="link-email-support">
+            <div className="flex items-center gap-6 text-sm text-gray-500">
+              <a href="mailto:support@103legacy.com" className="hover:text-cyan-400 transition-colors" data-testid="link-email-support">
                 support@103legacy.com
               </a>
               <span data-testid="text-footer-copyright">&copy; {new Date().getFullYear()} 103Legacy</span>
