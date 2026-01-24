@@ -114,11 +114,11 @@ export default function CreateProject() {
   const stepNumber = step === "recipient" ? 1 : step === "occasion" ? 2 : 3;
 
   return (
-    <div className="min-h-screen bg-[#0a1628] flex flex-col">
-      <header className="border-b border-cyan-500/10">
+    <div className="min-h-screen bg-background flex flex-col">
+      <header className="border-b border-border/50">
         <div className="container-width flex items-center justify-between h-16">
           <Link href="/">
-            <span className="text-xl font-semibold tracking-tight text-white">103Legacy</span>
+            <span className="text-xl font-semibold tracking-tight">103Legacy</span>
           </Link>
           
           <div className="flex items-center gap-2">
@@ -126,14 +126,14 @@ export default function CreateProject() {
               <div 
                 key={num}
                 className={`w-2 h-2 rounded-full transition-colors ${
-                  num <= stepNumber ? "bg-gradient-to-r from-cyan-500 to-blue-600" : "bg-gray-700"
+                  num <= stepNumber ? "gold-bg" : "bg-muted"
                 }`}
               />
             ))}
           </div>
 
           <Link href="/">
-            <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white">Cancel</Button>
+            <Button variant="ghost" size="sm">Cancel</Button>
           </Link>
         </div>
       </header>
@@ -152,12 +152,12 @@ export default function CreateProject() {
                     className="space-y-8"
                   >
                     <div className="text-center">
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
                         <Heart className="w-8 h-8 text-white" />
                       </div>
-                      <p className="text-sm text-gray-400 mb-2">Step 1 of 3</p>
-                      <h1 className="text-3xl sm:text-4xl font-bold text-white">Who is this for?</h1>
-                      <p className="text-gray-400 mt-2">The person who will receive this video gift</p>
+                      <p className="text-sm text-muted-foreground mb-2">Step 1 of 3</p>
+                      <h1 className="text-3xl sm:text-4xl font-bold">Who is this for?</h1>
+                      <p className="text-muted-foreground mt-2">The person who will receive this video gift</p>
                     </div>
 
                     <FormField
@@ -182,7 +182,7 @@ export default function CreateProject() {
                     <Button
                       type="button"
                       size="lg"
-                      className="w-full h-14 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/25"
+                      className="w-full h-14 btn-primary-solid rounded-xl"
                       disabled={!canProceedFromRecipient}
                       onClick={nextStep}
                       data-testid="button-next-recipient"
@@ -202,12 +202,12 @@ export default function CreateProject() {
                     className="space-y-6"
                   >
                     <div className="text-center">
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
                         <Gift className="w-8 h-8 text-white" />
                       </div>
-                      <p className="text-sm text-gray-400 mb-2">Step 2 of 3</p>
-                      <h1 className="text-3xl sm:text-4xl font-bold text-white">What's the occasion?</h1>
-                      <p className="text-gray-400 mt-2">
+                      <p className="text-sm text-muted-foreground mb-2">Step 2 of 3</p>
+                      <h1 className="text-3xl sm:text-4xl font-bold">What's the occasion?</h1>
+                      <p className="text-muted-foreground mt-2">
                         Video gift for {recipientName}
                       </p>
                     </div>
@@ -226,8 +226,8 @@ export default function CreateProject() {
                                   onClick={() => field.onChange(occasion)}
                                   className={`p-3 rounded-xl border-2 text-sm font-medium transition-all ${
                                     field.value === occasion
-                                      ? "border-cyan-500 bg-cyan-500/10 text-cyan-400"
-                                      : "border-gray-700 text-gray-300 hover:border-cyan-500/50"
+                                      ? "border-[#C9A36A] bg-[#C9A36A]/10 text-[#C9A36A]"
+                                      : "border-border hover:border-[#C9A36A]/50"
                                   }`}
                                   data-testid={`button-occasion-${occasion.toLowerCase().replace(/[^a-z]/g, '-')}`}
                                 >
@@ -246,7 +246,7 @@ export default function CreateProject() {
                         type="button"
                         variant="outline"
                         size="lg"
-                        className="h-14 px-6 rounded-xl border-gray-700 text-gray-300 hover:bg-gray-800"
+                        className="h-14 px-6 rounded-xl"
                         onClick={prevStep}
                       >
                         <ArrowLeft className="w-4 h-4" />
@@ -254,7 +254,7 @@ export default function CreateProject() {
                       <Button
                         type="button"
                         size="lg"
-                        className="flex-1 h-14 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/25"
+                        className="flex-1 h-14 btn-primary-solid rounded-xl"
                         disabled={!canProceedFromOccasion}
                         onClick={nextStep}
                         data-testid="button-next-occasion"
@@ -275,12 +275,12 @@ export default function CreateProject() {
                     className="space-y-8"
                   >
                     <div className="text-center">
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
                         <CalendarIcon className="w-8 h-8 text-white" />
                       </div>
-                      <p className="text-sm text-gray-400 mb-2">Step 3 of 3</p>
-                      <h1 className="text-3xl sm:text-4xl font-bold text-white">When do you need it?</h1>
-                      <p className="text-gray-400 mt-2">
+                      <p className="text-sm text-muted-foreground mb-2">Step 3 of 3</p>
+                      <h1 className="text-3xl sm:text-4xl font-bold">When do you need it?</h1>
+                      <p className="text-muted-foreground mt-2">
                         {recipientName}'s {occasionType} Gift
                       </p>
                     </div>
@@ -295,14 +295,14 @@ export default function CreateProject() {
                               <FormControl>
                                 <Button
                                   variant="outline"
-                                  className="w-full h-14 text-lg border-2 border-gray-700 rounded-xl justify-start pl-4 text-gray-300 hover:bg-gray-800"
+                                  className="w-full h-14 text-lg border-2 rounded-xl justify-start pl-4"
                                   data-testid="input-deadline"
                                 >
-                                  <CalendarIcon className="mr-3 h-5 w-5 text-gray-400" />
+                                  <CalendarIcon className="mr-3 h-5 w-5 text-muted-foreground" />
                                   {field.value ? (
                                     format(new Date(field.value), "MMMM d, yyyy")
                                   ) : (
-                                    <span className="text-gray-400">Pick a date</span>
+                                    <span className="text-muted-foreground">Pick a date</span>
                                   )}
                                 </Button>
                               </FormControl>
@@ -326,7 +326,7 @@ export default function CreateProject() {
                       )}
                     />
 
-                    <p className="text-sm text-gray-400 text-center">
+                    <p className="text-sm text-muted-foreground text-center">
                       Contributors will be reminded to submit before this date
                     </p>
 
@@ -335,7 +335,7 @@ export default function CreateProject() {
                         type="button"
                         variant="outline"
                         size="lg"
-                        className="h-14 px-6 rounded-xl border-gray-700 text-gray-300 hover:bg-gray-800"
+                        className="h-14 px-6 rounded-xl"
                         onClick={prevStep}
                       >
                         <ArrowLeft className="w-4 h-4" />
@@ -343,7 +343,7 @@ export default function CreateProject() {
                       <Button
                         type="submit"
                         size="lg"
-                        className="flex-1 h-14 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/25"
+                        className="flex-1 h-14 btn-primary-solid rounded-xl"
                         disabled={createProject.isPending || !canSubmit}
                         data-testid="button-create-project"
                       >
@@ -368,8 +368,8 @@ export default function CreateProject() {
         </div>
       </main>
 
-      <footer className="py-4 text-center text-sm text-gray-500 border-t border-cyan-500/10">
-        <p>Questions? <a href="mailto:support@103legacy.com" className="underline text-cyan-400">support@103legacy.com</a></p>
+      <footer className="py-4 text-center text-sm text-muted-foreground border-t border-border/50">
+        <p>Questions? <a href="mailto:support@103legacy.com" className="underline">support@103legacy.com</a></p>
       </footer>
     </div>
   );

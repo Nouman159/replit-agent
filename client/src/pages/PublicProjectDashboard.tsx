@@ -100,10 +100,10 @@ export default function PublicProjectDashboard() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0a1628]">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-amber-50 via-white to-orange-50 dark:from-background dark:via-background dark:to-background">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-gray-400">Loading project...</p>
+          <div className="w-12 h-12 border-4 border-[#C9A36A] border-t-transparent rounded-full animate-spin" />
+          <p className="text-muted-foreground">Loading project...</p>
         </div>
       </div>
     );
@@ -111,16 +111,16 @@ export default function PublicProjectDashboard() {
 
   if (error || !projectData) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0a1628]">
-        <Card className="max-w-md mx-4 bg-[#0f1c30] border-cyan-500/20">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-amber-50 via-white to-orange-50 dark:from-background dark:via-background dark:to-background">
+        <Card className="max-w-md mx-4">
           <CardContent className="pt-6 text-center">
-            <Heart className="w-12 h-12 mx-auto mb-4 text-gray-500" />
-            <h2 className="text-xl font-semibold mb-2 text-white">Project Not Found</h2>
-            <p className="text-gray-400 mb-4">
+            <Heart className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+            <h2 className="text-xl font-semibold mb-2">Project Not Found</h2>
+            <p className="text-muted-foreground mb-4">
               This project may have been removed or the link is invalid.
             </p>
             <Link href="/">
-              <Button className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white">
+              <Button className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white">
                 Go Home
               </Button>
             </Link>
@@ -145,18 +145,18 @@ export default function PublicProjectDashboard() {
   const submittedCount = submissionCount || 0;
 
   return (
-    <div className="min-h-screen bg-[#0a1628]">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-white to-orange-50 dark:from-background dark:via-background dark:to-background">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-cyan-500/10 bg-[#0a1628]/95 backdrop-blur-lg">
+      <header className="sticky top-0 z-30 border-b bg-white/80 dark:bg-background/80 backdrop-blur-lg">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
-            <Heart className="w-5 h-5 text-cyan-400" />
-            <span className="font-semibold text-cyan-400">103Legacy</span>
+            <Heart className="w-5 h-5 text-[#C9A36A]" />
+            <span className="font-semibold text-[#C9A36A]">103Legacy</span>
           </Link>
           <div className="flex items-center gap-2">
             <Badge 
               variant="outline" 
-              className="bg-cyan-500/10 text-cyan-400 border-cyan-500/30"
+              className="bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800"
               data-testid="badge-status"
             >
               {statusLabels[project.status] || project.status}
