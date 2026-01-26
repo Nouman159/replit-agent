@@ -19,6 +19,7 @@ import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twili
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue, startEmailReminderJobs } from "./jobs";
 import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail } from "./email";
+import { generateSubtitlesForCompilation } from "./services/transcription";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
@@ -1400,6 +1401,83 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const outWidth = 1080;
       const outHeight = 1920;
       
+      // Check if project has premium tier (pro or video_card) for captions and logo
+      const isPremiumTier = project.packageTier === 'pro' || project.packageTier === 'video_card';
+      
+      // Get organization logo for watermark (premium tiers only)
+      let logoPath: string | null = null;
+      if (isPremiumTier) {
+        if (project.organizationId) {
+          const org = await storage.getOrganization(project.organizationId);
+          if (org?.logoUrl) {
+            try {
+              const logoTempDir = path.join(projectUploadDir, 'temp_downloads');
+              if (!fs.existsSync(logoTempDir)) {
+                fs.mkdirSync(logoTempDir, { recursive: true });
+              }
+              
+              if (org.logoUrl.startsWith('/objects/') || org.logoUrl.startsWith('/public-objects/')) {
+                // Download from object storage
+                const logoFile = await objectStorageService.getObjectEntityFile(org.logoUrl);
+                const [buffer] = await logoFile.download();
+                logoPath = path.join(logoTempDir, 'org_logo.png');
+                fs.writeFileSync(logoPath, buffer);
+              } else if (org.logoUrl.startsWith('http://') || org.logoUrl.startsWith('https://')) {
+                // Download from HTTP URL
+                const response = await fetch(org.logoUrl);
+                const contentType = response.headers.get('content-type') || '';
+                if (response.ok && contentType.includes('image')) {
+                  const buffer = Buffer.from(await response.arrayBuffer());
+                  // Detect format from magic bytes and use correct extension
+                  const isPng = buffer[0] === 0x89 && buffer[1] === 0x50;
+                  const isJpeg = buffer[0] === 0xFF && buffer[1] === 0xD8;
+                  if ((isPng || isJpeg) && buffer.length > 100) {
+                    const ext = isPng ? 'png' : 'jpg';
+                    logoPath = path.join(logoTempDir, `org_logo.${ext}`);
+                    fs.writeFileSync(logoPath, buffer);
+                  }
+                }
+              } else if (org.logoUrl.startsWith('/uploads/')) {
+                // Local file path
+                const localPath = path.join(process.cwd(), org.logoUrl);
+                if (fs.existsSync(localPath)) {
+                  logoPath = localPath;
+                }
+              }
+            } catch (e) {
+              console.log("Could not download organization logo:", e);
+            }
+          }
+        }
+        // Fallback to 103Legacy logo if no org logo
+        if (!logoPath) {
+          const defaultLogoPath = path.join(process.cwd(), 'attached_assets', 'logo.png');
+          if (fs.existsSync(defaultLogoPath)) {
+            logoPath = defaultLogoPath;
+          }
+        }
+      }
+      
+      // Generate subtitles for premium tiers
+      let srtPath: string | null = null;
+      if (isPremiumTier) {
+        try {
+          console.log('[Compilation] Generating captions for premium tier...');
+          const coverDuration = coverImagePath ? 2 : 0;
+          const result = await generateSubtitlesForCompilation(inputPaths, coverDuration);
+          // Only use srtPath if we got valid content
+          if (result.srtPath && result.srtContent.trim()) {
+            srtPath = result.srtPath;
+            console.log('[Compilation] Captions generated successfully');
+          } else {
+            console.log('[Compilation] No captions to add (no speech detected)');
+          }
+        } catch (err) {
+          console.error('[Compilation] Failed to generate captions:', err);
+          // Continue without captions if generation fails
+        }
+      }
+      
       await new Promise<void>((resolve, reject) => {
         let command = ffmpeg();
         let inputIndex = 0;
@@ -1415,10 +1493,16 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           command = command.input(inputPath);
         });
         
-        // Add background music as last input
+        // Add background music
         command = command.input(bgMusicPath);
         
+        // Add logo as input if available (premium tier)
+        if (logoPath) {
+          command = command.input(logoPath);
+        }
+        
         const musicInputIndex = (coverImagePath ? 1 : 0) + inputPaths.length;
+        const logoInputIndex = logoPath ? musicInputIndex + 1 : -1;
         
         // Build filter complex for 9:16 output with cover intro
         // Each video: scale to fit within 1080x1920, pad with black bars
@@ -1443,7 +1527,34 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         
         // Concat all segments
         const totalSegments = (coverImagePath ? 1 : 0) + inputPaths.length;
-        filterParts.push(`${concatInputs.join('')}concat=n=${totalSegments}:v=1:a=1[outv][concat_audio]`);
+        
+        // Start with concat output
+        filterParts.push(`${concatInputs.join('')}concat=n=${totalSegments}:v=1:a=1[concatv][concat_audio]`);
+        
+        // Build video filter chain: concat -> subtitles (optional) -> logo (optional) -> outv
+        let currentVideoOutput = 'concatv';
+        
+        // Add subtitles for premium tiers (white text at bottom)
+        if (srtPath) {
+          // FFmpeg filtergraph escaping: within single quotes, escape ' as \'
+          // Also escape : and \ for filter syntax
+          const escapedSrtPath = srtPath
+            .replace(/\\/g, '/')          // Convert backslashes to forward slashes
+            .replace(/:/g, '\\:')         // Escape colons
+            .replace(/'/g, "\\'");        // Escape single quotes
+          const nextOutput = logoInputIndex >= 0 ? 'subv' : 'outv';
+          filterParts.push(`[${currentVideoOutput}]subtitles='${escapedSrtPath}':force_style='FontName=Arial,FontSize=24,PrimaryColour=&HFFFFFF&,OutlineColour=&H000000&,BorderStyle=3,Outline=2,Shadow=1,Alignment=2,MarginV=50'[${nextOutput}]`);
+          currentVideoOutput = nextOutput;
+        }
+        
+        // Add logo watermark overlay for premium tiers (top left corner)
+        if (logoInputIndex >= 0) {
+          filterParts.push(`[${logoInputIndex}:v]scale=120:-1[logo]`);
+          filterParts.push(`[${currentVideoOutput}][logo]overlay=30:30[outv]`);
+        } else if (currentVideoOutput !== 'outv') {
+          // No logo - copy current output to final output name
+          filterParts.push(`[${currentVideoOutput}]null[outv]`);
+        }
         
         // Mix in background music at 6% volume
         filterParts.push(`[${musicInputIndex}:a]volume=0.06[musicv]`);
@@ -1470,6 +1581,15 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
       // Clean up temp files
       cleanupTempDirectories(projectId);
+      
+      // Clean up SRT file if it was generated
+      if (srtPath) {
+        try {
+          fs.unlinkSync(srtPath);
+        } catch (e) {
+          // Ignore cleanup errors
+        }
+      }
 
       // Save the compiled video URL and submission count to the project
       await storage.updateProject(projectId, { 
@@ -1575,6 +1695,62 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       // Audio track path (background music for Valentine template)
       const audioTrackPath = path.join(process.cwd(), 'attached_assets', 'g6a8wy6nki4mnehyeskzhydpgkcw_1769039430344.mp3');
       
+      // Check if project has premium tier (pro or video_card) for logo watermark
+      const isPremiumTier = project.packageTier === 'pro' || project.packageTier === 'video_card';
+      
+      // Get organization logo for watermark (premium tiers only)
+      let logoPath: string | null = null;
+      if (isPremiumTier) {
+        if (project.organizationId) {
+          const org = await storage.getOrganization(project.organizationId);
+          if (org?.logoUrl) {
+            try {
+              if (!fs.existsSync(tempDir)) {
+                fs.mkdirSync(tempDir, { recursive: true });
+              }
+              
+              if (org.logoUrl.startsWith('/objects/') || org.logoUrl.startsWith('/public-objects/')) {
+                // Download from object storage
+                const logoFile = await objectStorageService.getObjectEntityFile(org.logoUrl);
+                const [buffer] = await logoFile.download();
+                logoPath = path.join(tempDir, 'org_logo.png');
+                fs.writeFileSync(logoPath, buffer);
+              } else if (org.logoUrl.startsWith('http://') || org.logoUrl.startsWith('https://')) {
+                // Download from HTTP URL
+                const response = await fetch(org.logoUrl);
+                const contentType = response.headers.get('content-type') || '';
+                if (response.ok && contentType.includes('image')) {
+                  const buffer = Buffer.from(await response.arrayBuffer());
+                  // Detect format from magic bytes and use correct extension
+                  const isPng = buffer[0] === 0x89 && buffer[1] === 0x50;
+                  const isJpeg = buffer[0] === 0xFF && buffer[1] === 0xD8;
+                  if ((isPng || isJpeg) && buffer.length > 100) {
+                    const ext = isPng ? 'png' : 'jpg';
+                    logoPath = path.join(tempDir, `org_logo.${ext}`);
+                    fs.writeFileSync(logoPath, buffer);
+                  }
+                }
+              } else if (org.logoUrl.startsWith('/uploads/')) {
+                // Local file path
+                const localPath = path.join(process.cwd(), org.logoUrl);
+                if (fs.existsSync(localPath)) {
+                  logoPath = localPath;
+                }
+              }
+            } catch (e) {
+              console.log("Could not download organization logo:", e);
+            }
+          }
+        }
+        // Fallback to 103Legacy logo if no org logo
+        if (!logoPath) {
+          const defaultLogoPath = path.join(process.cwd(), 'attached_assets', 'logo.png');
+          if (fs.existsSync(defaultLogoPath)) {
+            logoPath = defaultLogoPath;
+          }
+        }
+      }
+      
       const clipDurationSec = 1; // 1 second per clip
       const trimmedClipPaths: string[] = [];
       const downloadedPaths: string[] = []; // Track downloaded cloud videos for cleanup
@@ -1669,24 +1845,53 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           .run();
       });
 
-      // Step 3: Add audio track at 6% volume for subtle background (trimmed to video length)
+      // Step 3: Add audio track at 6% volume and optional logo overlay for premium tiers
       await new Promise<void>((resolve, reject) => {
-        ffmpeg()
+        let command = ffmpeg()
           .input(silentVideoPath)
-          .input(audioTrackPath)
-          .complexFilter('[1:a]volume=0.06[musicv]')
-          .outputOptions([
-            "-c:v", "copy",
-            "-c:a", "aac",
-            "-t", String(totalVideoDuration), // Trim audio to video length
-            "-map", "0:v:0",
-            "-map", "[musicv]",
-            "-shortest"
-          ])
-          .output(outputPath)
-          .on("end", () => resolve())
-          .on("error", (err) => reject(err))
-          .run();
+          .input(audioTrackPath);
+        
+        if (logoPath) {
+          // With logo: add logo input and overlay
+          command = command.input(logoPath);
+          
+          command
+            .complexFilter([
+              '[1:a]volume=0.06[musicv]',
+              '[2:v]scale=80:-1[logo]',
+              '[0:v][logo]overlay=20:20[outv]'
+            ].join(';'))
+            .outputOptions([
+              "-c:v", "libx264",
+              "-c:a", "aac",
+              "-preset", "fast",
+              "-crf", "23",
+              "-t", String(totalVideoDuration),
+              "-map", "[outv]",
+              "-map", "[musicv]",
+              "-shortest"
+            ])
+            .output(outputPath)
+            .on("end", () => resolve())
+            .on("error", (err) => reject(err))
+            .run();
+        } else {
+          // Without logo: just add audio with volume adjustment
+          command
+            .complexFilter('[1:a]volume=0.06[musicv]')
+            .outputOptions([
+              "-c:v", "copy",
+              "-c:a", "aac",
+              "-t", String(totalVideoDuration),
+              "-map", "0:v:0",
+              "-map", "[musicv]",
+              "-shortest"
+            ])
+            .output(outputPath)
+            .on("end", () => resolve())
+            .on("error", (err) => reject(err))
+            .run();
+        }
       });
 
       // Clean up temp files

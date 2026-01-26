@@ -28,6 +28,7 @@ The application uses a modern web stack with React 18 (TypeScript, Vite) for the
 - **Backend**: Node.js, Express.js, TypeScript, ESM modules, RESTful APIs with Zod validation, Drizzle ORM for PostgreSQL.
 - **Data Model**: Core entities include profiles, projects, invitees, submissions, and an elaborate system for tracking workflow.
 - **Video Processing**: Utilizes presigned URLs for direct client-to-cloud uploads and integrates FFmpeg for video compilation, including advanced features like slow motion effects and music synchronization for specific templates.
+- **Premium Video Enhancements**: For premium package tiers (pro, video_card), compiled videos include automatic speech-to-text captions (via OpenAI Whisper) burned into the bottom of the video with white text styling, and a logo watermark (organization logo or 103Legacy default) in the top left corner.
 - **SMS Group Feature**: AI-powered group messaging for welcome, submission notifications, and deadline reminders, leveraging Twilio.
 - **TCPA-Compliant Reminders**: Opt-in required, throttled SMS reminders with "STOP" keyword handling.
 - **Valentine's Day Template**: A specialized template for Valentine's Day projects featuring music-synced video compilation, 1-second highlight trimming, and optional slow-motion effects.
