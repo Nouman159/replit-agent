@@ -2182,16 +2182,22 @@ export default function ProjectDashboard() {
               Cancel
             </Button>
             <Button 
+              type="button"
               onClick={async () => {
-                const promptQuestions = selectedPrompts.map((q, i) => ({
-                  id: `prompt-${i}`,
-                  question: q,
-                  order: i + 1
-                }));
-                await apiRequest("PATCH", `/api/projects/${id}`, { promptQuestions });
-                queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
-                setEditPromptsOpen(false);
-                toast({ title: "Prompts saved!" });
+                try {
+                  const promptQuestions = selectedPrompts.map((q, i) => ({
+                    id: `prompt-${i}`,
+                    question: q,
+                    order: i + 1
+                  }));
+                  await apiRequest("PATCH", `/api/projects/${id}`, { promptQuestions });
+                  queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                  setEditPromptsOpen(false);
+                  toast({ title: "Prompts saved!" });
+                } catch (error) {
+                  console.error("Failed to save prompts:", error);
+                  toast({ title: "Failed to save prompts", variant: "destructive" });
+                }
               }}
               className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
               data-testid="button-save-prompts"
