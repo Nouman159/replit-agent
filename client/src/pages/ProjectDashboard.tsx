@@ -12,6 +12,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
@@ -205,6 +206,13 @@ export default function ProjectDashboard() {
   const [aiSummaryLoading, setAiSummaryLoading] = useState(false);
   const [aiSummaryError, setAiSummaryError] = useState(false);
   
+  // Email invite states
+  const [inviteTab, setInviteTab] = useState<"link" | "email">("link");
+  const [emailListInput, setEmailListInput] = useState("");
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailBody, setEmailBody] = useState("");
+  const [sendingEmails, setSendingEmails] = useState(false);
+  
   // Valentine template states
   const [valentineDismissed, setValentineDismissed] = useState(false);
   const [valentinePreviewOpen, setValentinePreviewOpen] = useState(false);
@@ -385,6 +393,59 @@ export default function ProjectDashboard() {
       return res.json();
     },
     enabled: !!id && isAuthenticated,
+  });
+
+  // Query for email invites
+  const { data: emailInvites = [], refetch: refetchEmailInvites } = useQuery<any[]>({
+    queryKey: [`/api/projects/${id}/email-invites`],
+    enabled: !!id && isAuthenticated,
+  });
+
+  // Add email invites mutation
+  const addEmailInvites = useMutation({
+    mutationFn: async (emails: Array<{ email: string; name?: string }>) => {
+      const res = await apiRequest("POST", `/api/projects/${id}/email-invites`, { emails });
+      return res.json();
+    },
+    onSuccess: () => {
+      refetchEmailInvites();
+      toast({ title: "Invites added!" });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Failed to add invites", description: err.message, variant: "destructive" });
+    },
+  });
+
+  // Send email invites mutation
+  const sendEmailInvites = useMutation({
+    mutationFn: async ({ subject, body }: { subject?: string; body?: string }) => {
+      const res = await apiRequest("POST", `/api/projects/${id}/email-invites/send`, { subject, body });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      refetchEmailInvites();
+      if (data.sent > 0) {
+        toast({ title: `${data.sent} invite${data.sent > 1 ? 's' : ''} sent!`, description: data.failed > 0 ? `${data.failed} failed to send` : undefined });
+      } else {
+        toast({ title: "No new invites to send", description: "All contributors have already been emailed" });
+      }
+      setSendingEmails(false);
+    },
+    onError: (err: Error) => {
+      toast({ title: "Failed to send invites", description: err.message, variant: "destructive" });
+      setSendingEmails(false);
+    },
+  });
+
+  // Delete email invite mutation
+  const deleteEmailInvite = useMutation({
+    mutationFn: async (inviteId: string) => {
+      const res = await apiRequest("DELETE", `/api/projects/${id}/email-invites/${inviteId}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      refetchEmailInvites();
+    },
   });
 
   // Card order checkout mutation
@@ -2173,43 +2234,169 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {/* Invite Dialog - Message Crafting */}
+      {/* Invite Dialog - Enhanced with Link and Email tabs */}
       <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Craft Your Invite</DialogTitle>
-            <DialogDescription>Copy this message to share with friends and family.</DialogDescription>
+            <DialogTitle>Send Invites</DialogTitle>
+            <DialogDescription>Invite friends and family to record a video message.</DialogDescription>
           </DialogHeader>
-          <div className="py-4 space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="invite-message">Your Message</Label>
-              <Textarea
-                id="invite-message"
-                value={inviteMessage}
-                onChange={(e) => setInviteMessage(e.target.value)}
-                className="min-h-[180px] text-sm"
-                placeholder="Enter your invite message..."
-                data-testid="textarea-invite-message"
-              />
-              <p className="text-xs text-muted-foreground">Edit the message above, then copy to share</p>
-            </div>
-
+          <Tabs value={inviteTab} onValueChange={(v) => setInviteTab(v as "link" | "email")} className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="link" data-testid="tab-invite-link">
+                <Link2 className="w-4 h-4 mr-2" />
+                Share Link
+              </TabsTrigger>
+              <TabsTrigger value="email" data-testid="tab-invite-email">
+                <Mail className="w-4 h-4 mr-2" />
+                Email Invites
+              </TabsTrigger>
+            </TabsList>
             
-          </div>
-          <DialogFooter className="gap-2">
+            <TabsContent value="link" className="space-y-4 mt-4">
+              <div className="space-y-2">
+                <Label htmlFor="invite-message">Your Message</Label>
+                <Textarea
+                  id="invite-message"
+                  value={inviteMessage}
+                  onChange={(e) => setInviteMessage(e.target.value)}
+                  className="min-h-[160px] text-sm"
+                  placeholder="Enter your invite message..."
+                  data-testid="textarea-invite-message"
+                />
+                <p className="text-xs text-muted-foreground">Edit the message above, then copy to share</p>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button 
+                  variant="outline"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(inviteMessage);
+                    toast({ title: "Message copied!", description: "Paste it in your group chat or text" });
+                  }}
+                  data-testid="button-copy-invite"
+                >
+                  <Copy className="w-4 h-4 mr-2" />
+                  Copy Message
+                </Button>
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="email" className="space-y-4 mt-4">
+              <div className="space-y-2">
+                <Label htmlFor="email-list">Add Contributors (one email per line)</Label>
+                <Textarea
+                  id="email-list"
+                  value={emailListInput}
+                  onChange={(e) => setEmailListInput(e.target.value)}
+                  className="min-h-[100px] text-sm font-mono"
+                  placeholder="john@example.com&#10;jane@example.com&#10;friend@example.com"
+                  data-testid="textarea-email-list"
+                />
+                <div className="flex justify-between items-center">
+                  <p className="text-xs text-muted-foreground">
+                    {emailListInput.split('\n').filter(e => e.trim() && e.includes('@')).length} valid email(s)
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const emails = emailListInput.split('\n')
+                        .map(e => e.trim().toLowerCase())
+                        .filter(e => e && e.includes('@') && e.includes('.'))
+                        .map(email => ({ email }));
+                      if (emails.length > 0) {
+                        addEmailInvites.mutate(emails);
+                        setEmailListInput("");
+                      }
+                    }}
+                    disabled={addEmailInvites.isPending || !emailListInput.trim()}
+                    data-testid="button-add-emails"
+                  >
+                    {addEmailInvites.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
+                    Add to List
+                  </Button>
+                </div>
+              </div>
+              
+              {emailInvites.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Contributors ({emailInvites.length})</Label>
+                  <div className="max-h-[140px] overflow-y-auto border rounded-md p-2 space-y-1">
+                    {emailInvites.map((invite: any) => (
+                      <div 
+                        key={invite.id} 
+                        className="flex items-center justify-between py-1 px-2 hover:bg-muted/50 rounded text-sm"
+                        data-testid={`email-invite-${invite.id}`}
+                      >
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <span className="truncate">{invite.email}</span>
+                          {invite.status === 'sent' && (
+                            <Badge variant="outline" className="text-xs shrink-0">
+                              <Check className="w-3 h-3 mr-1" />
+                              Sent
+                            </Badge>
+                          )}
+                          {invite.hasSubmitted && (
+                            <Badge variant="default" className="text-xs shrink-0 bg-green-600">
+                              <Video className="w-3 h-3 mr-1" />
+                              Submitted
+                            </Badge>
+                          )}
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 shrink-0"
+                          onClick={() => deleteEmailInvite.mutate(invite.id)}
+                          data-testid={`delete-invite-${invite.id}`}
+                        >
+                          <X className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {emailInvites.filter((i: any) => i.status === 'pending' && !i.unsubscribed).length} pending, {' '}
+                    {emailInvites.filter((i: any) => i.status === 'sent').length} sent, {' '}
+                    {emailInvites.filter((i: any) => i.hasSubmitted).length} submitted
+                  </div>
+                </div>
+              )}
+              
+              <div className="space-y-2 pt-2 border-t">
+                <Label htmlFor="email-body">Personalize Your Email (optional)</Label>
+                <Textarea
+                  id="email-body"
+                  value={emailBody}
+                  onChange={(e) => setEmailBody(e.target.value)}
+                  className="min-h-[80px] text-sm"
+                  placeholder={`We're collecting video messages for ${project?.recipientFullName || 'someone special'}! Would you add yours?`}
+                  data-testid="textarea-email-body"
+                />
+              </div>
+              
+              <div className="flex justify-end gap-2">
+                <Button
+                  onClick={() => {
+                    setSendingEmails(true);
+                    sendEmailInvites.mutate({ body: emailBody || undefined });
+                  }}
+                  disabled={sendingEmails || sendEmailInvites.isPending || emailInvites.filter((i: any) => i.status === 'pending' && !i.unsubscribed).length === 0}
+                  data-testid="button-send-emails"
+                >
+                  {(sendingEmails || sendEmailInvites.isPending) ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4 mr-2" />
+                  )}
+                  Send {emailInvites.filter((i: any) => i.status === 'pending' && !i.unsubscribed).length} Invite{emailInvites.filter((i: any) => i.status === 'pending' && !i.unsubscribed).length !== 1 ? 's' : ''}
+                </Button>
+              </div>
+            </TabsContent>
+          </Tabs>
+          <DialogFooter className="mt-2">
             <Button variant="outline" onClick={() => setInviteOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              variant="outline"
-              onClick={async () => {
-                await navigator.clipboard.writeText(inviteMessage);
-                toast({ title: "Message copied!", description: "Paste it in your group chat or text" });
-              }}
-              data-testid="button-copy-invite"
-            >
-              <Copy className="w-4 h-4 mr-2" />
-              Copy Message
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>

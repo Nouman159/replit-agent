@@ -302,6 +302,7 @@ export const projectEmailSettings = pgTable("project_email_settings", {
   inviteBody: text("invite_body"),
   submissionNotifyEnabled: boolean("submission_notify_enabled").default(true),
   reminderEnabled: boolean("reminder_enabled").default(true),
+  completionEmailSent: boolean("completion_email_sent").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

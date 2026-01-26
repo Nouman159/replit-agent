@@ -17,7 +17,7 @@ import { generateImage, ai } from "./replit_integrations/image/client";
 import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_integrations/object_storage";
 import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
-import { startCleanupJobs, compilationQueue } from "./jobs";
+import { startCleanupJobs, compilationQueue, startEmailReminderJobs } from "./jobs";
 import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail } from "./email";
 import multer from "multer";
 import path from "path";
@@ -762,6 +762,39 @@ export async function registerRoutes(
       });
       
       console.log(`[Vocal] New submission for ${project.recipientFullName} from ${contributorName}`);
+      
+      // Mark email invite as submitted if contributor email matches (normalize to lowercase)
+      const normalizedEmail = contributorEmail?.toLowerCase().trim();
+      if (normalizedEmail) {
+        await storage.markEmailInviteSubmitted(project.id, normalizedEmail);
+      }
+      
+      // Send submission notification to all contributors (async, non-blocking)
+      (async () => {
+        try {
+          const settings = await storage.getProjectEmailSettings(project.id);
+          if (!settings || settings.submissionNotifyEnabled !== false) {
+            const emailInvites = await storage.getEmailInvites(project.id);
+            const submissionCount = await storage.getSubmissions(project.id);
+            
+            for (const invite of emailInvites) {
+              // Skip unsubscribed and the submitter (compare normalized emails)
+              if (invite.email && !invite.unsubscribed && invite.email.toLowerCase() !== normalizedEmail) {
+                await sendSubmissionNotification({
+                  toEmail: invite.email,
+                  toName: invite.name || undefined,
+                  recipientName: project.recipientFullName,
+                  contributorName,
+                  submissionCount: submissionCount.length,
+                  projectDashboardUrl: `https://103legacy.com/dashboard/projects/${project.id}`,
+                });
+              }
+            }
+          }
+        } catch (err) {
+          console.error("[Email] Failed to send submission notifications:", err);
+        }
+      })();
 
       res.status(201).json({
         ...submission,
@@ -1444,6 +1477,49 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         lastCompiledAt: new Date(),
         compiledSubmissionCount: validSubmissions.length
       });
+      
+      // Send completion emails to all contributors (async, non-blocking) - only once
+      (async () => {
+        try {
+          const settings = await storage.getProjectEmailSettings(projectId);
+          // Skip if completion emails already sent or disabled
+          if (settings?.completionEmailSent) {
+            console.log("[Email] Completion emails already sent for this project");
+            return;
+          }
+          
+          const emailInvites = await storage.getEmailInvites(projectId);
+          const projectToken = await storage.getProjectToken(projectId);
+          const watchUrl = projectToken 
+            ? `https://103legacy.com/gift/${projectToken}`
+            : `https://103legacy.com/dashboard/projects/${projectId}`;
+          
+          let sentCount = 0;
+          for (const invite of emailInvites) {
+            if (invite.email && !invite.unsubscribed) {
+              await sendCompletionEmail({
+                toEmail: invite.email,
+                toName: invite.name || undefined,
+                recipientName: project.recipientFullName,
+                watchUrl,
+                submissionCount: validSubmissions.length,
+              });
+              sentCount++;
+            }
+          }
+          
+          // Mark completion emails as sent
+          if (sentCount > 0) {
+            await storage.upsertProjectEmailSettings({ 
+              projectId, 
+              completionEmailSent: true 
+            });
+          }
+          console.log(`[Email] Sent completion emails to ${sentCount} contributors`);
+        } catch (err) {
+          console.error("[Email] Failed to send completion emails:", err);
+        }
+      })();
 
       res.json({ 
         previewUrl: outputUrl,
@@ -1636,6 +1712,49 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         lastCompiledAt: new Date(),
         compiledSubmissionCount: validSubmissions.length
       });
+      
+      // Send completion emails to all contributors (async, non-blocking) - only once
+      (async () => {
+        try {
+          const settings = await storage.getProjectEmailSettings(projectId);
+          // Skip if completion emails already sent
+          if (settings?.completionEmailSent) {
+            console.log("[Email] Completion emails already sent for this project");
+            return;
+          }
+          
+          const emailInvites = await storage.getEmailInvites(projectId);
+          const projectToken = await storage.getProjectToken(projectId);
+          const watchUrl = projectToken 
+            ? `https://103legacy.com/gift/${projectToken}`
+            : `https://103legacy.com/dashboard/projects/${projectId}`;
+          
+          let sentCount = 0;
+          for (const invite of emailInvites) {
+            if (invite.email && !invite.unsubscribed) {
+              await sendCompletionEmail({
+                toEmail: invite.email,
+                toName: invite.name || undefined,
+                recipientName: project.recipientFullName,
+                watchUrl,
+                submissionCount: validSubmissions.length,
+              });
+              sentCount++;
+            }
+          }
+          
+          // Mark completion emails as sent
+          if (sentCount > 0) {
+            await storage.upsertProjectEmailSettings({ 
+              projectId, 
+              completionEmailSent: true 
+            });
+          }
+          console.log(`[Email] Sent completion emails to ${sentCount} contributors`);
+        } catch (err) {
+          console.error("[Email] Failed to send completion emails:", err);
+        }
+      })();
 
       res.json({ 
         previewUrl: outputUrl,
@@ -3517,6 +3636,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
   seedDatabase();
   seedCampaigns();
   startCleanupJobs();
+  startEmailReminderJobs();
 
   return httpServer;
 }
