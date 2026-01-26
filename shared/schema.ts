@@ -30,6 +30,11 @@ export const organizations = pgTable("organizations", {
   primaryColor: text("primary_color").default("#0066FF"),
   secondaryColor: text("secondary_color").default("#00D4FF"),
   welcomeMessage: text("welcome_message"),
+  prepaidVideos: integer("prepaid_videos").default(0),
+  usedVideos: integer("used_videos").default(0),
+  prepaidKeepsakes: integer("prepaid_keepsakes").default(0),
+  usedKeepsakes: integer("used_keepsakes").default(0),
+  quotaUpdatedAt: timestamp("quota_updated_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

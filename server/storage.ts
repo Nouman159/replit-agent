@@ -119,6 +119,13 @@ export interface IStorage {
   // Organization Projects
   getOrganizationProjects(organizationId: string): Promise<Project[]>;
   assignProjectToOrganization(projectId: string, organizationId: string): Promise<Project | undefined>;
+  
+  // Organization Quota
+  updateOrganizationQuota(id: string, prepaidVideos: number, prepaidKeepsakes: number): Promise<Organization | undefined>;
+  useOrganizationVideoQuota(id: string): Promise<boolean>;
+  useOrganizationKeepsakeQuota(id: string): Promise<boolean>;
+  useOrganizationVideoAndKeepsakeQuota(id: string): Promise<boolean>;
+  getOrganizationQuota(id: string): Promise<{ prepaidVideos: number; usedVideos: number; prepaidKeepsakes: number; usedKeepsakes: number; remainingVideos: number; remainingKeepsakes: number } | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -676,6 +683,86 @@ export class DatabaseStorage implements IStorage {
       .where(eq(projects.id, projectId))
       .returning();
     return updated;
+  }
+
+  // Organization Quota
+  async updateOrganizationQuota(id: string, prepaidVideos: number, prepaidKeepsakes: number): Promise<Organization | undefined> {
+    const [updated] = await db.update(organizations)
+      .set({ 
+        prepaidVideos, 
+        prepaidKeepsakes, 
+        quotaUpdatedAt: new Date(),
+        updatedAt: new Date() 
+      })
+      .where(eq(organizations.id, id))
+      .returning();
+    return updated;
+  }
+
+  async useOrganizationVideoQuota(id: string): Promise<boolean> {
+    // Atomic update: only increment if used < prepaid
+    const result = await db.update(organizations)
+      .set({ 
+        usedVideos: sql`${organizations.usedVideos} + 1`,
+        updatedAt: new Date() 
+      })
+      .where(and(
+        eq(organizations.id, id),
+        sql`COALESCE(${organizations.usedVideos}, 0) < COALESCE(${organizations.prepaidVideos}, 0)`
+      ))
+      .returning();
+    return result.length > 0;
+  }
+
+  async useOrganizationKeepsakeQuota(id: string): Promise<boolean> {
+    // Atomic update: only increment if used < prepaid
+    const result = await db.update(organizations)
+      .set({ 
+        usedKeepsakes: sql`${organizations.usedKeepsakes} + 1`,
+        updatedAt: new Date() 
+      })
+      .where(and(
+        eq(organizations.id, id),
+        sql`COALESCE(${organizations.usedKeepsakes}, 0) < COALESCE(${organizations.prepaidKeepsakes}, 0)`
+      ))
+      .returning();
+    return result.length > 0;
+  }
+
+  async useOrganizationVideoAndKeepsakeQuota(id: string): Promise<boolean> {
+    // Atomic update: only increment both if both have remaining quota
+    const result = await db.update(organizations)
+      .set({ 
+        usedVideos: sql`${organizations.usedVideos} + 1`,
+        usedKeepsakes: sql`${organizations.usedKeepsakes} + 1`,
+        updatedAt: new Date() 
+      })
+      .where(and(
+        eq(organizations.id, id),
+        sql`COALESCE(${organizations.usedVideos}, 0) < COALESCE(${organizations.prepaidVideos}, 0)`,
+        sql`COALESCE(${organizations.usedKeepsakes}, 0) < COALESCE(${organizations.prepaidKeepsakes}, 0)`
+      ))
+      .returning();
+    return result.length > 0;
+  }
+
+  async getOrganizationQuota(id: string): Promise<{ prepaidVideos: number; usedVideos: number; prepaidKeepsakes: number; usedKeepsakes: number; remainingVideos: number; remainingKeepsakes: number } | undefined> {
+    const org = await this.getOrganization(id);
+    if (!org) return undefined;
+    
+    const prepaidVideos = org.prepaidVideos ?? 0;
+    const usedVideos = org.usedVideos ?? 0;
+    const prepaidKeepsakes = org.prepaidKeepsakes ?? 0;
+    const usedKeepsakes = org.usedKeepsakes ?? 0;
+    
+    return {
+      prepaidVideos,
+      usedVideos,
+      prepaidKeepsakes,
+      usedKeepsakes,
+      remainingVideos: Math.max(0, prepaidVideos - usedVideos),
+      remainingKeepsakes: Math.max(0, prepaidKeepsakes - usedKeepsakes)
+    };
   }
 }
 

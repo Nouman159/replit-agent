@@ -113,6 +113,58 @@ export function registerStripeRoutes(app: Express) {
         }
       }
 
+      // Check if project belongs to an organization with prepaid quota
+      if (project.organizationId) {
+        const quota = await storage.getOrganizationQuota(project.organizationId);
+        
+        // For standard/pro packages, check video quota
+        if ((packageTier === "standard" || packageTier === "pro") && quota && quota.remainingVideos > 0) {
+          const success = await storage.useOrganizationVideoQuota(project.organizationId);
+          if (success) {
+            console.log(`[Stripe] Used org video quota for project ${projectId}, org ${project.organizationId}`);
+            
+            await db
+              .update(projects)
+              .set({
+                packageTier: packageTier as "standard" | "pro",
+                paymentStatus: "paid",
+                paidAt: new Date(),
+              })
+              .where(eq(projects.id, projectId));
+
+            return res.json({
+              usedQuota: true,
+              message: "Payment covered by organization prepaid quota",
+              recipientName: project.recipientFullName,
+            });
+          }
+        }
+        
+        // For video_card package (combined video + keepsake), check both quotas atomically
+        if (packageTier === "video_card" && quota && quota.remainingVideos > 0 && quota.remainingKeepsakes > 0) {
+          const success = await storage.useOrganizationVideoAndKeepsakeQuota(project.organizationId);
+          
+          if (success) {
+            console.log(`[Stripe] Used org video+keepsake quota for project ${projectId}, org ${project.organizationId}`);
+            
+            await db
+              .update(projects)
+              .set({
+                packageTier: "video_card",
+                paymentStatus: "paid",
+                paidAt: new Date(),
+              })
+              .where(eq(projects.id, projectId));
+
+            return res.json({
+              usedQuota: true,
+              message: "Video card package covered by organization prepaid quota",
+              recipientName: project.recipientFullName,
+            });
+          }
+        }
+      }
+
       const stripe = await getUncachableStripeClient();
       const amount = PACKAGE_PRICES[packageTier as keyof typeof PACKAGE_PRICES];
       const productName = PACKAGE_NAMES[packageTier as keyof typeof PACKAGE_NAMES];
@@ -523,6 +575,44 @@ export function registerStripeRoutes(app: Express) {
 
       if (project.ownerId !== session.userId) {
         return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Check if project belongs to an organization with prepaid keepsake quota
+      if (project.organizationId) {
+        const quota = await storage.getOrganizationQuota(project.organizationId);
+        if (quota && quota.remainingKeepsakes > 0) {
+          // Deduct from organization quota instead of charging
+          const success = await storage.useOrganizationKeepsakeQuota(project.organizationId);
+          if (success) {
+            console.log(`[Stripe] Used org keepsake quota for project ${projectId}, org ${project.organizationId}`);
+            
+            // Create the card order and mark as paid via quota
+            const cardOrder = await storage.createCardOrder({
+              projectId,
+              profileId: session.userId,
+              priceInCents: 0, // Covered by quota
+              shippingName,
+              shippingAddress1,
+              shippingAddress2: shippingAddress2 || null,
+              shippingCity,
+              shippingState,
+              shippingZip,
+              shippingCountry: shippingCountry || "US",
+            });
+            
+            // Update order status to paid
+            await storage.updateCardOrder(cardOrder.id, {
+              status: "paid",
+              paidAt: new Date(),
+            });
+
+            return res.json({
+              usedQuota: true,
+              orderId: cardOrder.id,
+              message: "Keepsake card covered by organization prepaid quota",
+            });
+          }
+        }
       }
 
       const stripe = await getUncachableStripeClient();

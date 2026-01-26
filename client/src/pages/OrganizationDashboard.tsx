@@ -10,8 +10,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { 
   Building2, Users, Video, Plus, Settings, 
   Calendar, ChevronRight, Loader2, UserPlus,
-  Mail, Trash2, Upload, ImageIcon
+  Mail, Trash2, Upload, ImageIcon, Package, CreditCard, AlertTriangle
 } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
 import {
   Dialog,
@@ -41,6 +42,15 @@ interface Organization {
   secondaryColor: string;
   welcomeMessage: string | null;
   createdAt: string;
+}
+
+interface Quota {
+  prepaidVideos: number;
+  usedVideos: number;
+  prepaidKeepsakes: number;
+  usedKeepsakes: number;
+  remainingVideos: number;
+  remainingKeepsakes: number;
 }
 
 interface Project {
@@ -94,6 +104,11 @@ export default function OrganizationDashboard() {
 
   const { data: members } = useQuery<Member[]>({
     queryKey: ["/api/organizations", org?.id, "members"],
+    enabled: !!org?.id,
+  });
+
+  const { data: quota } = useQuery<Quota>({
+    queryKey: ["/api/organizations", org?.id, "quota"],
     enabled: !!org?.id,
   });
 
@@ -395,6 +410,83 @@ export default function OrganizationDashboard() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Prepaid Quota Section */}
+        {quota && (quota.prepaidVideos > 0 || quota.prepaidKeepsakes > 0) && (
+          <div className="grid md:grid-cols-2 gap-6 mb-8">
+            <Card className={quota.remainingVideos <= 10 && quota.remainingVideos > 0 ? "border-yellow-500" : quota.remainingVideos === 0 && quota.prepaidVideos > 0 ? "border-red-500" : ""}>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+                <CardTitle className="text-sm font-medium flex items-center gap-2">
+                  <Package className="w-4 h-4" />
+                  Prepaid Video Compilations
+                </CardTitle>
+                {quota.remainingVideos <= 10 && quota.remainingVideos > 0 && (
+                  <Badge variant="outline" className="border-yellow-500 text-yellow-600">
+                    <AlertTriangle className="w-3 h-3 mr-1" />
+                    Low
+                  </Badge>
+                )}
+                {quota.remainingVideos === 0 && quota.prepaidVideos > 0 && (
+                  <Badge variant="destructive">
+                    <AlertTriangle className="w-3 h-3 mr-1" />
+                    Depleted
+                  </Badge>
+                )}
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-2xl font-bold">{quota.remainingVideos}</span>
+                    <span className="text-muted-foreground">of {quota.prepaidVideos} remaining</span>
+                  </div>
+                  <Progress 
+                    value={(quota.remainingVideos / quota.prepaidVideos) * 100} 
+                    className="h-2"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {quota.usedVideos} used
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className={quota.remainingKeepsakes <= 10 && quota.remainingKeepsakes > 0 ? "border-yellow-500" : quota.remainingKeepsakes === 0 && quota.prepaidKeepsakes > 0 ? "border-red-500" : ""}>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+                <CardTitle className="text-sm font-medium flex items-center gap-2">
+                  <CreditCard className="w-4 h-4" />
+                  Prepaid Keepsake Cards
+                </CardTitle>
+                {quota.remainingKeepsakes <= 10 && quota.remainingKeepsakes > 0 && (
+                  <Badge variant="outline" className="border-yellow-500 text-yellow-600">
+                    <AlertTriangle className="w-3 h-3 mr-1" />
+                    Low
+                  </Badge>
+                )}
+                {quota.remainingKeepsakes === 0 && quota.prepaidKeepsakes > 0 && (
+                  <Badge variant="destructive">
+                    <AlertTriangle className="w-3 h-3 mr-1" />
+                    Depleted
+                  </Badge>
+                )}
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-2xl font-bold">{quota.remainingKeepsakes}</span>
+                    <span className="text-muted-foreground">of {quota.prepaidKeepsakes} remaining</span>
+                  </div>
+                  <Progress 
+                    value={(quota.remainingKeepsakes / quota.prepaidKeepsakes) * 100} 
+                    className="h-2"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {quota.usedKeepsakes} used
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         <div className="grid md:grid-cols-3 gap-8">
           <div className="md:col-span-2 space-y-6">

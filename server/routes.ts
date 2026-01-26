@@ -2073,6 +2073,67 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
   
+  // Get organization quota
+  app.get("/api/organizations/:id/quota", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if user is a member
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member) {
+        return res.status(403).json({ message: "Not a member of this organization" });
+      }
+      
+      const quota = await storage.getOrganizationQuota(org.id);
+      res.json(quota);
+    } catch (err) {
+      console.error("Get organization quota error:", err);
+      res.status(500).json({ message: "Failed to get quota" });
+    }
+  });
+  
+  // Update organization quota (admin only - for internal use when org purchases packages)
+  app.patch("/api/organizations/:id/quota", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if user is an admin of this organization
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      const { prepaidVideos, prepaidKeepsakes } = req.body;
+      
+      if (typeof prepaidVideos !== 'number' || typeof prepaidKeepsakes !== 'number') {
+        return res.status(400).json({ message: "prepaidVideos and prepaidKeepsakes must be numbers" });
+      }
+      
+      const updated = await storage.updateOrganizationQuota(org.id, prepaidVideos, prepaidKeepsakes);
+      const quota = await storage.getOrganizationQuota(org.id);
+      res.json(quota);
+    } catch (err) {
+      console.error("Update organization quota error:", err);
+      res.status(500).json({ message: "Failed to update quota" });
+    }
+  });
+  
   // Get organization projects
   app.get("/api/organizations/:id/projects", async (req, res) => {
     try {
