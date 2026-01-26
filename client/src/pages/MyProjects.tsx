@@ -44,11 +44,14 @@ export default function MyProjects() {
   const [newOrgName, setNewOrgName] = useState("");
   const [newOrgSlug, setNewOrgSlug] = useState("");
 
-  // Fetch user's organizations
-  const { data: organizations } = useQuery<Organization[]>({
+  // Fetch user's organizations (API returns membership records with nested organization)
+  const { data: organizationMemberships } = useQuery<Array<{ organization: Organization }>>({
     queryKey: ["/api/organizations"],
     enabled: isAuthenticated,
   });
+  
+  // Extract organizations from membership records
+  const organizations = organizationMemberships?.map(m => m.organization).filter(Boolean);
 
   const createOrgMutation = useMutation({
     mutationFn: async (data: { name: string; slug: string }) => {
