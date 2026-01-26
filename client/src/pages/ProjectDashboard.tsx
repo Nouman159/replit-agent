@@ -465,6 +465,7 @@ export default function ProjectDashboard() {
     if (firstName === "them") return prompt; // Don't replace if no name available
     return prompt
       .replace(/\bthem\b/gi, firstName)
+      .replace(/\bthey have\b/gi, `${firstName} has`)
       .replace(/\bthey\b/gi, firstName)
       .replace(/\btheir\b/gi, `${firstName}'s`);
   };
