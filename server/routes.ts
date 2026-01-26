@@ -2038,6 +2038,9 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(400).json({ message: "No file uploaded" });
       }
       
+      // Read file from disk (multer uses disk storage)
+      const fileBuffer = fs.readFileSync(req.file.path);
+      
       // Get presigned upload URL from object storage
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
       const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
@@ -2045,11 +2048,14 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       // Upload the file buffer to the presigned URL
       const uploadResponse = await fetch(uploadURL, {
         method: "PUT",
-        body: req.file.buffer,
+        body: fileBuffer,
         headers: {
           "Content-Type": req.file.mimetype,
         },
       });
+      
+      // Clean up temp file
+      fs.unlinkSync(req.file.path);
       
       if (!uploadResponse.ok) {
         throw new Error(`Failed to upload to object storage: ${uploadResponse.status}`);
