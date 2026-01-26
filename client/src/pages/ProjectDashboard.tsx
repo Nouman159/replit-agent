@@ -267,7 +267,9 @@ export default function ProjectDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
       queryClient.invalidateQueries({ queryKey: ["/api/organizations", project?.organizationId, "quota"] });
-      toast({ title: "Project finalized using organization credits" });
+      toast({ title: "Project finalized! Redirecting to your video..." });
+      // Redirect to success page (same as payment flow)
+      setLocation(`/checkout/success?project_id=${id}&credits=true`);
     },
     onError: (error: any) => {
       toast({ 
