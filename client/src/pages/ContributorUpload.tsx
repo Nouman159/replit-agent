@@ -722,14 +722,6 @@ export default function ContributorUpload() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
               >
-                <div 
-                  className={`w-14 h-14 mx-auto rounded-full flex items-center justify-center mb-3 ${!organization ? 'gold-bg' : ''}`}
-                  style={organization ? { 
-                    background: `linear-gradient(135deg, ${organization.primaryColor}, ${organization.secondaryColor})` 
-                  } : undefined}
-                >
-                  <Gift className="w-7 h-7 text-white" />
-                </div>
                 <h1 className="text-xl font-bold text-foreground" data-testid="text-recipient-name">
                   For {project.recipientFullName}'s {project.occasionType}
                 </h1>
