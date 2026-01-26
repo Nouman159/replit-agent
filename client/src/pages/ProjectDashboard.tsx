@@ -1363,6 +1363,20 @@ export default function ProjectDashboard() {
               );
             })()}
 
+            {/* Copy Link Button */}
+            <div className="flex flex-wrap gap-2 order-8 lg:order-none">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="rounded-full"
+                onClick={copyLinkOnly}
+                data-testid="button-share-link"
+              >
+                <Link2 className="w-4 h-4 mr-2" />
+                Copy Link
+              </Button>
+            </div>
+
             {/* Video & Photo Collector */}
             <div className="order-10 lg:order-none">
               <MediaCollector 
@@ -1389,20 +1403,6 @@ export default function ProjectDashboard() {
                 themeBodyFont={theme.bodyFont}
                 themeAccent={theme.accent}
               />
-            </div>
-
-            {/* Quick Actions */}
-            <div className="flex flex-wrap gap-2 order-9 lg:order-none">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="rounded-full"
-                onClick={copyLinkOnly}
-                data-testid="button-share-link"
-              >
-                <Link2 className="w-4 h-4 mr-2" />
-                Copy Link
-              </Button>
             </div>
 
             {/* Submissions List */}
