@@ -18,6 +18,7 @@ import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_inte
 import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue } from "./jobs";
+import { notifyNewProject, notifyNewPayment } from "./email";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
@@ -570,8 +571,8 @@ export async function registerRoutes(
       id: string; 
       name: string; 
       logoUrl: string | null; 
-      primaryColor: string; 
-      secondaryColor: string; 
+      primaryColor: string | null; 
+      secondaryColor: string | null; 
       welcomeMessage: string | null;
     } | null = null;
     
@@ -1014,6 +1015,16 @@ export async function registerRoutes(
       
       // Use the authenticated user's ID as the owner
       const project = await storage.createProject(input, userId);
+      
+      // Send email notification for new project
+      const ownerProfile = await storage.getProfile(userId);
+      notifyNewProject({
+        id: project.id,
+        recipientFullName: project.recipientFullName,
+        occasionType: project.occasionType,
+        ownerEmail: ownerProfile?.email
+      }).catch(err => console.error("Failed to send new project notification:", err));
+      
       res.status(201).json(project);
     } catch (err) {
        if (err instanceof z.ZodError) {
@@ -1642,6 +1653,50 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
   app.get(api.admin.listProjects.path, async (req, res) => {
     const projects = await storage.getAllProjects();
     res.json(projects);
+  });
+
+  // Admin orders endpoint - detailed view for Shopify-style orders table
+  app.get("/api/admin/orders", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const allProjects = await storage.getAllProjects();
+      
+      // Get submission counts for each project
+      const ordersWithDetails = await Promise.all(allProjects.map(async (project) => {
+        const submissions = await storage.getSubmissions(project.id);
+        return {
+          id: project.id,
+          orderNumber: project.id.slice(0, 8).toUpperCase(),
+          createdAt: project.createdAt,
+          recipientFullName: project.recipientFullName,
+          occasionType: project.occasionType,
+          status: project.status,
+          paymentStatus: project.paymentStatus || "pending",
+          packageTier: project.packageTier,
+          paidAt: project.paidAt,
+          deliveryDeadline: project.deliveryDeadline,
+          submissionCount: submissions.length,
+          ownerEmail: project.owner?.email || null,
+          ownerName: project.owner?.fullName || null,
+          organizationId: project.organizationId,
+          compiledVideoUrl: project.compiledVideoUrl,
+        };
+      }));
+
+      res.json(ordersWithDetails);
+    } catch (err) {
+      console.error("Admin orders error:", err);
+      res.status(500).json({ message: "Failed to fetch orders" });
+    }
   });
 
   // === SMS Group ===

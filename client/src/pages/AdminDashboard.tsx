@@ -15,8 +15,10 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { 
   LayoutDashboard, Video, Users, Clock, Database, Eye, Plus, Play, Upload,
-  ArrowRight, CheckCircle, AlertCircle, Megaphone, Pencil, ExternalLink, Filter, Trash2
+  ArrowRight, CheckCircle, AlertCircle, Megaphone, Pencil, ExternalLink, Filter, Trash2,
+  Download, ShoppingCart, DollarSign, Package, ArrowUpDown, ChevronUp, ChevronDown
 } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format, subDays, isAfter, parseISO } from "date-fns";
 import type { Campaign, ReactionVideo, DefaultCoverPhoto } from "@shared/schema";
 
@@ -29,6 +31,27 @@ interface ProjectWithOwner {
   deliveryDeadline: string | null;
   owner?: { email: string } | null;
 }
+
+interface OrderData {
+  id: string;
+  orderNumber: string;
+  createdAt: string;
+  recipientFullName: string;
+  occasionType: string;
+  status: string;
+  paymentStatus: string;
+  packageTier: string | null;
+  paidAt: string | null;
+  deliveryDeadline: string | null;
+  submissionCount: number;
+  ownerEmail: string | null;
+  ownerName: string | null;
+  organizationId: string | null;
+  compiledVideoUrl: string | null;
+}
+
+type SortField = "createdAt" | "recipientFullName" | "paymentStatus" | "status" | "ownerEmail";
+type SortDirection = "asc" | "desc";
 
 const OCCASION_OPTIONS = [
   { value: "Birthday", label: "Birthday" },
@@ -97,6 +120,11 @@ export default function AdminDashboard() {
   const [coverPhotoFile, setCoverPhotoFile] = useState<File | null>(null);
   const coverPhotoInputRef = useRef<HTMLInputElement>(null);
 
+  // Orders tab state
+  const [ordersPaymentFilter, setOrdersPaymentFilter] = useState<string>("all");
+  const [ordersSortField, setOrdersSortField] = useState<SortField>("createdAt");
+  const [ordersSortDirection, setOrdersSortDirection] = useState<SortDirection>("desc");
+
   const uploadFile = async (file: File, fileType: "thumbnail" | "video"): Promise<string> => {
     const response = await fetch("/api/admin/reaction-videos/request-upload-url", {
       method: "POST",
@@ -162,6 +190,15 @@ export default function AdminDashboard() {
 
   const { data: projects, isLoading } = useQuery<ProjectWithOwner[]>({
     queryKey: ["/api/admin/projects"],
+  });
+
+  const { data: orders, isLoading: ordersLoading } = useQuery<OrderData[]>({
+    queryKey: ["/api/admin/orders"],
+    queryFn: async () => {
+      const response = await fetch("/api/admin/orders", { credentials: "include" });
+      if (!response.ok) throw new Error("Failed to fetch orders");
+      return response.json();
+    },
   });
 
   const { data: reactionVideos, isLoading: reactionVideosLoading } = useQuery<ReactionVideo[]>({
@@ -387,6 +424,114 @@ export default function AdminDashboard() {
     ).length,
   };
 
+  // Orders filtering and sorting
+  const filteredOrders = useMemo(() => {
+    let result = orders || [];
+    
+    // Filter by payment status or status
+    if (ordersPaymentFilter === "status_completed") {
+      result = result.filter((o) => o.status === "completed");
+    } else if (ordersPaymentFilter !== "all") {
+      result = result.filter((o) => o.paymentStatus === ordersPaymentFilter);
+    }
+    
+    // Sort
+    result = [...result].sort((a, b) => {
+      let aVal: string | number = "";
+      let bVal: string | number = "";
+      
+      switch (ordersSortField) {
+        case "createdAt":
+          aVal = new Date(a.createdAt).getTime();
+          bVal = new Date(b.createdAt).getTime();
+          break;
+        case "recipientFullName":
+          aVal = a.recipientFullName.toLowerCase();
+          bVal = b.recipientFullName.toLowerCase();
+          break;
+        case "paymentStatus":
+          aVal = a.paymentStatus;
+          bVal = b.paymentStatus;
+          break;
+        case "status":
+          aVal = a.status;
+          bVal = b.status;
+          break;
+        case "ownerEmail":
+          aVal = (a.ownerEmail || "").toLowerCase();
+          bVal = (b.ownerEmail || "").toLowerCase();
+          break;
+      }
+      
+      if (aVal < bVal) return ordersSortDirection === "asc" ? -1 : 1;
+      if (aVal > bVal) return ordersSortDirection === "asc" ? 1 : -1;
+      return 0;
+    });
+    
+    return result;
+  }, [orders, ordersPaymentFilter, ordersSortField, ordersSortDirection]);
+
+  const orderStats = useMemo(() => {
+    const all = orders || [];
+    return {
+      total: all.length,
+      unpaid: all.filter((o) => o.paymentStatus === "pending").length,
+      paid: all.filter((o) => o.paymentStatus === "paid").length,
+      completed: all.filter((o) => o.status === "completed").length,
+    };
+  }, [orders]);
+
+  const handleSortOrders = (field: SortField) => {
+    if (ordersSortField === field) {
+      setOrdersSortDirection(ordersSortDirection === "asc" ? "desc" : "asc");
+    } else {
+      setOrdersSortField(field);
+      setOrdersSortDirection("desc");
+    }
+  };
+
+  const exportOrdersToCSV = () => {
+    const headers = ["Order #", "Date", "Recipient", "Customer Email", "Occasion", "Videos", "Package", "Payment Status", "Project Status"];
+    const rows = filteredOrders.map((o) => [
+      o.orderNumber,
+      format(new Date(o.createdAt), "MMM d, yyyy h:mm a"),
+      o.recipientFullName,
+      o.ownerEmail || "Guest",
+      o.occasionType,
+      o.submissionCount.toString(),
+      o.packageTier || "None",
+      o.paymentStatus,
+      o.status,
+    ]);
+    
+    const csvContent = [headers, ...rows]
+      .map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `orders_${format(new Date(), "yyyy-MM-dd")}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    
+    toast({ title: "Exported", description: `${filteredOrders.length} orders exported to CSV` });
+  };
+
+  const SortIcon = ({ field }: { field: SortField }) => {
+    if (ordersSortField !== field) return <ArrowUpDown className="h-3.5 w-3.5 ml-1 opacity-50" />;
+    return ordersSortDirection === "asc" 
+      ? <ChevronUp className="h-3.5 w-3.5 ml-1" />
+      : <ChevronDown className="h-3.5 w-3.5 ml-1" />;
+  };
+
+  const paymentStatusColors: Record<string, string> = {
+    pending: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
+    paid: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
+    failed: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
+    refunded: "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-300",
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <div className="border-b bg-card">
@@ -472,6 +617,179 @@ export default function AdminDashboard() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Orders Table - Shopify Style */}
+        <Card>
+          <CardHeader className="flex flex-col gap-4">
+            <div className="flex flex-row items-center justify-between gap-4">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <ShoppingCart className="h-5 w-5" />
+                  Orders
+                </CardTitle>
+                <CardDescription>
+                  Track all projects and their payment status
+                </CardDescription>
+              </div>
+              <Button onClick={exportOrdersToCSV} variant="outline" data-testid="button-export-csv">
+                <Download className="h-4 w-4 mr-2" />
+                Export
+              </Button>
+            </div>
+            
+            {/* Filter Tabs */}
+            <Tabs value={ordersPaymentFilter} onValueChange={setOrdersPaymentFilter} className="w-full">
+              <TabsList className="grid w-full grid-cols-4 max-w-md">
+                <TabsTrigger value="all" className="text-sm" data-testid="tab-all">
+                  All ({orderStats.total})
+                </TabsTrigger>
+                <TabsTrigger value="pending" className="text-sm" data-testid="tab-unpaid">
+                  Unpaid ({orderStats.unpaid})
+                </TabsTrigger>
+                <TabsTrigger value="paid" className="text-sm" data-testid="tab-paid">
+                  Paid ({orderStats.paid})
+                </TabsTrigger>
+                <TabsTrigger value="status_completed" className="text-sm" data-testid="tab-completed">
+                  Completed ({orderStats.completed})
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </CardHeader>
+          <CardContent>
+            {ordersLoading ? (
+              <div className="flex justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : filteredOrders.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b">
+                      <th className="text-left py-3 px-2 font-medium">
+                        <button 
+                          className="flex items-center hover:text-foreground text-muted-foreground"
+                          onClick={() => handleSortOrders("createdAt")}
+                          data-testid="sort-date"
+                        >
+                          Order
+                          <SortIcon field="createdAt" />
+                        </button>
+                      </th>
+                      <th className="text-left py-3 px-2 font-medium">
+                        <button 
+                          className="flex items-center hover:text-foreground text-muted-foreground"
+                          onClick={() => handleSortOrders("recipientFullName")}
+                          data-testid="sort-recipient"
+                        >
+                          Recipient
+                          <SortIcon field="recipientFullName" />
+                        </button>
+                      </th>
+                      <th className="text-left py-3 px-2 font-medium">
+                        <button 
+                          className="flex items-center hover:text-foreground text-muted-foreground"
+                          onClick={() => handleSortOrders("ownerEmail")}
+                          data-testid="sort-customer"
+                        >
+                          Customer
+                          <SortIcon field="ownerEmail" />
+                        </button>
+                      </th>
+                      <th className="text-left py-3 px-2 font-medium text-muted-foreground">Videos</th>
+                      <th className="text-left py-3 px-2 font-medium text-muted-foreground">Package</th>
+                      <th className="text-left py-3 px-2 font-medium">
+                        <button 
+                          className="flex items-center hover:text-foreground text-muted-foreground"
+                          onClick={() => handleSortOrders("paymentStatus")}
+                          data-testid="sort-payment"
+                        >
+                          Payment
+                          <SortIcon field="paymentStatus" />
+                        </button>
+                      </th>
+                      <th className="text-left py-3 px-2 font-medium">
+                        <button 
+                          className="flex items-center hover:text-foreground text-muted-foreground"
+                          onClick={() => handleSortOrders("status")}
+                          data-testid="sort-status"
+                        >
+                          Status
+                          <SortIcon field="status" />
+                        </button>
+                      </th>
+                      <th className="text-left py-3 px-2 font-medium text-muted-foreground"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredOrders.map((order) => (
+                      <tr 
+                        key={order.id} 
+                        className="border-b hover:bg-muted/50 transition-colors"
+                        data-testid={`order-row-${order.id}`}
+                      >
+                        <td className="py-3 px-2">
+                          <div>
+                            <span className="font-medium">#{order.orderNumber}</span>
+                            <p className="text-xs text-muted-foreground">
+                              {format(new Date(order.createdAt), "MMM d, h:mm a")}
+                            </p>
+                          </div>
+                        </td>
+                        <td className="py-3 px-2">
+                          <div>
+                            <span className="font-medium">{order.recipientFullName}</span>
+                            <p className="text-xs text-muted-foreground">{order.occasionType}</p>
+                          </div>
+                        </td>
+                        <td className="py-3 px-2">
+                          <span className="text-muted-foreground">{order.ownerEmail || "Guest"}</span>
+                        </td>
+                        <td className="py-3 px-2">
+                          <span>{order.submissionCount} videos</span>
+                        </td>
+                        <td className="py-3 px-2">
+                          {order.packageTier ? (
+                            <Badge variant="outline" className="capitalize">
+                              {order.packageTier.replace(/_/g, " ")}
+                            </Badge>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-2">
+                          <Badge className={paymentStatusColors[order.paymentStatus] || ""}>
+                            {order.paymentStatus === "paid" ? (
+                              <><DollarSign className="h-3 w-3 mr-1" /> Paid</>
+                            ) : (
+                              order.paymentStatus
+                            )}
+                          </Badge>
+                        </td>
+                        <td className="py-3 px-2">
+                          <Badge className={statusColors[order.status] || ""} variant="secondary">
+                            {order.status.replace(/_/g, " ")}
+                          </Badge>
+                        </td>
+                        <td className="py-3 px-2">
+                          <Link href={`/p/${order.id}`}>
+                            <Button variant="ghost" size="sm" data-testid={`button-view-order-${order.id}`}>
+                              View
+                              <ArrowRight className="ml-1 h-4 w-4" />
+                            </Button>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-center text-muted-foreground py-8">
+                No orders found.
+              </p>
+            )}
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-4">

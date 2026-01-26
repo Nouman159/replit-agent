@@ -8,6 +8,7 @@ import { db } from "../../db";
 import { projects } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { shopifyService } from "../../shopify";
+import { notifyNewPayment } from "../../email";
 
 export async function initStripe(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
@@ -822,6 +823,19 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
             .where(eq(projects.id, projectId));
 
           console.log(`[Stripe] Payment completed for project ${projectId}, package: ${packageTier}`);
+          
+          // Send email notification for new payment
+          const project = await storage.getProject(projectId);
+          if (project) {
+            const ownerProfile = project.ownerId ? await storage.getProfile(project.ownerId) : null;
+            notifyNewPayment({
+              projectId,
+              recipientFullName: project.recipientFullName,
+              amount: session.amount_total || 0,
+              tier: packageTier || "standard",
+              ownerEmail: ownerProfile?.email
+            }).catch(err => console.error("Failed to send payment notification:", err));
+          }
         }
         break;
       }
@@ -858,6 +872,19 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
             .where(eq(projects.id, projectId));
 
           console.log(`[Stripe] PaymentIntent succeeded for project ${projectId}, package: ${packageTier}`);
+          
+          // Send email notification for new payment
+          const project = await storage.getProject(projectId);
+          if (project) {
+            const ownerProfile = project.ownerId ? await storage.getProfile(project.ownerId) : null;
+            notifyNewPayment({
+              projectId,
+              recipientFullName: project.recipientFullName,
+              amount: paymentIntent.amount || 0,
+              tier: packageTier || "standard",
+              ownerEmail: ownerProfile?.email
+            }).catch(err => console.error("Failed to send payment notification:", err));
+          }
         }
         break;
       }
