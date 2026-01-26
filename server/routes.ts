@@ -2209,10 +2209,16 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         })
         .where(eq(projects.id, project.id));
       
+      // Trigger video compilation (same as payment flow)
+      const compilationType = project.useValentineTemplate ? "valentine" : "preview";
+      const jobId = compilationQueue.addJob(project.id, compilationType);
+      console.log(`[Credits] Started ${compilationType} compilation job ${jobId} for project ${project.id}`);
+      
       res.json({ 
         success: true, 
         message: "Project finalized using organization credits",
-        packageTier
+        packageTier,
+        jobId
       });
     } catch (err) {
       console.error("Finalize with credits error:", err);
