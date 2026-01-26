@@ -1556,16 +1556,14 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           // Create white rounded background, overlay logo on top with black removed
           const cornerRadius = 16;
           const padding = 12;
-          // Scale logo and remove black background
-          filterParts.push(`[${logoInputIndex}:v]scale=120:-1,format=rgba,colorkey=black:0.3:0.1[logo_trans]`);
-          // Create a white rectangle the same size as padded logo, then add rounded corners
-          filterParts.push(`[logo_trans]split[logo_a][logo_b]`);
-          filterParts.push(`[logo_a]pad=w=iw+${padding*2}:h=ih+${padding*2}:x=${padding}:y=${padding}:color=white[logo_padded]`);
-          // Fill the entire padded area with white first using geq, then apply rounded corners to alpha
-          filterParts.push(`[logo_padded]geq=lum=255:cb=128:cr=128:a='if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255)'[white_bg]`);
-          // Overlay transparent logo on white background
-          filterParts.push(`[logo_b]pad=w=iw+${padding*2}:h=ih+${padding*2}:x=${padding}:y=${padding}:color=0x00000000[logo_pos]`);
-          filterParts.push(`[white_bg][logo_pos]overlay=0:0[logo]`);
+          const logoSize = 120;
+          const totalSize = logoSize + padding * 2;
+          // Scale logo and remove black background  
+          filterParts.push(`[${logoInputIndex}:v]scale=${logoSize}:-1,format=rgba,colorkey=black:0.3:0.1[logo_trans]`);
+          // Create solid white rectangle with rounded corners using color source
+          filterParts.push(`color=c=white:s=${totalSize}x${totalSize}:d=1,format=rgba,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255)'[white_bg]`);
+          // Overlay the transparent logo centered on white background
+          filterParts.push(`[white_bg][logo_trans]overlay=${padding}:${padding}:shortest=1[logo]`);
           filterParts.push(`[${currentVideoOutput}][logo]overlay=20:20[outv]`);
         } else if (currentVideoOutput !== 'outv') {
           // No logo - copy current output to final output name
