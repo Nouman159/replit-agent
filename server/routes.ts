@@ -25,8 +25,8 @@ import { randomUUID } from "crypto";
 import fs from "fs";
 import ffmpeg from "fluent-ffmpeg";
 import ffmpegStatic from "ffmpeg-static";
-import { sql, eq } from "drizzle-orm";
-import { projects } from "@shared/schema";
+import { sql, eq, and, gte, lte, count } from "drizzle-orm";
+import { projects, pageViews } from "@shared/schema";
 
 // Initialize object storage service
 const objectStorageService = new ObjectStorageService();
@@ -1679,6 +1679,123 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
   app.get("/api/admin/check-access", async (req, res) => {
     const session = req.session as any;
     res.json({ verified: !!session.adminVerified });
+  });
+
+  // Track page view for analytics
+  app.post("/api/analytics/pageview", async (req, res) => {
+    try {
+      const { path } = req.body;
+      const sessionId = req.sessionID || null;
+      const userAgent = req.headers["user-agent"] || null;
+      const referer = req.headers["referer"] || null;
+      const ip = req.ip || req.headers["x-forwarded-for"]?.toString() || null;
+      
+      await db.insert(pageViews).values({
+        path,
+        sessionId,
+        userAgent,
+        referer,
+        ip,
+      });
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to track page view:", error);
+      res.json({ success: false });
+    }
+  });
+
+  // Admin analytics endpoint
+  app.get("/api/admin/analytics", async (req, res) => {
+    try {
+      const session = req.session as any;
+      if (!session.adminVerified) {
+        return res.status(401).json({ message: "Admin access required" });
+      }
+
+      const { startDate, endDate } = req.query;
+      
+      let dateFilter: { start: Date; end: Date } | null = null;
+      if (startDate && endDate) {
+        dateFilter = {
+          start: new Date(startDate as string),
+          end: new Date(endDate as string),
+        };
+      }
+
+      // Get all metrics
+      const allProjects = await storage.getAllProjects();
+      
+      // Filter by date if provided
+      let filteredProjects = allProjects;
+      if (dateFilter) {
+        filteredProjects = allProjects.filter(p => {
+          const createdAt = p.createdAt ? new Date(p.createdAt) : null;
+          if (!createdAt) return false;
+          return createdAt >= dateFilter!.start && createdAt <= dateFilter!.end;
+        });
+      }
+
+      // Calculate metrics
+      const projectsCreated = filteredProjects.length;
+      const projectsPaid = filteredProjects.filter(p => p.paymentStatus === "paid").length;
+      
+      // Calculate revenue (assuming $49 standard, $99 pro, $149 video_card)
+      const tierPrices: Record<string, number> = {
+        standard: 4900,
+        pro: 9900,
+        video_card: 14900,
+      };
+      const revenue = filteredProjects
+        .filter(p => p.paymentStatus === "paid" && p.packageTier)
+        .reduce((sum, p) => sum + (tierPrices[p.packageTier!] || 0), 0);
+      
+      const avgOrderValue = projectsPaid > 0 ? revenue / projectsPaid : 0;
+
+      // Get page views count
+      let pageViewsCount = 0;
+      let uniqueVisitors = 0;
+      
+      if (dateFilter) {
+        const pvResult = await db
+          .select({ count: count() })
+          .from(pageViews)
+          .where(and(
+            gte(pageViews.createdAt, dateFilter.start),
+            lte(pageViews.createdAt, dateFilter.end)
+          ));
+        pageViewsCount = pvResult[0]?.count || 0;
+        
+        const uniqueResult = await db.execute(sql`
+          SELECT COUNT(DISTINCT session_id) as unique_count 
+          FROM page_views 
+          WHERE created_at >= ${dateFilter.start} AND created_at <= ${dateFilter.end}
+        `);
+        uniqueVisitors = Number((uniqueResult.rows[0] as any)?.unique_count) || 0;
+      } else {
+        const pvResult = await db.select({ count: count() }).from(pageViews);
+        pageViewsCount = pvResult[0]?.count || 0;
+        
+        const uniqueResult = await db.execute(sql`
+          SELECT COUNT(DISTINCT session_id) as unique_count FROM page_views
+        `);
+        uniqueVisitors = Number((uniqueResult.rows[0] as any)?.unique_count) || 0;
+      }
+
+      res.json({
+        metrics: {
+          pageViews: pageViewsCount,
+          uniqueVisitors,
+          projectsCreated,
+          projectsPaid,
+          revenue,
+          avgOrderValue,
+        },
+      });
+    } catch (error) {
+      console.error("Analytics error:", error);
+      res.status(500).json({ message: "Failed to fetch analytics" });
+    }
   });
 
   // Admin orders endpoint - detailed view for Shopify-style orders table

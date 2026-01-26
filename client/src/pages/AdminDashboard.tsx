@@ -16,11 +16,23 @@ import { useToast } from "@/hooks/use-toast";
 import { 
   LayoutDashboard, Video, Users, Clock, Database, Eye, Plus, Play, Upload,
   ArrowRight, CheckCircle, AlertCircle, Megaphone, Pencil, ExternalLink, Filter, Trash2,
-  Download, ShoppingCart, DollarSign, Package, ArrowUpDown, ChevronUp, ChevronDown, Lock, Loader2
+  Download, ShoppingCart, DollarSign, Package, ArrowUpDown, ChevronUp, ChevronDown, Lock, Loader2,
+  BarChart3, TrendingUp, Calendar
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { format, subDays, isAfter, parseISO } from "date-fns";
+import { format, subDays, subMonths, subYears, isAfter, parseISO, startOfDay, endOfDay } from "date-fns";
 import type { Campaign, ReactionVideo, DefaultCoverPhoto } from "@shared/schema";
+
+type TimeRange = "1d" | "1w" | "1m" | "1y" | "lifetime" | "custom";
+
+interface AnalyticsMetrics {
+  pageViews: number;
+  uniqueVisitors: number;
+  projectsCreated: number;
+  projectsPaid: number;
+  revenue: number;
+  avgOrderValue: number;
+}
 
 interface ProjectWithOwner {
   id: string;
@@ -158,6 +170,59 @@ export default function AdminDashboard() {
   const [ordersPaymentFilter, setOrdersPaymentFilter] = useState<string>("all");
   const [ordersSortField, setOrdersSortField] = useState<SortField>("createdAt");
   const [ordersSortDirection, setOrdersSortDirection] = useState<SortDirection>("desc");
+
+  // Analytics tab state
+  const [activeTab, setActiveTab] = useState<string>("overview");
+  const [analyticsTimeRange, setAnalyticsTimeRange] = useState<TimeRange>("1m");
+  const [customDateStart, setCustomDateStart] = useState<string>("");
+  const [customDateEnd, setCustomDateEnd] = useState<string>("");
+  
+  const getDateRangeForTimeRange = (range: TimeRange): { start: Date; end: Date } | null => {
+    const now = new Date();
+    const end = endOfDay(now);
+    
+    switch (range) {
+      case "1d":
+        return { start: startOfDay(subDays(now, 1)), end };
+      case "1w":
+        return { start: startOfDay(subDays(now, 7)), end };
+      case "1m":
+        return { start: startOfDay(subMonths(now, 1)), end };
+      case "1y":
+        return { start: startOfDay(subYears(now, 1)), end };
+      case "lifetime":
+        return null; // No date filter
+      case "custom":
+        if (customDateStart && customDateEnd) {
+          return { 
+            start: startOfDay(new Date(customDateStart)), 
+            end: endOfDay(new Date(customDateEnd)) 
+          };
+        }
+        return null;
+      default:
+        return null;
+    }
+  };
+  
+  const analyticsDateRange = getDateRangeForTimeRange(analyticsTimeRange);
+  
+  const { data: analyticsData, isLoading: analyticsLoading } = useQuery<{ metrics: AnalyticsMetrics }>({
+    queryKey: ["/api/admin/analytics", analyticsDateRange?.start?.toISOString(), analyticsDateRange?.end?.toISOString()],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (analyticsDateRange) {
+        params.set("startDate", analyticsDateRange.start.toISOString());
+        params.set("endDate", analyticsDateRange.end.toISOString());
+      }
+      const response = await fetch(`/api/admin/analytics?${params.toString()}`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to fetch analytics");
+      return response.json();
+    },
+    enabled: activeTab === "analytics",
+  });
 
   const uploadFile = async (file: File, fileType: "thumbnail" | "video"): Promise<string> => {
     const response = await fetch("/api/admin/reaction-videos/request-upload-url", {
@@ -642,6 +707,184 @@ export default function AdminDashboard() {
       </div>
 
       <div className="max-w-6xl mx-auto p-4 py-8 space-y-6">
+        {/* Main Tabs Navigation */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-2 max-w-xs">
+            <TabsTrigger value="overview" className="flex items-center gap-2" data-testid="tab-overview">
+              <LayoutDashboard className="h-4 w-4" />
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="flex items-center gap-2" data-testid="tab-analytics">
+              <BarChart3 className="h-4 w-4" />
+              Analytics
+            </TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="analytics" className="mt-6 space-y-6">
+            {/* Time Range Selector */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium">Time Range:</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { value: "1d", label: "1 Day" },
+                  { value: "1w", label: "1 Week" },
+                  { value: "1m", label: "1 Month" },
+                  { value: "1y", label: "1 Year" },
+                  { value: "lifetime", label: "Lifetime" },
+                  { value: "custom", label: "Custom" },
+                ].map((option) => (
+                  <Button
+                    key={option.value}
+                    variant={analyticsTimeRange === option.value ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setAnalyticsTimeRange(option.value as TimeRange)}
+                    data-testid={`button-time-${option.value}`}
+                  >
+                    {option.label}
+                  </Button>
+                ))}
+              </div>
+              {analyticsTimeRange === "custom" && (
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="date"
+                    value={customDateStart}
+                    onChange={(e) => setCustomDateStart(e.target.value)}
+                    className="w-36"
+                    data-testid="input-date-start"
+                  />
+                  <span className="text-muted-foreground">to</span>
+                  <Input
+                    type="date"
+                    value={customDateEnd}
+                    onChange={(e) => setCustomDateEnd(e.target.value)}
+                    className="w-36"
+                    data-testid="input-date-end"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Analytics Metrics Grid */}
+            {analyticsLoading ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {/* Page Views */}
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-full bg-blue-100 dark:bg-blue-900/30">
+                        <Eye className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold" data-testid="metric-page-views">
+                          {analyticsData?.metrics.pageViews?.toLocaleString() || 0}
+                        </p>
+                        <p className="text-sm text-muted-foreground">Page Views</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                {/* Unique Visitors */}
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-full bg-purple-100 dark:bg-purple-900/30">
+                        <Users className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold" data-testid="metric-unique-visitors">
+                          {analyticsData?.metrics.uniqueVisitors?.toLocaleString() || 0}
+                        </p>
+                        <p className="text-sm text-muted-foreground">Unique Visitors</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                {/* Projects Created */}
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-full bg-green-100 dark:bg-green-900/30">
+                        <Video className="h-5 w-5 text-green-600 dark:text-green-400" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold" data-testid="metric-projects-created">
+                          {analyticsData?.metrics.projectsCreated?.toLocaleString() || 0}
+                        </p>
+                        <p className="text-sm text-muted-foreground">Projects Created</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                {/* Projects Paid */}
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-full bg-emerald-100 dark:bg-emerald-900/30">
+                        <CheckCircle className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold" data-testid="metric-projects-paid">
+                          {analyticsData?.metrics.projectsPaid?.toLocaleString() || 0}
+                        </p>
+                        <p className="text-sm text-muted-foreground">Projects Paid</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                {/* Revenue */}
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-full bg-yellow-100 dark:bg-yellow-900/30">
+                        <DollarSign className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold" data-testid="metric-revenue">
+                          ${((analyticsData?.metrics.revenue || 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </p>
+                        <p className="text-sm text-muted-foreground">Revenue</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                {/* Average Order Value */}
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-full bg-orange-100 dark:bg-orange-900/30">
+                        <TrendingUp className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold" data-testid="metric-aov">
+                          ${((analyticsData?.metrics.avgOrderValue || 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </p>
+                        <p className="text-sm text-muted-foreground">Avg Order Value</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+            
+            <p className="text-xs text-muted-foreground">
+              Tip: To add new metrics, update the analytics endpoint and add a new card above.
+            </p>
+          </TabsContent>
+          
+          <TabsContent value="overview" className="mt-6 space-y-6">
         <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
           <Card>
             <CardContent className="pt-6">
@@ -1714,6 +1957,8 @@ export default function AdminDashboard() {
             </div>
           </CardContent>
         </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );

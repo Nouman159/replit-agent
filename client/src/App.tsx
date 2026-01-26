@@ -1,11 +1,30 @@
-import { Switch, Route } from "wouter";
-import { useEffect, lazy, Suspense } from "react";
+import { Switch, Route, useLocation } from "wouter";
+import { useEffect, lazy, Suspense, useRef } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Loader2 } from "lucide-react";
 import { usePrefetchOnIdle } from "@/hooks/use-prefetch";
+
+// Track page views for analytics
+function usePageViewTracking() {
+  const [location] = useLocation();
+  const lastPath = useRef<string>("");
+  
+  useEffect(() => {
+    // Only track if path changed
+    if (location !== lastPath.current) {
+      lastPath.current = location;
+      fetch("/api/analytics/pageview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ path: location }),
+      }).catch(() => {}); // Silently fail
+    }
+  }, [location]);
+}
 
 // Mobile keyboard optimization - scroll input into view when focused
 // Only activates on mobile devices (viewport < 768px or touch device)
@@ -79,6 +98,9 @@ function PageLoader() {
 }
 
 function Router() {
+  // Track page views for analytics
+  usePageViewTracking();
+  
   return (
     <Suspense fallback={<PageLoader />}>
       <Switch>

@@ -260,6 +260,17 @@ export const cardOrders = pgTable("card_orders", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Page views for analytics
+export const pageViews = pgTable("page_views", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  path: text("path").notNull(),
+  sessionId: text("session_id"),
+  userAgent: text("user_agent"),
+  referer: text("referer"),
+  ip: text("ip"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const organizationsRelations = relations(organizations, ({ many }) => ({
   members: many(organizationMembers),
@@ -325,6 +336,7 @@ export const insertDefaultCoverPhotoSchema = createInsertSchema(defaultCoverPhot
 export const insertCardOrderSchema = createInsertSchema(cardOrders).omit({ id: true, createdAt: true, paidAt: true, shippedAt: true, deliveredAt: true, status: true });
 export const insertOrganizationSchema = createInsertSchema(organizations).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertOrganizationMemberSchema = createInsertSchema(organizationMembers).omit({ id: true, createdAt: true, invitedAt: true, joinedAt: true });
+export const insertPageViewSchema = createInsertSchema(pageViews).omit({ id: true, createdAt: true });
 
 // Types
 export type Profile = typeof profiles.$inferSelect;
@@ -345,6 +357,7 @@ export type DefaultCoverPhoto = typeof defaultCoverPhotos.$inferSelect;
 export type CardOrder = typeof cardOrders.$inferSelect;
 export type Organization = typeof organizations.$inferSelect;
 export type OrganizationMember = typeof organizationMembers.$inferSelect;
+export type PageView = typeof pageViews.$inferSelect;
 
 // Insert Types
 export type InsertProfile = z.infer<typeof insertProfileSchema>;
