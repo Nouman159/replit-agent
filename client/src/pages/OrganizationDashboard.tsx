@@ -1,0 +1,528 @@
+import { useParams, useLocation } from "wouter";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { 
+  Building2, Users, Video, Plus, Settings, 
+  Calendar, ChevronRight, Loader2, UserPlus,
+  Mail, Trash2
+} from "lucide-react";
+import { format } from "date-fns";
+import { useState } from "react";
+import { Link } from "wouter";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+interface Organization {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  primaryColor: string;
+  secondaryColor: string;
+  welcomeMessage: string | null;
+  createdAt: string;
+}
+
+interface Project {
+  id: string;
+  recipientFullName: string;
+  occasionType: string;
+  deliveryDeadline: string | null;
+  status: string;
+  submissionCount: number;
+  createdAt: string;
+}
+
+interface Member {
+  id: string;
+  organizationId: string;
+  profileId: string;
+  role: string;
+  profile: {
+    id: string;
+    fullName: string | null;
+    email: string;
+    phone: string | null;
+  };
+}
+
+export default function OrganizationDashboard() {
+  const { slug } = useParams<{ slug: string }>();
+  const [, navigate] = useLocation();
+  const { toast } = useToast();
+  const [showInviteDialog, setShowInviteDialog] = useState(false);
+  const [showSettingsDialog, setShowSettingsDialog] = useState(false);
+  const [showNewProjectDialog, setShowNewProjectDialog] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState("member");
+  
+  const [newProject, setNewProject] = useState({
+    recipientFullName: "",
+    occasionType: "Birthday",
+    deliveryDeadline: "",
+    message: ""
+  });
+
+  const { data: org, isLoading: orgLoading } = useQuery<Organization>({
+    queryKey: ["/api/organizations", slug],
+  });
+
+  const { data: projects, isLoading: projectsLoading } = useQuery<Project[]>({
+    queryKey: ["/api/organizations", org?.id, "projects"],
+    enabled: !!org?.id,
+  });
+
+  const { data: members } = useQuery<Member[]>({
+    queryKey: ["/api/organizations", org?.id, "members"],
+    enabled: !!org?.id,
+  });
+
+  const inviteMutation = useMutation({
+    mutationFn: async (data: { email: string; role: string }) => {
+      return apiRequest("POST", `/api/organizations/${org?.id}/members`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", org?.id, "members"] });
+      setShowInviteDialog(false);
+      setInviteEmail("");
+      toast({ title: "Member invited successfully" });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Failed to invite member", description: err.message, variant: "destructive" });
+    }
+  });
+
+  const removeMemberMutation = useMutation({
+    mutationFn: async (profileId: string) => {
+      return apiRequest("DELETE", `/api/organizations/${org?.id}/members/${profileId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", org?.id, "members"] });
+      toast({ title: "Member removed" });
+    }
+  });
+
+  const createProjectMutation = useMutation({
+    mutationFn: async (data: typeof newProject) => {
+      const res = await apiRequest("POST", `/api/organizations/${org?.id}/projects`, data);
+      return res.json() as Promise<Project>;
+    },
+    onSuccess: (project) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", org?.id, "projects"] });
+      setShowNewProjectDialog(false);
+      setNewProject({ recipientFullName: "", occasionType: "Birthday", deliveryDeadline: "", message: "" });
+      navigate(`/p/${project.id}`);
+    },
+    onError: (err: Error) => {
+      toast({ title: "Failed to create project", description: err.message, variant: "destructive" });
+    }
+  });
+
+  const updateOrgMutation = useMutation({
+    mutationFn: async (data: Partial<Organization>) => {
+      return apiRequest("PATCH", `/api/organizations/${org?.id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", slug] });
+      setShowSettingsDialog(false);
+      toast({ title: "Organization updated" });
+    }
+  });
+
+  if (orgLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!org) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold mb-2">Organization not found</h1>
+          <p className="text-muted-foreground mb-4">You may not have access to this organization.</p>
+          <Link href="/">
+            <Button>Go Home</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const statusColors: Record<string, string> = {
+    collecting: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+    ready_to_finalize: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
+    completed: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+  };
+
+  const occasionTypes = [
+    "Birthday", "Anniversary", "Wedding", "Graduation", 
+    "Retirement", "Baby Shower", "Farewell", "Thank You", "Get Well Soon"
+  ];
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header 
+        className="border-b"
+        style={{ 
+          background: `linear-gradient(135deg, ${org.primaryColor}10, ${org.secondaryColor}10)` 
+        }}
+      >
+        <div className="max-w-6xl mx-auto px-4 py-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              {org.logoUrl ? (
+                <img src={org.logoUrl} alt={org.name} className="w-12 h-12 rounded-lg object-cover" />
+              ) : (
+                <div 
+                  className="w-12 h-12 rounded-lg flex items-center justify-center"
+                  style={{ background: `linear-gradient(135deg, ${org.primaryColor}, ${org.secondaryColor})` }}
+                >
+                  <Building2 className="w-6 h-6 text-white" />
+                </div>
+              )}
+              <div>
+                <h1 className="text-2xl font-bold">{org.name}</h1>
+                <p className="text-muted-foreground text-sm">Organization Dashboard</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Dialog open={showSettingsDialog} onOpenChange={setShowSettingsDialog}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="icon" data-testid="button-org-settings">
+                    <Settings className="w-4 h-4" />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Organization Settings</DialogTitle>
+                    <DialogDescription>Update your organization branding and settings</DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div>
+                      <Label>Organization Name</Label>
+                      <Input defaultValue={org.name} id="org-name" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label>Primary Color</Label>
+                        <Input type="color" defaultValue={org.primaryColor} id="org-primary-color" />
+                      </div>
+                      <div>
+                        <Label>Secondary Color</Label>
+                        <Input type="color" defaultValue={org.secondaryColor} id="org-secondary-color" />
+                      </div>
+                    </div>
+                    <div>
+                      <Label>Welcome Message</Label>
+                      <Textarea 
+                        defaultValue={org.welcomeMessage || ""} 
+                        placeholder="Custom message shown to contributors"
+                        id="org-welcome-message"
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button 
+                      onClick={() => {
+                        const name = (document.getElementById("org-name") as HTMLInputElement)?.value;
+                        const primaryColor = (document.getElementById("org-primary-color") as HTMLInputElement)?.value;
+                        const secondaryColor = (document.getElementById("org-secondary-color") as HTMLInputElement)?.value;
+                        const welcomeMessage = (document.getElementById("org-welcome-message") as HTMLTextAreaElement)?.value;
+                        updateOrgMutation.mutate({ name, primaryColor, secondaryColor, welcomeMessage });
+                      }}
+                      disabled={updateOrgMutation.isPending}
+                    >
+                      {updateOrgMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                      Save Changes
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 py-8">
+        <div className="grid md:grid-cols-3 gap-6 mb-8">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+              <CardTitle className="text-sm font-medium">Total Projects</CardTitle>
+              <Video className="w-4 h-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{projects?.length || 0}</div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+              <CardTitle className="text-sm font-medium">Total Videos</CardTitle>
+              <Video className="w-4 h-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {projects?.reduce((sum, p) => sum + p.submissionCount, 0) || 0}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+              <CardTitle className="text-sm font-medium">Team Members</CardTitle>
+              <Users className="w-4 h-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{members?.length || 0}</div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-8">
+          <div className="md:col-span-2 space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold">Projects</h2>
+              <Dialog open={showNewProjectDialog} onOpenChange={setShowNewProjectDialog}>
+                <DialogTrigger asChild>
+                  <Button data-testid="button-new-org-project">
+                    <Plus className="w-4 h-4 mr-2" />
+                    New Project
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Create New Project</DialogTitle>
+                    <DialogDescription>Create a new video gift project for this organization</DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div>
+                      <Label>Recipient Name</Label>
+                      <Input 
+                        value={newProject.recipientFullName}
+                        onChange={(e) => setNewProject({ ...newProject, recipientFullName: e.target.value })}
+                        placeholder="Who is this gift for?"
+                      />
+                    </div>
+                    <div>
+                      <Label>Occasion</Label>
+                      <Select 
+                        value={newProject.occasionType}
+                        onValueChange={(v) => setNewProject({ ...newProject, occasionType: v })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {occasionTypes.map(type => (
+                            <SelectItem key={type} value={type}>{type}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>Deadline</Label>
+                      <Input 
+                        type="date"
+                        value={newProject.deliveryDeadline}
+                        onChange={(e) => setNewProject({ ...newProject, deliveryDeadline: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <Label>Message to Contributors</Label>
+                      <Textarea 
+                        value={newProject.message}
+                        onChange={(e) => setNewProject({ ...newProject, message: e.target.value })}
+                        placeholder="Optional message for contributors"
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button 
+                      onClick={() => createProjectMutation.mutate(newProject)}
+                      disabled={createProjectMutation.isPending || !newProject.recipientFullName}
+                    >
+                      {createProjectMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                      Create Project
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+
+            {projectsLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : projects?.length === 0 ? (
+              <Card>
+                <CardContent className="py-12 text-center">
+                  <Video className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                  <h3 className="font-medium mb-2">No projects yet</h3>
+                  <p className="text-muted-foreground text-sm mb-4">
+                    Create your first project to start collecting videos
+                  </p>
+                  <Button onClick={() => setShowNewProjectDialog(true)}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Project
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                {projects?.map((project) => (
+                  <Link key={project.id} href={`/dashboard/${project.id}`}>
+                    <Card className="hover-elevate cursor-pointer">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h3 className="font-medium truncate">{project.recipientFullName}</h3>
+                              <Badge variant="secondary" className="text-xs">
+                                {project.occasionType}
+                              </Badge>
+                              <Badge className={statusColors[project.status] || "bg-gray-100"}>
+                                {project.status.replace(/_/g, " ")}
+                              </Badge>
+                            </div>
+                            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                              <span className="flex items-center gap-1">
+                                <Video className="w-3 h-3" />
+                                {project.submissionCount} videos
+                              </span>
+                              {project.deliveryDeadline && (
+                                <span className="flex items-center gap-1">
+                                  <Calendar className="w-3 h-3" />
+                                  {format(new Date(project.deliveryDeadline), "MMM d, yyyy")}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold">Team</h2>
+              <Dialog open={showInviteDialog} onOpenChange={setShowInviteDialog}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" data-testid="button-invite-member">
+                    <UserPlus className="w-4 h-4 mr-2" />
+                    Invite
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Invite Team Member</DialogTitle>
+                    <DialogDescription>Add a new member to your organization</DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div>
+                      <Label>Email Address</Label>
+                      <Input 
+                        type="email"
+                        value={inviteEmail}
+                        onChange={(e) => setInviteEmail(e.target.value)}
+                        placeholder="colleague@company.com"
+                      />
+                    </div>
+                    <div>
+                      <Label>Role</Label>
+                      <Select value={inviteRole} onValueChange={setInviteRole}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="admin">Admin</SelectItem>
+                          <SelectItem value="member">Member</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button 
+                      onClick={() => inviteMutation.mutate({ email: inviteEmail, role: inviteRole })}
+                      disabled={inviteMutation.isPending || !inviteEmail}
+                    >
+                      {inviteMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                      Send Invite
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+
+            <Card>
+              <CardContent className="p-4">
+                <div className="space-y-3">
+                  {members?.map((member) => (
+                    <div key={member.id} className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+                          <span className="text-sm font-medium">
+                            {member.profile.fullName?.[0] || member.profile.email[0].toUpperCase()}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">
+                            {member.profile.fullName || member.profile.email}
+                          </p>
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className="text-xs">
+                              {member.role}
+                            </Badge>
+                          </div>
+                        </div>
+                      </div>
+                      {member.role !== "admin" && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-muted-foreground hover:text-destructive"
+                          onClick={() => removeMemberMutation.mutate(member.profileId)}
+                          data-testid={`button-remove-member-${member.profileId}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

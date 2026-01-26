@@ -1854,6 +1854,309 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
   
+  // ==================== Organization Routes ====================
+  
+  // Get user's organizations
+  app.get("/api/organizations", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const orgs = await storage.getUserOrganizations(session.userId);
+      res.json(orgs);
+    } catch (err) {
+      console.error("Get organizations error:", err);
+      res.status(500).json({ message: "Failed to get organizations" });
+    }
+  });
+  
+  // Create organization
+  app.post("/api/organizations", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const { name, slug, logoUrl, primaryColor, secondaryColor, welcomeMessage } = req.body;
+      
+      if (!name || !slug) {
+        return res.status(400).json({ message: "Name and slug are required" });
+      }
+      
+      // Check if slug already exists
+      const existing = await storage.getOrganizationBySlug(slug);
+      if (existing) {
+        return res.status(400).json({ message: "Organization with this slug already exists" });
+      }
+      
+      const org = await storage.createOrganization({
+        name,
+        slug,
+        logoUrl,
+        primaryColor,
+        secondaryColor,
+        welcomeMessage
+      });
+      
+      // Add creator as admin
+      await storage.addOrganizationMember({
+        organizationId: org.id,
+        profileId: session.userId,
+        role: "admin"
+      });
+      
+      res.json(org);
+    } catch (err) {
+      console.error("Create organization error:", err);
+      res.status(500).json({ message: "Failed to create organization" });
+    }
+  });
+  
+  // Get organization by slug
+  app.get("/api/organizations/:slug", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganizationBySlug(req.params.slug);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if user is a member
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member) {
+        return res.status(403).json({ message: "Not a member of this organization" });
+      }
+      
+      res.json(org);
+    } catch (err) {
+      console.error("Get organization error:", err);
+      res.status(500).json({ message: "Failed to get organization" });
+    }
+  });
+  
+  // Update organization
+  app.patch("/api/organizations/:id", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if user is an admin
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      const { name, logoUrl, primaryColor, secondaryColor, welcomeMessage } = req.body;
+      const updated = await storage.updateOrganization(org.id, {
+        name,
+        logoUrl,
+        primaryColor,
+        secondaryColor,
+        welcomeMessage
+      });
+      
+      res.json(updated);
+    } catch (err) {
+      console.error("Update organization error:", err);
+      res.status(500).json({ message: "Failed to update organization" });
+    }
+  });
+  
+  // Get organization projects
+  app.get("/api/organizations/:id/projects", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if user is a member
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member) {
+        return res.status(403).json({ message: "Not a member of this organization" });
+      }
+      
+      const projects = await storage.getOrganizationProjects(org.id);
+      
+      // Get submission counts for each project
+      const projectsWithStats = await Promise.all(
+        projects.map(async (project) => {
+          const submissions = await storage.getSubmissions(project.id);
+          return {
+            ...project,
+            submissionCount: submissions.length
+          };
+        })
+      );
+      
+      res.json(projectsWithStats);
+    } catch (err) {
+      console.error("Get organization projects error:", err);
+      res.status(500).json({ message: "Failed to get organization projects" });
+    }
+  });
+  
+  // Create project for organization
+  app.post("/api/organizations/:id/projects", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if user is an admin
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required to create projects" });
+      }
+      
+      const { recipientFullName, occasionType, deliveryDeadline, message, promptQuestions } = req.body;
+      
+      const project = await storage.createProject({
+        recipientFullName,
+        occasionType,
+        deliveryDeadline,
+        message,
+        promptQuestions,
+        organizationId: org.id
+      }, session.userId);
+      
+      res.json(project);
+    } catch (err) {
+      console.error("Create organization project error:", err);
+      res.status(500).json({ message: "Failed to create project" });
+    }
+  });
+  
+  // Get organization members
+  app.get("/api/organizations/:id/members", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if user is a member
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member) {
+        return res.status(403).json({ message: "Not a member of this organization" });
+      }
+      
+      const members = await storage.getOrganizationMembers(org.id);
+      res.json(members);
+    } catch (err) {
+      console.error("Get organization members error:", err);
+      res.status(500).json({ message: "Failed to get organization members" });
+    }
+  });
+  
+  // Invite member to organization
+  app.post("/api/organizations/:id/members", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if user is an admin
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      const { email, role } = req.body;
+      
+      // Find or create profile by email
+      let profile = await storage.getProfileByEmail(email);
+      if (!profile) {
+        profile = await storage.createProfile({ email });
+      }
+      
+      // Check if already a member
+      const existingMember = await storage.getOrganizationMember(org.id, profile.id);
+      if (existingMember) {
+        return res.status(400).json({ message: "User is already a member" });
+      }
+      
+      const newMember = await storage.addOrganizationMember({
+        organizationId: org.id,
+        profileId: profile.id,
+        role: role || "member"
+      });
+      
+      res.json(newMember);
+    } catch (err) {
+      console.error("Invite organization member error:", err);
+      res.status(500).json({ message: "Failed to invite member" });
+    }
+  });
+  
+  // Remove member from organization
+  app.delete("/api/organizations/:id/members/:profileId", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if user is an admin
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      // Prevent removing self
+      if (req.params.profileId === session.userId) {
+        return res.status(400).json({ message: "Cannot remove yourself" });
+      }
+      
+      await storage.removeOrganizationMember(org.id, req.params.profileId);
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Remove organization member error:", err);
+      res.status(500).json({ message: "Failed to remove member" });
+    }
+  });
+  
   // Database size monitoring endpoint (admin only)
   app.get("/api/admin/database-stats", async (req, res) => {
     try {

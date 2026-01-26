@@ -2,11 +2,14 @@ import { db } from "./db";
 import {
   profiles, projects, projectTokens, invitees, promptQuestions, submissions, 
   messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes, campaigns, reactionVideos, defaultCoverPhotos, cardOrders,
+  organizations, organizationMembers,
   type Profile, type Project, type ProjectToken, type Invitee, type PromptQuestion,
   type Submission, type AdminTask, type MessageLog, type SmsGroupMember, type SmsMessage,
   type VerificationCode, type Campaign, type ReactionVideo, type DefaultCoverPhoto, type CardOrder,
+  type Organization, type OrganizationMember,
   type InsertProfile, type InsertProject, type InsertInvitee, type InsertSubmission,
-  type InsertAdminTask, type InsertSmsGroupMember, type InsertCampaign, type InsertReactionVideo, type InsertDefaultCoverPhoto, type InsertCardOrder
+  type InsertAdminTask, type InsertSmsGroupMember, type InsertCampaign, type InsertReactionVideo, type InsertDefaultCoverPhoto, type InsertCardOrder,
+  type InsertOrganization, type InsertOrganizationMember
 } from "@shared/schema";
 import { eq, desc, sql, asc, and, gt } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -97,6 +100,25 @@ export interface IStorage {
   getCardOrdersByProfile(profileId: string): Promise<CardOrder[]>;
   getAllCardOrders(): Promise<CardOrder[]>;
   updateCardOrder(id: string, updates: Partial<CardOrder>): Promise<CardOrder | undefined>;
+  
+  // Organizations
+  createOrganization(org: InsertOrganization): Promise<Organization>;
+  getOrganization(id: string): Promise<Organization | undefined>;
+  getOrganizationBySlug(slug: string): Promise<Organization | undefined>;
+  updateOrganization(id: string, updates: Partial<InsertOrganization>): Promise<Organization | undefined>;
+  deleteOrganization(id: string): Promise<boolean>;
+  
+  // Organization Members
+  addOrganizationMember(member: InsertOrganizationMember): Promise<OrganizationMember>;
+  getOrganizationMembers(organizationId: string): Promise<(OrganizationMember & { profile: Profile })[]>;
+  getOrganizationMember(organizationId: string, profileId: string): Promise<OrganizationMember | undefined>;
+  getUserOrganizations(profileId: string): Promise<(OrganizationMember & { organization: Organization })[]>;
+  updateOrganizationMember(id: string, updates: Partial<OrganizationMember>): Promise<OrganizationMember | undefined>;
+  removeOrganizationMember(organizationId: string, profileId: string): Promise<boolean>;
+  
+  // Organization Projects
+  getOrganizationProjects(organizationId: string): Promise<Project[]>;
+  assignProjectToOrganization(projectId: string, organizationId: string): Promise<Project | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -551,6 +573,108 @@ export class DatabaseStorage implements IStorage {
 
   async updateCardOrder(id: string, updates: Partial<CardOrder>): Promise<CardOrder | undefined> {
     const [updated] = await db.update(cardOrders).set(updates).where(eq(cardOrders.id, id)).returning();
+    return updated;
+  }
+
+  // Organizations
+  async createOrganization(org: InsertOrganization): Promise<Organization> {
+    const [newOrg] = await db.insert(organizations).values(org).returning();
+    return newOrg;
+  }
+
+  async getOrganization(id: string): Promise<Organization | undefined> {
+    const [org] = await db.select().from(organizations).where(eq(organizations.id, id));
+    return org;
+  }
+
+  async getOrganizationBySlug(slug: string): Promise<Organization | undefined> {
+    const [org] = await db.select().from(organizations).where(eq(organizations.slug, slug));
+    return org;
+  }
+
+  async updateOrganization(id: string, updates: Partial<InsertOrganization>): Promise<Organization | undefined> {
+    const [updated] = await db.update(organizations)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(organizations.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteOrganization(id: string): Promise<boolean> {
+    const result = await db.delete(organizations).where(eq(organizations.id, id)).returning();
+    return result.length > 0;
+  }
+
+  // Organization Members
+  async addOrganizationMember(member: InsertOrganizationMember): Promise<OrganizationMember> {
+    const [newMember] = await db.insert(organizationMembers).values(member).returning();
+    return newMember;
+  }
+
+  async getOrganizationMembers(organizationId: string): Promise<(OrganizationMember & { profile: Profile })[]> {
+    const result = await db
+      .select()
+      .from(organizationMembers)
+      .innerJoin(profiles, eq(organizationMembers.profileId, profiles.id))
+      .where(eq(organizationMembers.organizationId, organizationId));
+    
+    return result.map(r => ({
+      ...r.organization_members,
+      profile: r.profiles
+    }));
+  }
+
+  async getOrganizationMember(organizationId: string, profileId: string): Promise<OrganizationMember | undefined> {
+    const [member] = await db.select()
+      .from(organizationMembers)
+      .where(and(
+        eq(organizationMembers.organizationId, organizationId),
+        eq(organizationMembers.profileId, profileId)
+      ));
+    return member;
+  }
+
+  async getUserOrganizations(profileId: string): Promise<(OrganizationMember & { organization: Organization })[]> {
+    const result = await db
+      .select()
+      .from(organizationMembers)
+      .innerJoin(organizations, eq(organizationMembers.organizationId, organizations.id))
+      .where(eq(organizationMembers.profileId, profileId));
+    
+    return result.map(r => ({
+      ...r.organization_members,
+      organization: r.organizations
+    }));
+  }
+
+  async updateOrganizationMember(id: string, updates: Partial<OrganizationMember>): Promise<OrganizationMember | undefined> {
+    const [updated] = await db.update(organizationMembers)
+      .set(updates)
+      .where(eq(organizationMembers.id, id))
+      .returning();
+    return updated;
+  }
+
+  async removeOrganizationMember(organizationId: string, profileId: string): Promise<boolean> {
+    const result = await db.delete(organizationMembers)
+      .where(and(
+        eq(organizationMembers.organizationId, organizationId),
+        eq(organizationMembers.profileId, profileId)
+      ))
+      .returning();
+    return result.length > 0;
+  }
+
+  // Organization Projects
+  async getOrganizationProjects(organizationId: string): Promise<Project[]> {
+    return db.select().from(projects).where(eq(projects.organizationId, organizationId)).orderBy(desc(projects.createdAt));
+  }
+
+  async assignProjectToOrganization(projectId: string, organizationId: string): Promise<Project | undefined> {
+    const [updated] = await db.update(projects)
+      .set({ organizationId })
+      .where(eq(projects.id, projectId))
+      .returning();
     return updated;
   }
 }

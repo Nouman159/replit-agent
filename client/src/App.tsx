@@ -67,6 +67,7 @@ const CheckoutSuccess = lazy(() => import("@/pages/CheckoutSuccess"));
 const EmbeddedCheckout = lazy(() => import("@/pages/EmbeddedCheckout"));
 const UpsellPage = lazy(() => import("@/pages/UpsellPage"));
 const GiftReveal = lazy(() => import("@/pages/GiftReveal"));
+const OrganizationDashboard = lazy(() => import("@/pages/OrganizationDashboard"));
 
 // Loading spinner for lazy-loaded pages
 function PageLoader() {
@@ -104,6 +105,7 @@ function Router() {
         <Route path="/checkout/upsell/:projectId" component={UpsellPage} />
         <Route path="/checkout/:projectId/:packageTier" component={EmbeddedCheckout} />
         <Route path="/gift/:token" component={GiftReveal} />
+        <Route path="/org/:slug" component={OrganizationDashboard} />
         <Route component={NotFound} />
       </Switch>
     </Suspense>

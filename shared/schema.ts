@@ -6,6 +6,7 @@ import { z } from "zod";
 // Enums
 export const roleEnum = pgEnum("role", ["owner", "admin", "va"]);
 export const projectStatusEnum = pgEnum("project_status", ["collecting", "ready_to_finalize", "compiling", "review_sent", "approved", "shipped", "completed"]);
+export const orgMemberRoleEnum = pgEnum("org_member_role", ["admin", "member"]);
 export const inviteStatusEnum = pgEnum("invite_status", ["invited", "submitted"]);
 export const submissionStatusEnum = pgEnum("submission_status", ["received", "approved", "flagged", "needs_conversion"]);
 export const channelEnum = pgEnum("channel", ["email", "sms"]);
@@ -19,6 +20,31 @@ export const packageTierEnum = pgEnum("package_tier", ["standard", "pro", "video
 export const cardOrderStatusEnum = pgEnum("card_order_status", ["pending", "paid", "processing", "shipped", "delivered"]);
 
 // Tables
+
+// Organizations for corporate/team accounts
+export const organizations = pgTable("organizations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  logoUrl: text("logo_url"),
+  primaryColor: text("primary_color").default("#0066FF"),
+  secondaryColor: text("secondary_color").default("#00D4FF"),
+  welcomeMessage: text("welcome_message"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Organization members (users who belong to an organization)
+export const organizationMembers = pgTable("organization_members", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id").references(() => organizations.id).notNull(),
+  profileId: uuid("profile_id").references(() => profiles.id).notNull(),
+  role: orgMemberRoleEnum("role").default("member"),
+  invitedAt: timestamp("invited_at").defaultNow(),
+  joinedAt: timestamp("joined_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const profiles = pgTable("profiles", {
   id: uuid("id").primaryKey().defaultRandom(),
   fullName: text("full_name"),
@@ -33,6 +59,7 @@ export const profiles = pgTable("profiles", {
 export const projects = pgTable("projects", {
   id: uuid("id").primaryKey().defaultRandom(),
   ownerId: uuid("owner_id").references(() => profiles.id),
+  organizationId: uuid("organization_id").references(() => organizations.id),
   recipientFullName: text("recipient_full_name").notNull(),
   occasionType: text("occasion_type").notNull(),
   occasionDate: date("occasion_date"),
@@ -229,8 +256,19 @@ export const cardOrders = pgTable("card_orders", {
 });
 
 // Relations
+export const organizationsRelations = relations(organizations, ({ many }) => ({
+  members: many(organizationMembers),
+  projects: many(projects),
+}));
+
+export const organizationMembersRelations = relations(organizationMembers, ({ one }) => ({
+  organization: one(organizations, { fields: [organizationMembers.organizationId], references: [organizations.id] }),
+  profile: one(profiles, { fields: [organizationMembers.profileId], references: [profiles.id] }),
+}));
+
 export const projectsRelations = relations(projects, ({ one, many }) => ({
   owner: one(profiles, { fields: [projects.ownerId], references: [profiles.id] }),
+  organization: one(organizations, { fields: [projects.organizationId], references: [organizations.id] }),
   invitees: many(invitees),
   submissions: many(submissions),
   tasks: many(adminTasks),
@@ -280,6 +318,8 @@ export const updateCampaignSchema = insertCampaignSchema.partial().refine(
 export const insertReactionVideoSchema = createInsertSchema(reactionVideos).omit({ id: true, createdAt: true });
 export const insertDefaultCoverPhotoSchema = createInsertSchema(defaultCoverPhotos).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertCardOrderSchema = createInsertSchema(cardOrders).omit({ id: true, createdAt: true, paidAt: true, shippedAt: true, deliveredAt: true, status: true });
+export const insertOrganizationSchema = createInsertSchema(organizations).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertOrganizationMemberSchema = createInsertSchema(organizationMembers).omit({ id: true, createdAt: true, invitedAt: true, joinedAt: true });
 
 // Types
 export type Profile = typeof profiles.$inferSelect;
@@ -298,6 +338,8 @@ export type Campaign = typeof campaigns.$inferSelect;
 export type ReactionVideo = typeof reactionVideos.$inferSelect;
 export type DefaultCoverPhoto = typeof defaultCoverPhotos.$inferSelect;
 export type CardOrder = typeof cardOrders.$inferSelect;
+export type Organization = typeof organizations.$inferSelect;
+export type OrganizationMember = typeof organizationMembers.$inferSelect;
 
 // Insert Types
 export type InsertProfile = z.infer<typeof insertProfileSchema>;
@@ -310,6 +352,8 @@ export type InsertCampaign = z.infer<typeof insertCampaignSchema>;
 export type InsertReactionVideo = z.infer<typeof insertReactionVideoSchema>;
 export type InsertDefaultCoverPhoto = z.infer<typeof insertDefaultCoverPhotoSchema>;
 export type InsertCardOrder = z.infer<typeof insertCardOrderSchema>;
+export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
+export type InsertOrganizationMember = z.infer<typeof insertOrganizationMemberSchema>;
 
 // Re-export chat models
 export * from "./models/chat";
