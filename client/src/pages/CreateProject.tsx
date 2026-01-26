@@ -5,6 +5,7 @@ import { insertProjectSchema } from "@shared/schema";
 import { useCreateProject } from "@/hooks/use-projects";
 import { useLocation, Link } from "wouter";
 import { z } from "zod";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
@@ -47,6 +48,15 @@ export default function CreateProject() {
   const { toast } = useToast();
   const createProject = useCreateProject();
   const [step, setStep] = useState<Step>("recipient");
+  
+  // Get org slug from URL params
+  const orgSlug = new URLSearchParams(window.location.search).get("org");
+  
+  // Fetch organization details if org param is present
+  const { data: organization } = useQuery<{ id: string; name: string; slug: string }>({
+    queryKey: ["/api/organizations", orgSlug],
+    enabled: !!orgSlug,
+  });
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -92,14 +102,21 @@ export default function CreateProject() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
-      const project = await createProject.mutateAsync({
+      const projectData: any = {
         ...values,
         ownerEmail: values.ownerEmail || "",
         message: values.message || "",
-      });
+      };
+      
+      // Include organization ID if creating from an org link
+      if (organization?.id) {
+        projectData.organizationId = organization.id;
+      }
+      
+      const project = await createProject.mutateAsync(projectData);
       toast({
         title: "Project created!",
-        description: "Your video gift project is ready.",
+        description: organization ? `Project created for ${organization.name}` : "Your video gift project is ready.",
       });
       setLocation(`/p/${project.id}`);
     } catch (error) {
@@ -140,6 +157,14 @@ export default function CreateProject() {
 
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md">
+          {/* Organization Banner */}
+          {organization && (
+            <div className="mb-6 p-4 rounded-lg bg-primary/5 border border-primary/20 text-center">
+              <p className="text-sm text-muted-foreground">Creating project for</p>
+              <p className="font-semibold text-primary">{organization.name}</p>
+            </div>
+          )}
+          
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)}>
               <AnimatePresence mode="wait">

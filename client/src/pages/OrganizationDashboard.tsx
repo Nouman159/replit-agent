@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { 
   Building2, Users, Video, Plus, Settings, 
   Calendar, ChevronRight, Loader2, UserPlus,
-  Mail, Trash2, Upload, ImageIcon, Package, CreditCard, AlertTriangle
+  Mail, Trash2, Upload, ImageIcon, Package, CreditCard, AlertTriangle, Copy, Check
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
@@ -92,6 +92,7 @@ export default function OrganizationDashboard() {
     deliveryDeadline: "",
     message: ""
   });
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const { data: org, isLoading: orgLoading } = useQuery<Organization>({
     queryKey: ["/api/organizations", slug],
@@ -398,6 +399,21 @@ export default function OrganizationDashboard() {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold">Projects</h2>
             {isAdmin && (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const link = `${window.location.origin}/create?org=${org.slug}`;
+                  navigator.clipboard.writeText(link);
+                  setLinkCopied(true);
+                  toast({ title: "Link copied!", description: "Share this with your team to create projects" });
+                  setTimeout(() => setLinkCopied(false), 2000);
+                }}
+                data-testid="button-copy-org-link"
+              >
+                {linkCopied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+                {linkCopied ? "Copied!" : "Copy Link"}
+              </Button>
             <Dialog open={showNewProjectDialog} onOpenChange={setShowNewProjectDialog}>
               <DialogTrigger asChild>
                 <Button data-testid="button-new-org-project">
@@ -463,6 +479,7 @@ export default function OrganizationDashboard() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+            </div>
             )}
           </div>
 
