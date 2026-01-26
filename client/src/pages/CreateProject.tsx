@@ -170,7 +170,7 @@ export default function CreateProject() {
                   >
                     <div className="text-center">
                       {organization?.logoUrl ? (
-                        <img src={organization.logoUrl} alt={organization.name} className="w-16 h-16 mx-auto mb-4 rounded-full object-cover" />
+                        <img src={organization.logoUrl} alt={organization.name} className="w-16 h-16 mx-auto mb-4 rounded-lg object-cover" />
                       ) : (
                         <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
                           <Heart className="w-8 h-8 text-white" />
@@ -224,7 +224,7 @@ export default function CreateProject() {
                   >
                     <div className="text-center">
                       {organization?.logoUrl ? (
-                        <img src={organization.logoUrl} alt={organization.name} className="w-16 h-16 mx-auto mb-4 rounded-full object-cover" />
+                        <img src={organization.logoUrl} alt={organization.name} className="w-16 h-16 mx-auto mb-4 rounded-lg object-cover" />
                       ) : (
                         <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
                           <Gift className="w-8 h-8 text-white" />
@@ -301,7 +301,7 @@ export default function CreateProject() {
                   >
                     <div className="text-center">
                       {organization?.logoUrl ? (
-                        <img src={organization.logoUrl} alt={organization.name} className="w-16 h-16 mx-auto mb-4 rounded-full object-cover" />
+                        <img src={organization.logoUrl} alt={organization.name} className="w-16 h-16 mx-auto mb-4 rounded-lg object-cover" />
                       ) : (
                         <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
                           <CalendarIcon className="w-8 h-8 text-white" />
