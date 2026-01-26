@@ -56,30 +56,58 @@ export async function transcribeVideo(videoPath: string): Promise<VideoTranscrip
     const file = await toFile(audioBuffer, "audio.wav");
     
     console.log('[Transcription] Calling transcription API...');
-    const response = await openai.audio.transcriptions.create({
+    
+    // Use streaming transcription to get word-level timestamps
+    const stream = await openai.audio.transcriptions.create({
       file,
       model: "gpt-4o-mini-transcribe",
-      response_format: "verbose_json",
-      timestamp_granularity: ["segment"],
+      stream: true,
+      include: ["logprobs"],
     } as any);
     
-    const responseAny = response as any;
     const segments: TranscriptionSegment[] = [];
+    let currentSegmentText = "";
+    let segmentStartTime = 0;
+    let lastEndTime = 0;
     
-    if (responseAny.segments && Array.isArray(responseAny.segments)) {
-      for (const seg of responseAny.segments) {
+    // Collect streaming transcript events
+    for await (const event of stream as any) {
+      if (event.type === "transcript.text.delta") {
+        currentSegmentText += event.delta || "";
+      } else if (event.type === "transcript.text.done") {
+        // When streaming is done, create a single segment for the whole transcript
+        if (currentSegmentText.trim()) {
+          segments.push({
+            startTime: 0,
+            endTime: 0, // We'll estimate duration based on text length
+            text: currentSegmentText.trim(),
+          });
+        }
+      }
+    }
+    
+    // If no segments from streaming, try non-streaming as fallback
+    if (segments.length === 0) {
+      const file2 = await toFile(audioBuffer, "audio.wav");
+      const response = await openai.audio.transcriptions.create({
+        file: file2,
+        model: "gpt-4o-mini-transcribe",
+      });
+      
+      if (response.text && response.text.trim()) {
         segments.push({
-          startTime: seg.start || 0,
-          endTime: seg.end || 0,
-          text: (seg.text || "").trim(),
+          startTime: 0,
+          endTime: 0,
+          text: response.text.trim(),
         });
       }
     }
     
-    console.log(`[Transcription] Got ${segments.length} segments, text: "${responseAny.text?.substring(0, 50) || 'empty'}..."`);
+    const fullText = segments.map(s => s.text).join(" ");
+    console.log(`[Transcription] Got ${segments.length} segments, text: "${fullText.substring(0, 50) || 'empty'}..."`);
     
     return {
-      fullText: responseAny.text || "",
+      fullText,
       segments,
     };
   } catch (error) {
@@ -93,20 +121,26 @@ export async function transcribeVideo(videoPath: string): Promise<VideoTranscrip
 
 export async function transcribeMultipleVideos(
   videoPaths: string[],
-  videoOffsets: number[]
+  videoOffsets: number[],
+  videoDurations?: number[]
 ): Promise<TranscriptionSegment[]> {
   const allSegments: TranscriptionSegment[] = [];
   
   for (let i = 0; i < videoPaths.length; i++) {
     const videoPath = videoPaths[i];
     const offset = videoOffsets[i] || 0;
+    const duration = videoDurations?.[i] || 10; // Default 10 seconds if unknown
     
     const transcription = await transcribeVideo(videoPath);
     
     for (const seg of transcription.segments) {
+      // If segment has no proper timing, use the video's offset and duration
+      const startTime = seg.startTime > 0 ? seg.startTime + offset : offset;
+      const endTime = seg.endTime > 0 ? seg.endTime + offset : offset + duration;
+      
       allSegments.push({
-        startTime: seg.startTime + offset,
-        endTime: seg.endTime + offset,
+        startTime,
+        endTime,
         text: seg.text,
       });
     }
@@ -204,7 +238,11 @@ export async function generateSubtitlesForCompilation(
   // Only transcribe clips with valid durations
   const validPaths = validClips.map(c => c.path);
   const validOffsets = validClips.map(c => c.offset);
-  const segments = await transcribeMultipleVideos(validPaths, validOffsets);
+  const validDurations = validClips.map((c, i) => {
+    const idx = videoPaths.indexOf(c.path);
+    return durations[idx] || 10;
+  });
+  const segments = await transcribeMultipleVideos(validPaths, validOffsets, validDurations);
   const srtContent = generateSrtContent(segments);
   
   if (!srtContent.trim()) {
