@@ -1,5 +1,6 @@
-import { useParams, useLocation } from "wouter";
+import { useParams, useLocation, Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,11 +10,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { 
   Building2, Users, Video, Plus, Settings, 
   Calendar, ChevronRight, Loader2, UserPlus,
-  Mail, Trash2
+  Mail, Trash2, Upload, ImageIcon
 } from "lucide-react";
 import { format } from "date-fns";
-import { useState } from "react";
-import { Link } from "wouter";
 import {
   Dialog,
   DialogContent,
@@ -159,6 +158,40 @@ export default function OrganizationDashboard() {
     }
   });
 
+  // Logo upload state and ref
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+
+  const handleLogoUpload = async (file: File) => {
+    if (!org?.id) return;
+    
+    setIsUploadingLogo(true);
+    try {
+      const formData = new FormData();
+      formData.append("logo", file);
+      
+      const response = await fetch(`/api/organizations/${org.id}/logo`, {
+        method: "POST",
+        body: formData,
+        credentials: "include"
+      });
+      
+      if (!response.ok) {
+        throw new Error("Failed to upload logo");
+      }
+      
+      const data = await response.json();
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", slug] });
+      setLogoPreview(null);
+      toast({ title: "Logo uploaded successfully" });
+    } catch (err) {
+      toast({ title: "Failed to upload logo", variant: "destructive" });
+    } finally {
+      setIsUploadingLogo(false);
+    }
+  };
+
   if (orgLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -232,6 +265,55 @@ export default function OrganizationDashboard() {
                     <DialogDescription>Update your organization branding and settings</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
+                    <div>
+                      <Label>Organization Logo</Label>
+                      <div className="flex items-center gap-4 mt-2">
+                        {(logoPreview || org.logoUrl) ? (
+                          <img 
+                            src={logoPreview || org.logoUrl || ""} 
+                            alt="Logo preview" 
+                            className="w-16 h-16 rounded-lg object-cover border"
+                          />
+                        ) : (
+                          <div 
+                            className="w-16 h-16 rounded-lg flex items-center justify-center border-2 border-dashed"
+                            style={{ borderColor: org.primaryColor }}
+                          >
+                            <ImageIcon className="w-6 h-6 text-muted-foreground" />
+                          </div>
+                        )}
+                        <div className="flex-1">
+                          <input
+                            ref={logoInputRef}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                setLogoPreview(URL.createObjectURL(file));
+                                handleLogoUpload(file);
+                              }
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => logoInputRef.current?.click()}
+                            disabled={isUploadingLogo}
+                            data-testid="button-upload-logo"
+                          >
+                            {isUploadingLogo ? (
+                              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Uploading...</>
+                            ) : (
+                              <><Upload className="w-4 h-4 mr-2" /> Upload Logo</>
+                            )}
+                          </Button>
+                          <p className="text-xs text-muted-foreground mt-1">Recommended: 200x200px, PNG or JPG</p>
+                        </div>
+                      </div>
+                    </div>
                     <div>
                       <Label>Organization Name</Label>
                       <Input defaultValue={org.name} id="org-name" />

@@ -2001,6 +2001,48 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
   
+  // Upload organization logo
+  app.post("/api/organizations/:id/logo", upload.single("logo"), async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if user is an admin
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+      
+      // Upload to object storage
+      const logoPath = await uploadToObjectStorage(
+        req.file.buffer,
+        `org-logos/${org.id}-${Date.now()}`,
+        req.file.mimetype
+      );
+      
+      // Update organization with logo URL
+      const updated = await storage.updateOrganization(org.id, {
+        logoUrl: logoPath
+      });
+      
+      res.json({ logoUrl: logoPath });
+    } catch (err) {
+      console.error("Upload organization logo error:", err);
+      res.status(500).json({ message: "Failed to upload logo" });
+    }
+  });
+  
   // Get organization projects
   app.get("/api/organizations/:id/projects", async (req, res) => {
     try {
