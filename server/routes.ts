@@ -1556,14 +1556,14 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           // Create white rounded background, overlay logo on top with black removed
           const cornerRadius = 16;
           const padding = 12;
-          const logoSize = 120;
-          const totalSize = logoSize + padding * 2;
-          // Scale logo and remove black background  
-          filterParts.push(`[${logoInputIndex}:v]scale=${logoSize}:-1,format=rgba,colorkey=black:0.3:0.1[logo_trans]`);
-          // Create solid white rectangle with rounded corners using color source
-          filterParts.push(`color=c=white:s=${totalSize}x${totalSize}:d=1,format=rgba,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255)'[white_bg]`);
-          // Overlay the transparent logo centered on white background
-          filterParts.push(`[white_bg][logo_trans]overlay=${padding}:${padding}:shortest=1[logo]`);
+          const logoWidth = 120;
+          // Scale logo, remove only pure black (0x000000), keep all other colors including white text
+          // Using very low similarity (0.05) to only match pure black
+          filterParts.push(`[${logoInputIndex}:v]scale=${logoWidth}:-1,format=rgba,colorkey=0x000000:0.05:0.0[logo_trans]`);
+          // Pad the transparent logo with white, then apply rounded corners
+          filterParts.push(`[logo_trans]pad=w=iw+${padding*2}:h=ih+${padding*2}:x=${padding}:y=${padding}:color=white[logo_padded]`);
+          // Apply rounded corners to the alpha channel
+          filterParts.push(`[logo_padded]geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(lt(alpha(X,Y),128),0,if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255))'[logo]`);
           filterParts.push(`[${currentVideoOutput}][logo]overlay=20:20[outv]`);
         } else if (currentVideoOutput !== 'outv') {
           // No logo - copy current output to final output name
