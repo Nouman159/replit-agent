@@ -2226,6 +2226,47 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
   
+  // Delete organization project (admin only)
+  app.delete("/api/organizations/:orgId/projects/:projectId", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.orgId);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if user is an admin
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Only organization admins can delete projects" });
+      }
+      
+      const project = await storage.getProject(req.params.projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      
+      // Verify project belongs to this organization
+      if (project.organizationId !== org.id) {
+        return res.status(403).json({ message: "Project does not belong to this organization" });
+      }
+      
+      // Delete the project and all related data
+      await storage.deleteProject(req.params.projectId);
+      
+      console.log(`[Org] Admin ${session.userId} deleted project ${req.params.projectId} from org ${org.id}`);
+      
+      res.json({ success: true, message: "Project deleted successfully" });
+    } catch (err) {
+      console.error("Delete organization project error:", err);
+      res.status(500).json({ message: "Failed to delete project" });
+    }
+  });
+  
   // Get organization projects
   app.get("/api/organizations/:id/projects", async (req, res) => {
     try {

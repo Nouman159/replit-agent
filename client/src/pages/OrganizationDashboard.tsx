@@ -174,6 +174,22 @@ export default function OrganizationDashboard() {
     }
   });
 
+  const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
+  
+  const deleteProjectMutation = useMutation({
+    mutationFn: async (projectId: string) => {
+      return apiRequest("DELETE", `/api/organizations/${org?.id}/projects/${projectId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", org?.id, "projects"] });
+      setProjectToDelete(null);
+      toast({ title: "Project deleted successfully" });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Failed to delete project", description: err.message, variant: "destructive" });
+    }
+  });
+
   // Logo upload state and ref
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
@@ -473,38 +489,55 @@ export default function OrganizationDashboard() {
           ) : (
             <div className="space-y-3">
               {projects?.map((project) => (
-                <Link key={project.id} href={`/project/${project.id}`}>
-                  <Card className="hover-elevate cursor-pointer">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <h3 className="font-medium truncate">{project.recipientFullName}</h3>
-                            <Badge variant="secondary" className="text-xs">
-                              {project.occasionType}
-                            </Badge>
-                            <Badge className={statusColors[project.status] || "bg-gray-100"}>
-                              {project.status.replace(/_/g, " ")}
-                            </Badge>
-                          </div>
-                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                            <span className="flex items-center gap-1">
-                              <Video className="w-3 h-3" />
-                              {project.submissionCount} videos
-                            </span>
-                            {project.deliveryDeadline && (
-                              <span className="flex items-center gap-1">
-                                <Calendar className="w-3 h-3" />
-                                {format(new Date(project.deliveryDeadline), "MMM d, yyyy")}
-                              </span>
-                            )}
-                          </div>
+                <Card key={project.id} className="hover-elevate">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <Link href={`/project/${project.id}`} className="flex-1 min-w-0 cursor-pointer">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h3 className="font-medium truncate">{project.recipientFullName}</h3>
+                          <Badge variant="secondary" className="text-xs">
+                            {project.occasionType}
+                          </Badge>
+                          <Badge className={statusColors[project.status] || "bg-gray-100"}>
+                            {project.status.replace(/_/g, " ")}
+                          </Badge>
                         </div>
-                        <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <Video className="w-3 h-3" />
+                            {project.submissionCount} videos
+                          </span>
+                          {project.deliveryDeadline && (
+                            <span className="flex items-center gap-1">
+                              <Calendar className="w-3 h-3" />
+                              {format(new Date(project.deliveryDeadline), "MMM d, yyyy")}
+                            </span>
+                          )}
+                        </div>
+                      </Link>
+                      <div className="flex items-center gap-2">
+                        {isAdmin && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="text-muted-foreground hover:text-destructive"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setProjectToDelete(project);
+                            }}
+                            data-testid={`button-delete-project-${project.id}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
+                        <Link href={`/project/${project.id}`}>
+                          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                        </Link>
                       </div>
-                    </CardContent>
-                  </Card>
-                </Link>
+                    </div>
+                  </CardContent>
+                </Card>
               ))}
             </div>
           )}
@@ -718,6 +751,44 @@ export default function OrganizationDashboard() {
           </div>
         </div>
       </main>
+
+      {/* Delete Project Confirmation Dialog */}
+      <Dialog open={!!projectToDelete} onOpenChange={(open) => !open && setProjectToDelete(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-destructive" />
+              Delete Project
+            </DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete the project for <strong>{projectToDelete?.recipientFullName}</strong>? 
+              This will permanently remove all videos and data associated with this project. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setProjectToDelete(null)}
+              data-testid="button-cancel-delete"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => projectToDelete && deleteProjectMutation.mutate(projectToDelete.id)}
+              disabled={deleteProjectMutation.isPending}
+              data-testid="button-confirm-delete"
+            >
+              {deleteProjectMutation.isPending ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Trash2 className="w-4 h-4 mr-2" />
+              )}
+              Delete Project
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
