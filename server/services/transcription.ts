@@ -49,10 +49,13 @@ async function extractAudioFromVideo(videoPath: string): Promise<Buffer> {
 
 export async function transcribeVideo(videoPath: string): Promise<VideoTranscription> {
   try {
+    console.log(`[Transcription] Extracting audio from: ${videoPath}`);
     const audioBuffer = await extractAudioFromVideo(videoPath);
+    console.log(`[Transcription] Audio extracted, size: ${audioBuffer.length} bytes`);
     
     const file = await toFile(audioBuffer, "audio.wav");
     
+    console.log('[Transcription] Calling Whisper API...');
     const response = await openai.audio.transcriptions.create({
       file,
       model: "whisper-1",
@@ -73,12 +76,14 @@ export async function transcribeVideo(videoPath: string): Promise<VideoTranscrip
       }
     }
     
+    console.log(`[Transcription] Got ${segments.length} segments, text: "${responseAny.text?.substring(0, 50) || 'empty'}..."`);
+    
     return {
       fullText: responseAny.text || "",
       segments,
     };
   } catch (error) {
-    console.error("Transcription error:", error);
+    console.error("[Transcription] Error transcribing video:", error);
     return {
       fullText: "",
       segments: [],

@@ -1462,20 +1462,24 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       let srtPath: string | null = null;
       if (isPremiumTier) {
         try {
-          console.log('[Compilation] Generating captions for premium tier...');
+          console.log(`[Compilation] Generating captions for premium tier (${project.packageTier})...`);
+          console.log(`[Compilation] Processing ${inputPaths.length} videos for transcription`);
           const coverDuration = coverImagePath ? 2 : 0;
           const result = await generateSubtitlesForCompilation(inputPaths, coverDuration);
           // Only use srtPath if we got valid content
           if (result.srtPath && result.srtContent.trim()) {
             srtPath = result.srtPath;
-            console.log('[Compilation] Captions generated successfully');
+            console.log(`[Compilation] Captions generated successfully: ${result.srtPath}`);
+            console.log(`[Compilation] SRT content preview: ${result.srtContent.substring(0, 200)}...`);
           } else {
-            console.log('[Compilation] No captions to add (no speech detected)');
+            console.log('[Compilation] No captions to add (no speech detected or empty result)');
           }
         } catch (err) {
           console.error('[Compilation] Failed to generate captions:', err);
           // Continue without captions if generation fails
         }
+      } else {
+        console.log(`[Compilation] Skipping captions - package tier is: ${project.packageTier}`);
       }
       
       await new Promise<void>((resolve, reject) => {
@@ -1547,10 +1551,11 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           currentVideoOutput = nextOutput;
         }
         
-        // Add logo watermark overlay for premium tiers (top left corner)
+        // Add logo watermark overlay for premium tiers (top left corner with white box)
         if (logoInputIndex >= 0) {
-          filterParts.push(`[${logoInputIndex}:v]scale=120:-1[logo]`);
-          filterParts.push(`[${currentVideoOutput}][logo]overlay=30:30[outv]`);
+          // Scale logo, add white background padding around it
+          filterParts.push(`[${logoInputIndex}:v]scale=120:-1,pad=w=iw+20:h=ih+20:x=10:y=10:color=white[logo]`);
+          filterParts.push(`[${currentVideoOutput}][logo]overlay=20:20[outv]`);
         } else if (currentVideoOutput !== 'outv') {
           // No logo - copy current output to final output name
           filterParts.push(`[${currentVideoOutput}]null[outv]`);
@@ -1858,8 +1863,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           command
             .complexFilter([
               '[1:a]volume=0.06[musicv]',
-              '[2:v]scale=80:-1[logo]',
-              '[0:v][logo]overlay=20:20[outv]'
+              '[2:v]scale=80:-1,pad=w=iw+16:h=ih+16:x=8:y=8:color=white[logo]',
+              '[0:v][logo]overlay=16:16[outv]'
             ].join(';'))
             .outputOptions([
               "-c:v", "libx264",
