@@ -1553,17 +1553,17 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         
         // Add logo watermark overlay for premium tiers (top left corner with rounded white box)
         if (logoInputIndex >= 0) {
-          // Create white rounded background, overlay logo on top with black removed
+          // Logo already has transparency - just scale, add white background, and round corners
           const cornerRadius = 16;
           const padding = 12;
           const logoWidth = 120;
-          // Scale logo, remove only pure black (0x000000), keep all other colors including white text
-          // Using very low similarity (0.05) to only match pure black
-          filterParts.push(`[${logoInputIndex}:v]scale=${logoWidth}:-1,format=rgba,colorkey=0x000000:0.05:0.0[logo_trans]`);
-          // Pad the transparent logo with white, then apply rounded corners
-          filterParts.push(`[logo_trans]pad=w=iw+${padding*2}:h=ih+${padding*2}:x=${padding}:y=${padding}:color=white[logo_padded]`);
-          // Apply rounded corners to the alpha channel
-          filterParts.push(`[logo_padded]geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(lt(alpha(X,Y),128),0,if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255))'[logo]`);
+          // Scale logo and preserve its alpha channel
+          filterParts.push(`[${logoInputIndex}:v]scale=${logoWidth}:-1,format=rgba[logo_scaled]`);
+          // Create white background same size as padded logo, overlay the transparent logo on top
+          filterParts.push(`[logo_scaled]split[logo_fg][logo_size]`);
+          filterParts.push(`[logo_size]pad=w=iw+${padding*2}:h=ih+${padding*2}:x=${padding}:y=${padding}:color=white,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255)'[white_bg]`);
+          filterParts.push(`[logo_fg]pad=w=iw+${padding*2}:h=ih+${padding*2}:x=${padding}:y=${padding}:color=0x00000000[logo_pos]`);
+          filterParts.push(`[white_bg][logo_pos]overlay=0:0[logo]`);
           filterParts.push(`[${currentVideoOutput}][logo]overlay=20:20[outv]`);
         } else if (currentVideoOutput !== 'outv') {
           // No logo - copy current output to final output name
