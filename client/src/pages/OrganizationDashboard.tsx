@@ -98,9 +98,10 @@ export default function OrganizationDashboard() {
   });
 
   // Get current user info for role checking
-  const { data: currentUser } = useQuery<{ id: string; fullName: string | null }>({
+  const { data: authData } = useQuery<{ user: { id: string; fullName: string | null } }>({
     queryKey: ["/api/auth/me"],
   });
+  const currentUser = authData?.user;
 
   // Determine if current user is an admin
   const currentMember = members?.find(m => m.profileId === currentUser?.id);
