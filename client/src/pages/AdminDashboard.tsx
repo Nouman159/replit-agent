@@ -748,7 +748,7 @@ export default function AdminDashboard() {
                 ))}
               </div>
               {analyticsTimeRange === "custom" && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Input
                     type="date"
                     value={customDateStart}
@@ -764,6 +764,9 @@ export default function AdminDashboard() {
                     className="w-36"
                     data-testid="input-date-end"
                   />
+                  {customDateStart && customDateEnd && new Date(customDateStart) > new Date(customDateEnd) && (
+                    <span className="text-xs text-destructive">Start date must be before end date</span>
+                  )}
                 </div>
               )}
             </div>
