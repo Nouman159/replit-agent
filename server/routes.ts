@@ -18,7 +18,7 @@ import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_inte
 import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue } from "./jobs";
-import { notifyNewProject, notifyNewPayment } from "./email";
+import { notifyNewProject, notifyNewPayment, sendOrganizationInvite } from "./email";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
@@ -2605,6 +2605,15 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         organizationId: org.id,
         profileId: profile.id,
         role: role || "member"
+      });
+      
+      // Send invitation email to the new member
+      const inviter = await storage.getProfile(session.userId);
+      await sendOrganizationInvite({
+        toEmail: email,
+        organizationName: org.name,
+        role: role || "member",
+        invitedByName: inviter?.fullName || undefined,
       });
       
       res.json(newMember);

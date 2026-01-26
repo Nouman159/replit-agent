@@ -97,3 +97,47 @@ export async function notifyNewPayment(payment: {
   
   await sendAdminNotification(subject, html);
 }
+
+export async function sendOrganizationInvite(invite: {
+  toEmail: string;
+  organizationName: string;
+  role: string;
+  invitedByName?: string;
+}) {
+  try {
+    const { client, fromEmail } = await getUncachableResendClient();
+    
+    const roleDescription = invite.role === 'admin' ? 'an administrator' : 'a member';
+    
+    await client.emails.send({
+      from: fromEmail || 'notifications@103legacy.com',
+      to: invite.toEmail,
+      subject: `You've been invited to join ${invite.organizationName} on 103Legacy`,
+      html: `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h2 style="color: #1a1a1a; margin-bottom: 20px;">You're Invited!</h2>
+          <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
+            ${invite.invitedByName ? `${invite.invitedByName} has` : 'You have been'} invited you to join <strong>${invite.organizationName}</strong> as ${roleDescription} on 103Legacy.
+          </p>
+          <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
+            103Legacy lets you collect heartfelt video messages from friends and family for special occasions. As ${roleDescription}, you'll be able to ${invite.role === 'admin' ? 'manage projects, team members, and organization settings' : 'create and manage video gift projects for your organization'}.
+          </p>
+          <div style="margin: 30px 0;">
+            <a href="https://103legacy.com" style="background-color: #6366f1; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 500;">
+              Sign In to Get Started
+            </a>
+          </div>
+          <p style="color: #6b7280; font-size: 14px;">
+            Sign in with the email address this invitation was sent to (${invite.toEmail}) to access your organization.
+          </p>
+        </div>
+      `
+    });
+    
+    console.log(`Organization invite email sent to: ${invite.toEmail}`);
+    return true;
+  } catch (error) {
+    console.error('Failed to send organization invite email:', error);
+    return false;
+  }
+}
