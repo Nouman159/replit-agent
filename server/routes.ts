@@ -1547,7 +1547,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
             .replace(/:/g, '\\:')         // Escape colons
             .replace(/'/g, "\\'");        // Escape single quotes
           const nextOutput = logoInputIndex >= 0 ? 'subv' : 'outv';
-          filterParts.push(`[${currentVideoOutput}]subtitles='${escapedSrtPath}':force_style='FontName=Arial,FontSize=24,PrimaryColour=&HFFFFFF&,OutlineColour=&H000000&,BorderStyle=3,Outline=2,Shadow=1,Alignment=2,MarginV=192,MarginL=180,MarginR=180'[${nextOutput}]`);
+          filterParts.push(`[${currentVideoOutput}]subtitles='${escapedSrtPath}':force_style='FontName=Arial,FontSize=18,PrimaryColour=&HFFFFFF&,OutlineColour=&H000000&,BorderStyle=1,Outline=1,Shadow=0,Alignment=2,MarginV=192,MarginL=180,MarginR=180'[${nextOutput}]`);
           currentVideoOutput = nextOutput;
         }
         
