@@ -692,7 +692,7 @@ export default function ContributorUpload() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.05 }}
                 >
-                  <div className="flex items-center justify-center gap-2 mb-3">
+                  <div className="flex justify-center mb-3">
                     {organization.logoUrl ? (
                       <img 
                         src={organization.logoUrl} 
@@ -711,13 +711,6 @@ export default function ContributorUpload() {
                         </span>
                       </div>
                     )}
-                    <span 
-                      className="text-sm font-medium"
-                      style={{ color: organization.primaryColor }}
-                      data-testid="text-org-name"
-                    >
-                      {organization.name}
-                    </span>
                   </div>
                 </motion.div>
               )}
