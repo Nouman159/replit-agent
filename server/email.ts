@@ -205,17 +205,17 @@ export async function sendContributorInvite(params: {
       </p>
     `;
     
-    await client.emails.send({
+    const result = await client.emails.send({
       from: fromEmail || 'onboarding@resend.dev',
       to: params.toEmail,
       subject: `You're invited to record a video for ${params.recipientName}!`,
       html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
     });
     
-    console.log(`Contributor invite email sent to: ${params.toEmail}`);
+    console.log(`[Email] Invite to ${params.toEmail} - Resend response:`, JSON.stringify(result));
     return true;
-  } catch (error) {
-    console.error('Failed to send contributor invite email:', error);
+  } catch (error: any) {
+    console.error('[Email] Failed to send invite to', params.toEmail, '- Error:', error?.message || error);
     return false;
   }
 }
