@@ -724,18 +724,18 @@ export default function ContributorUpload() {
                 transition={{ delay: 0.1 }}
               >
                 {/* Logo - Organization logo or 103Legacy logo */}
-                <div className="flex justify-center mb-3">
+                <div className="flex justify-center mb-2">
                   {organization?.logoUrl ? (
                     <img 
                       src={organization.logoUrl} 
                       alt={organization.name}
-                      className="h-14 w-auto object-contain"
+                      className="h-8 w-auto object-contain"
                     />
                   ) : (
                     <img 
                       src={legacyLogo} 
                       alt="103Legacy"
-                      className="h-14 w-auto object-contain"
+                      className="h-8 w-auto object-contain"
                     />
                   )}
                 </div>
