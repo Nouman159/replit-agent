@@ -46,7 +46,7 @@ export async function sendAdminNotification(subject: string, htmlContent: string
     const { client, fromEmail } = await getUncachableResendClient();
     
     await client.emails.send({
-      from: fromEmail || 'notifications@103legacy.com',
+      from: fromEmail || 'onboarding@resend.dev',
       to: ADMIN_EMAIL,
       subject,
       html: htmlContent
@@ -110,7 +110,7 @@ export async function sendOrganizationInvite(invite: {
     const roleDescription = invite.role === 'admin' ? 'an administrator' : 'a member';
     
     await client.emails.send({
-      from: fromEmail || 'notifications@103legacy.com',
+      from: fromEmail || 'onboarding@resend.dev',
       to: invite.toEmail,
       subject: `You've been invited to join ${invite.organizationName} on 103Legacy`,
       html: `
@@ -206,7 +206,7 @@ export async function sendContributorInvite(params: {
     `;
     
     await client.emails.send({
-      from: fromEmail || 'notifications@103legacy.com',
+      from: fromEmail || 'onboarding@resend.dev',
       to: params.toEmail,
       subject: `You're invited to record a video for ${params.recipientName}!`,
       html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
@@ -255,7 +255,7 @@ export async function sendSubmissionNotification(params: {
     `;
     
     await client.emails.send({
-      from: fromEmail || 'notifications@103legacy.com',
+      from: fromEmail || 'onboarding@resend.dev',
       to: params.toEmail,
       subject: `${params.contributorName} just added a video for ${params.recipientName}!`,
       html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
@@ -312,7 +312,7 @@ export async function sendDeadlineReminder(params: {
     `;
     
     await client.emails.send({
-      from: fromEmail || 'notifications@103legacy.com',
+      from: fromEmail || 'onboarding@resend.dev',
       to: params.toEmail,
       subject: `Reminder: ${timeText} left to record for ${params.recipientName}`,
       html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
@@ -362,7 +362,7 @@ export async function sendClosingAlert(params: {
     `;
     
     await client.emails.send({
-      from: fromEmail || 'notifications@103legacy.com',
+      from: fromEmail || 'onboarding@resend.dev',
       to: params.toEmail,
       subject: `Final chance to record for ${params.recipientName}!`,
       html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
@@ -413,7 +413,7 @@ export async function sendCompletionEmail(params: {
     `;
     
     await client.emails.send({
-      from: fromEmail || 'notifications@103legacy.com',
+      from: fromEmail || 'onboarding@resend.dev',
       to: params.toEmail,
       subject: `The video gift for ${params.recipientName} is complete!`,
       html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', '#')
