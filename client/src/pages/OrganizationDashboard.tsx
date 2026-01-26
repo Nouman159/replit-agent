@@ -377,6 +377,140 @@ export default function OrganizationDashboard() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-8">
+        {/* Projects Section - At Top */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold">Projects</h2>
+            {isAdmin && (
+            <Dialog open={showNewProjectDialog} onOpenChange={setShowNewProjectDialog}>
+              <DialogTrigger asChild>
+                <Button data-testid="button-new-org-project">
+                  <Plus className="w-4 h-4 mr-2" />
+                  New Project
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create New Project</DialogTitle>
+                  <DialogDescription>Create a new video gift project for this organization</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label>Recipient Name</Label>
+                    <Input 
+                      value={newProject.recipientFullName}
+                      onChange={(e) => setNewProject({ ...newProject, recipientFullName: e.target.value })}
+                      placeholder="Who is this gift for?"
+                    />
+                  </div>
+                  <div>
+                    <Label>Occasion</Label>
+                    <Select 
+                      value={newProject.occasionType}
+                      onValueChange={(v) => setNewProject({ ...newProject, occasionType: v })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {occasionTypes.map(type => (
+                          <SelectItem key={type} value={type}>{type}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Deadline</Label>
+                    <Input 
+                      type="date"
+                      value={newProject.deliveryDeadline}
+                      onChange={(e) => setNewProject({ ...newProject, deliveryDeadline: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label>Message to Contributors</Label>
+                    <Textarea 
+                      value={newProject.message}
+                      onChange={(e) => setNewProject({ ...newProject, message: e.target.value })}
+                      placeholder="Optional message for contributors"
+                    />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button 
+                    onClick={() => createProjectMutation.mutate(newProject)}
+                    disabled={createProjectMutation.isPending || !newProject.recipientFullName}
+                  >
+                    {createProjectMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                    Create Project
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            )}
+          </div>
+
+          {projectsLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : projects?.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <Video className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="font-medium mb-2">No projects yet</h3>
+                <p className="text-muted-foreground text-sm mb-4">
+                  {isAdmin ? "Create your first project to start collecting videos" : "No projects have been created yet"}
+                </p>
+                {isAdmin && (
+                <Button onClick={() => setShowNewProjectDialog(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Project
+                </Button>
+                )}
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {projects?.map((project) => (
+                <Link key={project.id} href={`/project/${project.id}`}>
+                  <Card className="hover-elevate cursor-pointer">
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <h3 className="font-medium truncate">{project.recipientFullName}</h3>
+                            <Badge variant="secondary" className="text-xs">
+                              {project.occasionType}
+                            </Badge>
+                            <Badge className={statusColors[project.status] || "bg-gray-100"}>
+                              {project.status.replace(/_/g, " ")}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                            <span className="flex items-center gap-1">
+                              <Video className="w-3 h-3" />
+                              {project.submissionCount} videos
+                            </span>
+                            {project.deliveryDeadline && (
+                              <span className="flex items-center gap-1">
+                                <Calendar className="w-3 h-3" />
+                                {format(new Date(project.deliveryDeadline), "MMM d, yyyy")}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Stats Cards */}
         <div className="grid md:grid-cols-3 gap-6 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
@@ -488,139 +622,8 @@ export default function OrganizationDashboard() {
           </div>
         )}
 
-        <div className="grid md:grid-cols-3 gap-8">
-          <div className="md:col-span-2 space-y-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold">Projects</h2>
-              {isAdmin && (
-              <Dialog open={showNewProjectDialog} onOpenChange={setShowNewProjectDialog}>
-                <DialogTrigger asChild>
-                  <Button data-testid="button-new-org-project">
-                    <Plus className="w-4 h-4 mr-2" />
-                    New Project
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Create New Project</DialogTitle>
-                    <DialogDescription>Create a new video gift project for this organization</DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <div>
-                      <Label>Recipient Name</Label>
-                      <Input 
-                        value={newProject.recipientFullName}
-                        onChange={(e) => setNewProject({ ...newProject, recipientFullName: e.target.value })}
-                        placeholder="Who is this gift for?"
-                      />
-                    </div>
-                    <div>
-                      <Label>Occasion</Label>
-                      <Select 
-                        value={newProject.occasionType}
-                        onValueChange={(v) => setNewProject({ ...newProject, occasionType: v })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {occasionTypes.map(type => (
-                            <SelectItem key={type} value={type}>{type}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label>Deadline</Label>
-                      <Input 
-                        type="date"
-                        value={newProject.deliveryDeadline}
-                        onChange={(e) => setNewProject({ ...newProject, deliveryDeadline: e.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <Label>Message to Contributors</Label>
-                      <Textarea 
-                        value={newProject.message}
-                        onChange={(e) => setNewProject({ ...newProject, message: e.target.value })}
-                        placeholder="Optional message for contributors"
-                      />
-                    </div>
-                  </div>
-                  <DialogFooter>
-                    <Button 
-                      onClick={() => createProjectMutation.mutate(newProject)}
-                      disabled={createProjectMutation.isPending || !newProject.recipientFullName}
-                    >
-                      {createProjectMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                      Create Project
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-              )}
-            </div>
-
-            {projectsLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : projects?.length === 0 ? (
-              <Card>
-                <CardContent className="py-12 text-center">
-                  <Video className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-                  <h3 className="font-medium mb-2">No projects yet</h3>
-                  <p className="text-muted-foreground text-sm mb-4">
-                    {isAdmin ? "Create your first project to start collecting videos" : "No projects have been created yet"}
-                  </p>
-                  {isAdmin && (
-                  <Button onClick={() => setShowNewProjectDialog(true)}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Create Project
-                  </Button>
-                  )}
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-3">
-                {projects?.map((project) => (
-                  <Link key={project.id} href={`/project/${project.id}`}>
-                    <Card className="hover-elevate cursor-pointer">
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
-                              <h3 className="font-medium truncate">{project.recipientFullName}</h3>
-                              <Badge variant="secondary" className="text-xs">
-                                {project.occasionType}
-                              </Badge>
-                              <Badge className={statusColors[project.status] || "bg-gray-100"}>
-                                {project.status.replace(/_/g, " ")}
-                              </Badge>
-                            </div>
-                            <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                              <span className="flex items-center gap-1">
-                                <Video className="w-3 h-3" />
-                                {project.submissionCount} videos
-                              </span>
-                              {project.deliveryDeadline && (
-                                <span className="flex items-center gap-1">
-                                  <Calendar className="w-3 h-3" />
-                                  {format(new Date(project.deliveryDeadline), "MMM d, yyyy")}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <ChevronRight className="w-5 h-5 text-muted-foreground" />
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-
+        {/* Team Section */}
+        <div className="mb-8">
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold">Team</h2>
