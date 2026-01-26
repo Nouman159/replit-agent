@@ -607,7 +607,7 @@ export default function ContributorUpload() {
     );
   }
 
-  const { project, questions, submissionCount = 0, ownerName, contributors = [] } = projectData;
+  const { project, questions, submissionCount = 0, ownerName, contributors = [], organization } = projectData;
   
   // Get submitted contributors with their data (sorted by most recent first from API)
   type Contributor = { hasSubmitted: boolean; name: string; submittedAt?: string | null };
@@ -684,6 +684,44 @@ export default function ContributorUpload() {
               exit={{ opacity: 0, y: -20 }}
               className="space-y-5"
             >
+              {/* Organization Branding Header */}
+              {organization && (
+                <motion.div
+                  className="text-center pt-2"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.05 }}
+                >
+                  <div className="flex items-center justify-center gap-2 mb-3">
+                    {organization.logoUrl ? (
+                      <img 
+                        src={organization.logoUrl} 
+                        alt={organization.name} 
+                        className="w-10 h-10 rounded-lg object-cover"
+                      />
+                    ) : (
+                      <div 
+                        className="w-10 h-10 rounded-lg flex items-center justify-center"
+                        style={{ 
+                          background: `linear-gradient(135deg, ${organization.primaryColor}, ${organization.secondaryColor})` 
+                        }}
+                      >
+                        <span className="text-white font-bold text-lg">
+                          {organization.name.charAt(0)}
+                        </span>
+                      </div>
+                    )}
+                    <span 
+                      className="text-sm font-medium"
+                      style={{ color: organization.primaryColor }}
+                      data-testid="text-org-name"
+                    >
+                      {organization.name}
+                    </span>
+                  </div>
+                </motion.div>
+              )}
+              
               {/* Hero Section */}
               <motion.div 
                 className="text-center space-y-3 pt-2"
@@ -691,7 +729,12 @@ export default function ContributorUpload() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
               >
-                <div className="w-14 h-14 mx-auto rounded-full gold-bg flex items-center justify-center mb-3">
+                <div 
+                  className={`w-14 h-14 mx-auto rounded-full flex items-center justify-center mb-3 ${!organization ? 'gold-bg' : ''}`}
+                  style={organization ? { 
+                    background: `linear-gradient(135deg, ${organization.primaryColor}, ${organization.secondaryColor})` 
+                  } : undefined}
+                >
                   <Gift className="w-7 h-7 text-white" />
                 </div>
                 <h1 className="text-xl font-bold text-foreground" data-testid="text-recipient-name">

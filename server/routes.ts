@@ -550,6 +550,30 @@ export async function registerRoutes(
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     }) : [];
 
+    // Fetch organization branding if project belongs to an org
+    let organization: { 
+      id: string; 
+      name: string; 
+      logoUrl: string | null; 
+      primaryColor: string; 
+      secondaryColor: string; 
+      welcomeMessage: string | null;
+    } | null = null;
+    
+    if (project.organizationId) {
+      const org = await storage.getOrganization(project.organizationId);
+      if (org) {
+        organization = {
+          id: org.id,
+          name: org.name,
+          logoUrl: org.logoUrl,
+          primaryColor: org.primaryColor,
+          secondaryColor: org.secondaryColor,
+          welcomeMessage: org.welcomeMessage
+        };
+      }
+    }
+
     res.json({
       project,
       questions,
@@ -557,7 +581,8 @@ export async function registerRoutes(
       submissionCount: submissions.length,
       contributors,
       videoGallery,
-      hasSubmitted
+      hasSubmitted,
+      organization
     });
   });
 
