@@ -584,7 +584,7 @@ export default function OrganizationDashboard() {
             ) : (
               <div className="space-y-3">
                 {projects?.map((project) => (
-                  <Link key={project.id} href={`/dashboard/${project.id}`}>
+                  <Link key={project.id} href={`/project/${project.id}`}>
                     <Card className="hover-elevate cursor-pointer">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between">
