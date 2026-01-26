@@ -271,6 +271,41 @@ export const pageViews = pgTable("page_views", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Email invite status enum
+export const emailInviteStatusEnum = pgEnum("email_invite_status", ["pending", "sent", "opened", "clicked", "bounced", "unsubscribed"]);
+
+// Email invites for contributor notifications
+export const emailInvites = pgTable("email_invites", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").references(() => projects.id).notNull(),
+  email: text("email").notNull(),
+  name: text("name"),
+  status: emailInviteStatusEnum("status").default("pending"),
+  sentAt: timestamp("sent_at"),
+  openedAt: timestamp("opened_at"),
+  clickedAt: timestamp("clicked_at"),
+  hasSubmitted: boolean("has_submitted").default(false),
+  unsubscribed: boolean("unsubscribed").default(false),
+  lastReminderSentAt: timestamp("last_reminder_sent_at"),
+  reminder72hSent: boolean("reminder_72h_sent").default(false),
+  reminder48hSent: boolean("reminder_48h_sent").default(false),
+  reminder24hSent: boolean("reminder_24h_sent").default(false),
+  closingAlertSent: boolean("closing_alert_sent").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Project email settings (draft message, etc.)
+export const projectEmailSettings = pgTable("project_email_settings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").references(() => projects.id).notNull().unique(),
+  inviteSubject: text("invite_subject"),
+  inviteBody: text("invite_body"),
+  submissionNotifyEnabled: boolean("submission_notify_enabled").default(true),
+  reminderEnabled: boolean("reminder_enabled").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const organizationsRelations = relations(organizations, ({ many }) => ({
   members: many(organizationMembers),
@@ -292,6 +327,16 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   token: one(projectTokens, { fields: [projects.id], references: [projectTokens.projectId] }),
   smsGroupMembers: many(smsGroupMembers),
   cardOrders: many(cardOrders),
+  emailInvites: many(emailInvites),
+  emailSettings: one(projectEmailSettings, { fields: [projects.id], references: [projectEmailSettings.projectId] }),
+}));
+
+export const emailInvitesRelations = relations(emailInvites, ({ one }) => ({
+  project: one(projects, { fields: [emailInvites.projectId], references: [projects.id] }),
+}));
+
+export const projectEmailSettingsRelations = relations(projectEmailSettings, ({ one }) => ({
+  project: one(projects, { fields: [projectEmailSettings.projectId], references: [projects.id] }),
 }));
 
 export const cardOrdersRelations = relations(cardOrders, ({ one }) => ({
@@ -337,6 +382,8 @@ export const insertCardOrderSchema = createInsertSchema(cardOrders).omit({ id: t
 export const insertOrganizationSchema = createInsertSchema(organizations).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertOrganizationMemberSchema = createInsertSchema(organizationMembers).omit({ id: true, createdAt: true, invitedAt: true, joinedAt: true });
 export const insertPageViewSchema = createInsertSchema(pageViews).omit({ id: true, createdAt: true });
+export const insertEmailInviteSchema = createInsertSchema(emailInvites).omit({ id: true, createdAt: true, sentAt: true, openedAt: true, clickedAt: true, lastReminderSentAt: true });
+export const insertProjectEmailSettingsSchema = createInsertSchema(projectEmailSettings).omit({ id: true, createdAt: true, updatedAt: true });
 
 // Types
 export type Profile = typeof profiles.$inferSelect;
@@ -358,6 +405,8 @@ export type CardOrder = typeof cardOrders.$inferSelect;
 export type Organization = typeof organizations.$inferSelect;
 export type OrganizationMember = typeof organizationMembers.$inferSelect;
 export type PageView = typeof pageViews.$inferSelect;
+export type EmailInvite = typeof emailInvites.$inferSelect;
+export type ProjectEmailSettings = typeof projectEmailSettings.$inferSelect;
 
 // Insert Types
 export type InsertProfile = z.infer<typeof insertProfileSchema>;
@@ -372,6 +421,8 @@ export type InsertDefaultCoverPhoto = z.infer<typeof insertDefaultCoverPhotoSche
 export type InsertCardOrder = z.infer<typeof insertCardOrderSchema>;
 export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
 export type InsertOrganizationMember = z.infer<typeof insertOrganizationMemberSchema>;
+export type InsertEmailInvite = z.infer<typeof insertEmailInviteSchema>;
+export type InsertProjectEmailSettings = z.infer<typeof insertProjectEmailSettingsSchema>;
 
 // Re-export chat models
 export * from "./models/chat";
