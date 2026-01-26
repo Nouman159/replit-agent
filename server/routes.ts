@@ -1655,6 +1655,32 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     res.json(projects);
   });
 
+  // Admin password verification endpoint
+  app.post("/api/admin/verify-password", async (req, res) => {
+    try {
+      const { password } = req.body;
+      const adminPassword = process.env.ADMIN_PASSWORD || "admin123";
+      
+      if (password === adminPassword) {
+        // Set admin verified in session
+        const session = req.session as any;
+        session.adminVerified = true;
+        res.json({ success: true });
+      } else {
+        res.status(401).json({ message: "Invalid password" });
+      }
+    } catch (error) {
+      console.error("Admin password verification error:", error);
+      res.status(500).json({ message: "Verification failed" });
+    }
+  });
+
+  // Check if admin is verified
+  app.get("/api/admin/check-access", async (req, res) => {
+    const session = req.session as any;
+    res.json({ verified: !!session.adminVerified });
+  });
+
   // Admin orders endpoint - detailed view for Shopify-style orders table
   app.get("/api/admin/orders", async (req, res) => {
     try {

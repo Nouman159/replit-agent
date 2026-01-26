@@ -16,7 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { 
   LayoutDashboard, Video, Users, Clock, Database, Eye, Plus, Play, Upload,
   ArrowRight, CheckCircle, AlertCircle, Megaphone, Pencil, ExternalLink, Filter, Trash2,
-  Download, ShoppingCart, DollarSign, Package, ArrowUpDown, ChevronUp, ChevronDown
+  Download, ShoppingCart, DollarSign, Package, ArrowUpDown, ChevronUp, ChevronDown, Lock, Loader2
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format, subDays, isAfter, parseISO } from "date-fns";
@@ -77,6 +77,40 @@ interface DatabaseStats {
 
 export default function AdminDashboard() {
   const { toast } = useToast();
+  
+  // Admin password protection
+  const [adminPassword, setAdminPassword] = useState("");
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+  
+  const { data: accessData, isLoading: checkingAccess } = useQuery<{ verified: boolean }>({
+    queryKey: ["/api/admin/check-access"],
+  });
+  
+  const verifyPassword = async () => {
+    setIsVerifying(true);
+    setPasswordError("");
+    try {
+      const response = await fetch("/api/admin/verify-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ password: adminPassword }),
+      });
+      
+      if (response.ok) {
+        queryClient.invalidateQueries({ queryKey: ["/api/admin/check-access"] });
+        toast({ title: "Access granted" });
+      } else {
+        setPasswordError("Invalid password");
+      }
+    } catch (error) {
+      setPasswordError("Verification failed");
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+  
   const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
   const [creatingCampaign, setCreatingCampaign] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -531,6 +565,67 @@ export default function AdminDashboard() {
     failed: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
     refunded: "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-300",
   };
+
+  // Show password gate if not verified
+  if (checkingAccess) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+  
+  if (!accessData?.verified) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+              <Lock className="h-6 w-6 text-primary" />
+            </div>
+            <CardTitle>Admin Access Required</CardTitle>
+            <CardDescription>Enter the admin password to continue</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="admin-password">Password</Label>
+              <Input
+                id="admin-password"
+                type="password"
+                placeholder="Enter admin password"
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && adminPassword) {
+                    verifyPassword();
+                  }
+                }}
+                data-testid="input-admin-password"
+              />
+            </div>
+            {passwordError && (
+              <p className="text-sm text-destructive">{passwordError}</p>
+            )}
+            <Button 
+              className="w-full" 
+              onClick={verifyPassword}
+              disabled={!adminPassword || isVerifying}
+              data-testid="button-admin-login"
+            >
+              {isVerifying ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Verifying...
+                </>
+              ) : (
+                "Access Dashboard"
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
