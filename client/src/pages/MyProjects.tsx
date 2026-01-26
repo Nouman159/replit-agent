@@ -1,15 +1,26 @@
 import { useEffect, useState } from "react";
 import { useLocation, Link } from "wouter";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { ArrowRight, Video, Plus, Heart, User, LogOut, Trash2, Loader2, Settings, Phone } from "lucide-react";
+import { ArrowRight, Video, Plus, Heart, User, LogOut, Trash2, Loader2, Settings, Phone, Building2, ChevronRight } from "lucide-react";
 import { useAuth, useLogout } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+
+interface Organization {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  primaryColor: string;
+  secondaryColor: string;
+}
 
 const statusLabels: Record<string, string> = {
   collecting: "Collecting Videos",
@@ -29,6 +40,33 @@ export default function MyProjects() {
   
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [showCreateOrgDialog, setShowCreateOrgDialog] = useState(false);
+  const [newOrgName, setNewOrgName] = useState("");
+  const [newOrgSlug, setNewOrgSlug] = useState("");
+
+  // Fetch user's organizations
+  const { data: organizations } = useQuery<Organization[]>({
+    queryKey: ["/api/organizations"],
+    enabled: isAuthenticated,
+  });
+
+  const createOrgMutation = useMutation({
+    mutationFn: async (data: { name: string; slug: string }) => {
+      const res = await apiRequest("POST", "/api/organizations", data);
+      return res.json();
+    },
+    onSuccess: (org) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations"] });
+      setShowCreateOrgDialog(false);
+      setNewOrgName("");
+      setNewOrgSlug("");
+      toast({ title: "Organization created!" });
+      setLocation(`/org/${org.slug}`);
+    },
+    onError: (err: Error) => {
+      toast({ title: "Failed to create organization", description: err.message, variant: "destructive" });
+    }
+  });
 
   const deleteMutation = useMutation({
     mutationFn: async (projectId: string) => {
@@ -239,6 +277,93 @@ export default function MyProjects() {
             </Card>
           )}
 
+          {/* Organizations Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+            className="mt-12"
+          >
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2">
+                <Building2 className="w-5 h-5 text-[#C9A36A]" />
+                <h2 className="text-xl font-semibold text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="text-organizations-title">
+                  Organizations
+                </h2>
+              </div>
+              <Button 
+                variant="outline"
+                size="sm"
+                onClick={() => setShowCreateOrgDialog(true)}
+                data-testid="button-create-org"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Create Organization
+              </Button>
+            </div>
+
+            {organizations && organizations.length > 0 ? (
+              <div className="space-y-3">
+                {organizations.map((org, index) => (
+                  <motion.div
+                    key={org.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.05 }}
+                  >
+                    <Link href={`/org/${org.slug}`}>
+                      <Card className="bg-white dark:bg-[#1a1a1a] border-[#C9A36A]/20 hover-elevate cursor-pointer">
+                        <CardContent className="p-5">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              {org.logoUrl ? (
+                                <img src={org.logoUrl} alt={org.name} className="w-10 h-10 rounded-lg object-cover" />
+                              ) : (
+                                <div 
+                                  className="w-10 h-10 rounded-lg flex items-center justify-center"
+                                  style={{ background: `linear-gradient(135deg, ${org.primaryColor}, ${org.secondaryColor})` }}
+                                >
+                                  <Building2 className="w-5 h-5 text-white" />
+                                </div>
+                              )}
+                              <div>
+                                <h3 className="font-semibold text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid={`text-org-name-${org.id}`}>
+                                  {org.name}
+                                </h3>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">
+                                  Team Dashboard
+                                </p>
+                              </div>
+                            </div>
+                            <ChevronRight className="w-5 h-5 text-gray-400" />
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </Link>
+                  </motion.div>
+                ))}
+              </div>
+            ) : (
+              <Card className="bg-white dark:bg-[#1a1a1a] border-[#C9A36A]/20">
+                <CardContent className="py-8 text-center">
+                  <Building2 className="w-12 h-12 mx-auto mb-4 text-gray-300 dark:text-gray-600" />
+                  <h3 className="font-medium text-[#0B0B0B] dark:text-[#F7F3ED] mb-2">No organizations yet</h3>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
+                    Create an organization to manage team projects with consistent branding
+                  </p>
+                  <Button 
+                    onClick={() => setShowCreateOrgDialog(true)}
+                    className="bg-[#C9A36A] hover:bg-[#B8925A] text-white"
+                    data-testid="button-create-first-org"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Organization
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </motion.div>
+
           {/* Account Settings Section */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -338,6 +463,73 @@ export default function MyProjects() {
                 <>
                   <Trash2 className="w-4 h-4 mr-2" />
                   Delete Project
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Organization Dialog */}
+      <Dialog open={showCreateOrgDialog} onOpenChange={setShowCreateOrgDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-[#0B0B0B] dark:text-[#F7F3ED]">Create Organization</DialogTitle>
+            <DialogDescription className="text-gray-600 dark:text-gray-400">
+              Create an organization to manage team projects with consistent branding
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="org-name">Organization Name</Label>
+              <Input
+                id="org-name"
+                value={newOrgName}
+                onChange={(e) => {
+                  setNewOrgName(e.target.value);
+                  // Auto-generate slug from name
+                  setNewOrgSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+                }}
+                placeholder="Acme Corporation"
+                data-testid="input-org-name"
+              />
+            </div>
+            <div>
+              <Label htmlFor="org-slug">URL Slug</Label>
+              <Input
+                id="org-slug"
+                value={newOrgSlug}
+                onChange={(e) => setNewOrgSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, ""))}
+                placeholder="acme-corp"
+                data-testid="input-org-slug"
+              />
+              <p className="text-xs text-gray-500 mt-1">Your dashboard URL: /org/{newOrgSlug || "your-slug"}</p>
+            </div>
+          </div>
+          <DialogFooter className="flex gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() => setShowCreateOrgDialog(false)}
+              disabled={createOrgMutation.isPending}
+              data-testid="button-cancel-create-org"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => createOrgMutation.mutate({ name: newOrgName, slug: newOrgSlug })}
+              disabled={createOrgMutation.isPending || !newOrgName || !newOrgSlug}
+              className="bg-[#C9A36A] hover:bg-[#B8925A] text-white"
+              data-testid="button-confirm-create-org"
+            >
+              {createOrgMutation.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                <>
+                  <Building2 className="w-4 h-4 mr-2" />
+                  Create Organization
                 </>
               )}
             </Button>
