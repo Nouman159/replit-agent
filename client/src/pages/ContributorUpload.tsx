@@ -729,13 +729,13 @@ export default function ContributorUpload() {
                     <img 
                       src={organization.logoUrl} 
                       alt={organization.name}
-                      className="h-8 w-auto object-contain"
+                      className="h-6 w-auto object-contain"
                     />
                   ) : (
                     <img 
                       src={legacyLogo} 
                       alt="103Legacy"
-                      className="h-8 w-auto object-contain"
+                      className="h-6 w-auto object-contain"
                     />
                   )}
                 </div>
