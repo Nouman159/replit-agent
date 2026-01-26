@@ -119,6 +119,46 @@ export async function transcribeVideo(videoPath: string): Promise<VideoTranscrip
   }
 }
 
+// Split text into chunks that fit within ~2 second segments
+function splitTextIntoSegments(
+  fullText: string,
+  startTime: number,
+  duration: number,
+  segmentDuration: number = 2
+): TranscriptionSegment[] {
+  const segments: TranscriptionSegment[] = [];
+  const words = fullText.trim().split(/\s+/);
+  
+  if (words.length === 0 || !words[0]) return segments;
+  
+  // Calculate words per segment based on speaking rate (~150 words/min = 2.5 words/sec)
+  const wordsPerSecond = 2.5;
+  const wordsPerSegment = Math.max(3, Math.ceil(wordsPerSecond * segmentDuration));
+  
+  // Calculate how many segments we need
+  const numSegments = Math.ceil(words.length / wordsPerSegment);
+  const actualSegmentDuration = duration / numSegments;
+  
+  let wordIndex = 0;
+  for (let i = 0; i < numSegments; i++) {
+    const segmentWords = words.slice(wordIndex, wordIndex + wordsPerSegment);
+    if (segmentWords.length === 0) break;
+    
+    const segStart = startTime + (i * actualSegmentDuration);
+    const segEnd = segStart + actualSegmentDuration;
+    
+    segments.push({
+      startTime: segStart,
+      endTime: segEnd,
+      text: segmentWords.join(' '),
+    });
+    
+    wordIndex += wordsPerSegment;
+  }
+  
+  return segments;
+}
+
 export async function transcribeMultipleVideos(
   videoPaths: string[],
   videoOffsets: number[],
@@ -134,15 +174,14 @@ export async function transcribeMultipleVideos(
     const transcription = await transcribeVideo(videoPath);
     
     for (const seg of transcription.segments) {
-      // If segment has no proper timing, use the video's offset and duration
-      const startTime = seg.startTime > 0 ? seg.startTime + offset : offset;
-      const endTime = seg.endTime > 0 ? seg.endTime + offset : offset + duration;
+      // Split long transcripts into 2-second caption segments
+      const segDuration = (seg.endTime > 0 && seg.startTime > 0) 
+        ? (seg.endTime - seg.startTime) 
+        : duration;
+      const segStart = seg.startTime > 0 ? seg.startTime + offset : offset;
       
-      allSegments.push({
-        startTime,
-        endTime,
-        text: seg.text,
-      });
+      const splitSegs = splitTextIntoSegments(seg.text, segStart, segDuration, 2);
+      allSegments.push(...splitSegs);
     }
   }
   
