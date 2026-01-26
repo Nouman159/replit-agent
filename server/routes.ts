@@ -2038,19 +2038,29 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(400).json({ message: "No file uploaded" });
       }
       
-      // Upload to object storage
-      const logoPath = await uploadToObjectStorage(
-        req.file.buffer,
-        `org-logos/${org.id}-${Date.now()}`,
-        req.file.mimetype
-      );
+      // Get presigned upload URL from object storage
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
       
-      // Update organization with logo URL
-      const updated = await storage.updateOrganization(org.id, {
-        logoUrl: logoPath
+      // Upload the file buffer to the presigned URL
+      const uploadResponse = await fetch(uploadURL, {
+        method: "PUT",
+        body: req.file.buffer,
+        headers: {
+          "Content-Type": req.file.mimetype,
+        },
       });
       
-      res.json({ logoUrl: logoPath });
+      if (!uploadResponse.ok) {
+        throw new Error(`Failed to upload to object storage: ${uploadResponse.status}`);
+      }
+      
+      // Update organization with logo URL
+      await storage.updateOrganization(org.id, {
+        logoUrl: objectPath
+      });
+      
+      res.json({ logoUrl: objectPath });
     } catch (err) {
       console.error("Upload organization logo error:", err);
       res.status(500).json({ message: "Failed to upload logo" });
