@@ -55,10 +55,10 @@ export async function transcribeVideo(videoPath: string): Promise<VideoTranscrip
     
     const file = await toFile(audioBuffer, "audio.wav");
     
-    console.log('[Transcription] Calling Whisper API...');
+    console.log('[Transcription] Calling transcription API...');
     const response = await openai.audio.transcriptions.create({
       file,
-      model: "whisper-1",
+      model: "gpt-4o-mini-transcribe",
       response_format: "verbose_json",
       timestamp_granularity: ["segment"],
     } as any);

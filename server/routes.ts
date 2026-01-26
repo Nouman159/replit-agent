@@ -1551,10 +1551,12 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           currentVideoOutput = nextOutput;
         }
         
-        // Add logo watermark overlay for premium tiers (top left corner with white box)
+        // Add logo watermark overlay for premium tiers (top left corner with rounded white box)
         if (logoInputIndex >= 0) {
-          // Scale logo, add white background padding around it
-          filterParts.push(`[${logoInputIndex}:v]scale=120:-1,pad=w=iw+20:h=ih+20:x=10:y=10:color=white[logo]`);
+          // Scale logo, add white padding, then apply rounded corners using geq filter
+          // The geq filter creates rounded corners by masking the alpha channel
+          const cornerRadius = 16;
+          filterParts.push(`[${logoInputIndex}:v]scale=120:-1,pad=w=iw+24:h=ih+24:x=12:y=12:color=white,format=rgba,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255)'[logo]`);
           filterParts.push(`[${currentVideoOutput}][logo]overlay=20:20[outv]`);
         } else if (currentVideoOutput !== 'outv') {
           // No logo - copy current output to final output name
@@ -1860,10 +1862,11 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           // With logo: add logo input and overlay
           command = command.input(logoPath);
           
+          const cornerRadius = 12;
           command
             .complexFilter([
               '[1:a]volume=0.06[musicv]',
-              '[2:v]scale=80:-1,pad=w=iw+16:h=ih+16:x=8:y=8:color=white[logo]',
+              `[2:v]scale=80:-1,pad=w=iw+20:h=ih+20:x=10:y=10:color=white,format=rgba,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255)'[logo]`,
               '[0:v][logo]overlay=16:16[outv]'
             ].join(';'))
             .outputOptions([
