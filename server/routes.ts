@@ -133,6 +133,20 @@ const upload = multer({
   }
 });
 
+// Separate multer config for image uploads (logos, etc.)
+const imageUpload = multer({
+  storage: videoStorage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit for images
+  fileFilter: (req, file, cb) => {
+    const imageMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    if (imageMimeTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error(`Only image files are allowed. Received: ${file.mimetype}`));
+    }
+  }
+});
+
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isValidUUID(id: string): boolean {
@@ -2002,7 +2016,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
   });
   
   // Upload organization logo
-  app.post("/api/organizations/:id/logo", upload.single("logo"), async (req, res) => {
+  app.post("/api/organizations/:id/logo", imageUpload.single("logo"), async (req, res) => {
     try {
       const session = req.session as AuthenticatedSession;
       if (!session.userId) {
