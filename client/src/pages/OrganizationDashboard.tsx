@@ -98,6 +98,15 @@ export default function OrganizationDashboard() {
     enabled: !!org?.id,
   });
 
+  // Get current user info for role checking
+  const { data: currentUser } = useQuery<{ id: string; fullName: string | null }>({
+    queryKey: ["/api/auth/me"],
+  });
+
+  // Determine if current user is an admin
+  const currentMember = members?.find(m => m.profileId === currentUser?.id);
+  const isAdmin = currentMember?.role === "admin";
+
   const inviteMutation = useMutation({
     mutationFn: async (data: { email: string; role: string }) => {
       return apiRequest("POST", `/api/organizations/${org?.id}/members`, data);
@@ -210,6 +219,7 @@ export default function OrganizationDashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {isAdmin && (
               <Dialog open={showSettingsDialog} onOpenChange={setShowSettingsDialog}>
                 <DialogTrigger asChild>
                   <Button variant="outline" size="icon" data-testid="button-org-settings">
@@ -262,6 +272,7 @@ export default function OrganizationDashboard() {
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
+              )}
             </div>
           </div>
         </div>
@@ -306,6 +317,7 @@ export default function OrganizationDashboard() {
           <div className="md:col-span-2 space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold">Projects</h2>
+              {isAdmin && (
               <Dialog open={showNewProjectDialog} onOpenChange={setShowNewProjectDialog}>
                 <DialogTrigger asChild>
                   <Button data-testid="button-new-org-project">
@@ -371,6 +383,7 @@ export default function OrganizationDashboard() {
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
+              )}
             </div>
 
             {projectsLoading ? (
@@ -383,12 +396,14 @@ export default function OrganizationDashboard() {
                   <Video className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
                   <h3 className="font-medium mb-2">No projects yet</h3>
                   <p className="text-muted-foreground text-sm mb-4">
-                    Create your first project to start collecting videos
+                    {isAdmin ? "Create your first project to start collecting videos" : "No projects have been created yet"}
                   </p>
+                  {isAdmin && (
                   <Button onClick={() => setShowNewProjectDialog(true)}>
                     <Plus className="w-4 h-4 mr-2" />
                     Create Project
                   </Button>
+                  )}
                 </CardContent>
               </Card>
             ) : (
@@ -434,6 +449,7 @@ export default function OrganizationDashboard() {
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold">Team</h2>
+              {isAdmin && (
               <Dialog open={showInviteDialog} onOpenChange={setShowInviteDialog}>
                 <DialogTrigger asChild>
                   <Button variant="outline" size="sm" data-testid="button-invite-member">
@@ -480,6 +496,7 @@ export default function OrganizationDashboard() {
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
+              )}
             </div>
 
             <Card>
@@ -494,17 +511,17 @@ export default function OrganizationDashboard() {
                           </span>
                         </div>
                         <div>
-                          <p className="text-sm font-medium">
+                          <p className="text-sm font-medium" data-testid={`text-member-name-${member.profileId}`}>
                             {member.profile.fullName || member.profile.email}
                           </p>
                           <div className="flex items-center gap-2">
-                            <Badge variant="outline" className="text-xs">
+                            <Badge variant="outline" className="text-xs" data-testid={`badge-member-role-${member.profileId}`}>
                               {member.role}
                             </Badge>
                           </div>
                         </div>
                       </div>
-                      {member.role !== "admin" && (
+                      {isAdmin && member.role !== "admin" && (
                         <Button
                           variant="ghost"
                           size="icon"
