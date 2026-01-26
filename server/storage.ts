@@ -2,14 +2,14 @@ import { db } from "./db";
 import {
   profiles, projects, projectTokens, invitees, promptQuestions, submissions, 
   messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes, campaigns, reactionVideos, defaultCoverPhotos, cardOrders,
-  organizations, organizationMembers,
+  organizations, organizationMembers, emailInvites, projectEmailSettings,
   type Profile, type Project, type ProjectToken, type Invitee, type PromptQuestion,
   type Submission, type AdminTask, type MessageLog, type SmsGroupMember, type SmsMessage,
   type VerificationCode, type Campaign, type ReactionVideo, type DefaultCoverPhoto, type CardOrder,
-  type Organization, type OrganizationMember,
+  type Organization, type OrganizationMember, type EmailInvite, type ProjectEmailSettings,
   type InsertProfile, type InsertProject, type InsertInvitee, type InsertSubmission,
   type InsertAdminTask, type InsertSmsGroupMember, type InsertCampaign, type InsertReactionVideo, type InsertDefaultCoverPhoto, type InsertCardOrder,
-  type InsertOrganization, type InsertOrganizationMember
+  type InsertOrganization, type InsertOrganizationMember, type InsertEmailInvite, type InsertProjectEmailSettings
 } from "@shared/schema";
 import { eq, desc, sql, asc, and, gt } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -126,6 +126,23 @@ export interface IStorage {
   useOrganizationKeepsakeQuota(id: string): Promise<boolean>;
   useOrganizationVideoAndKeepsakeQuota(id: string): Promise<boolean>;
   getOrganizationQuota(id: string): Promise<{ prepaidVideos: number; usedVideos: number; prepaidKeepsakes: number; usedKeepsakes: number; remainingVideos: number; remainingKeepsakes: number } | undefined>;
+  
+  // Email Invites
+  createEmailInvite(invite: InsertEmailInvite): Promise<EmailInvite>;
+  createEmailInvites(invites: InsertEmailInvite[]): Promise<EmailInvite[]>;
+  getEmailInvites(projectId: string): Promise<EmailInvite[]>;
+  getEmailInvite(id: string): Promise<EmailInvite | undefined>;
+  getEmailInviteByEmail(projectId: string, email: string): Promise<EmailInvite | undefined>;
+  updateEmailInvite(id: string, updates: Partial<EmailInvite>): Promise<EmailInvite | undefined>;
+  deleteEmailInvite(id: string): Promise<boolean>;
+  markEmailInviteSent(id: string): Promise<EmailInvite | undefined>;
+  markEmailInviteSubmitted(projectId: string, email: string): Promise<EmailInvite | undefined>;
+  getPendingEmailInvites(projectId: string): Promise<EmailInvite[]>;
+  getEmailInvitesNeedingReminder(hours: number): Promise<(EmailInvite & { project: Project })[]>;
+  
+  // Project Email Settings
+  getProjectEmailSettings(projectId: string): Promise<ProjectEmailSettings | undefined>;
+  upsertProjectEmailSettings(settings: InsertProjectEmailSettings): Promise<ProjectEmailSettings>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -763,6 +780,110 @@ export class DatabaseStorage implements IStorage {
       remainingVideos: Math.max(0, prepaidVideos - usedVideos),
       remainingKeepsakes: Math.max(0, prepaidKeepsakes - usedKeepsakes)
     };
+  }
+  
+  // Email Invites
+  async createEmailInvite(invite: InsertEmailInvite): Promise<EmailInvite> {
+    const [newInvite] = await db.insert(emailInvites).values(invite).returning();
+    return newInvite;
+  }
+  
+  async createEmailInvites(invites: InsertEmailInvite[]): Promise<EmailInvite[]> {
+    if (invites.length === 0) return [];
+    const result = await db.insert(emailInvites).values(invites).returning();
+    return result;
+  }
+  
+  async getEmailInvites(projectId: string): Promise<EmailInvite[]> {
+    return db.select().from(emailInvites).where(eq(emailInvites.projectId, projectId)).orderBy(desc(emailInvites.createdAt));
+  }
+  
+  async getEmailInvite(id: string): Promise<EmailInvite | undefined> {
+    const [invite] = await db.select().from(emailInvites).where(eq(emailInvites.id, id));
+    return invite;
+  }
+  
+  async getEmailInviteByEmail(projectId: string, email: string): Promise<EmailInvite | undefined> {
+    const [invite] = await db.select().from(emailInvites)
+      .where(and(eq(emailInvites.projectId, projectId), eq(emailInvites.email, email.toLowerCase())));
+    return invite;
+  }
+  
+  async updateEmailInvite(id: string, updates: Partial<EmailInvite>): Promise<EmailInvite | undefined> {
+    const [updated] = await db.update(emailInvites).set(updates).where(eq(emailInvites.id, id)).returning();
+    return updated;
+  }
+  
+  async deleteEmailInvite(id: string): Promise<boolean> {
+    const result = await db.delete(emailInvites).where(eq(emailInvites.id, id)).returning();
+    return result.length > 0;
+  }
+  
+  async markEmailInviteSent(id: string): Promise<EmailInvite | undefined> {
+    const [updated] = await db.update(emailInvites)
+      .set({ status: 'sent', sentAt: new Date() })
+      .where(eq(emailInvites.id, id))
+      .returning();
+    return updated;
+  }
+  
+  async markEmailInviteSubmitted(projectId: string, email: string): Promise<EmailInvite | undefined> {
+    const [updated] = await db.update(emailInvites)
+      .set({ hasSubmitted: true })
+      .where(and(eq(emailInvites.projectId, projectId), eq(emailInvites.email, email.toLowerCase())))
+      .returning();
+    return updated;
+  }
+  
+  async getPendingEmailInvites(projectId: string): Promise<EmailInvite[]> {
+    return db.select().from(emailInvites)
+      .where(and(
+        eq(emailInvites.projectId, projectId),
+        eq(emailInvites.status, 'pending'),
+        eq(emailInvites.unsubscribed, false)
+      ));
+  }
+  
+  async getEmailInvitesNeedingReminder(hours: number): Promise<(EmailInvite & { project: Project })[]> {
+    const now = new Date();
+    const targetTime = new Date(now.getTime() + hours * 60 * 60 * 1000);
+    const reminderField = hours === 72 ? 'reminder72hSent' : hours === 48 ? 'reminder48hSent' : 'reminder24hSent';
+    
+    const result = await db.select({
+      invite: emailInvites,
+      project: projects
+    })
+      .from(emailInvites)
+      .innerJoin(projects, eq(emailInvites.projectId, projects.id))
+      .where(and(
+        eq(emailInvites.hasSubmitted, false),
+        eq(emailInvites.unsubscribed, false),
+        sql`${projects.deliveryDeadline} IS NOT NULL`,
+        sql`${projects.deliveryDeadline}::timestamp <= ${targetTime.toISOString()}::timestamp`,
+        sql`${projects.deliveryDeadline}::timestamp > ${now.toISOString()}::timestamp`
+      ));
+    
+    return result.map(r => ({ ...r.invite, project: r.project }));
+  }
+  
+  // Project Email Settings
+  async getProjectEmailSettings(projectId: string): Promise<ProjectEmailSettings | undefined> {
+    const [settings] = await db.select().from(projectEmailSettings).where(eq(projectEmailSettings.projectId, projectId));
+    return settings;
+  }
+  
+  async upsertProjectEmailSettings(settings: InsertProjectEmailSettings): Promise<ProjectEmailSettings> {
+    const existing = await this.getProjectEmailSettings(settings.projectId);
+    if (existing) {
+      const [updated] = await db.update(projectEmailSettings)
+        .set({ ...settings, updatedAt: new Date() })
+        .where(eq(projectEmailSettings.projectId, settings.projectId))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(projectEmailSettings).values(settings).returning();
+      return created;
+    }
   }
 }
 

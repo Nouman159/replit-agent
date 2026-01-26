@@ -18,7 +18,7 @@ import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_inte
 import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue } from "./jobs";
-import { notifyNewProject, notifyNewPayment, sendOrganizationInvite } from "./email";
+import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail } from "./email";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
@@ -3215,6 +3215,301 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       console.error('[Twilio Webhook] Error processing incoming SMS:', err);
       res.type('text/xml');
       res.send('<?xml version="1.0" encoding="UTF-8"?><Response></Response>');
+    }
+  });
+
+  // ========== EMAIL INVITES ==========
+  
+  // Get email invites for a project
+  app.get("/api/projects/:id/email-invites", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const projectId = req.params.id;
+      if (!isValidUUID(projectId)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const invites = await storage.getEmailInvites(projectId);
+      res.json(invites);
+    } catch (err) {
+      console.error("Get email invites error:", err);
+      res.status(500).json({ message: "Failed to get email invites" });
+    }
+  });
+
+  // Add email invites (bulk)
+  app.post("/api/projects/:id/email-invites", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const projectId = req.params.id;
+      if (!isValidUUID(projectId)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const { emails } = req.body;
+      if (!emails || !Array.isArray(emails)) {
+        return res.status(400).json({ message: "emails array required" });
+      }
+
+      // Filter and normalize emails
+      const validEmails: Array<{ email: string; name?: string }> = [];
+      const duplicates: string[] = [];
+      const invalid: string[] = [];
+
+      for (const item of emails) {
+        const email = (typeof item === 'string' ? item : item.email || '').toLowerCase().trim();
+        const name = typeof item === 'object' ? item.name : undefined;
+        
+        // Basic email validation
+        if (!email || !email.includes('@') || !email.includes('.')) {
+          if (email) invalid.push(email);
+          continue;
+        }
+        
+        // Check for existing invite
+        const existing = await storage.getEmailInviteByEmail(projectId, email);
+        if (existing) {
+          duplicates.push(email);
+          continue;
+        }
+        
+        validEmails.push({ email, name });
+      }
+
+      // Create invites
+      const invites = await storage.createEmailInvites(
+        validEmails.map(e => ({
+          projectId,
+          email: e.email,
+          name: e.name,
+        }))
+      );
+
+      res.json({
+        created: invites.length,
+        duplicates: duplicates.length,
+        invalid: invalid.length,
+        invites,
+      });
+    } catch (err) {
+      console.error("Add email invites error:", err);
+      res.status(500).json({ message: "Failed to add email invites" });
+    }
+  });
+
+  // Delete an email invite
+  app.delete("/api/projects/:id/email-invites/:inviteId", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const { id: projectId, inviteId } = req.params;
+      if (!isValidUUID(projectId) || !isValidUUID(inviteId)) {
+        return res.status(400).json({ message: "Invalid ID format" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const deleted = await storage.deleteEmailInvite(inviteId);
+      res.json({ success: deleted });
+    } catch (err) {
+      console.error("Delete email invite error:", err);
+      res.status(500).json({ message: "Failed to delete email invite" });
+    }
+  });
+
+  // Send email invites
+  app.post("/api/projects/:id/email-invites/send", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const projectId = req.params.id;
+      if (!isValidUUID(projectId)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const { subject, body } = req.body;
+      
+      // Save email settings
+      await storage.upsertProjectEmailSettings({
+        projectId,
+        inviteSubject: subject,
+        inviteBody: body,
+      });
+
+      // Get pending invites
+      const pendingInvites = await storage.getPendingEmailInvites(projectId);
+      if (pendingInvites.length === 0) {
+        return res.json({ sent: 0, message: "No pending invites to send" });
+      }
+
+      // Get project token for contribute URL
+      const token = await storage.getProjectToken(projectId);
+      const contributeUrl = `${process.env.REPLIT_DOMAINS?.split(',')[0] ? 'https://' + process.env.REPLIT_DOMAINS.split(',')[0] : 'https://103legacy.com'}/contribute/${token}`;
+      
+      // Get owner info for sender name
+      const owner = await storage.getProfile(session.userId);
+      const senderName = owner?.fullName || undefined;
+      
+      // Format deadline
+      const deadline = project.deliveryDeadline 
+        ? new Date(project.deliveryDeadline).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+        : undefined;
+
+      let sent = 0;
+      let failed = 0;
+
+      for (const invite of pendingInvites) {
+        const success = await sendContributorInvite({
+          toEmail: invite.email,
+          toName: invite.name || undefined,
+          recipientName: project.recipientFullName,
+          occasionType: project.occasionType,
+          message: body || project.message || `We're collecting video messages for ${project.recipientFullName}. Would you like to add yours?`,
+          contributeUrl,
+          deadline,
+          senderName,
+        });
+
+        if (success) {
+          await storage.markEmailInviteSent(invite.id);
+          sent++;
+        } else {
+          failed++;
+        }
+        
+        // Small delay to avoid rate limiting
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+
+      res.json({ sent, failed, total: pendingInvites.length });
+    } catch (err) {
+      console.error("Send email invites error:", err);
+      res.status(500).json({ message: "Failed to send email invites" });
+    }
+  });
+
+  // Get/update email settings
+  app.get("/api/projects/:id/email-settings", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const projectId = req.params.id;
+      if (!isValidUUID(projectId)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const settings = await storage.getProjectEmailSettings(projectId);
+      res.json(settings || { projectId, submissionNotifyEnabled: true, reminderEnabled: true });
+    } catch (err) {
+      console.error("Get email settings error:", err);
+      res.status(500).json({ message: "Failed to get email settings" });
+    }
+  });
+
+  app.put("/api/projects/:id/email-settings", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const projectId = req.params.id;
+      if (!isValidUUID(projectId)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      if (project.ownerId !== session.userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const settings = await storage.upsertProjectEmailSettings({
+        projectId,
+        ...req.body,
+      });
+      res.json(settings);
+    } catch (err) {
+      console.error("Update email settings error:", err);
+      res.status(500).json({ message: "Failed to update email settings" });
+    }
+  });
+
+  // Public unsubscribe endpoint
+  app.post("/api/email-invites/:id/unsubscribe", async (req, res) => {
+    try {
+      const inviteId = req.params.id;
+      if (!isValidUUID(inviteId)) {
+        return res.status(400).json({ message: "Invalid invite ID" });
+      }
+
+      const invite = await storage.getEmailInvite(inviteId);
+      if (!invite) {
+        return res.status(404).json({ message: "Invite not found" });
+      }
+
+      await storage.updateEmailInvite(inviteId, { unsubscribed: true });
+      res.json({ success: true, message: "You have been unsubscribed from email notifications for this project." });
+    } catch (err) {
+      console.error("Unsubscribe error:", err);
+      res.status(500).json({ message: "Failed to unsubscribe" });
     }
   });
 
