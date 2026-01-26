@@ -53,7 +53,7 @@ export default function CreateProject() {
   const orgSlug = new URLSearchParams(window.location.search).get("org");
   
   // Fetch organization details if org param is present
-  const { data: organization } = useQuery<{ id: string; name: string; slug: string }>({
+  const { data: organization } = useQuery<{ id: string; name: string; slug: string; logoUrl: string | null }>({
     queryKey: ["/api/organizations", orgSlug],
     enabled: !!orgSlug,
   });
@@ -157,14 +157,6 @@ export default function CreateProject() {
 
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md">
-          {/* Organization Banner */}
-          {organization && (
-            <div className="mb-6 p-4 rounded-lg bg-primary/5 border border-primary/20 text-center">
-              <p className="text-sm text-muted-foreground">Creating project for</p>
-              <p className="font-semibold text-primary">{organization.name}</p>
-            </div>
-          )}
-          
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)}>
               <AnimatePresence mode="wait">
@@ -177,9 +169,13 @@ export default function CreateProject() {
                     className="space-y-8"
                   >
                     <div className="text-center">
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
-                        <Heart className="w-8 h-8 text-white" />
-                      </div>
+                      {organization?.logoUrl ? (
+                        <img src={organization.logoUrl} alt={organization.name} className="w-16 h-16 mx-auto mb-4 rounded-full object-cover" />
+                      ) : (
+                        <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
+                          <Heart className="w-8 h-8 text-white" />
+                        </div>
+                      )}
                       <p className="text-sm text-muted-foreground mb-2">Step 1 of 3</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">Who is this for?</h1>
                       <p className="text-muted-foreground mt-2">The person who will receive this video gift</p>
@@ -227,9 +223,13 @@ export default function CreateProject() {
                     className="space-y-6"
                   >
                     <div className="text-center">
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
-                        <Gift className="w-8 h-8 text-white" />
-                      </div>
+                      {organization?.logoUrl ? (
+                        <img src={organization.logoUrl} alt={organization.name} className="w-16 h-16 mx-auto mb-4 rounded-full object-cover" />
+                      ) : (
+                        <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
+                          <Gift className="w-8 h-8 text-white" />
+                        </div>
+                      )}
                       <p className="text-sm text-muted-foreground mb-2">Step 2 of 3</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">What's the occasion?</h1>
                       <p className="text-muted-foreground mt-2">
@@ -300,9 +300,13 @@ export default function CreateProject() {
                     className="space-y-8"
                   >
                     <div className="text-center">
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
-                        <CalendarIcon className="w-8 h-8 text-white" />
-                      </div>
+                      {organization?.logoUrl ? (
+                        <img src={organization.logoUrl} alt={organization.name} className="w-16 h-16 mx-auto mb-4 rounded-full object-cover" />
+                      ) : (
+                        <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
+                          <CalendarIcon className="w-8 h-8 text-white" />
+                        </div>
+                      )}
                       <p className="text-sm text-muted-foreground mb-2">Step 3 of 3</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">When do you need it?</h1>
                       <p className="text-muted-foreground mt-2">
