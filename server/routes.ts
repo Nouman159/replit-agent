@@ -1553,10 +1553,15 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         
         // Add logo watermark overlay for premium tiers (top left corner with rounded white box)
         if (logoInputIndex >= 0) {
-          // First remove black background from logo, then add white padding with rounded corners
+          // Create white rounded rectangle background, then overlay the translucent logo on top
           const cornerRadius = 16;
-          // colorkey removes black background, then pad with white, then add rounded corners
-          filterParts.push(`[${logoInputIndex}:v]scale=120:-1,colorkey=black:0.1:0.2,pad=w=iw+24:h=ih+24:x=12:y=12:color=white,format=rgba,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255)'[logo]`);
+          const padding = 12;
+          // Step 1: Scale logo and get dimensions
+          // Step 2: Create white background with rounded corners
+          // Step 3: Overlay translucent logo on white background
+          filterParts.push(`[${logoInputIndex}:v]scale=120:-1,format=rgba[logo_scaled]`);
+          // Create white background slightly larger than logo, with rounded corners
+          filterParts.push(`[logo_scaled]pad=w=iw+${padding*2}:h=ih+${padding*2}:x=${padding}:y=${padding}:color=white@1,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255)'[logo]`);
           filterParts.push(`[${currentVideoOutput}][logo]overlay=20:20[outv]`);
         } else if (currentVideoOutput !== 'outv') {
           // No logo - copy current output to final output name
