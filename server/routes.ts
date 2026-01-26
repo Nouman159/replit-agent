@@ -24,7 +24,8 @@ import { randomUUID } from "crypto";
 import fs from "fs";
 import ffmpeg from "fluent-ffmpeg";
 import ffmpegStatic from "ffmpeg-static";
-import { sql } from "drizzle-orm";
+import { sql, eq } from "drizzle-orm";
+import { projects } from "@shared/schema";
 
 // Initialize object storage service
 const objectStorageService = new ObjectStorageService();
@@ -2131,6 +2132,91 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     } catch (err) {
       console.error("Update organization quota error:", err);
       res.status(500).json({ message: "Failed to update quota" });
+    }
+  });
+  
+  // Finalize project using organization credits (no payment required)
+  app.post("/api/projects/:id/finalize-with-credits", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const { packageTier } = req.body;
+      if (!packageTier || !["standard", "pro", "video_card"].includes(packageTier)) {
+        return res.status(400).json({ message: "Invalid package tier" });
+      }
+      
+      const project = await storage.getProject(req.params.id);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      
+      // Verify project belongs to an organization
+      if (!project.organizationId) {
+        return res.status(400).json({ message: "This project is not part of an organization" });
+      }
+      
+      // Verify user is a member of the organization
+      const member = await storage.getOrganizationMember(project.organizationId, session.userId);
+      if (!member) {
+        return res.status(403).json({ message: "Not a member of this organization" });
+      }
+      
+      // Get organization quota
+      const quota = await storage.getOrganizationQuota(project.organizationId);
+      if (!quota) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check and deduct credits based on package tier
+      let success = false;
+      if (packageTier === "video_card") {
+        // Requires both video and keepsake credit
+        if (quota.remainingVideos < 1 || quota.remainingKeepsakes < 1) {
+          return res.status(400).json({ 
+            message: "Insufficient credits. Video Card requires 1 video credit and 1 keepsake credit.",
+            requiredVideos: 1,
+            requiredKeepsakes: 1,
+            availableVideos: quota.remainingVideos,
+            availableKeepsakes: quota.remainingKeepsakes
+          });
+        }
+        success = await storage.useOrganizationVideoAndKeepsakeQuota(project.organizationId);
+      } else {
+        // Standard and Pro only require video credit
+        if (quota.remainingVideos < 1) {
+          return res.status(400).json({ 
+            message: "Insufficient video credits.",
+            requiredVideos: 1,
+            availableVideos: quota.remainingVideos
+          });
+        }
+        success = await storage.useOrganizationVideoQuota(project.organizationId);
+      }
+      
+      if (!success) {
+        return res.status(400).json({ message: "Failed to deduct credits. Quota may have been depleted." });
+      }
+      
+      // Update project payment status directly
+      await db.update(projects)
+        .set({
+          paymentStatus: "paid",
+          packageTier: packageTier as "standard" | "pro" | "video_card",
+          paidAt: new Date()
+        })
+        .where(eq(projects.id, project.id));
+      
+      res.json({ 
+        success: true, 
+        message: "Project finalized using organization credits",
+        packageTier
+      });
+    } catch (err) {
+      console.error("Finalize with credits error:", err);
+      res.status(500).json({ message: "Failed to finalize project" });
     }
   });
   

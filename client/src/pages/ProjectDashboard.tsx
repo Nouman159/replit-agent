@@ -248,6 +248,36 @@ export default function ProjectDashboard() {
     enabled: !!id,
   });
 
+  // Fetch organization quota if project belongs to an organization
+  const { data: orgQuota } = useQuery({
+    queryKey: ["/api/organizations", project?.organizationId, "quota"],
+    queryFn: async () => {
+      const res = await fetch(`/api/organizations/${project.organizationId}/quota`);
+      if (!res.ok) return null;
+      return res.json();
+    },
+    enabled: !!project?.organizationId && isAuthenticated,
+  });
+
+  // Mutation to finalize project using organization credits
+  const finalizeWithCredits = useMutation({
+    mutationFn: async (packageTier: string) => {
+      return apiRequest("POST", `/api/projects/${id}/finalize-with-credits`, { packageTier });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", project?.organizationId, "quota"] });
+      toast({ title: "Project finalized using organization credits" });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Failed to finalize", 
+        description: error?.message || "Could not finalize project with credits",
+        variant: "destructive" 
+      });
+    },
+  });
+
   const updateProject = useMutation({
     mutationFn: async (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string; allowGifts?: boolean; partyMode?: boolean; useValentineTemplate?: boolean; expectedContributors?: number | null }) => {
       return apiRequest("PATCH", `/api/projects/${id}`, updates);
@@ -1462,57 +1492,57 @@ export default function ProjectDashboard() {
             {submissionCount > 0 && (
               <Card className={`border-2 shadow-lg transition-all ${readyToFinalize ? 'border-[#C9A36A] bg-[#C9A36A]/5' : 'border-[#C9A36A] bg-gradient-to-br from-[#C9A36A]/10 to-[#C9A36A]/5'}`}>
                 <CardContent className="pt-6 space-y-4">
-                  <div 
-                    className="flex items-center gap-3 mb-2 p-3 bg-[#C9A36A]/10 rounded-lg cursor-pointer hover:bg-[#C9A36A]/20 transition-colors"
-                    onClick={() => setReadyToFinalize(!readyToFinalize)}
-                  >
-                    <Checkbox 
-                      id="ready-to-finalize"
-                      checked={readyToFinalize}
-                      onCheckedChange={(checked) => setReadyToFinalize(checked === true)}
-                      className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A] h-5 w-5"
-                      data-testid="checkbox-ready-to-finalize"
-                    />
-                    <label 
-                      htmlFor="ready-to-finalize" 
-                      className="flex items-center gap-2 cursor-pointer flex-1"
-                    >
-                      <Package className="w-6 h-6 text-[#C9A36A]" />
-                      <div>
-                        <span className="font-semibold text-lg text-[#0B0B0B] dark:text-foreground">Ready to finalize your video?</span>
-                        <p className="text-sm text-muted-foreground">Check this box to see package options</p>
-                      </div>
-                    </label>
-                  </div>
-
-                  {readyToFinalize && (
+                  {/* Organization Credits UI */}
+                  {project?.organizationId && orgQuota && (orgQuota.remainingVideos > 0 || orgQuota.remainingKeepsakes > 0) ? (
                     <>
+                      <div className="flex items-center gap-3 mb-2 p-3 bg-[#C9A36A]/10 rounded-lg">
+                        <Package className="w-6 h-6 text-[#C9A36A]" />
+                        <div>
+                          <span className="font-semibold text-lg text-[#0B0B0B] dark:text-foreground">Finalize with Organization Credits</span>
+                          <p className="text-sm text-muted-foreground">Use your organization's prepaid credits</p>
+                        </div>
+                      </div>
+
+                      {/* Credit Balance Display */}
+                      <div className="flex gap-4 p-3 bg-muted/50 rounded-lg">
+                        <div className="flex-1 text-center">
+                          <p className="text-2xl font-bold text-[#C9A36A]">{orgQuota.remainingVideos}</p>
+                          <p className="text-xs text-muted-foreground">Video Credits</p>
+                        </div>
+                        <div className="flex-1 text-center border-l">
+                          <p className="text-2xl font-bold text-[#C9A36A]">{orgQuota.remainingKeepsakes}</p>
+                          <p className="text-xs text-muted-foreground">Keepsake Credits</p>
+                        </div>
+                      </div>
+
                       <div className="space-y-3">
                         <PackageOption 
                           selected={selectedPackage === "standard"}
                           onClick={() => setSelectedPackage("standard")}
                           title="Standard"
-                          price="$20"
+                          price="1 video credit"
                           description="Vertical montage compilation"
-                          testId="button-select-standard"
+                          testId="button-select-standard-credits"
                         />
                         <PackageOption 
                           selected={selectedPackage === "pro"}
                           onClick={() => setSelectedPackage("pro")}
                           title="Pro Edit"
-                          price="$35"
+                          price="1 video credit"
                           description="Captions, music & transitions"
                           popular
-                          testId="button-select-pro"
+                          testId="button-select-pro-credits"
                         />
-                        <PackageOption 
-                          selected={selectedPackage === "card"}
-                          onClick={() => setSelectedPackage("card")}
-                          title="Physical Video Card"
-                          price="$100"
-                          description="Premium linen card with 1080p screen"
-                          testId="button-select-card"
-                        />
+                        {orgQuota.remainingKeepsakes > 0 && (
+                          <PackageOption 
+                            selected={selectedPackage === "card"}
+                            onClick={() => setSelectedPackage("card")}
+                            title="Physical Video Card"
+                            price="1 video + 1 keepsake credit"
+                            description="Premium linen card with 1080p screen"
+                            testId="button-select-card-credits"
+                          />
+                        )}
                       </div>
 
                       <div className="pt-2 space-y-2 text-sm text-muted-foreground">
@@ -1548,19 +1578,129 @@ export default function ProjectDashboard() {
 
                       <Button 
                         className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-10 text-sm"
-                        onClick={() => requireAuth(() => {
+                        onClick={() => {
                           const packageTier = selectedPackage === "card" ? "video_card" : selectedPackage;
-                          setLocation(`/checkout/${id}/${packageTier}`);
-                        })}
-                        data-testid="button-finalize-order"
+                          finalizeWithCredits.mutate(packageTier);
+                        }}
+                        disabled={finalizeWithCredits.isPending || (selectedPackage === "card" && (orgQuota.remainingVideos < 1 || orgQuota.remainingKeepsakes < 1)) || (selectedPackage !== "card" && orgQuota.remainingVideos < 1)}
+                        data-testid="button-finalize-with-credits"
                       >
-                        <CreditCard className="mr-2 h-3.5 w-3.5" />
-                        Finalize & Pay
+                        {finalizeWithCredits.isPending ? (
+                          <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Check className="mr-2 h-3.5 w-3.5" />
+                        )}
+                        Use Credits to Finalize
                         <ArrowRight className="ml-2 h-3.5 w-3.5" />
                       </Button>
                       <p className="text-center text-xs text-muted-foreground">
-                        Secure checkout with Apple Pay, Google Pay & card
+                        No payment required - using organization credits
                       </p>
+                    </>
+                  ) : (
+                    <>
+                      {/* Standard Payment UI */}
+                      <div 
+                        className="flex items-center gap-3 mb-2 p-3 bg-[#C9A36A]/10 rounded-lg cursor-pointer hover:bg-[#C9A36A]/20 transition-colors"
+                        onClick={() => setReadyToFinalize(!readyToFinalize)}
+                      >
+                        <Checkbox 
+                          id="ready-to-finalize"
+                          checked={readyToFinalize}
+                          onCheckedChange={(checked) => setReadyToFinalize(checked === true)}
+                          className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A] h-5 w-5"
+                          data-testid="checkbox-ready-to-finalize"
+                        />
+                        <label 
+                          htmlFor="ready-to-finalize" 
+                          className="flex items-center gap-2 cursor-pointer flex-1"
+                        >
+                          <Package className="w-6 h-6 text-[#C9A36A]" />
+                          <div>
+                            <span className="font-semibold text-lg text-[#0B0B0B] dark:text-foreground">Ready to finalize your video?</span>
+                            <p className="text-sm text-muted-foreground">Check this box to see package options</p>
+                          </div>
+                        </label>
+                      </div>
+
+                      {readyToFinalize && (
+                        <>
+                          <div className="space-y-3">
+                            <PackageOption 
+                              selected={selectedPackage === "standard"}
+                              onClick={() => setSelectedPackage("standard")}
+                              title="Standard"
+                              price="$20"
+                              description="Vertical montage compilation"
+                              testId="button-select-standard"
+                            />
+                            <PackageOption 
+                              selected={selectedPackage === "pro"}
+                              onClick={() => setSelectedPackage("pro")}
+                              title="Pro Edit"
+                              price="$35"
+                              description="Captions, music & transitions"
+                              popular
+                              testId="button-select-pro"
+                            />
+                            <PackageOption 
+                              selected={selectedPackage === "card"}
+                              onClick={() => setSelectedPackage("card")}
+                              title="Physical Video Card"
+                              price="$100"
+                              description="Premium linen card with 1080p screen"
+                              testId="button-select-card"
+                            />
+                          </div>
+
+                          <div className="pt-2 space-y-2 text-sm text-muted-foreground">
+                            {selectedPackage === "card" && (
+                              <>
+                                <p className="flex items-center gap-2">
+                                  <Check className="w-4 h-4 text-[#C9A36A]" />
+                                  Includes Pro Edit (captions & music)
+                                </p>
+                                <p className="flex items-center gap-2">
+                                  <Check className="w-4 h-4 text-[#C9A36A]" />
+                                  1080p embedded screen
+                                </p>
+                                <p className="flex items-center gap-2">
+                                  <Check className="w-4 h-4 text-[#C9A36A]" />
+                                  Free shipping included
+                                </p>
+                              </>
+                            )}
+                            {selectedPackage === "pro" && (
+                              <p className="flex items-center gap-2">
+                                <Check className="w-4 h-4 text-[#C9A36A]" />
+                                Professional captions & background music
+                              </p>
+                            )}
+                            {selectedPackage === "standard" && (
+                              <p className="flex items-center gap-2">
+                                <Check className="w-4 h-4 text-[#C9A36A]" />
+                                Digital download ready to share
+                              </p>
+                            )}
+                          </div>
+
+                          <Button 
+                            className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-10 text-sm"
+                            onClick={() => requireAuth(() => {
+                              const packageTier = selectedPackage === "card" ? "video_card" : selectedPackage;
+                              setLocation(`/checkout/${id}/${packageTier}`);
+                            })}
+                            data-testid="button-finalize-order"
+                          >
+                            <CreditCard className="mr-2 h-3.5 w-3.5" />
+                            Finalize & Pay
+                            <ArrowRight className="ml-2 h-3.5 w-3.5" />
+                          </Button>
+                          <p className="text-center text-xs text-muted-foreground">
+                            Secure checkout with Apple Pay, Google Pay & card
+                          </p>
+                        </>
+                      )}
                     </>
                   )}
                 </CardContent>
