@@ -81,7 +81,7 @@ export default function UpsellPage() {
           particleCount: 100,
           spread: 70,
           origin: { y: 0.6 },
-          colors: ["#08AAF4", "#F7F3ED", "#0B0B0B"],
+          colors: ["#106D9A", "#F7F3ED", "#0B0B0B"],
         });
 
         toast({
@@ -131,7 +131,7 @@ export default function UpsellPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-[#08AAF4]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#106D9A]" />
       </div>
     );
   }
@@ -140,7 +140,7 @@ export default function UpsellPage() {
   if (!upsellData?.hasUpsell) {
     return (
       <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-[#08AAF4]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#106D9A]" />
       </div>
     );
   }
@@ -154,7 +154,7 @@ export default function UpsellPage() {
     setLocation(`/checkout/success?project_id=${params.projectId}`);
     return (
       <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-[#08AAF4]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#106D9A]" />
       </div>
     );
   }
@@ -171,9 +171,9 @@ export default function UpsellPage() {
         </div>
 
         {/* Main card */}
-        <Card className="bg-[#1a1a1a] border-[#08AAF4]/30 overflow-hidden">
+        <Card className="bg-[#1a1a1a] border-[#106D9A]/30 overflow-hidden">
           {/* Header */}
-          <div className="bg-gradient-to-r from-[#08AAF4] to-[#D4AF71] p-6 text-center">
+          <div className="bg-gradient-to-r from-[#106D9A] to-[#D4AF71] p-6 text-center">
             <div className="flex items-center justify-center gap-2 mb-2">
               <Sparkles className="w-6 h-6 text-white" />
               <span className="text-white/90 font-medium">EXCLUSIVE ONE-TIME OFFER</span>
@@ -194,17 +194,17 @@ export default function UpsellPage() {
                 <p className="text-xs text-[#F7F3ED]/50 mb-1">CURRENT</p>
                 <p className="text-sm text-[#F7F3ED]/70">{currentInfo.name}</p>
               </div>
-              <ArrowRight className="w-5 h-5 text-[#08AAF4]" />
+              <ArrowRight className="w-5 h-5 text-[#106D9A]" />
               <div className="text-center">
-                <p className="text-xs text-[#08AAF4] mb-1">UPGRADE TO</p>
+                <p className="text-xs text-[#106D9A] mb-1">UPGRADE TO</p>
                 <p className="text-sm font-semibold text-[#F7F3ED]">{upsellInfo.name}</p>
               </div>
             </div>
 
             {/* Price highlight */}
-            <div className="bg-[#08AAF4]/10 border border-[#08AAF4]/30 rounded-lg p-4 mb-6 text-center">
+            <div className="bg-[#106D9A]/10 border border-[#106D9A]/30 rounded-lg p-4 mb-6 text-center">
               <p className="text-[#F7F3ED]/70 text-sm mb-1">Pay just the difference</p>
-              <p className="text-4xl font-bold text-[#08AAF4]">
+              <p className="text-4xl font-bold text-[#106D9A]">
                 +{formatPrice(upsellData.upsellAmount)}
               </p>
               <p className="text-[#F7F3ED]/50 text-xs mt-1">
@@ -220,7 +220,7 @@ export default function UpsellPage() {
               <ul className="space-y-2">
                 {upsellInfo.features.map((feature, index) => (
                   <li key={index} className="flex items-center gap-2 text-[#F7F3ED]">
-                    <Check className="w-4 h-4 text-[#08AAF4] flex-shrink-0" />
+                    <Check className="w-4 h-4 text-[#106D9A] flex-shrink-0" />
                     <span>{feature}</span>
                   </li>
                 ))}
@@ -238,7 +238,7 @@ export default function UpsellPage() {
               <Button
                 onClick={handleUpgrade}
                 disabled={isProcessing || countdown === 0}
-                className="w-full bg-[#08AAF4] hover:bg-[#08AAF4]/90 text-white py-6 text-lg font-semibold"
+                className="w-full bg-[#106D9A] hover:bg-[#106D9A]/90 text-white py-6 text-lg font-semibold"
                 data-testid="button-upgrade"
               >
                 {isProcessing ? (
@@ -269,7 +269,7 @@ export default function UpsellPage() {
                 <p>This special offer has expired.</p>
                 <button
                   onClick={handleDecline}
-                  className="text-[#08AAF4] hover:underline mt-1"
+                  className="text-[#106D9A] hover:underline mt-1"
                 >
                   Continue to your project
                 </button>

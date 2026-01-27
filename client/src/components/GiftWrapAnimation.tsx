@@ -21,7 +21,7 @@ interface GiftWrapAnimationProps {
 }
 
 const CONFETTI_COLORS = [
-  "#08AAF4", // champagne gold
+  "#106D9A", // champagne gold
   "#E8D5B7", // light gold
   "#FFD700", // gold
   "#FFA500", // orange gold
@@ -91,7 +91,7 @@ export function GiftWrapAnimation({
             data-testid="gift-wrap-overlay"
           >
             {/* Wrapping paper background */}
-            <div className="absolute inset-0 bg-gradient-to-br from-[#08AAF4] via-[#D4AF7A] to-[#B8956A]">
+            <div className="absolute inset-0 bg-gradient-to-br from-[#106D9A] via-[#D4AF7A] to-[#B8956A]">
               {/* Decorative pattern */}
               <div 
                 className="absolute inset-0 opacity-20"

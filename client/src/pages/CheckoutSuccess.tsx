@@ -111,7 +111,7 @@ export default function CheckoutSuccess() {
         particleCount: 100,
         spread: 70,
         origin: { y: 0.6 },
-        colors: ["#08AAF4", "#F7F3ED", "#0B0B0B"],
+        colors: ["#106D9A", "#F7F3ED", "#0B0B0B"],
       });
     }
   }, [showConfetti]);
@@ -121,7 +121,7 @@ export default function CheckoutSuccess() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F7F3ED] dark:bg-[#0B0B0B]">
-        <Loader2 className="w-8 h-8 animate-spin text-[#08AAF4]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#106D9A]" />
       </div>
     );
   }
@@ -211,7 +211,7 @@ export default function CheckoutSuccess() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
           <Link href="/">
             <div className="flex items-center gap-2 cursor-pointer">
-              <div className="w-8 h-8 rounded-full bg-[#08AAF4] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full bg-[#106D9A] flex items-center justify-center">
                 <Heart className="w-4 h-4 text-white fill-white" />
               </div>
               <span className="text-xl font-semibold tracking-tight text-[#0B0B0B] dark:text-[#F7F3ED]">
@@ -229,16 +229,16 @@ export default function CheckoutSuccess() {
           transition={{ duration: 0.5 }}
           className="w-full max-w-lg"
         >
-          <Card className="border-[#08AAF4]/30 bg-white dark:bg-card shadow-xl">
+          <Card className="border-[#106D9A]/30 bg-white dark:bg-card shadow-xl">
             <CardContent className="pt-8 pb-6 space-y-6">
               <div className="text-center">
                 <motion.div
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                  className="w-20 h-20 mx-auto rounded-full bg-[#08AAF4]/10 flex items-center justify-center mb-4"
+                  className="w-20 h-20 mx-auto rounded-full bg-[#106D9A]/10 flex items-center justify-center mb-4"
                 >
-                  <CheckCircle className="w-12 h-12 text-[#08AAF4]" />
+                  <CheckCircle className="w-12 h-12 text-[#106D9A]" />
                 </motion.div>
 
                 <h1 className="text-2xl font-bold text-[#0B0B0B] dark:text-foreground">
@@ -250,7 +250,7 @@ export default function CheckoutSuccess() {
               </div>
 
               {displayPackageTier && (
-                <div className="bg-[#08AAF4]/5 rounded-lg p-4 text-center">
+                <div className="bg-[#106D9A]/5 rounded-lg p-4 text-center">
                   <p className="text-sm text-muted-foreground">Package selected</p>
                   <p className="text-lg font-semibold text-[#0B0B0B] dark:text-foreground">
                     {packageNames[displayPackageTier] || displayPackageTier}
@@ -263,7 +263,7 @@ export default function CheckoutSuccess() {
                   <div className="grid grid-cols-2 gap-3">
                     <Button
                       onClick={handleDownload}
-                      className="bg-[#08AAF4] hover:bg-[#08AAF4]/90 text-white"
+                      className="bg-[#106D9A] hover:bg-[#106D9A]/90 text-white"
                       data-testid="button-download-video"
                     >
                       <Download className="w-4 h-4 mr-2" />
@@ -272,7 +272,7 @@ export default function CheckoutSuccess() {
                     <Button
                       onClick={handleShare}
                       variant="outline"
-                      className="border-[#08AAF4] text-[#08AAF4] hover:bg-[#08AAF4]/10"
+                      className="border-[#106D9A] text-[#106D9A] hover:bg-[#106D9A]/10"
                       data-testid="button-share-video"
                     >
                       <Share2 className="w-4 h-4 mr-2" />
@@ -281,10 +281,10 @@ export default function CheckoutSuccess() {
                   </div>
 
                   {projectToken && (
-                    <div className="bg-gradient-to-r from-[#08AAF4]/10 to-[#08AAF4]/5 border border-[#08AAF4]/20 rounded-lg p-4">
+                    <div className="bg-gradient-to-r from-[#106D9A]/10 to-[#106D9A]/5 border border-[#106D9A]/20 rounded-lg p-4">
                       <div className="flex items-center gap-3 mb-3">
-                        <div className="w-10 h-10 rounded-full bg-[#08AAF4]/20 flex items-center justify-center">
-                          <Sparkles className="w-5 h-5 text-[#08AAF4]" />
+                        <div className="w-10 h-10 rounded-full bg-[#106D9A]/20 flex items-center justify-center">
+                          <Sparkles className="w-5 h-5 text-[#106D9A]" />
                         </div>
                         <div>
                           <p className="text-sm font-medium text-[#0B0B0B] dark:text-foreground">
@@ -304,7 +304,7 @@ export default function CheckoutSuccess() {
                             description: "Share this magical link with the recipient.",
                           });
                         }}
-                        className="w-full bg-[#08AAF4] hover:bg-[#08AAF4]/90 text-white"
+                        className="w-full bg-[#106D9A] hover:bg-[#106D9A]/90 text-white"
                         data-testid="button-copy-gift-link"
                       >
                         <Copy className="w-4 h-4 mr-2" />
@@ -316,8 +316,8 @@ export default function CheckoutSuccess() {
               )}
 
               {isCompiling && (
-                <div className="bg-[#08AAF4]/5 border border-[#08AAF4]/20 rounded-lg p-6 text-center">
-                  <Loader2 className="w-8 h-8 text-[#08AAF4] mx-auto mb-3 animate-spin" />
+                <div className="bg-[#106D9A]/5 border border-[#106D9A]/20 rounded-lg p-6 text-center">
+                  <Loader2 className="w-8 h-8 text-[#106D9A] mx-auto mb-3 animate-spin" />
                   <p className="text-sm font-medium text-[#0B0B0B] dark:text-foreground">
                     Compiling your video gift...
                   </p>
@@ -328,8 +328,8 @@ export default function CheckoutSuccess() {
               )}
 
               {!compiledVideoUrl && !isCompiling && (
-                <div className="bg-[#08AAF4]/5 border border-[#08AAF4]/20 rounded-lg p-4 text-center">
-                  <Sparkles className="w-6 h-6 text-[#08AAF4] mx-auto mb-2" />
+                <div className="bg-[#106D9A]/5 border border-[#106D9A]/20 rounded-lg p-4 text-center">
+                  <Sparkles className="w-6 h-6 text-[#106D9A] mx-auto mb-2" />
                   <p className="text-sm text-muted-foreground">
                     Your video will be compiled automatically once contributors submit their videos. We'll notify you via text with updates!
                   </p>

@@ -123,7 +123,7 @@ export function SmsGroupSetup({ projectId, recipientName, onClose, onComplete }:
             <X className="w-5 h-5 text-white" />
           </button>
           
-          <div className="bg-gradient-to-br from-[#08AAF4] to-[#A8864A] p-6 pb-8 text-white">
+          <div className="bg-gradient-to-br from-[#106D9A] to-[#A8864A] p-6 pb-8 text-white">
             <div className="flex items-center gap-2 mb-3">
               <Sparkles className="w-5 h-5" />
               <span className="text-sm font-medium uppercase tracking-wide opacity-90">

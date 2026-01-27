@@ -194,7 +194,7 @@ export function MediaCollector({
               </Button>
               <Button 
                 size="sm" 
-                className="flex-1 bg-[#08AAF4] hover:bg-[#08AAF4]/90 text-white"
+                className="flex-1 bg-[#106D9A] hover:bg-[#106D9A]/90 text-white"
                 onClick={handleUpload}
                 disabled={!contributorName.trim() || uploadingVideo || uploadingPhoto}
                 data-testid="button-confirm-upload"
@@ -254,8 +254,8 @@ export function MediaCollector({
             <div 
               className={`border-2 border-dashed rounded-lg p-4 text-center transition-all cursor-pointer ${
                 isDragging 
-                  ? 'border-[#08AAF4] bg-[#08AAF4]/10' 
-                  : 'border-border/60 hover:border-[#08AAF4]/50'
+                  ? 'border-[#106D9A] bg-[#106D9A]/10' 
+                  : 'border-border/60 hover:border-[#106D9A]/50'
               }`}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
@@ -269,8 +269,8 @@ export function MediaCollector({
               }}
               data-testid="dropzone"
             >
-              <Upload className={`w-6 h-6 mx-auto mb-2 ${isDragging ? 'text-[#08AAF4]' : 'text-muted-foreground'}`} />
-              <p className={`text-sm ${isDragging ? 'text-[#08AAF4]' : 'text-muted-foreground'}`}>
+              <Upload className={`w-6 h-6 mx-auto mb-2 ${isDragging ? 'text-[#106D9A]' : 'text-muted-foreground'}`} />
+              <p className={`text-sm ${isDragging ? 'text-[#106D9A]' : 'text-muted-foreground'}`}>
                 {isDragging ? 'Drop file here' : 'Or drag and drop files here'}
               </p>
             </div>

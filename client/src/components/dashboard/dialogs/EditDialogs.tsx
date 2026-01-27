@@ -187,7 +187,7 @@ export const EditMessageDialog = memo(function EditMessageDialog({
             <p className="text-xs text-muted-foreground">Changes save automatically</p>
             <button
               type="button"
-              className="text-xs text-[#08AAF4] hover:underline"
+              className="text-xs text-[#106D9A] hover:underline"
               onClick={onUseDefault}
               data-testid="button-use-default-message"
             >
@@ -304,8 +304,8 @@ export const EditPromptsDialog = memo(function EditPromptsDialog({
                 key={prompt}
                 className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
                   selectedPrompts.includes(prompt)
-                    ? "border-[#08AAF4] bg-[#08AAF4]/10"
-                    : "border-border hover:border-[#08AAF4]/50"
+                    ? "border-[#106D9A] bg-[#106D9A]/10"
+                    : "border-border hover:border-[#106D9A]/50"
                 }`}
                 onClick={() => togglePrompt(prompt)}
                 data-testid={`prompt-option-${prompt.replace(/\s+/g, "-").toLowerCase()}`}
@@ -329,7 +329,7 @@ export const EditPromptsDialog = memo(function EditPromptsDialog({
               .map((prompt) => (
                 <div
                   key={prompt}
-                  className="flex items-center gap-3 p-3 rounded-lg border-2 border-[#08AAF4] bg-[#08AAF4]/10 cursor-pointer transition-all"
+                  className="flex items-center gap-3 p-3 rounded-lg border-2 border-[#106D9A] bg-[#106D9A]/10 cursor-pointer transition-all"
                   onClick={() => setSelectedPrompts(selectedPrompts.filter((p) => p !== prompt))}
                 >
                   <Checkbox
@@ -374,7 +374,7 @@ export const EditPromptsDialog = memo(function EditPromptsDialog({
           </div>
 
           {selectedPrompts.length > 0 && (
-            <p className="text-sm text-[#08AAF4] mt-3 font-medium">
+            <p className="text-sm text-[#106D9A] mt-3 font-medium">
               {selectedPrompts.length} prompt{selectedPrompts.length !== 1 ? "s" : ""} selected
             </p>
           )}
@@ -385,7 +385,7 @@ export const EditPromptsDialog = memo(function EditPromptsDialog({
           </Button>
           <Button
             onClick={onSave}
-            className="bg-[#08AAF4] hover:bg-[#08AAF4]/90 text-white"
+            className="bg-[#106D9A] hover:bg-[#106D9A]/90 text-white"
             data-testid="button-save-prompts"
           >
             Save Prompts
@@ -416,7 +416,7 @@ export const TextBlastDialog = memo(function TextBlastDialog({ open, onOpenChang
           <div className="space-y-3">
             <div className="p-4 bg-muted/30 rounded-lg border">
               <div className="flex items-center gap-3 mb-3">
-                <Phone className="w-5 h-5 text-[#08AAF4]" />
+                <Phone className="w-5 h-5 text-[#106D9A]" />
                 <span className="font-medium">SMS Notifications</span>
               </div>
               <p className="text-sm text-muted-foreground">
