@@ -19,7 +19,7 @@ export function RecordingFrameOverlay({ className = "" }: RecordingFrameOverlayP
                 x="12%" 
                 y="22%" 
                 width="76%" 
-                height="45%" 
+                height="60%" 
                 rx="12" 
                 ry="12" 
                 fill="black" 
@@ -44,7 +44,7 @@ export function RecordingFrameOverlay({ className = "" }: RecordingFrameOverlayP
           left: '12%',
           right: '12%',
           top: '22%',
-          height: '45%'
+          height: '60%'
         }}
       >
         {/* Top-left corner */}
