@@ -1553,17 +1553,17 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         
         // Add logo watermark overlay for premium tiers (top left corner with rounded white box)
         if (logoInputIndex >= 0) {
-          // Logo already has transparency - just scale, add white background, and round corners
+          // Create solid white background, overlay transparent logo on top, then apply rounded corners
           const cornerRadius = 16;
           const padding = 12;
           const logoWidth = 120;
-          // Scale logo and preserve its alpha channel
+          // Scale logo first to get dimensions
           filterParts.push(`[${logoInputIndex}:v]scale=${logoWidth}:-1,format=rgba[logo_scaled]`);
-          // Create white background same size as padded logo, overlay the transparent logo on top
-          filterParts.push(`[logo_scaled]split[logo_fg][logo_size]`);
-          filterParts.push(`[logo_size]pad=w=iw+${padding*2}:h=ih+${padding*2}:x=${padding}:y=${padding}:color=white,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255)'[white_bg]`);
-          filterParts.push(`[logo_fg]pad=w=iw+${padding*2}:h=ih+${padding*2}:x=${padding}:y=${padding}:color=0x00000000[logo_pos]`);
-          filterParts.push(`[white_bg][logo_pos]overlay=0:0[logo]`);
+          // Create solid white background with padding, then overlay the transparent logo centered on it
+          // The white background eliminates any transparency issues
+          filterParts.push(`[logo_scaled]pad=w=iw+${padding*2}:h=ih+${padding*2}:x=${padding}:y=${padding}:color=white[logo_on_white]`);
+          // Apply rounded corners using geq filter on alpha channel
+          filterParts.push(`[logo_on_white]format=rgba,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255)'[logo]`);
           filterParts.push(`[${currentVideoOutput}][logo]overlay=20:20[outv]`);
         } else if (currentVideoOutput !== 'outv') {
           // No logo - copy current output to final output name
