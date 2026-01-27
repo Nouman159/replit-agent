@@ -1557,11 +1557,11 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           const cornerRadius = 16;
           const padding = 12;
           const logoWidth = 120;
-          // Scale logo and keep its alpha channel
-          filterParts.push(`[${logoInputIndex}:v]scale=${logoWidth}:-1,format=rgba[logo_scaled]`);
+          // Scale logo and keep its alpha channel, then clean up semi-transparent edge pixels
+          // by converting their RGB to white (fixes black fringe artifacts)
+          filterParts.push(`[${logoInputIndex}:v]scale=${logoWidth}:-1,format=rgba,geq=r='if(lt(alpha(X,Y),250),255,r(X,Y))':g='if(lt(alpha(X,Y),250),255,g(X,Y))':b='if(lt(alpha(X,Y),250),255,b(X,Y))':a='alpha(X,Y)'[logo_clean]`);
           // Create a solid white rectangle slightly larger than the logo (for padding)
-          // We need to know the size, so we use the logo to generate a white background
-          filterParts.push(`[logo_scaled]split[logo_for_size][logo_for_overlay]`);
+          filterParts.push(`[logo_clean]split[logo_for_size][logo_for_overlay]`);
           // Generate white background: scale up for padding, fill with white
           filterParts.push(`[logo_for_size]scale=iw+${padding*2}:ih+${padding*2},format=rgba,drawbox=x=0:y=0:w=iw:h=ih:color=white:t=fill[white_rect]`);
           // Overlay transparent logo centered on white background
