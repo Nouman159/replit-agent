@@ -180,7 +180,7 @@ function CheckoutForm({
         </div>
         <div className="flex justify-between items-center pt-2 border-t border-[#0B0B0B]/10 dark:border-[#F7F3ED]/10">
           <span className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70">Total</span>
-          <span className="text-xl font-bold text-[#106D9A]">
+          <span className="text-xl font-bold text-[#C9A36A]">
             {packageInfo?.price}
           </span>
         </div>
@@ -234,7 +234,7 @@ function CheckoutForm({
       <Button
         type="submit"
         disabled={!stripe || isProcessing}
-        className="w-full bg-[#106D9A] hover:bg-[#106D9A]/90 text-white py-6 text-lg"
+        className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white py-6 text-lg"
         data-testid="button-pay"
       >
         {isProcessing ? (
@@ -284,7 +284,7 @@ function SuccessView({ projectId, packageTier }: { projectId: string; packageTie
       <p className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-6">
         One moment please...
       </p>
-      <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#106D9A]" />
+      <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#C9A36A]" />
     </div>
   );
 }
@@ -362,7 +362,7 @@ export default function EmbeddedCheckout() {
   if (projectLoading || createPaymentIntent.isPending || (!stripeInstance && !stripeError)) {
     return (
       <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-[#106D9A]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A]" />
       </div>
     );
   }
@@ -377,7 +377,7 @@ export default function EmbeddedCheckout() {
             </p>
             <Button
               onClick={() => window.location.reload()}
-              className="bg-[#106D9A] hover:bg-[#106D9A]/90"
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90"
             >
               Refresh Page
             </Button>
@@ -404,7 +404,7 @@ export default function EmbeddedCheckout() {
       <div className="max-w-md mx-auto">
         <button
           onClick={() => setLocation(`/project/${params.projectId}`)}
-          className="flex items-center gap-2 text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 hover:text-[#106D9A] mb-6 transition-colors"
+          className="flex items-center gap-2 text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 hover:text-[#C9A36A] mb-6 transition-colors"
           data-testid="button-back"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -413,8 +413,8 @@ export default function EmbeddedCheckout() {
 
         <Card className="bg-white dark:bg-[#1a1a1a] border-[#0B0B0B]/10 dark:border-[#F7F3ED]/10">
           <CardHeader className="text-center border-b border-[#0B0B0B]/10 dark:border-[#F7F3ED]/10">
-            <div className="w-12 h-12 bg-[#106D9A]/10 rounded-full flex items-center justify-center mx-auto mb-3">
-              <Lock className="w-6 h-6 text-[#106D9A]" />
+            <div className="w-12 h-12 bg-[#C9A36A]/10 rounded-full flex items-center justify-center mx-auto mb-3">
+              <Lock className="w-6 h-6 text-[#C9A36A]" />
             </div>
             <CardTitle className="text-xl text-[#0B0B0B] dark:text-[#F7F3ED]">
               Secure Checkout
@@ -429,7 +429,7 @@ export default function EmbeddedCheckout() {
                   appearance: {
                     theme: "stripe",
                     variables: {
-                      colorPrimary: "#106D9A",
+                      colorPrimary: "#C9A36A",
                       colorBackground: "#ffffff",
                       colorText: "#0B0B0B",
                       fontFamily: "system-ui, sans-serif",
@@ -449,7 +449,7 @@ export default function EmbeddedCheckout() {
               </Elements>
             ) : (
               <div className="text-center py-8">
-                <Loader2 className="w-8 h-8 animate-spin text-[#106D9A] mx-auto" />
+                <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A] mx-auto" />
                 <p className="mt-4 text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70">
                   Preparing checkout...
                 </p>

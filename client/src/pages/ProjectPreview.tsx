@@ -83,7 +83,7 @@ export default function ProjectPreview() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[#106D9A] border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-[#C9A36A] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -126,7 +126,7 @@ export default function ProjectPreview() {
             <span className="text-[#0B0B0B] dark:text-foreground" data-testid="text-recipient-name">
               {project.recipientFullName}'s
             </span>{" "}
-            <span className="text-[#106D9A]" data-testid="text-occasion-type">
+            <span className="text-[#C9A36A]" data-testid="text-occasion-type">
               {project.occasionType || "Special Occasion"}
             </span>{" "}
             <span className="text-[#0B0B0B] dark:text-foreground">Gift</span>
@@ -186,7 +186,7 @@ export default function ProjectPreview() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15 }}
           >
-            <Card className="mb-6 border-[#106D9A]/20">
+            <Card className="mb-6 border-[#C9A36A]/20">
               <CardContent className="pt-5">
                 <p className="text-foreground italic text-center leading-relaxed">
                   "{project.message}"
@@ -206,7 +206,7 @@ export default function ProjectPreview() {
           transition={{ delay: 0.2 }}
           className="grid grid-cols-2 gap-4 mb-6"
         >
-          <Card className="border-[#106D9A]/20">
+          <Card className="border-[#C9A36A]/20">
             <CardContent className="pt-5 text-center">
               <div className="w-10 h-10 mx-auto mb-2 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
                 <Video className="w-5 h-5 text-green-600 dark:text-green-400" />
@@ -216,7 +216,7 @@ export default function ProjectPreview() {
             </CardContent>
           </Card>
           
-          <Card className="border-[#106D9A]/20">
+          <Card className="border-[#C9A36A]/20">
             <CardContent className="pt-5 text-center">
               <div className="w-10 h-10 mx-auto mb-2 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
                 <Users className="w-5 h-5 text-blue-600 dark:text-blue-400" />
@@ -259,7 +259,7 @@ export default function ProjectPreview() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
           >
-            <Card className="mb-6 border-[#106D9A]/20">
+            <Card className="mb-6 border-[#C9A36A]/20">
               <CardContent className="pt-5">
                 <button
                   onClick={() => setShowContributors(!showContributors)}
@@ -267,7 +267,7 @@ export default function ProjectPreview() {
                   data-testid="button-toggle-contributors"
                 >
                   <div className="flex items-center gap-2">
-                    <Users className="w-5 h-5 text-[#106D9A]" />
+                    <Users className="w-5 h-5 text-[#C9A36A]" />
                     <h3 className="font-semibold text-foreground">Contributors</h3>
                   </div>
                   <div className="flex items-center gap-2">
@@ -335,11 +335,11 @@ export default function ProjectPreview() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.35 }}
           >
-            <Card className="mb-6 border-[#106D9A]/20">
+            <Card className="mb-6 border-[#C9A36A]/20">
               <CardContent className="pt-5">
                 <div className="flex items-center gap-2 mb-4">
                   {hasSubmitted ? (
-                    <Play className="w-5 h-5 text-[#106D9A]" />
+                    <Play className="w-5 h-5 text-[#C9A36A]" />
                   ) : (
                     <Lock className="w-5 h-5 text-muted-foreground" />
                   )}
@@ -389,7 +389,7 @@ export default function ProjectPreview() {
             <Link href={`/c/${token}`}>
               <Button 
                 size="lg" 
-                className="w-full h-14 rounded-xl bg-[#106D9A] hover:bg-[#106D9A]/90 text-white font-semibold"
+                className="w-full h-14 rounded-xl bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white font-semibold"
                 data-testid="button-add-video"
               >
                 <Video className="w-5 h-5 mr-2" />
@@ -411,9 +411,9 @@ export default function ProjectPreview() {
             transition={{ delay: 0.4 }}
             className="text-center"
           >
-            <Card className="border-[#106D9A]/30 bg-[#106D9A]/5">
+            <Card className="border-[#C9A36A]/30 bg-[#C9A36A]/5">
               <CardContent className="pt-6">
-                <Sparkles className="w-8 h-8 mx-auto mb-3 text-[#106D9A]" />
+                <Sparkles className="w-8 h-8 mx-auto mb-3 text-[#C9A36A]" />
                 <h3 className="font-semibold text-foreground mb-2">Thank you for contributing!</h3>
                 <p className="text-sm text-muted-foreground">
                   Your heartfelt message will be part of a beautiful video gift 

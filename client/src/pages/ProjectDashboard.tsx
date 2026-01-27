@@ -99,7 +99,7 @@ function SortableVideoCard({ sub, index, theme, onDelete }: SortableVideoCardPro
     <Card 
       ref={setNodeRef}
       style={style}
-      className={`overflow-hidden ${theme.cardBg} dark:bg-card border-border/40 transition-colors duration-300 ${isDragging ? 'shadow-lg ring-2 ring-[#106D9A]' : ''}`}
+      className={`overflow-hidden ${theme.cardBg} dark:bg-card border-border/40 transition-colors duration-300 ${isDragging ? 'shadow-lg ring-2 ring-[#C9A36A]' : ''}`}
       data-testid={`submission-${sub.id}`}
     >
       <div className="p-3 flex items-center justify-between gap-3">
@@ -773,7 +773,7 @@ export default function ProjectDashboard() {
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
         >
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#106D9A] flex items-center justify-center">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A] flex items-center justify-center">
             <Heart className="w-8 h-8 text-white animate-pulse" />
           </div>
           <p className="text-muted-foreground">Loading your project...</p>
@@ -821,7 +821,7 @@ export default function ProjectDashboard() {
               <div className="flex items-center gap-1.5 text-xs" data-testid="save-status">
                 {saveStatus === "saving" && (
                   <>
-                    <Loader2 className="w-3 h-3 animate-spin text-[#106D9A]" />
+                    <Loader2 className="w-3 h-3 animate-spin text-[#C9A36A]" />
                     <span className="text-muted-foreground">Saving...</span>
                   </>
                 )}
@@ -849,9 +849,9 @@ export default function ProjectDashboard() {
             {isAuthenticated && user ? (
               <div className="flex items-center gap-2">
                 <Link href="/my-projects" data-testid="link-my-projects">
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#106D9A]/10 border border-[#106D9A]/30 cursor-pointer hover:bg-[#106D9A]/20 transition-colors">
-                    <User className="w-4 h-4 text-[#106D9A]" />
-                    <span className="text-sm font-medium text-[#106D9A]" data-testid="text-user-name">
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#C9A36A]/10 border border-[#C9A36A]/30 cursor-pointer hover:bg-[#C9A36A]/20 transition-colors">
+                    <User className="w-4 h-4 text-[#C9A36A]" />
+                    <span className="text-sm font-medium text-[#C9A36A]" data-testid="text-user-name">
                       {user.fullName || "User"}
                     </span>
                   </div>
@@ -869,7 +869,7 @@ export default function ProjectDashboard() {
               <Button
                 size="sm"
                 variant="outline"
-                className="border-[#106D9A] text-[#106D9A]"
+                className="border-[#C9A36A] text-[#C9A36A]"
                 onClick={() => setLocation(`/login?redirect=/p/${id}`)}
                 data-testid="button-sign-in"
               >
@@ -882,7 +882,7 @@ export default function ProjectDashboard() {
       </header>
       {/* Floating Action Tab - Right Side */}
       <div className="fixed right-0 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col items-center">
-        <div className="bg-[#106D9A]/90 backdrop-blur-sm rounded-l-xl shadow-xl py-3 px-2 space-y-1">
+        <div className="bg-[#C9A36A]/90 backdrop-blur-sm rounded-l-xl shadow-xl py-3 px-2 space-y-1">
           <button
             onClick={() => requireAuth(() => setTextBlastOpen(true))}
             className="flex flex-col items-center justify-center w-full p-2 rounded-lg hover:bg-white/20 transition-colors text-white"
@@ -1391,7 +1391,7 @@ export default function ProjectDashboard() {
             {(() => {
               const isReady = project.message && project.promptQuestions && project.promptQuestions.length > 0;
               return (
-                <div className={`p-4 rounded-xl transition-all order-8 lg:order-none ${isReady ? 'bg-[#106D9A] shadow-lg' : 'bg-muted/20 border border-border/40'}`}>
+                <div className={`p-4 rounded-xl transition-all order-8 lg:order-none ${isReady ? 'bg-[#C9A36A] shadow-lg' : 'bg-muted/20 border border-border/40'}`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isReady ? 'bg-white/20' : 'bg-muted'}`}>
@@ -1408,7 +1408,7 @@ export default function ProjectDashboard() {
                     </div>
                     <Button 
                       size="default" 
-                      className={isReady ? 'bg-white text-[#106D9A] hover:bg-white/90 font-semibold' : ''}
+                      className={isReady ? 'bg-white text-[#C9A36A] hover:bg-white/90 font-semibold' : ''}
                       variant={isReady ? 'default' : 'outline'}
                       onClick={handleOpenInvite}
                       data-testid="button-copy-link"
@@ -1563,13 +1563,13 @@ export default function ProjectDashboard() {
             {/* Package Selection - Right below preview */}
             <div className="order-4 lg:order-none">
             {submissionCount > 0 && (
-              <Card className={`border-2 shadow-lg transition-all ${readyToFinalize ? 'border-[#106D9A] bg-[#106D9A]/5' : 'border-[#106D9A] bg-gradient-to-br from-[#106D9A]/10 to-[#106D9A]/5'}`}>
+              <Card className={`border-2 shadow-lg transition-all ${readyToFinalize ? 'border-[#C9A36A] bg-[#C9A36A]/5' : 'border-[#C9A36A] bg-gradient-to-br from-[#C9A36A]/10 to-[#C9A36A]/5'}`}>
                 <CardContent className="pt-6 space-y-4">
                   {/* Organization Credits UI */}
                   {project?.organizationId && orgQuota && (orgQuota.remainingVideos > 0 || orgQuota.remainingKeepsakes > 0) ? (
                     <>
-                      <div className="flex items-center gap-3 mb-2 p-3 bg-[#106D9A]/10 rounded-lg">
-                        <Package className="w-6 h-6 text-[#106D9A]" />
+                      <div className="flex items-center gap-3 mb-2 p-3 bg-[#C9A36A]/10 rounded-lg">
+                        <Package className="w-6 h-6 text-[#C9A36A]" />
                         <div>
                           <span className="font-semibold text-lg text-[#0B0B0B] dark:text-foreground">Finalize with Organization Credits</span>
                           <p className="text-sm text-muted-foreground">Use your organization's prepaid credits</p>
@@ -1579,11 +1579,11 @@ export default function ProjectDashboard() {
                       {/* Credit Balance Display */}
                       <div className="flex gap-4 p-3 bg-muted/50 rounded-lg">
                         <div className="flex-1 text-center">
-                          <p className="text-2xl font-bold text-[#106D9A]">{orgQuota.remainingVideos}</p>
+                          <p className="text-2xl font-bold text-[#C9A36A]">{orgQuota.remainingVideos}</p>
                           <p className="text-xs text-muted-foreground">Video Credits</p>
                         </div>
                         <div className="flex-1 text-center border-l">
-                          <p className="text-2xl font-bold text-[#106D9A]">{orgQuota.remainingKeepsakes}</p>
+                          <p className="text-2xl font-bold text-[#C9A36A]">{orgQuota.remainingKeepsakes}</p>
                           <p className="text-xs text-muted-foreground">Keepsake Credits</p>
                         </div>
                       </div>
@@ -1622,35 +1622,35 @@ export default function ProjectDashboard() {
                         {selectedPackage === "card" && (
                           <>
                             <p className="flex items-center gap-2">
-                              <Check className="w-4 h-4 text-[#106D9A]" />
+                              <Check className="w-4 h-4 text-[#C9A36A]" />
                               Includes Pro Edit (captions & music)
                             </p>
                             <p className="flex items-center gap-2">
-                              <Check className="w-4 h-4 text-[#106D9A]" />
+                              <Check className="w-4 h-4 text-[#C9A36A]" />
                               1080p embedded screen
                             </p>
                             <p className="flex items-center gap-2">
-                              <Check className="w-4 h-4 text-[#106D9A]" />
+                              <Check className="w-4 h-4 text-[#C9A36A]" />
                               Free shipping included
                             </p>
                           </>
                         )}
                         {selectedPackage === "pro" && (
                           <p className="flex items-center gap-2">
-                            <Check className="w-4 h-4 text-[#106D9A]" />
+                            <Check className="w-4 h-4 text-[#C9A36A]" />
                             Professional captions & background music
                           </p>
                         )}
                         {selectedPackage === "standard" && (
                           <p className="flex items-center gap-2">
-                            <Check className="w-4 h-4 text-[#106D9A]" />
+                            <Check className="w-4 h-4 text-[#C9A36A]" />
                             Digital download ready to share
                           </p>
                         )}
                       </div>
 
                       <Button 
-                        className="w-full bg-[#106D9A] hover:bg-[#106D9A]/90 text-white rounded-lg h-10 text-sm"
+                        className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-10 text-sm"
                         onClick={() => {
                           const packageTier = selectedPackage === "card" ? "video_card" : selectedPackage;
                           finalizeWithCredits.mutate(packageTier);
@@ -1674,21 +1674,21 @@ export default function ProjectDashboard() {
                     <>
                       {/* Standard Payment UI */}
                       <div 
-                        className="flex items-center gap-3 mb-2 p-3 bg-[#106D9A]/10 rounded-lg cursor-pointer hover:bg-[#106D9A]/20 transition-colors"
+                        className="flex items-center gap-3 mb-2 p-3 bg-[#C9A36A]/10 rounded-lg cursor-pointer hover:bg-[#C9A36A]/20 transition-colors"
                         onClick={() => setReadyToFinalize(!readyToFinalize)}
                       >
                         <Checkbox 
                           id="ready-to-finalize"
                           checked={readyToFinalize}
                           onCheckedChange={(checked) => setReadyToFinalize(checked === true)}
-                          className="border-[#106D9A] data-[state=checked]:bg-[#106D9A] data-[state=checked]:border-[#106D9A] h-5 w-5"
+                          className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A] h-5 w-5"
                           data-testid="checkbox-ready-to-finalize"
                         />
                         <label 
                           htmlFor="ready-to-finalize" 
                           className="flex items-center gap-2 cursor-pointer flex-1"
                         >
-                          <Package className="w-6 h-6 text-[#106D9A]" />
+                          <Package className="w-6 h-6 text-[#C9A36A]" />
                           <div>
                             <span className="font-semibold text-lg text-[#0B0B0B] dark:text-foreground">Ready to finalize your video?</span>
                             <p className="text-sm text-muted-foreground">Check this box to see package options</p>
@@ -1730,35 +1730,35 @@ export default function ProjectDashboard() {
                             {selectedPackage === "card" && (
                               <>
                                 <p className="flex items-center gap-2">
-                                  <Check className="w-4 h-4 text-[#106D9A]" />
+                                  <Check className="w-4 h-4 text-[#C9A36A]" />
                                   Includes Pro Edit (captions & music)
                                 </p>
                                 <p className="flex items-center gap-2">
-                                  <Check className="w-4 h-4 text-[#106D9A]" />
+                                  <Check className="w-4 h-4 text-[#C9A36A]" />
                                   1080p embedded screen
                                 </p>
                                 <p className="flex items-center gap-2">
-                                  <Check className="w-4 h-4 text-[#106D9A]" />
+                                  <Check className="w-4 h-4 text-[#C9A36A]" />
                                   Free shipping included
                                 </p>
                               </>
                             )}
                             {selectedPackage === "pro" && (
                               <p className="flex items-center gap-2">
-                                <Check className="w-4 h-4 text-[#106D9A]" />
+                                <Check className="w-4 h-4 text-[#C9A36A]" />
                                 Professional captions & background music
                               </p>
                             )}
                             {selectedPackage === "standard" && (
                               <p className="flex items-center gap-2">
-                                <Check className="w-4 h-4 text-[#106D9A]" />
+                                <Check className="w-4 h-4 text-[#C9A36A]" />
                                 Digital download ready to share
                               </p>
                             )}
                           </div>
 
                           <Button 
-                            className="w-full bg-[#106D9A] hover:bg-[#106D9A]/90 text-white rounded-lg h-10 text-sm"
+                            className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-10 text-sm"
                             onClick={() => requireAuth(() => {
                               const packageTier = selectedPackage === "card" ? "video_card" : selectedPackage;
                               setLocation(`/checkout/${id}/${packageTier}`);
@@ -1790,7 +1790,7 @@ export default function ProjectDashboard() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-[#106D9A]" />
+              <CreditCard className="w-5 h-5 text-[#C9A36A]" />
               Order Keepsake Card
             </DialogTitle>
             <DialogDescription>
@@ -1875,7 +1875,7 @@ export default function ProjectDashboard() {
             <div className="pt-2 border-t">
               <div className="flex justify-between items-center">
                 <span className="text-sm text-muted-foreground">Total</span>
-                <span className="text-xl font-semibold text-[#106D9A]">$100</span>
+                <span className="text-xl font-semibold text-[#C9A36A]">$100</span>
               </div>
               <p className="text-xs text-muted-foreground mt-1">Includes free shipping</p>
             </div>
@@ -1885,7 +1885,7 @@ export default function ProjectDashboard() {
               Cancel
             </Button>
             <Button 
-              className="bg-[#106D9A] hover:bg-[#106D9A]/90 text-white"
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
               disabled={cardOrderSubmitting || !cardOrderShipping.name || !cardOrderShipping.address1 || !cardOrderShipping.city || !cardOrderShipping.state || !cardOrderShipping.zip}
               onClick={() => {
                 setCardOrderSubmitting(true);
@@ -2036,7 +2036,7 @@ export default function ProjectDashboard() {
               <p className="text-xs text-muted-foreground">Changes save automatically</p>
               <button
                 type="button"
-                className="text-xs text-[#106D9A] hover:underline"
+                className="text-xs text-[#C9A36A] hover:underline"
                 onClick={() => {
                   const defaultMsg = getDefaultWhyMessage(project?.recipientFullName || 'the recipient', project?.occasionType || 'special occasion');
                   setEditMessageValue(defaultMsg);
@@ -2102,8 +2102,8 @@ export default function ProjectDashboard() {
                   key={prompt}
                   className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
                     selectedPrompts.includes(prompt) 
-                      ? 'border-[#106D9A] bg-[#106D9A]/10' 
-                      : 'border-border hover:border-[#106D9A]/50'
+                      ? 'border-[#C9A36A] bg-[#C9A36A]/10' 
+                      : 'border-border hover:border-[#C9A36A]/50'
                   }`}
                   onClick={() => {
                     if (selectedPrompts.includes(prompt)) {
@@ -2132,7 +2132,7 @@ export default function ProjectDashboard() {
               {selectedPrompts.filter(p => !PREDEFINED_PROMPTS.includes(p)).map((prompt) => (
                 <div 
                   key={prompt}
-                  className="flex items-center gap-3 p-3 rounded-lg border-2 border-[#106D9A] bg-[#106D9A]/10 cursor-pointer transition-all"
+                  className="flex items-center gap-3 p-3 rounded-lg border-2 border-[#C9A36A] bg-[#C9A36A]/10 cursor-pointer transition-all"
                   onClick={() => setSelectedPrompts(selectedPrompts.filter(p => p !== prompt))}
                   data-testid={`prompt-option-custom-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
                 >
@@ -2181,7 +2181,7 @@ export default function ProjectDashboard() {
               </div>
             </div>
             {selectedPrompts.length > 0 && (
-              <p className="text-sm text-[#106D9A] mt-3 font-medium">
+              <p className="text-sm text-[#C9A36A] mt-3 font-medium">
                 {selectedPrompts.length} prompt{selectedPrompts.length !== 1 ? 's' : ''} selected
               </p>
             )}
@@ -2208,7 +2208,7 @@ export default function ProjectDashboard() {
                   toast({ title: "Failed to save prompts", variant: "destructive" });
                 }
               }}
-              className="bg-[#106D9A] hover:bg-[#106D9A]/90 text-white"
+              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
               data-testid="button-save-prompts"
             >
               Save Prompts
@@ -2230,7 +2230,7 @@ export default function ProjectDashboard() {
             <div className="space-y-3">
               <div className="p-4 bg-muted/30 rounded-lg border">
                 <div className="flex items-center gap-3 mb-3">
-                  <Phone className="w-5 h-5 text-[#106D9A]" />
+                  <Phone className="w-5 h-5 text-[#C9A36A]" />
                   <span className="font-medium">SMS Notifications</span>
                 </div>
                 <p className="text-sm text-muted-foreground">
@@ -2474,7 +2474,7 @@ export default function ProjectDashboard() {
                       <button
                         type="button"
                         onClick={() => setAuthUsePassword(!authUsePassword)}
-                        className="text-xs text-[#106D9A] hover:underline"
+                        className="text-xs text-[#C9A36A] hover:underline"
                         data-testid="button-auth-toggle-method"
                       >
                         {authUsePassword ? "Use SMS instead" : "Use password instead"}
@@ -2511,7 +2511,7 @@ export default function ProjectDashboard() {
                   <p className="text-destructive text-sm">{authError}</p>
                 )}
                 <Button
-                  className="w-full bg-[#106D9A] hover:bg-[#106D9A]/90 text-white"
+                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
                   disabled={authSubmitting || !authName.trim() || !authPhone.trim() || (authUsePassword && authPassword.length < 6)}
                   onClick={async () => {
                     setAuthSubmitting(true);
@@ -2603,7 +2603,7 @@ export default function ProjectDashboard() {
                   <p className="text-destructive text-sm">{authError}</p>
                 )}
                 <Button
-                  className="w-full bg-[#106D9A] hover:bg-[#106D9A]/90 text-white"
+                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
                   disabled={authSubmitting || authCode.length !== 6}
                   onClick={async () => {
                     setAuthSubmitting(true);
