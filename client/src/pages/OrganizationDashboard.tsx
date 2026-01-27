@@ -307,14 +307,14 @@ export default function OrganizationDashboard() {
                           <img 
                             src={logoPreview || org.logoUrl || ""} 
                             alt="Logo preview" 
-                            className="w-16 h-16 rounded-lg object-cover border"
+                            className="w-12 h-12 rounded-lg object-cover border"
                           />
                         ) : (
                           <div 
-                            className="w-16 h-16 rounded-lg flex items-center justify-center border-2 border-dashed"
+                            className="w-12 h-12 rounded-lg flex items-center justify-center border-2 border-dashed"
                             style={{ borderColor: org.primaryColor }}
                           >
-                            <ImageIcon className="w-6 h-6 text-muted-foreground" />
+                            <ImageIcon className="w-5 h-5 text-muted-foreground" />
                           </div>
                         )}
                         <div className="flex-1">
