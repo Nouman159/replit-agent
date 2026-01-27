@@ -13,7 +13,9 @@ import {
   Mail, Trash2, Upload, ImageIcon, Package, CreditCard, AlertTriangle, Copy, Check
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import { format } from "date-fns";
+import { format, startOfDay } from "date-fns";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Dialog,
   DialogContent,
@@ -453,11 +455,32 @@ export default function OrganizationDashboard() {
                   </div>
                   <div>
                     <Label>Deadline</Label>
-                    <Input 
-                      type="date"
-                      value={newProject.deliveryDeadline}
-                      onChange={(e) => setNewProject({ ...newProject, deliveryDeadline: e.target.value })}
-                    />
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="w-full justify-start text-left font-normal"
+                          data-testid="button-deadline-picker"
+                        >
+                          <Calendar className="mr-2 h-4 w-4" />
+                          {newProject.deliveryDeadline 
+                            ? format(new Date(newProject.deliveryDeadline), "PPP")
+                            : "Pick a date"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <CalendarComponent
+                          mode="single"
+                          selected={newProject.deliveryDeadline ? new Date(newProject.deliveryDeadline) : undefined}
+                          onSelect={(date) => setNewProject({ 
+                            ...newProject, 
+                            deliveryDeadline: date ? format(date, "yyyy-MM-dd") : "" 
+                          })}
+                          disabled={(date) => date < startOfDay(new Date())}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
                   <div>
                     <Label>Message to Contributors</Label>
