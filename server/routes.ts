@@ -18,7 +18,7 @@ import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_inte
 import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue, startEmailReminderJobs } from "./jobs";
-import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail } from "./email";
+import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail } from "./email";
 import { generateSubtitlesForCompilation } from "./services/transcription";
 import multer from "multer";
 import path from "path";
@@ -212,6 +212,21 @@ export async function registerRoutes(
             await storage.claimDraftProject(session.draftProjectId, profile.id);
             claimedProjectId = session.draftProjectId;
             console.log(`[Auth] Claimed draft project ${session.draftProjectId} for user ${profile.id}`);
+            
+            // Send welcome email with project link (only if user has real email)
+            if (profile.email && !profile.email.endsWith('@phone.local')) {
+              const projectToken = await storage.getProjectToken(session.draftProjectId);
+              if (projectToken) {
+                sendWelcomeEmail({
+                  toEmail: profile.email,
+                  toName: profile.fullName,
+                  projectId: draftProject.id,
+                  projectToken,
+                  recipientName: draftProject.recipientFullName,
+                  occasionType: draftProject.occasionType,
+                }).catch(err => console.error('[Email] Failed to send welcome email:', err));
+              }
+            }
           }
           delete session.draftProjectId;
         }
@@ -289,6 +304,21 @@ export async function registerRoutes(
             await storage.claimDraftProject(session.draftProjectId, profile.id);
             claimedProjectId = session.draftProjectId;
             console.log(`[Auth] Claimed draft project ${session.draftProjectId} for user ${profile.id}`);
+            
+            // Send welcome email with project link (only if user has real email)
+            if (profile.email && !profile.email.endsWith('@phone.local')) {
+              const projectToken = await storage.getProjectToken(session.draftProjectId);
+              if (projectToken) {
+                sendWelcomeEmail({
+                  toEmail: profile.email,
+                  toName: profile.fullName,
+                  projectId: draftProject.id,
+                  projectToken,
+                  recipientName: draftProject.recipientFullName,
+                  occasionType: draftProject.occasionType,
+                }).catch(err => console.error('[Email] Failed to send welcome email:', err));
+              }
+            }
           }
           delete session.draftProjectId;
         }
@@ -379,6 +409,21 @@ export async function registerRoutes(
           await storage.claimDraftProject(session.draftProjectId, profile.id);
           claimedProjectId = session.draftProjectId;
           console.log(`[Auth] Claimed draft project ${session.draftProjectId} for user ${profile.id}`);
+          
+          // Send welcome email with project link (only if user has real email)
+          if (profile.email && !profile.email.endsWith('@phone.local')) {
+            const projectToken = await storage.getProjectToken(session.draftProjectId);
+            if (projectToken) {
+              sendWelcomeEmail({
+                toEmail: profile.email,
+                toName: profile.fullName,
+                projectId: draftProject.id,
+                projectToken,
+                recipientName: draftProject.recipientFullName,
+                occasionType: draftProject.occasionType,
+              }).catch(err => console.error('[Email] Failed to send welcome email:', err));
+            }
+          }
         }
         // Clear draft project ID from session
         delete session.draftProjectId;

@@ -429,6 +429,66 @@ export async function sendCompletionEmail(params: {
   }
 }
 
+// Send welcome email after signup with project link
+export async function sendWelcomeEmail(params: {
+  toEmail: string;
+  toName?: string;
+  projectId: string;
+  projectToken: string;
+  recipientName: string;
+  occasionType: string;
+}) {
+  try {
+    const { client, fromEmail } = await getUncachableResendClient();
+    
+    const greeting = params.toName ? `Welcome, ${params.toName}!` : 'Welcome to 103Legacy!';
+    const projectUrl = `https://103legacy.com/project/${params.projectId}`;
+    const shareUrl = `https://103legacy.com/contribute/${params.projectToken}`;
+    
+    const content = `
+      <h2 style="color: #1a1a1a; margin-bottom: 20px;">${greeting}</h2>
+      <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
+        Thank you for creating an account! Your video gift project for <strong>${params.recipientName}</strong> is ready.
+      </p>
+      <div style="background-color: #f9fafb; border-radius: 8px; padding: 20px; margin: 20px 0;">
+        <p style="color: #1a1a1a; font-size: 14px; margin: 0 0 8px 0;"><strong>Occasion:</strong> ${params.occasionType}</p>
+        <p style="color: #1a1a1a; font-size: 14px; margin: 0;"><strong>Recipient:</strong> ${params.recipientName}</p>
+      </div>
+      <h3 style="color: #1a1a1a; margin-top: 30px;">Next Steps:</h3>
+      <ol style="color: #4a4a4a; font-size: 16px; line-height: 1.8; padding-left: 20px;">
+        <li>Manage your project from the dashboard</li>
+        <li>Share the invite link with friends and family</li>
+        <li>Watch the video messages come in!</li>
+      </ol>
+      <div style="margin: 30px 0; text-align: center;">
+        <a href="${projectUrl}" style="background-color: #C9A36A; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
+          View Your Project
+        </a>
+      </div>
+      <div style="background-color: #fef3c7; border-radius: 8px; padding: 16px; margin: 20px 0;">
+        <p style="color: #92400e; font-size: 14px; margin: 0 0 8px 0;"><strong>Share this link with contributors:</strong></p>
+        <p style="color: #92400e; font-size: 14px; margin: 0; word-break: break-all;">${shareUrl}</p>
+      </div>
+      <p style="color: #6b7280; font-size: 14px;">
+        If you have any questions, just reply to this email. We're here to help!
+      </p>
+    `;
+    
+    await client.emails.send({
+      from: 'onboarding@resend.dev',
+      to: params.toEmail,
+      subject: `Your video gift project for ${params.recipientName} is ready!`,
+      html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', '#')
+    });
+    
+    console.log(`Welcome email sent to: ${params.toEmail}`);
+    return true;
+  } catch (error) {
+    console.error('Failed to send welcome email:', error);
+    return false;
+  }
+}
+
 // Bulk send contributor invites
 export async function sendBulkContributorInvites(params: {
   emails: Array<{ email: string; name?: string }>;
