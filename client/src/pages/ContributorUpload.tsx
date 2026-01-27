@@ -723,22 +723,6 @@ export default function ContributorUpload() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
               >
-                {/* Logo - Organization logo or 103Legacy logo */}
-                <div className="flex justify-center mb-2">
-                  {organization?.logoUrl ? (
-                    <img 
-                      src={organization.logoUrl} 
-                      alt={organization.name}
-                      className="h-6 w-auto object-contain"
-                    />
-                  ) : (
-                    <img 
-                      src={legacyLogo} 
-                      alt="103Legacy"
-                      className="h-6 w-auto object-contain"
-                    />
-                  )}
-                </div>
                 <h1 className="text-xl font-bold text-foreground" data-testid="text-recipient-name">
                   For {project.recipientFullName}'s {project.occasionType}
                 </h1>
