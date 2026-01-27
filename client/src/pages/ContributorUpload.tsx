@@ -1311,18 +1311,6 @@ export default function ContributorUpload() {
                 <p className="text-sm text-red-500 font-medium mt-1">Videos may not save without this form completed</p>
               </div>
 
-              {/* Video gallery tease */}
-              <div className="bg-gradient-to-r from-[#C9A36A]/10 to-[#C9A36A]/5 rounded-xl p-4 border border-[#C9A36A]/20">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#C9A36A]/20 flex items-center justify-center flex-shrink-0">
-                    <Users className="w-5 h-5 text-[#C9A36A]" />
-                  </div>
-                  <p className="text-sm text-foreground">
-                    <span className="font-medium">Want to see what others recorded?</span> Complete the form below to view all submissions!
-                  </p>
-                </div>
-              </div>
-
               {videoPreview && projectData?.useValentineTemplate && trimStartMs !== null && (
                 <div className="bg-gradient-to-r from-pink-50 to-red-50 dark:from-pink-950/30 dark:to-red-950/30 rounded-xl border-2 border-pink-400/50 p-4">
                   <div className="flex items-center gap-3 mb-2">
@@ -1411,6 +1399,18 @@ export default function ContributorUpload() {
                   <RotateCcw className="h-5 w-5 mr-2" />
                   Redo
                 </Button>
+              </div>
+
+              {/* Video gallery tease */}
+              <div className="bg-gradient-to-r from-[#C9A36A]/10 to-[#C9A36A]/5 rounded-xl p-4 border border-[#C9A36A]/20">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-[#C9A36A]/20 flex items-center justify-center flex-shrink-0">
+                    <Users className="w-5 h-5 text-[#C9A36A]" />
+                  </div>
+                  <p className="text-sm text-foreground">
+                    <span className="font-medium">Want to see what others recorded?</span> Complete the form below to view all submissions!
+                  </p>
+                </div>
               </div>
             </motion.div>
           )}
