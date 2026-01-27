@@ -16,6 +16,7 @@ import { buildUrl } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { VideoTrimmer } from "@/components/VideoTrimmer";
+import { RecordingFrameOverlay } from "@/components/RecordingFrameOverlay";
 import { loadFaceMeshModel, extractFaceRegions, applyBeautyFilter, drawFaceDebug } from "@/lib/faceMesh";
 import type { FaceLandmarksDetector } from '@tensorflow-models/face-landmarks-detection';
 
@@ -938,6 +939,9 @@ export default function ContributorUpload() {
                 className={`absolute inset-0 w-full h-full object-cover ${beautyFilterEnabled && faceModelLoaded ? '' : 'invisible'}`}
                 style={{ transform: "scaleX(-1)" }}
               />
+              
+              {/* Recording frame overlay - transparent center with dark surround and corner brackets */}
+              <RecordingFrameOverlay className="z-[5]" />
               
               {/* Top overlay with back button, timer, and beauty filter toggle */}
               <div className="relative z-10 flex items-center justify-between px-4 pt-4">
