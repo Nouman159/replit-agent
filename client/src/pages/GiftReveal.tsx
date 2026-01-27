@@ -116,7 +116,7 @@ export default function GiftReveal() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#08AAF4]" />
       </div>
     );
   }
@@ -139,7 +139,7 @@ export default function GiftReveal() {
   if (!giftData.compiledVideoUrl) {
     return (
       <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] flex flex-col items-center justify-center p-4">
-        <Heart className="w-12 h-12 mb-4 text-[#C9A36A]" />
+        <Heart className="w-12 h-12 mb-4 text-[#08AAF4]" />
         <h2 className="text-xl font-semibold mb-2 text-center">Gift is Being Prepared</h2>
         <p className="text-muted-foreground text-center mb-6">
           The video for {giftData.recipientName} is still being compiled. Check back soon!
@@ -177,7 +177,7 @@ export default function GiftReveal() {
               <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
                 <Link href="/">
                   <div className="flex items-center gap-2 cursor-pointer">
-                    <div className="w-8 h-8 rounded-full bg-[#C9A36A] flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-full bg-[#08AAF4] flex items-center justify-center">
                       <Heart className="w-4 h-4 text-white fill-white" />
                     </div>
                     <span className="text-xl font-semibold tracking-tight text-[#0B0B0B] dark:text-[#F7F3ED]">
@@ -199,7 +199,7 @@ export default function GiftReveal() {
                 <h1 className="text-3xl sm:text-4xl font-serif font-bold text-[#0B0B0B] dark:text-[#F7F3ED]">
                   {giftData.recipientName}
                 </h1>
-                <p className="text-[#C9A36A] font-medium mt-1">{giftData.occasionType}</p>
+                <p className="text-[#08AAF4] font-medium mt-1">{giftData.occasionType}</p>
               </motion.div>
 
               <motion.div
@@ -254,7 +254,7 @@ export default function GiftReveal() {
                 >
                   <Button
                     onClick={handleDownload}
-                    className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+                    className="bg-[#08AAF4] hover:bg-[#08AAF4]/90 text-white"
                     data-testid="button-download-gift"
                   >
                     <Download className="w-4 h-4 mr-2" />
@@ -263,7 +263,7 @@ export default function GiftReveal() {
                   <Button
                     onClick={handleShare}
                     variant="outline"
-                    className="border-[#C9A36A] text-[#C9A36A] hover:bg-[#C9A36A]/10"
+                    className="border-[#08AAF4] text-[#08AAF4] hover:bg-[#08AAF4]/10"
                     data-testid="button-share-gift"
                   >
                     <Share2 className="w-4 h-4 mr-2" />

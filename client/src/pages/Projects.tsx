@@ -14,7 +14,7 @@ export default function Projects() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#08AAF4]" />
       </div>
     );
   }
@@ -60,7 +60,7 @@ export default function Projects() {
                       </div>
                     </div>
                     <Link href={`/p/${project.id}`}>
-                      <Button size="sm" className="bg-[#C9A36A] hover:bg-[#B8925A] text-white">
+                      <Button size="sm" className="bg-[#08AAF4] hover:bg-[#0799D9] text-white">
                         <Video className="w-4 h-4 mr-1" />
                         Open
                         <ArrowRight className="w-4 h-4 ml-1" />
@@ -76,7 +76,7 @@ export default function Projects() {
             <CardContent className="p-8 text-center">
               <p className="text-gray-600 dark:text-gray-400 mb-4">No projects found</p>
               <Link href="/create">
-                <Button className="bg-[#C9A36A] hover:bg-[#B8925A] text-white">
+                <Button className="bg-[#08AAF4] hover:bg-[#0799D9] text-white">
                   Create Your First Project
                 </Button>
               </Link>

@@ -102,7 +102,7 @@ export default function PublicProjectDashboard() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-amber-50 via-white to-orange-50 dark:from-background dark:via-background dark:to-background">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-[#C9A36A] border-t-transparent rounded-full animate-spin" />
+          <div className="w-12 h-12 border-4 border-[#08AAF4] border-t-transparent rounded-full animate-spin" />
           <p className="text-muted-foreground">Loading project...</p>
         </div>
       </div>
@@ -120,7 +120,7 @@ export default function PublicProjectDashboard() {
               This project may have been removed or the link is invalid.
             </p>
             <Link href="/">
-              <Button className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white">
+              <Button className="bg-[#08AAF4] hover:bg-[#08AAF4]/90 text-white">
                 Go Home
               </Button>
             </Link>
@@ -150,8 +150,8 @@ export default function PublicProjectDashboard() {
       <header className="sticky top-0 z-30 border-b bg-white/80 dark:bg-background/80 backdrop-blur-lg">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
-            <Heart className="w-5 h-5 text-[#C9A36A]" />
-            <span className="font-semibold text-[#C9A36A]">103Legacy</span>
+            <Heart className="w-5 h-5 text-[#08AAF4]" />
+            <span className="font-semibold text-[#08AAF4]">103Legacy</span>
           </Link>
           <div className="flex items-center gap-2">
             <Badge 
@@ -300,7 +300,7 @@ export default function PublicProjectDashboard() {
                 <Link href={`/c/${token}`}>
                   <Button 
                     size="lg" 
-                    className="w-full h-14 rounded-xl bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white font-semibold"
+                    className="w-full h-14 rounded-xl bg-[#08AAF4] hover:bg-[#08AAF4]/90 text-white font-semibold"
                     data-testid="button-add-video"
                   >
                     <Video className="w-5 h-5 mr-2" />

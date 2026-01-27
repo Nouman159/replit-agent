@@ -121,7 +121,7 @@ export default function MyProjects() {
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
         >
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A] flex items-center justify-center">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#08AAF4] flex items-center justify-center">
             <Heart className="w-8 h-8 text-white animate-pulse" />
           </div>
           <p className="text-gray-600 dark:text-gray-400">Loading your projects...</p>
@@ -137,7 +137,7 @@ export default function MyProjects() {
   return (
     <div className="min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B]">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-[#F7F3ED]/95 dark:bg-[#0B0B0B]/95 backdrop-blur-md border-b border-[#C9A36A]/20">
+      <header className="sticky top-0 z-50 bg-[#F7F3ED]/95 dark:bg-[#0B0B0B]/95 backdrop-blur-md border-b border-[#08AAF4]/20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <Link href="/">
             <span className="text-xl font-semibold tracking-tight text-[#0B0B0B] dark:text-[#F7F3ED] cursor-pointer" data-testid="logo-header">
@@ -147,9 +147,9 @@ export default function MyProjects() {
           
           {user && (
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#C9A36A]/10 border border-[#C9A36A]/30">
-                <User className="w-4 h-4 text-[#C9A36A]" />
-                <span className="text-sm font-medium text-[#C9A36A]" data-testid="text-user-name">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#08AAF4]/10 border border-[#08AAF4]/30">
+                <User className="w-4 h-4 text-[#08AAF4]" />
+                <span className="text-sm font-medium text-[#08AAF4]" data-testid="text-user-name">
                   {user.fullName || "User"}
                 </span>
               </div>
@@ -186,7 +186,7 @@ export default function MyProjects() {
             </div>
             <Link href="/create">
               <Button 
-                className="bg-[#C9A36A] hover:bg-[#B8925A] text-white shadow-lg"
+                className="bg-[#08AAF4] hover:bg-[#0799D9] text-white shadow-lg"
                 data-testid="button-create-new"
               >
                 <Plus className="w-4 h-4 mr-2" />
@@ -205,14 +205,14 @@ export default function MyProjects() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.05 }}
                 >
-                  <Card className="bg-white dark:bg-[#1a1a1a] border-[#C9A36A]/20 hover-elevate cursor-pointer group">
+                  <Card className="bg-white dark:bg-[#1a1a1a] border-[#08AAF4]/20 hover-elevate cursor-pointer group">
                     <Link href={`/p/${project.id}`}>
                       <CardContent className="p-5">
                         <div className="flex items-center justify-between gap-4">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-full bg-[#C9A36A]/10 flex items-center justify-center flex-shrink-0">
-                                <Heart className="w-5 h-5 text-[#C9A36A]" />
+                              <div className="w-10 h-10 rounded-full bg-[#08AAF4]/10 flex items-center justify-center flex-shrink-0">
+                                <Heart className="w-5 h-5 text-[#08AAF4]" />
                               </div>
                               <div className="min-w-0">
                                 <h3 className="font-semibold text-[#0B0B0B] dark:text-[#F7F3ED] truncate" data-testid={`text-project-name-${project.id}`}>
@@ -221,7 +221,7 @@ export default function MyProjects() {
                                 <div className="flex items-center gap-3 mt-1 text-sm text-gray-500 dark:text-gray-400">
                                   <Badge 
                                     variant="outline" 
-                                    className="text-xs bg-[#C9A36A]/10 text-[#C9A36A] border-[#C9A36A]/30"
+                                    className="text-xs bg-[#08AAF4]/10 text-[#08AAF4] border-[#08AAF4]/30"
                                     data-testid={`badge-status-${project.id}`}
                                   >
                                     {(project.status && statusLabels[project.status]) || project.status || "Collecting"}
@@ -243,7 +243,7 @@ export default function MyProjects() {
                             </Button>
                             <Button 
                               size="sm" 
-                              className="bg-[#C9A36A] hover:bg-[#B8925A] text-white opacity-80 group-hover:opacity-100 transition-opacity"
+                              className="bg-[#08AAF4] hover:bg-[#0799D9] text-white opacity-80 group-hover:opacity-100 transition-opacity"
                               data-testid={`button-open-${project.id}`}
                             >
                               <Video className="w-4 h-4 mr-1" />
@@ -259,10 +259,10 @@ export default function MyProjects() {
               ))}
             </div>
           ) : (
-            <Card className="bg-white dark:bg-[#1a1a1a] border-[#C9A36A]/20">
+            <Card className="bg-white dark:bg-[#1a1a1a] border-[#08AAF4]/20">
               <CardContent className="p-12 text-center">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A]/10 flex items-center justify-center">
-                  <Video className="w-8 h-8 text-[#C9A36A]" />
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#08AAF4]/10 flex items-center justify-center">
+                  <Video className="w-8 h-8 text-[#08AAF4]" />
                 </div>
                 <h3 className="text-lg font-semibold text-[#0B0B0B] dark:text-[#F7F3ED] mb-2">
                   No projects yet
@@ -271,7 +271,7 @@ export default function MyProjects() {
                   Create your first video gift project to get started
                 </p>
                 <Link href="/create">
-                  <Button className="bg-[#C9A36A] hover:bg-[#B8925A] text-white" data-testid="button-create-first">
+                  <Button className="bg-[#08AAF4] hover:bg-[#0799D9] text-white" data-testid="button-create-first">
                     <Plus className="w-4 h-4 mr-2" />
                     Create Your First Project
                   </Button>
@@ -289,7 +289,7 @@ export default function MyProjects() {
           >
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-[#C9A36A]" />
+                <Building2 className="w-5 h-5 text-[#08AAF4]" />
                 <h2 className="text-xl font-semibold text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="text-organizations-title">
                   Organizations
                 </h2>
@@ -315,7 +315,7 @@ export default function MyProjects() {
                     transition={{ delay: index * 0.05 }}
                   >
                     <Link href={`/org/${org.slug}`}>
-                      <Card className="bg-white dark:bg-[#1a1a1a] border-[#C9A36A]/20 hover-elevate cursor-pointer">
+                      <Card className="bg-white dark:bg-[#1a1a1a] border-[#08AAF4]/20 hover-elevate cursor-pointer">
                         <CardContent className="p-5">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -347,7 +347,7 @@ export default function MyProjects() {
                 ))}
               </div>
             ) : (
-              <Card className="bg-white dark:bg-[#1a1a1a] border-[#C9A36A]/20">
+              <Card className="bg-white dark:bg-[#1a1a1a] border-[#08AAF4]/20">
                 <CardContent className="py-8 text-center">
                   <Building2 className="w-12 h-12 mx-auto mb-4 text-gray-300 dark:text-gray-600" />
                   <h3 className="font-medium text-[#0B0B0B] dark:text-[#F7F3ED] mb-2">No organizations yet</h3>
@@ -356,7 +356,7 @@ export default function MyProjects() {
                   </p>
                   <Button 
                     onClick={() => setShowCreateOrgDialog(true)}
-                    className="bg-[#C9A36A] hover:bg-[#B8925A] text-white"
+                    className="bg-[#08AAF4] hover:bg-[#0799D9] text-white"
                     data-testid="button-create-first-org"
                   >
                     <Plus className="w-4 h-4 mr-2" />
@@ -375,19 +375,19 @@ export default function MyProjects() {
             className="mt-12"
           >
             <div className="flex items-center gap-2 mb-6">
-              <Settings className="w-5 h-5 text-[#C9A36A]" />
+              <Settings className="w-5 h-5 text-[#08AAF4]" />
               <h2 className="text-xl font-semibold text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="text-account-settings">
                 Account Settings
               </h2>
             </div>
             
-            <Card className="bg-white dark:bg-[#1a1a1a] border-[#C9A36A]/20">
+            <Card className="bg-white dark:bg-[#1a1a1a] border-[#08AAF4]/20">
               <CardContent className="p-6">
                 <div className="space-y-6">
                   {/* User Info */}
                   <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-full bg-[#C9A36A]/10 flex items-center justify-center">
-                      <User className="w-8 h-8 text-[#C9A36A]" />
+                    <div className="w-16 h-16 rounded-full bg-[#08AAF4]/10 flex items-center justify-center">
+                      <User className="w-8 h-8 text-[#08AAF4]" />
                     </div>
                     <div>
                       <h3 className="text-lg font-semibold text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="text-settings-name">
@@ -398,7 +398,7 @@ export default function MyProjects() {
                   </div>
 
                   {user?.phone && (
-                    <div className="border-t border-[#C9A36A]/10 pt-6 space-y-4">
+                    <div className="border-t border-[#08AAF4]/10 pt-6 space-y-4">
                       <div className="flex items-center gap-3">
                         <Phone className="w-5 h-5 text-gray-400" />
                         <div>
@@ -412,7 +412,7 @@ export default function MyProjects() {
                   )}
 
                   {/* Logout Button */}
-                  <div className="border-t border-[#C9A36A]/10 pt-6">
+                  <div className="border-t border-[#08AAF4]/10 pt-6">
                     <Button
                       variant="outline"
                       className="text-red-500 border-red-200 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30"
@@ -521,7 +521,7 @@ export default function MyProjects() {
             <Button
               onClick={() => createOrgMutation.mutate({ name: newOrgName, slug: newOrgSlug })}
               disabled={createOrgMutation.isPending || !newOrgName || !newOrgSlug}
-              className="bg-[#C9A36A] hover:bg-[#B8925A] text-white"
+              className="bg-[#08AAF4] hover:bg-[#0799D9] text-white"
               data-testid="button-confirm-create-org"
             >
               {createOrgMutation.isPending ? (

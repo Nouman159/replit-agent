@@ -1223,7 +1223,7 @@ export default function ContributorUpload() {
                   </Button>
                   <Button
                     size="lg"
-                    className="flex-1 h-14 rounded-xl bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+                    className="flex-1 h-14 rounded-xl bg-[#08AAF4] hover:bg-[#08AAF4]/90 text-white"
                     onClick={() => {
                       // Check if Valentine template - go to trim, otherwise start upload
                       if (projectData?.useValentineTemplate) {
@@ -1300,7 +1300,7 @@ export default function ContributorUpload() {
             >
               {/* Header with urgency messaging */}
               <div className="text-center">
-                <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-[#C9A36A] flex items-center justify-center">
+                <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-[#08AAF4] flex items-center justify-center">
                   <CheckCircle className="h-7 w-7 text-white" />
                 </div>
                 <h2 className="text-xl font-bold">Fill Out To Save</h2>
@@ -1308,10 +1308,10 @@ export default function ContributorUpload() {
               </div>
 
               {/* Video gallery tease */}
-              <div className="bg-gradient-to-r from-[#C9A36A]/10 to-[#C9A36A]/5 rounded-xl p-4 border border-[#C9A36A]/20">
+              <div className="bg-gradient-to-r from-[#08AAF4]/10 to-[#08AAF4]/5 rounded-xl p-4 border border-[#08AAF4]/20">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#C9A36A]/20 flex items-center justify-center flex-shrink-0">
-                    <Users className="w-5 h-5 text-[#C9A36A]" />
+                  <div className="w-10 h-10 rounded-full bg-[#08AAF4]/20 flex items-center justify-center flex-shrink-0">
+                    <Users className="w-5 h-5 text-[#08AAF4]" />
                   </div>
                   <p className="text-sm text-foreground">
                     <span className="font-medium">Want to see what others recorded?</span> Complete the form below to view all submissions!
@@ -1368,7 +1368,7 @@ export default function ContributorUpload() {
                     />
                   </div>
                   <p className="text-xs text-muted-foreground mt-2 flex items-start gap-1.5">
-                    <span className="text-[#C9A36A]">*</span>
+                    <span className="text-[#08AAF4]">*</span>
                     Your number will not be used for any marketing purposes ever. We will only contact you if there is an issue with your submission.
                   </p>
                 </div>
@@ -1396,7 +1396,7 @@ export default function ContributorUpload() {
                 <Button 
                   variant="outline" 
                   size="lg"
-                  className="h-14 px-6 rounded-xl border-2 border-[#C9A36A] text-[#C9A36A] hover:bg-[#C9A36A]/10"
+                  className="h-14 px-6 rounded-xl border-2 border-[#08AAF4] text-[#08AAF4] hover:bg-[#08AAF4]/10"
                   onClick={() => {
                     setVideoFile(null);
                     setVideoPreview(null);
@@ -1420,14 +1420,14 @@ export default function ContributorUpload() {
             >
               {/* Project Card Header */}
               <motion.div 
-                className="bg-gradient-to-br from-[#C9A36A]/20 to-[#C9A36A]/5 rounded-2xl p-6 mb-6 border border-[#C9A36A]/30"
+                className="bg-gradient-to-br from-[#08AAF4]/20 to-[#08AAF4]/5 rounded-2xl p-6 mb-6 border border-[#08AAF4]/30"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
               >
                 <div className="text-center">
                   <motion.div 
-                    className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A] flex items-center justify-center"
+                    className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#08AAF4] flex items-center justify-center"
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                     transition={{ type: "spring", delay: 0.3 }}
@@ -1488,12 +1488,12 @@ export default function ContributorUpload() {
 
               {/* Thank you message */}
               <motion.div 
-                className="bg-[#C9A36A]/5 rounded-xl p-5 text-center border border-[#C9A36A]/20"
+                className="bg-[#08AAF4]/5 rounded-xl p-5 text-center border border-[#08AAF4]/20"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.6 }}
               >
-                <Sparkles className="w-6 h-6 mx-auto mb-3 text-[#C9A36A]" />
+                <Sparkles className="w-6 h-6 mx-auto mb-3 text-[#08AAF4]" />
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   Your heartfelt message will be part of a beautiful video gift that {project.recipientFullName} will treasure forever.
                 </p>
@@ -1508,7 +1508,7 @@ export default function ContributorUpload() {
         <DialogContent className="max-w-md mx-4">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <HelpCircle className="w-5 h-5 text-[#C9A36A]" />
+              <HelpCircle className="w-5 h-5 text-[#08AAF4]" />
               Frequently Asked Questions
             </DialogTitle>
           </DialogHeader>
@@ -1526,7 +1526,7 @@ export default function ContributorUpload() {
               </p>
             </div>
             <Button 
-              className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+              className="w-full bg-[#08AAF4] hover:bg-[#08AAF4]/90 text-white"
               onClick={() => setShowFaqDialog(false)}
             >
               Got it!

@@ -196,7 +196,7 @@ export async function sendContributorInvite(params: {
       </p>
       ${deadlineText}
       <div style="margin: 30px 0; text-align: center;">
-        <a href="${params.contributeUrl}" style="background-color: #C9A36A; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
+        <a href="${params.contributeUrl}" style="background-color: #08AAF4; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
           Record Your Message
         </a>
       </div>
@@ -239,7 +239,7 @@ export async function sendSubmissionNotification(params: {
     const actionText = params.hasAlreadySubmitted 
       ? `<p style="color: #6b7280; font-size: 14px; text-align: center;">You've already submitted your video - thanks!</p>`
       : `<div style="margin: 30px 0; text-align: center;">
-          <a href="${params.contributeUrl}" style="background-color: #C9A36A; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
+          <a href="${params.contributeUrl}" style="background-color: #08AAF4; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
             Add Your Message Too
           </a>
         </div>`;
@@ -289,7 +289,7 @@ export async function sendDeadlineReminder(params: {
     }
     
     const greeting = params.toName ? `Hi ${params.toName}!` : 'Hi there!';
-    const urgencyColor = params.hoursRemaining <= 24 ? '#dc2626' : params.hoursRemaining <= 48 ? '#ea580c' : '#C9A36A';
+    const urgencyColor = params.hoursRemaining <= 24 ? '#dc2626' : params.hoursRemaining <= 48 ? '#ea580c' : '#08AAF4';
     const timeText = params.hoursRemaining <= 24 
       ? 'less than 24 hours' 
       : params.hoursRemaining <= 48 
@@ -405,7 +405,7 @@ export async function sendCompletionEmail(params: {
         Watch the final compilation below:
       </p>
       <div style="margin: 30px 0; text-align: center;">
-        <a href="${params.videoUrl}" style="background-color: #C9A36A; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
+        <a href="${params.videoUrl}" style="background-color: #08AAF4; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
           Watch the Final Video
         </a>
       </div>
@@ -461,7 +461,7 @@ export async function sendWelcomeEmail(params: {
         <li>Watch the video messages come in!</li>
       </ol>
       <div style="margin: 30px 0; text-align: center;">
-        <a href="${projectUrl}" style="background-color: #C9A36A; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
+        <a href="${projectUrl}" style="background-color: #08AAF4; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
           View Your Project
         </a>
       </div>

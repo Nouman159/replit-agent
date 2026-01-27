@@ -284,8 +284,8 @@ export default function CreateProject() {
                                   onClick={() => field.onChange(occasion)}
                                   className={`p-3 rounded-xl border-2 text-sm font-medium transition-all ${
                                     field.value === occasion
-                                      ? "border-[#C9A36A] bg-[#C9A36A]/10 text-[#C9A36A]"
-                                      : "border-border hover:border-[#C9A36A]/50"
+                                      ? "border-[#08AAF4] bg-[#08AAF4]/10 text-[#08AAF4]"
+                                      : "border-border hover:border-[#08AAF4]/50"
                                   }`}
                                   data-testid={`button-occasion-${occasion.toLowerCase().replace(/[^a-z]/g, '-')}`}
                                 >

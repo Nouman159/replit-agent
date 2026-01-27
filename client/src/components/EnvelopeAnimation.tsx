@@ -64,14 +64,14 @@ export function EnvelopeAnimation({ recipientName, occasionType, onComplete }: E
               style={{ backfaceVisibility: "hidden" }}
             >
               <div className="absolute inset-0 bg-[#F5F0E8] rounded-lg shadow-xl border border-[#D4C4A8]">
-                <div className="absolute top-4 right-4 w-12 h-10 bg-[#E8DFD3] rounded border border-[#C9A36A]/30 flex items-center justify-center">
-                  <div className="text-[8px] text-[#C9A36A] font-bold">STAMP</div>
+                <div className="absolute top-4 right-4 w-12 h-10 bg-[#E8DFD3] rounded border border-[#08AAF4]/30 flex items-center justify-center">
+                  <div className="text-[8px] text-[#08AAF4] font-bold">STAMP</div>
                 </div>
                 <div className="absolute bottom-4 left-4 text-[#B8A080] font-light tracking-widest text-sm">
                   AIR MAIL
                 </div>
                 <div className="absolute bottom-4 right-4 flex items-center gap-1">
-                  <div className="w-8 h-5 bg-[#C9A36A] rounded-full flex items-center justify-center">
+                  <div className="w-8 h-5 bg-[#08AAF4] rounded-full flex items-center justify-center">
                     <Heart className="w-3 h-3 text-white fill-white" />
                   </div>
                 </div>
@@ -109,7 +109,7 @@ export function EnvelopeAnimation({ recipientName, occasionType, onComplete }: E
                     <path 
                       d="M0,0 L170,100 L340,0" 
                       fill="none"
-                      stroke="#C9A36A"
+                      stroke="#08AAF4"
                       strokeWidth="0.5"
                       opacity="0.3"
                     />
@@ -158,14 +158,14 @@ export function EnvelopeAnimation({ recipientName, occasionType, onComplete }: E
             }}
             transition={{ duration: 0.4 }}
           >
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A]/10 flex items-center justify-center">
-              <Heart className="w-8 h-8 text-[#C9A36A] fill-[#C9A36A]" />
+            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#08AAF4]/10 flex items-center justify-center">
+              <Heart className="w-8 h-8 text-[#08AAF4] fill-[#08AAF4]" />
             </div>
             <p className="text-sm text-[#8B7355] mb-1">A special gift for</p>
             <h2 className="text-2xl font-serif font-bold text-[#0B0B0B] mb-2">
               {recipientName}
             </h2>
-            <p className="text-sm text-[#C9A36A] font-medium">
+            <p className="text-sm text-[#08AAF4] font-medium">
               {occasionType}
             </p>
           </motion.div>

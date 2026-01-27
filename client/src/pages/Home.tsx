@@ -141,7 +141,7 @@ export default function Home() {
       <header className="fixed top-0 left-0 right-0 z-50 bg-[#F7F3ED]/95 dark:bg-[#0B0B0B]/95 backdrop-blur-md border-b border-[#0B0B0B]/5 dark:border-[#F7F3ED]/5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#C9A36A] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-[#08AAF4] flex items-center justify-center">
               <Heart className="w-4 h-4 text-white fill-white" />
             </div>
             <span className="text-xl font-semibold tracking-tight text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="logo-header">
@@ -161,7 +161,7 @@ export default function Home() {
             <Link href="/create">
               <Button 
                 size="sm"
-                className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-full px-5"
+                className="bg-[#08AAF4] hover:bg-[#08AAF4]/90 text-white rounded-full px-5"
                 data-testid="button-start-header"
               >
                 Start Free
@@ -203,16 +203,16 @@ export default function Home() {
                 {["S", "M", "J", "D"].map((initial, i) => (
                   <div 
                     key={i}
-                    className="w-10 h-10 rounded-full bg-[#C9A36A]/20 border-2 border-[#F7F3ED] dark:border-[#0B0B0B] flex items-center justify-center"
+                    className="w-10 h-10 rounded-full bg-[#08AAF4]/20 border-2 border-[#F7F3ED] dark:border-[#0B0B0B] flex items-center justify-center"
                   >
-                    <span className="text-sm font-semibold text-[#C9A36A]">{initial}</span>
+                    <span className="text-sm font-semibold text-[#08AAF4]">{initial}</span>
                   </div>
                 ))}
               </div>
               <div>
                 <div className="flex gap-0.5">
                   {[1,2,3,4,5].map(i => (
-                    <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
+                    <Star key={i} className="w-4 h-4 text-[#08AAF4] fill-[#08AAF4]" />
                   ))}
                 </div>
                 <p className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 mt-0.5">
@@ -254,12 +254,12 @@ export default function Home() {
               >
                 {/* Connection line */}
                 {i < 2 && (
-                  <div className="hidden md:block absolute top-10 left-[60%] w-[80%] h-[2px] bg-gradient-to-r from-[#C9A36A]/40 to-[#C9A36A]/10" />
+                  <div className="hidden md:block absolute top-10 left-[60%] w-[80%] h-[2px] bg-gradient-to-r from-[#08AAF4]/40 to-[#08AAF4]/10" />
                 )}
                 
-                <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-[#C9A36A]/10 flex items-center justify-center relative">
-                  <item.icon className="w-8 h-8 text-[#C9A36A]" />
-                  <div className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-[#C9A36A] flex items-center justify-center">
+                <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-[#08AAF4]/10 flex items-center justify-center relative">
+                  <item.icon className="w-8 h-8 text-[#08AAF4]" />
+                  <div className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-[#08AAF4] flex items-center justify-center">
                     <span className="text-sm font-bold text-white">{item.step}</span>
                   </div>
                 </div>
@@ -278,7 +278,7 @@ export default function Home() {
             <Link href="/create">
               <Button 
                 size="lg" 
-                className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white h-14 px-10 text-base font-semibold rounded-full"
+                className="bg-[#08AAF4] hover:bg-[#08AAF4]/90 text-white h-14 px-10 text-base font-semibold rounded-full"
                 data-testid="button-start-creating"
               >
                 Start Creating — It's Free
@@ -309,7 +309,7 @@ export default function Home() {
             {testimonials.map((item, i) => (
               <motion.div
                 key={i}
-                className="bg-white dark:bg-[#1a1a1a] rounded-2xl p-6 md:p-8 border border-[#C9A36A]/10"
+                className="bg-white dark:bg-[#1a1a1a] rounded-2xl p-6 md:p-8 border border-[#08AAF4]/10"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
@@ -318,19 +318,19 @@ export default function Home() {
               >
                 <div className="flex gap-1 mb-4">
                   {[1,2,3,4,5].map(j => (
-                    <Star key={j} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
+                    <Star key={j} className="w-4 h-4 text-[#08AAF4] fill-[#08AAF4]" />
                   ))}
                 </div>
                 <p className="text-[#0B0B0B] dark:text-[#F7F3ED] mb-6 leading-relaxed">
                   "{item.quote}"
                 </p>
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#C9A36A] flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-full bg-[#08AAF4] flex items-center justify-center">
                     <span className="text-sm font-semibold text-white">{item.avatar}</span>
                   </div>
                   <div>
                     <p className="font-semibold text-sm text-[#0B0B0B] dark:text-[#F7F3ED]">{item.author}</p>
-                    <p className="text-xs text-[#C9A36A]">{item.occasion}</p>
+                    <p className="text-xs text-[#08AAF4]">{item.occasion}</p>
                   </div>
                 </div>
               </motion.div>
@@ -365,7 +365,7 @@ export default function Home() {
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.08 }}
               >
-                <div className="w-12 h-12 rounded-xl bg-[#C9A36A] flex items-center justify-center mb-4">
+                <div className="w-12 h-12 rounded-xl bg-[#08AAF4] flex items-center justify-center mb-4">
                   <item.icon className="w-6 h-6 text-white" />
                 </div>
                 <h3 className="font-semibold mb-2 text-[#0B0B0B] dark:text-[#F7F3ED]">{item.title}</h3>
@@ -415,7 +415,7 @@ export default function Home() {
                   "Basic transitions"
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm text-[#0B0B0B]/80 dark:text-[#F7F3ED]/80">
-                    <Check className="w-4 h-4 text-[#C9A36A] flex-shrink-0 mt-0.5" />
+                    <Check className="w-4 h-4 text-[#08AAF4] flex-shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -434,13 +434,13 @@ export default function Home() {
 
             {/* Pro Edit */}
             <motion.div
-              className="bg-white dark:bg-[#1a1a1a] rounded-3xl p-6 border-2 border-[#C9A36A] relative"
+              className="bg-white dark:bg-[#1a1a1a] rounded-3xl p-6 border-2 border-[#08AAF4] relative"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: 0.1 }}
             >
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#C9A36A] text-white text-xs font-bold px-3 py-1 rounded-full">
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#08AAF4] text-white text-xs font-bold px-3 py-1 rounded-full">
                 POPULAR
               </div>
               <div className="mb-4">
@@ -459,7 +459,7 @@ export default function Home() {
                   "Color correction"
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm text-[#0B0B0B]/80 dark:text-[#F7F3ED]/80">
-                    <Check className="w-4 h-4 text-[#C9A36A] flex-shrink-0 mt-0.5" />
+                    <Check className="w-4 h-4 text-[#08AAF4] flex-shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -467,7 +467,7 @@ export default function Home() {
               <Link href="/create" className="block">
                 <Button 
                   size="lg" 
-                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white h-12 font-semibold rounded-full"
+                  className="w-full bg-[#08AAF4] hover:bg-[#08AAF4]/90 text-white h-12 font-semibold rounded-full"
                   data-testid="button-start-pro"
                 >
                   Start Free
@@ -499,7 +499,7 @@ export default function Home() {
                   "Ships to your door"
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm text-[#F7F3ED]/80 dark:text-[#0B0B0B]/80">
-                    <Check className="w-4 h-4 text-[#C9A36A] flex-shrink-0 mt-0.5" />
+                    <Check className="w-4 h-4 text-[#08AAF4] flex-shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -558,9 +558,9 @@ export default function Home() {
                 >
                   <span className="font-semibold text-[#0B0B0B] dark:text-[#F7F3ED] pr-4">{item.q}</span>
                   {expandedFaq === i ? (
-                    <ChevronUp className="w-5 h-5 text-[#C9A36A] flex-shrink-0" />
+                    <ChevronUp className="w-5 h-5 text-[#08AAF4] flex-shrink-0" />
                   ) : (
-                    <ChevronDown className="w-5 h-5 text-[#C9A36A] flex-shrink-0" />
+                    <ChevronDown className="w-5 h-5 text-[#08AAF4] flex-shrink-0" />
                   )}
                 </button>
                 <AnimatePresence>
@@ -583,7 +583,7 @@ export default function Home() {
         </div>
       </section>
       {/* Final CTA */}
-      <section className="py-20 bg-gradient-to-br from-[#C9A36A] to-[#a88a54]">
+      <section className="py-20 bg-gradient-to-br from-[#08AAF4] to-[#a88a54]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -600,7 +600,7 @@ export default function Home() {
             <Link href="/create">
               <Button 
                 size="lg" 
-                className="bg-white text-[#C9A36A] hover:bg-white/90 h-14 px-10 text-base font-semibold rounded-full"
+                className="bg-white text-[#08AAF4] hover:bg-white/90 h-14 px-10 text-base font-semibold rounded-full"
                 data-testid="button-final-cta"
               >
                 Create Your Gift — Free
@@ -615,13 +615,13 @@ export default function Home() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row justify-between items-center gap-6">
             <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-[#C9A36A] flex items-center justify-center">
+              <div className="w-6 h-6 rounded-full bg-[#08AAF4] flex items-center justify-center">
                 <Heart className="w-3 h-3 text-white fill-white" />
               </div>
               <span className="font-semibold text-[#F7F3ED] dark:text-[#0B0B0B]" data-testid="text-footer-logo">103Legacy</span>
             </div>
             <div className="flex items-center gap-6 text-sm text-[#F7F3ED]/60 dark:text-[#0B0B0B]/60">
-              <a href="mailto:support@103legacy.com" className="hover:text-[#C9A36A] transition-colors" data-testid="link-email-support">
+              <a href="mailto:support@103legacy.com" className="hover:text-[#08AAF4] transition-colors" data-testid="link-email-support">
                 support@103legacy.com
               </a>
               <span data-testid="text-footer-copyright">&copy; {new Date().getFullYear()} 103Legacy</span>

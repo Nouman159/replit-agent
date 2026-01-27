@@ -133,7 +133,7 @@ export default function CustomerReactionsSection() {
     return (
       <section className="py-16 px-4">
         <div className="max-w-6xl mx-auto text-center">
-          <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A] mx-auto" />
+          <Loader2 className="w-8 h-8 animate-spin text-[#08AAF4] mx-auto" />
         </div>
       </section>
     );
@@ -212,7 +212,7 @@ export default function CustomerReactionsSection() {
                         
                         {video.videoUrl && (
                           <div className="absolute inset-0 flex items-center justify-center">
-                            <div className="w-14 h-14 rounded-full bg-[#C9A36A] flex items-center justify-center shadow-lg transition-transform duration-200 group-hover:scale-110">
+                            <div className="w-14 h-14 rounded-full bg-[#08AAF4] flex items-center justify-center shadow-lg transition-transform duration-200 group-hover:scale-110">
                               <Play className="w-6 h-6 text-white fill-white ml-1" />
                             </div>
                           </div>

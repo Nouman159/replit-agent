@@ -92,7 +92,7 @@ const OrganizationDashboard = lazy(() => import("@/pages/OrganizationDashboard")
 function PageLoader() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F7F3ED] dark:bg-[#0B0B0B]">
-      <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A]" />
+      <Loader2 className="w-8 h-8 animate-spin text-[#08AAF4]" />
     </div>
   );
 }
