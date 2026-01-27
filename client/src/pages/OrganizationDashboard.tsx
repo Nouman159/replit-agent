@@ -478,6 +478,7 @@ export default function OrganizationDashboard() {
                           })}
                           disabled={(date) => date < startOfDay(new Date())}
                           initialFocus
+                          className="text-sm scale-90 origin-top-left"
                         />
                       </PopoverContent>
                     </Popover>
