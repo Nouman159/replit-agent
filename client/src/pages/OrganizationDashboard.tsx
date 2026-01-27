@@ -459,13 +459,16 @@ export default function OrganizationDashboard() {
                       <PopoverTrigger asChild>
                         <Button
                           variant="outline"
-                          className="w-full justify-start text-left font-normal"
+                          size="sm"
+                          className="w-full justify-start text-left font-normal h-9"
                           data-testid="button-deadline-picker"
                         >
-                          <Calendar className="mr-2 h-4 w-4" />
-                          {newProject.deliveryDeadline 
-                            ? format(new Date(newProject.deliveryDeadline), "PPP")
-                            : "Pick a date"}
+                          <Calendar className="mr-2 h-4 w-4 shrink-0" />
+                          <span className="truncate">
+                            {newProject.deliveryDeadline 
+                              ? format(new Date(newProject.deliveryDeadline), "PPP")
+                              : "Pick a date"}
+                          </span>
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
