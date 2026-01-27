@@ -7,79 +7,98 @@ interface RecordingFrameOverlayProps {
 export function RecordingFrameOverlay({ className = "" }: RecordingFrameOverlayProps) {
   const maskId = useId().replace(/:/g, '-');
   
-  const frameLeft = 6;
-  const frameTop = 20;
-  const frameWidth = 88;
-  const frameHeight = 60;
-  const cornerLength = 12;
-  const cornerRadius = 2;
-  
   return (
-    <div className={`absolute inset-0 pointer-events-none ${className}`}>
-      <svg 
-        className="w-full h-full" 
-        viewBox="0 0 100 177.78" 
-        preserveAspectRatio="xMidYMid slice"
+    <div className={`absolute inset-0 pointer-events-none flex items-center justify-center ${className}`}>
+      {/* Dark overlay with transparent center cutout */}
+      <div className="absolute inset-0">
+        <svg className="w-full h-full" preserveAspectRatio="none">
+          <defs>
+            <mask id={`frameMask-${maskId}`}>
+              <rect x="0" y="0" width="100%" height="100%" fill="white" />
+              <rect 
+                x="12%" 
+                y="22%" 
+                width="76%" 
+                height="45%" 
+                rx="12" 
+                ry="12" 
+                fill="black" 
+              />
+            </mask>
+          </defs>
+          <rect 
+            x="0" 
+            y="0" 
+            width="100%" 
+            height="100%" 
+            fill="rgba(0,0,0,0.15)" 
+            mask={`url(#frameMask-${maskId})`} 
+          />
+        </svg>
+      </div>
+      
+      {/* Corner brackets positioned to match the cutout */}
+      <div 
+        className="absolute"
+        style={{
+          left: '12%',
+          right: '12%',
+          top: '22%',
+          height: '45%'
+        }}
       >
-        <defs>
-          <mask id={`frameMask-${maskId}`}>
-            <rect x="0" y="0" width="100" height="177.78" fill="white" />
-            <rect 
-              x={frameLeft} 
-              y={frameTop} 
-              width={frameWidth} 
-              height={frameHeight} 
-              rx={cornerRadius} 
-              ry={cornerRadius} 
-              fill="black" 
-            />
-          </mask>
-        </defs>
-        <rect 
-          x="0" 
-          y="0" 
-          width="100" 
-          height="177.78" 
-          fill="rgba(0,0,0,0.15)" 
-          mask={`url(#frameMask-${maskId})`} 
-        />
-        
         {/* Top-left corner */}
-        <path 
-          d={`M ${frameLeft} ${frameTop + cornerLength} L ${frameLeft} ${frameTop + cornerRadius} Q ${frameLeft} ${frameTop} ${frameLeft + cornerRadius} ${frameTop} L ${frameLeft + cornerLength} ${frameTop}`}
-          stroke="white" 
-          strokeWidth="0.8" 
-          fill="none"
-          strokeLinecap="round"
-        />
+        <div className="absolute top-0 left-0 w-10 h-10 sm:w-14 sm:h-14">
+          <svg className="w-full h-full" viewBox="0 0 40 40" fill="none">
+            <path 
+              d="M2 36 L2 6 Q2 2 6 2 L36 2" 
+              stroke="white" 
+              strokeWidth="3" 
+              strokeLinecap="round"
+              fill="none"
+            />
+          </svg>
+        </div>
         
         {/* Top-right corner */}
-        <path 
-          d={`M ${frameLeft + frameWidth - cornerLength} ${frameTop} L ${frameLeft + frameWidth - cornerRadius} ${frameTop} Q ${frameLeft + frameWidth} ${frameTop} ${frameLeft + frameWidth} ${frameTop + cornerRadius} L ${frameLeft + frameWidth} ${frameTop + cornerLength}`}
-          stroke="white" 
-          strokeWidth="0.8" 
-          fill="none"
-          strokeLinecap="round"
-        />
+        <div className="absolute top-0 right-0 w-10 h-10 sm:w-14 sm:h-14">
+          <svg className="w-full h-full" viewBox="0 0 40 40" fill="none">
+            <path 
+              d="M4 2 L34 2 Q38 2 38 6 L38 36" 
+              stroke="white" 
+              strokeWidth="3" 
+              strokeLinecap="round"
+              fill="none"
+            />
+          </svg>
+        </div>
         
         {/* Bottom-left corner */}
-        <path 
-          d={`M ${frameLeft} ${frameTop + frameHeight - cornerLength} L ${frameLeft} ${frameTop + frameHeight - cornerRadius} Q ${frameLeft} ${frameTop + frameHeight} ${frameLeft + cornerRadius} ${frameTop + frameHeight} L ${frameLeft + cornerLength} ${frameTop + frameHeight}`}
-          stroke="white" 
-          strokeWidth="0.8" 
-          fill="none"
-          strokeLinecap="round"
-        />
+        <div className="absolute bottom-0 left-0 w-10 h-10 sm:w-14 sm:h-14">
+          <svg className="w-full h-full" viewBox="0 0 40 40" fill="none">
+            <path 
+              d="M2 4 L2 34 Q2 38 6 38 L36 38" 
+              stroke="white" 
+              strokeWidth="3" 
+              strokeLinecap="round"
+              fill="none"
+            />
+          </svg>
+        </div>
         
         {/* Bottom-right corner */}
-        <path 
-          d={`M ${frameLeft + frameWidth - cornerLength} ${frameTop + frameHeight} L ${frameLeft + frameWidth - cornerRadius} ${frameTop + frameHeight} Q ${frameLeft + frameWidth} ${frameTop + frameHeight} ${frameLeft + frameWidth} ${frameTop + frameHeight - cornerRadius} L ${frameLeft + frameWidth} ${frameTop + frameHeight - cornerLength}`}
-          stroke="white" 
-          strokeWidth="0.8" 
-          fill="none"
-          strokeLinecap="round"
-        />
-      </svg>
+        <div className="absolute bottom-0 right-0 w-10 h-10 sm:w-14 sm:h-14">
+          <svg className="w-full h-full" viewBox="0 0 40 40" fill="none">
+            <path 
+              d="M4 38 L34 38 Q38 38 38 34 L38 4" 
+              stroke="white" 
+              strokeWidth="3" 
+              strokeLinecap="round"
+              fill="none"
+            />
+          </svg>
+        </div>
+      </div>
     </div>
   );
 }
