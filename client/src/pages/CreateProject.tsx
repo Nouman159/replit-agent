@@ -9,12 +9,19 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { Loader2, Calendar as CalendarIcon, ArrowRight, ArrowLeft, Heart, Check, Gift } from "lucide-react";
+import { Loader2, Calendar as CalendarIcon, ArrowRight, ArrowLeft, Heart, Check, Gift, Cake } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
+
+// Helper function to get ordinal suffix (1st, 2nd, 3rd, etc.)
+function getOrdinalSuffix(n: number): string {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return s[(v - 20) % 10] || s[v] || s[0];
+}
 
 const OCCASION_OPTIONS = [
   "Birthday",
@@ -36,12 +43,13 @@ const formSchema = insertProjectSchema.extend({
   ownerEmail: z.string().optional(),
   recipientFullName: z.string().min(2, "Recipient name is required"),
   occasionType: z.string().min(1, "Please select an occasion"),
+  birthdayAge: z.number().optional(),
   occasionDate: z.string().optional(),
   deliveryDeadline: z.string().min(1, "Please select a deadline date"),
   message: z.string().optional(),
 });
 
-type Step = "recipient" | "occasion" | "deadline";
+type Step = "recipient" | "occasion" | "birthday-age" | "deadline";
 
 export default function CreateProject() {
   const [, setLocation] = useLocation();
@@ -63,6 +71,7 @@ export default function CreateProject() {
     defaultValues: {
       recipientFullName: "",
       occasionType: "",
+      birthdayAge: undefined,
       ownerEmail: "",
       occasionDate: "",
       deliveryDeadline: "",
@@ -81,23 +90,40 @@ export default function CreateProject() {
 
   const recipientName = form.watch("recipientFullName");
   const occasionType = form.watch("occasionType");
+  const birthdayAge = form.watch("birthdayAge");
   const deliveryDeadline = form.watch("deliveryDeadline");
 
   const canProceedFromRecipient = recipientName && recipientName.trim().length >= 2;
   const canProceedFromOccasion = occasionType && occasionType.length > 0;
+  const canProceedFromBirthdayAge = birthdayAge && birthdayAge > 0 && birthdayAge <= 150;
   const canSubmit = deliveryDeadline && deliveryDeadline.length > 0;
 
   const nextStep = () => {
     if (step === "recipient" && canProceedFromRecipient) {
       setStep("occasion");
     } else if (step === "occasion" && canProceedFromOccasion) {
+      // If birthday is selected, go to birthday age step first
+      if (occasionType === "Birthday") {
+        setStep("birthday-age");
+      } else {
+        setStep("deadline");
+      }
+    } else if (step === "birthday-age" && canProceedFromBirthdayAge) {
       setStep("deadline");
     }
   };
 
   const prevStep = () => {
     if (step === "occasion") setStep("recipient");
-    if (step === "deadline") setStep("occasion");
+    if (step === "birthday-age") setStep("occasion");
+    if (step === "deadline") {
+      // Go back to birthday age if it was a birthday occasion
+      if (occasionType === "Birthday") {
+        setStep("birthday-age");
+      } else {
+        setStep("occasion");
+      }
+    }
   };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
@@ -128,7 +154,14 @@ export default function CreateProject() {
     }
   }
 
-  const stepNumber = step === "recipient" ? 1 : step === "occasion" ? 2 : 3;
+  // Step numbers: recipient=1, occasion=2, birthday-age=2.5 (shows as 2), deadline=3
+  const getStepNumber = () => {
+    if (step === "recipient") return 1;
+    if (step === "occasion") return 2;
+    if (step === "birthday-age") return 2; // Sub-step of occasion
+    return 3;
+  };
+  const stepNumber = getStepNumber();
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -291,6 +324,80 @@ export default function CreateProject() {
                   </motion.div>
                 )}
 
+                {step === "birthday-age" && (
+                  <motion.div
+                    key="birthday-age"
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    className="space-y-8"
+                  >
+                    <div className="text-center">
+                      {organization?.logoUrl ? (
+                        <img src={organization.logoUrl} alt={organization.name} className="w-16 h-16 mx-auto mb-4 rounded-lg object-cover" />
+                      ) : (
+                        <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
+                          <Cake className="w-8 h-8 text-white" />
+                        </div>
+                      )}
+                      <p className="text-sm text-muted-foreground mb-2">Step 2 of 3</p>
+                      <h1 className="text-3xl sm:text-4xl font-bold">How old is {recipientName} turning?</h1>
+                      <p className="text-muted-foreground mt-2">
+                        This will be shown in the project title
+                      </p>
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="birthdayAge"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              placeholder="Age"
+                              className="h-14 text-lg text-center border-2 rounded-xl"
+                              autoFocus
+                              min={1}
+                              max={150}
+                              value={field.value || ""}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                field.onChange(value ? parseInt(value, 10) : undefined);
+                              }}
+                              data-testid="input-birthday-age"
+                            />
+                          </FormControl>
+                          <FormMessage className="text-center" />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="flex gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="lg"
+                        className="h-14 px-6 rounded-xl"
+                        onClick={prevStep}
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="lg"
+                        className="flex-1 h-14 btn-primary-solid rounded-xl"
+                        disabled={!canProceedFromBirthdayAge}
+                        onClick={nextStep}
+                        data-testid="button-next-birthday-age"
+                      >
+                        Continue
+                        <ArrowRight className="ml-2 w-4 h-4" />
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+
                 {step === "deadline" && (
                   <motion.div
                     key="deadline"
@@ -310,7 +417,7 @@ export default function CreateProject() {
                       <p className="text-sm text-muted-foreground mb-2">Step 3 of 3</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">When do you need it?</h1>
                       <p className="text-muted-foreground mt-2">
-                        {recipientName}'s {occasionType} Gift
+                        {recipientName}'s {occasionType === "Birthday" && birthdayAge ? `${birthdayAge}${getOrdinalSuffix(birthdayAge)} Birthday` : occasionType} Gift
                       </p>
                     </div>
 

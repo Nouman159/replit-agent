@@ -25,6 +25,13 @@ import { format, startOfDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import React, { useState, useCallback, useMemo } from "react";
+
+// Helper function to get ordinal suffix (1st, 2nd, 3rd, etc.)
+function getOrdinalSuffix(n: number): string {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return s[(v - 20) % 10] || s[v] || s[0];
+}
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
   DndContext,
@@ -945,7 +952,9 @@ export default function ProjectDashboard() {
                       : ''
                   }`}
                   data-testid="button-edit-occasion-inline"
-                >{project.occasionType || "Select Occasion"}</span>{" "}
+                >{project.occasionType === "Birthday" && project.birthdayAge 
+                  ? `${project.birthdayAge}${getOrdinalSuffix(project.birthdayAge)} Birthday` 
+                  : (project.occasionType || "Select Occasion")}</span>{" "}
                 <span className={`${theme.textPrimary} dark:text-foreground`}>Gift</span>
               </h1>
               

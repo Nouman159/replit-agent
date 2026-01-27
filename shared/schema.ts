@@ -67,6 +67,7 @@ export const projects = pgTable("projects", {
   organizationId: uuid("organization_id").references(() => organizations.id),
   recipientFullName: text("recipient_full_name").notNull(),
   occasionType: text("occasion_type").notNull(),
+  birthdayAge: integer("birthday_age"),
   occasionDate: date("occasion_date"),
   deliveryDeadline: date("delivery_deadline"),
   message: text("message"),
