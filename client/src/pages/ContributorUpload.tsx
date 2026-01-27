@@ -673,8 +673,28 @@ export default function ContributorUpload() {
   
   const countdown = getCountdown(project.deliveryDeadline);
 
+  // Compute background style based on organization settings
+  const getBackgroundStyle = () => {
+    if (!organization) return {};
+    const bgColor = organization.backgroundColor || '#FFFFFF';
+    if (organization.useGradientBackground) {
+      // Create a subtle gradient from the background color to a slightly lighter version
+      return {
+        background: `linear-gradient(180deg, ${bgColor} 0%, ${bgColor}ee 50%, ${bgColor}dd 100%)`
+      };
+    }
+    return { backgroundColor: bgColor };
+  };
+
+  // Get text color style
+  const textColor = organization?.textColor || '#000000';
+  const accentColor = organization?.primaryColor || '#0066FF';
+
   return (
-    <div className="min-h-screen bg-background">
+    <div 
+      className={`min-h-screen ${!organization ? 'bg-background' : ''}`}
+      style={organization ? getBackgroundStyle() : undefined}
+    >
       <main className="container-width max-w-md py-6 px-4">
         <AnimatePresence mode="wait">
           {step === "intro" && (
@@ -723,10 +743,18 @@ export default function ContributorUpload() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 }}
               >
-                <h1 className="text-xl font-bold text-foreground" data-testid="text-recipient-name">
+                <h1 
+                  className="text-xl font-bold" 
+                  style={organization ? { color: textColor } : undefined}
+                  data-testid="text-recipient-name"
+                >
                   For {project.recipientFullName}'s {project.occasionType}
                 </h1>
-                <p className="text-sm text-muted-foreground" data-testid="text-invited-due">
+                <p 
+                  className="text-sm" 
+                  style={organization ? { color: `${textColor}99` } : undefined}
+                  data-testid="text-invited-due"
+                >
                   {formattedDeadline && `Due ${formattedDeadline}`}
                   {ownerName && formattedDeadline && " · "}
                   {ownerName && `Made by ${ownerName}`}
@@ -736,15 +764,25 @@ export default function ContributorUpload() {
                 {project.expectedContributors && project.expectedContributors > 0 && (
                   <div className="space-y-1.5 pt-2">
                     <div className="flex justify-between items-center text-xs">
-                      <span className="text-muted-foreground">Progress</span>
-                      <span className="font-medium gold-accent" data-testid="text-progress-count">
+                      <span style={organization ? { color: `${textColor}70` } : undefined}>Progress</span>
+                      <span 
+                        className="font-medium" 
+                        style={organization ? { color: accentColor } : undefined}
+                        data-testid="text-progress-count"
+                      >
                         {submissionCount}/{project.expectedContributors} clips
                       </span>
                     </div>
-                    <div className="h-2 bg-muted/30 rounded-full overflow-hidden">
+                    <div 
+                      className="h-2 rounded-full overflow-hidden"
+                      style={organization ? { backgroundColor: `${textColor}15` } : undefined}
+                    >
                       <div 
-                        className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500"
-                        style={{ width: `${Math.min(100, (submissionCount / project.expectedContributors) * 100)}%` }}
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{ 
+                          width: `${Math.min(100, (submissionCount / project.expectedContributors) * 100)}%`,
+                          backgroundColor: organization ? accentColor : undefined
+                        }}
                         data-testid="progress-bar-fill"
                       />
                     </div>
@@ -755,13 +793,20 @@ export default function ContributorUpload() {
 
               {/* Prompt Section */}
               <motion.div 
-                className="bg-muted/40 rounded-xl p-4 border border-border/50"
+                className="rounded-xl p-4 border"
+                style={organization ? { 
+                  backgroundColor: `${textColor}08`,
+                  borderColor: `${textColor}15`
+                } : undefined}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.35 }}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <p className="text-sm uppercase tracking-wide text-muted-foreground font-medium">
+                  <p 
+                    className="text-sm uppercase tracking-wide font-medium"
+                    style={organization ? { color: accentColor } : undefined}
+                  >
                     {hasMultiplePrompts ? "Choose prompt" : "Prompt"}
                   </p>
                   {hasMultiplePrompts && (
@@ -795,7 +840,11 @@ export default function ContributorUpload() {
                   )}
                 </div>
                 
-                <p className="text-foreground leading-relaxed text-2xl font-semibold" data-testid="text-why-message">
+                <p 
+                  className="leading-relaxed text-2xl font-semibold" 
+                  style={organization ? { color: textColor } : undefined}
+                  data-testid="text-why-message"
+                >
                   {currentPrompt}
                 </p>
               </motion.div>
@@ -808,7 +857,11 @@ export default function ContributorUpload() {
           {/* Fixed Bottom Action Buttons - only show in intro step */}
           {step === "intro" && (
             <motion.div 
-              className="fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-sm border-t border-border/50 p-4 pb-6"
+              className="fixed bottom-0 left-0 right-0 z-40 backdrop-blur-sm border-t p-4 pb-6"
+              style={organization ? {
+                backgroundColor: `${organization.backgroundColor || '#FFFFFF'}ee`,
+                borderColor: `${textColor}15`
+              } : undefined}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.45 }}
@@ -817,7 +870,8 @@ export default function ContributorUpload() {
                 {/* FAQ Link */}
                 <button
                   onClick={() => setShowFaqDialog(true)}
-                  className="w-full text-center text-sm text-[#C9A36A] hover:text-[#C9A36A]/80 underline underline-offset-2 flex items-center justify-center gap-1.5 py-2"
+                  className="w-full text-center text-sm underline underline-offset-2 flex items-center justify-center gap-1.5 py-2"
+                  style={organization ? { color: `${textColor}80` } : undefined}
                   data-testid="button-faq"
                 >
                   <HelpCircle className="w-4 h-4" />
@@ -825,9 +879,14 @@ export default function ContributorUpload() {
                 </button>
                 
                 <Button 
-                  className="w-full h-14 text-base btn-primary-solid rounded-xl" 
+                  className="w-full h-14 text-base rounded-xl" 
                   size="lg"
                   onClick={() => setStep("record")}
+                  style={organization ? { 
+                    backgroundColor: accentColor, 
+                    color: '#FFFFFF',
+                    borderColor: accentColor
+                  } : undefined}
                   data-testid="button-start-recording"
                 >
                   <Camera className="mr-2 h-5 w-5" />
@@ -842,6 +901,10 @@ export default function ContributorUpload() {
                     className="w-full h-12 text-base rounded-xl" 
                     size="lg"
                     type="button"
+                    style={organization ? { 
+                      borderColor: `${textColor}30`,
+                      color: textColor
+                    } : undefined}
                   >
                     <Upload className="mr-2 h-5 w-5" />
                     {isDragActive ? "Drop your video here!" : "Upload from device"}

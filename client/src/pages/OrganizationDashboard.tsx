@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { 
   Building2, Users, Video, Plus, Settings, 
   Calendar, ChevronRight, Loader2, UserPlus,
@@ -42,6 +43,9 @@ interface Organization {
   logoUrl: string | null;
   primaryColor: string;
   secondaryColor: string;
+  backgroundColor: string;
+  textColor: string;
+  useGradientBackground: boolean;
   welcomeMessage: string | null;
   createdAt: string;
 }
@@ -197,6 +201,32 @@ export default function OrganizationDashboard() {
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  
+  // Settings form state
+  const [settingsForm, setSettingsForm] = useState({
+    name: "",
+    primaryColor: "#0066FF",
+    secondaryColor: "#00D4FF",
+    backgroundColor: "#FFFFFF",
+    textColor: "#000000",
+    useGradientBackground: false,
+    welcomeMessage: ""
+  });
+  
+  // Initialize form when org loads or settings dialog opens
+  const initializeSettingsForm = () => {
+    if (org) {
+      setSettingsForm({
+        name: org.name,
+        primaryColor: org.primaryColor || "#0066FF",
+        secondaryColor: org.secondaryColor || "#00D4FF",
+        backgroundColor: org.backgroundColor || "#FFFFFF",
+        textColor: org.textColor || "#000000",
+        useGradientBackground: org.useGradientBackground || false,
+        welcomeMessage: org.welcomeMessage || ""
+      });
+    }
+  };
 
   const handleLogoUpload = async (file: File) => {
     if (!org?.id) return;
@@ -288,7 +318,10 @@ export default function OrganizationDashboard() {
             </div>
             <div className="flex items-center gap-2">
               {isAdmin && (
-              <Dialog open={showSettingsDialog} onOpenChange={setShowSettingsDialog}>
+              <Dialog open={showSettingsDialog} onOpenChange={(open) => {
+                if (open) initializeSettingsForm();
+                setShowSettingsDialog(open);
+              }}>
                 <DialogTrigger asChild>
                   <Button variant="outline" size="icon" data-testid="button-org-settings">
                     <Settings className="w-4 h-4" />
@@ -351,35 +384,76 @@ export default function OrganizationDashboard() {
                     </div>
                     <div>
                       <Label>Organization Name</Label>
-                      <Input defaultValue={org.name} id="org-name" />
+                      <Input 
+                        value={settingsForm.name} 
+                        onChange={(e) => setSettingsForm(s => ({ ...s, name: e.target.value }))}
+                      />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label>Primary Color</Label>
-                        <Input type="color" defaultValue={org.primaryColor} id="org-primary-color" />
+                    
+                    <div className="space-y-3">
+                      <Label className="text-sm font-medium">Contributor Page Colors</Label>
+                      <div className="grid grid-cols-3 gap-3">
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Background</Label>
+                          <Input 
+                            type="color" 
+                            value={settingsForm.backgroundColor} 
+                            onChange={(e) => setSettingsForm(s => ({ ...s, backgroundColor: e.target.value }))}
+                            className="h-9" 
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Text</Label>
+                          <Input 
+                            type="color" 
+                            value={settingsForm.textColor} 
+                            onChange={(e) => setSettingsForm(s => ({ ...s, textColor: e.target.value }))}
+                            className="h-9" 
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Accent</Label>
+                          <Input 
+                            type="color" 
+                            value={settingsForm.primaryColor} 
+                            onChange={(e) => setSettingsForm(s => ({ ...s, primaryColor: e.target.value }))}
+                            className="h-9" 
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <Label>Secondary Color</Label>
-                        <Input type="color" defaultValue={org.secondaryColor} id="org-secondary-color" />
+                      <div className="flex items-center gap-2">
+                        <Checkbox 
+                          id="org-use-gradient" 
+                          checked={settingsForm.useGradientBackground}
+                          onCheckedChange={(checked) => setSettingsForm(s => ({ ...s, useGradientBackground: !!checked }))}
+                        />
+                        <Label htmlFor="org-use-gradient" className="text-sm cursor-pointer">
+                          Use gradient background
+                        </Label>
                       </div>
                     </div>
+                    
                     <div>
                       <Label>Welcome Message</Label>
                       <Textarea 
-                        defaultValue={org.welcomeMessage || ""} 
+                        value={settingsForm.welcomeMessage} 
+                        onChange={(e) => setSettingsForm(s => ({ ...s, welcomeMessage: e.target.value }))}
                         placeholder="Custom message shown to contributors"
-                        id="org-welcome-message"
                       />
                     </div>
                   </div>
                   <DialogFooter>
                     <Button 
                       onClick={() => {
-                        const name = (document.getElementById("org-name") as HTMLInputElement)?.value;
-                        const primaryColor = (document.getElementById("org-primary-color") as HTMLInputElement)?.value;
-                        const secondaryColor = (document.getElementById("org-secondary-color") as HTMLInputElement)?.value;
-                        const welcomeMessage = (document.getElementById("org-welcome-message") as HTMLTextAreaElement)?.value;
-                        updateOrgMutation.mutate({ name, primaryColor, secondaryColor, welcomeMessage });
+                        updateOrgMutation.mutate({
+                          name: settingsForm.name,
+                          primaryColor: settingsForm.primaryColor,
+                          secondaryColor: settingsForm.secondaryColor,
+                          backgroundColor: settingsForm.backgroundColor,
+                          textColor: settingsForm.textColor,
+                          useGradientBackground: settingsForm.useGradientBackground,
+                          welcomeMessage: settingsForm.welcomeMessage
+                        });
                       }}
                       disabled={updateOrgMutation.isPending}
                     >

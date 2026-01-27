@@ -2586,14 +2586,20 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(403).json({ message: "Admin access required" });
       }
       
-      const { name, logoUrl, primaryColor, secondaryColor, welcomeMessage } = req.body;
-      const updated = await storage.updateOrganization(org.id, {
-        name,
-        logoUrl,
-        primaryColor,
-        secondaryColor,
-        welcomeMessage
-      });
+      const { name, logoUrl, primaryColor, secondaryColor, backgroundColor, textColor, useGradientBackground, welcomeMessage } = req.body;
+      
+      // Only include fields that are provided in the request
+      const updates: Record<string, unknown> = {};
+      if (name !== undefined) updates.name = name;
+      if (logoUrl !== undefined) updates.logoUrl = logoUrl;
+      if (primaryColor !== undefined) updates.primaryColor = primaryColor;
+      if (secondaryColor !== undefined) updates.secondaryColor = secondaryColor;
+      if (backgroundColor !== undefined) updates.backgroundColor = backgroundColor;
+      if (textColor !== undefined) updates.textColor = textColor;
+      if (useGradientBackground !== undefined) updates.useGradientBackground = useGradientBackground;
+      if (welcomeMessage !== undefined) updates.welcomeMessage = welcomeMessage;
+      
+      const updated = await storage.updateOrganization(org.id, updates);
       
       res.json(updated);
     } catch (err) {
