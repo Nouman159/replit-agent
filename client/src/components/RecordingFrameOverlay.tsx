@@ -17,7 +17,7 @@ export function RecordingFrameOverlay({ className = "" }: RecordingFrameOverlayP
               <rect x="0" y="0" width="100%" height="100%" fill="white" />
               <rect 
                 x="12%" 
-                y="22%" 
+                y="17%" 
                 width="76%" 
                 height="60%" 
                 rx="12" 
@@ -43,7 +43,7 @@ export function RecordingFrameOverlay({ className = "" }: RecordingFrameOverlayP
         style={{
           left: '12%',
           right: '12%',
-          top: '22%',
+          top: '17%',
           height: '60%'
         }}
       >
