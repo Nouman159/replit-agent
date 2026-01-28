@@ -17,6 +17,7 @@ export default function CustomerReactionsSection() {
   const [canScrollRight, setCanScrollRight] = useState(true);
   const [isAutoScrolling, setIsAutoScrolling] = useState(true);
   const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
+  const [loadingVideoId, setLoadingVideoId] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
   const [scrollLeftStart, setScrollLeftStart] = useState(0);
@@ -189,19 +190,36 @@ export default function CustomerReactionsSection() {
                     if (dragDistanceRef.current > 5) return;
                     if (video.videoUrl) {
                       setIsAutoScrolling(false);
-                      setPlayingVideoId(isPlaying ? null : video.id);
+                      if (isPlaying) {
+                        setPlayingVideoId(null);
+                        setLoadingVideoId(null);
+                      } else {
+                        setLoadingVideoId(video.id);
+                        setPlayingVideoId(video.id);
+                      }
                     }
                   }}
                 >
                   <div className="w-[240px] h-[427px] rounded-2xl overflow-hidden relative shadow-lg bg-black">
                     {isPlaying && video.videoUrl ? (
-                      <video
-                        src={video.videoUrl}
-                        autoPlay
-                        playsInline
-                        className="w-full h-full object-cover"
-                        onEnded={() => setPlayingVideoId(null)}
-                      />
+                      <>
+                        <video
+                          src={video.videoUrl}
+                          autoPlay
+                          playsInline
+                          className="w-full h-full object-cover"
+                          onCanPlay={() => setLoadingVideoId(null)}
+                          onEnded={() => {
+                            setPlayingVideoId(null);
+                            setLoadingVideoId(null);
+                          }}
+                        />
+                        {loadingVideoId === video.id && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                            <Loader2 className="w-10 h-10 text-white animate-spin" />
+                          </div>
+                        )}
+                      </>
                     ) : (
                       <>
                         <img
