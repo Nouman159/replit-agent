@@ -44,6 +44,7 @@ export interface IStorage {
   createInvitee(invitee: InsertInvitee): Promise<Invitee>;
   getInvitees(projectId: string): Promise<Invitee[]>;
   getInviteesByPhone(phone: string): Promise<Invitee[]>;
+  getInviteeByToken(inviteToken: string): Promise<Invitee | undefined>;
   updateInvitee(id: string, updates: Partial<Invitee>): Promise<Invitee | undefined>;
   getEligibleInviteesForReminder(projectId: string): Promise<Invitee[]>;
   
@@ -133,6 +134,7 @@ export interface IStorage {
   createEmailInvites(invites: InsertEmailInvite[]): Promise<EmailInvite[]>;
   getEmailInvites(projectId: string): Promise<EmailInvite[]>;
   getEmailInvite(id: string): Promise<EmailInvite | undefined>;
+  getEmailInviteByToken(inviteToken: string): Promise<EmailInvite | undefined>;
   getEmailInviteByEmail(projectId: string, email: string): Promise<EmailInvite | undefined>;
   updateEmailInvite(id: string, updates: Partial<EmailInvite>): Promise<EmailInvite | undefined>;
   deleteEmailInvite(id: string): Promise<boolean>;
@@ -333,12 +335,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createInvitee(invitee: InsertInvitee): Promise<Invitee> {
-    const [newInvitee] = await db.insert(invitees).values(invitee).returning();
+    // Auto-generate invite token if not provided
+    const inviteToken = randomUUID().replace(/-/g, '').substring(0, 16);
+    const [newInvitee] = await db.insert(invitees).values({
+      ...invitee,
+      inviteToken
+    }).returning();
     return newInvitee;
   }
 
   async getInvitees(projectId: string): Promise<Invitee[]> {
     return db.select().from(invitees).where(eq(invitees.projectId, projectId));
+  }
+
+  async getInviteeByToken(inviteToken: string): Promise<Invitee | undefined> {
+    const [invitee] = await db.select().from(invitees).where(eq(invitees.inviteToken, inviteToken));
+    return invitee;
   }
 
   async getInviteesByPhone(phone: string): Promise<Invitee[]> {
@@ -792,14 +804,29 @@ export class DatabaseStorage implements IStorage {
   
   // Email Invites
   async createEmailInvite(invite: InsertEmailInvite): Promise<EmailInvite> {
-    const [newInvite] = await db.insert(emailInvites).values(invite).returning();
+    // Auto-generate invite token
+    const inviteToken = randomUUID().replace(/-/g, '').substring(0, 16);
+    const [newInvite] = await db.insert(emailInvites).values({
+      ...invite,
+      inviteToken
+    }).returning();
     return newInvite;
   }
   
   async createEmailInvites(invites: InsertEmailInvite[]): Promise<EmailInvite[]> {
     if (invites.length === 0) return [];
-    const result = await db.insert(emailInvites).values(invites).returning();
+    // Auto-generate invite token for each invite
+    const invitesWithTokens = invites.map(invite => ({
+      ...invite,
+      inviteToken: randomUUID().replace(/-/g, '').substring(0, 16)
+    }));
+    const result = await db.insert(emailInvites).values(invitesWithTokens).returning();
     return result;
+  }
+  
+  async getEmailInviteByToken(inviteToken: string): Promise<EmailInvite | undefined> {
+    const [invite] = await db.select().from(emailInvites).where(eq(emailInvites.inviteToken, inviteToken));
+    return invite;
   }
   
   async getEmailInvites(projectId: string): Promise<EmailInvite[]> {

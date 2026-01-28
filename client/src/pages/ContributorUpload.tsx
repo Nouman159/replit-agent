@@ -29,9 +29,9 @@ export default function ContributorUpload() {
     const params = new URLSearchParams(searchString);
     return params.get("m") || undefined;
   }, [searchString]);
-  const emailFromUrl = useMemo(() => {
+  const inviteToken = useMemo(() => {
     const params = new URLSearchParams(searchString);
-    return params.get("email") || "";
+    return params.get("inv") || "";
   }, [searchString]);
   const { toast } = useToast();
   const [step, setStep] = useState<Step>("intro");
@@ -40,7 +40,20 @@ export default function ContributorUpload() {
   const [videoDuration, setVideoDuration] = useState<number>(0);
   const [trimStartMs, setTrimStartMs] = useState<number | null>(null);
   const [contributorName, setContributorName] = useState("");
-  const [contributorEmail, setContributorEmail] = useState(emailFromUrl);
+  const [contributorEmail, setContributorEmail] = useState("");
+
+  // Fetch invitee data by token to pre-fill form
+  useEffect(() => {
+    if (inviteToken) {
+      fetch(`/api/public/invitee/${inviteToken}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.name && !contributorName) setContributorName(data.name);
+          if (data.email && !contributorEmail) setContributorEmail(data.email);
+        })
+        .catch(err => console.error("Error fetching invitee:", err));
+    }
+  }, [inviteToken]);
   const [galleryAccessToken, setGalleryAccessToken] = useState<string | null>(null);
   const [showFaqDialog, setShowFaqDialog] = useState(false);
   const [isReviewPlaying, setIsReviewPlaying] = useState(false);

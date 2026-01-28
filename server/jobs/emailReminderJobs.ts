@@ -69,8 +69,10 @@ async function checkAndSendReminders() {
       // Get submitted contributors for this project
       const submittedContributors = await getSubmittedContributors(project.id);
       
-      // Include email parameter in URL so it's pre-filled for the contributor
-      const inviteContributeUrl = `${contributeUrl}?email=${encodeURIComponent(invite.email)}`;
+      // Use invite token in URL instead of email for privacy/spam reasons
+      const inviteContributeUrl = invite.inviteToken 
+        ? `${contributeUrl}?inv=${invite.inviteToken}`
+        : contributeUrl;
       
       // Check 72h reminder (check individual toggle, default true)
       if (hoursUntilDeadline <= 72 && hoursUntilDeadline > 48 && !invite.reminder72hSent) {
@@ -255,8 +257,10 @@ export async function sendSubmissionNotificationReminders(projectId: string, new
     
     for (const invite of pendingInvites) {
       try {
-        // Include email parameter in URL so it's pre-filled for the contributor
-        const inviteContributeUrl = `${contributeUrl}?email=${encodeURIComponent(invite.email)}`;
+        // Use invite token in URL instead of email for privacy/spam reasons
+        const inviteContributeUrl = invite.inviteToken 
+          ? `${contributeUrl}?inv=${invite.inviteToken}`
+          : contributeUrl;
         
         await sendSubmissionNotificationReminder({
           toEmail: invite.email,

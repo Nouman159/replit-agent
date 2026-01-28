@@ -788,6 +788,37 @@ export async function registerRoutes(
     });
   });
 
+  // Look up invitee by invite token (for pre-filling contributor form)
+  app.get("/api/public/invitee/:inviteToken", async (req, res) => {
+    try {
+      const { inviteToken } = req.params;
+      
+      // Try emailInvites first (newer system)
+      let invitee = await storage.getEmailInviteByToken(inviteToken);
+      if (invitee) {
+        return res.json({
+          name: invitee.name || "",
+          email: invitee.email
+        });
+      }
+      
+      // Fall back to invitees (older system)
+      const oldInvitee = await storage.getInviteeByToken(inviteToken);
+      if (oldInvitee) {
+        return res.json({
+          name: oldInvitee.name || "",
+          email: oldInvitee.email || ""
+        });
+      }
+      
+      // Token not found - just return empty, don't error
+      return res.json({ name: "", email: "" });
+    } catch (err) {
+      console.error("Error looking up invitee:", err);
+      return res.json({ name: "", email: "" });
+    }
+  });
+
   // Gift reveal endpoint - returns compiled video for gift reveal page
   app.get("/api/gift/:token", async (req, res) => {
     try {
@@ -3970,8 +4001,10 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       let failed = 0;
 
       for (const invite of pendingInvites) {
-        // Include email parameter in URL so it's pre-filled for the contributor
-        const inviteContributeUrl = `${contributeUrl}?email=${encodeURIComponent(invite.email)}`;
+        // Use invite token in URL instead of email for privacy/spam reasons
+        const inviteContributeUrl = invite.inviteToken 
+          ? `${contributeUrl}?inv=${invite.inviteToken}`
+          : contributeUrl;
         
         const success = await sendContributorInvite({
           toEmail: invite.email,
