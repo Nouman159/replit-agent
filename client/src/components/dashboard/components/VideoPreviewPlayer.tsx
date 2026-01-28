@@ -13,6 +13,8 @@ function generateOccasionMessage(occasionType: string | null, recipientName: str
       return `Happy Birthday, ${name}!`;
     case "Anniversary":
       return `Happy Anniversary, ${name}!`;
+    case "Work Anniversary":
+      return `Happy Work Anniversary, ${name}!`;
     case "Valentines":
       return `Happy Valentine's Day, ${name}!`;
     case "Graduation":

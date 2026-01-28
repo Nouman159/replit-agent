@@ -26,6 +26,7 @@ function getOrdinalSuffix(n: number): string {
 const OCCASION_OPTIONS = [
   "Birthday",
   "Anniversary",
+  "Work Anniversary",
   "Wedding",
   "Graduation",
   "Retirement",
@@ -98,12 +99,16 @@ export default function CreateProject() {
   const canProceedFromBirthdayAge = birthdayAge && birthdayAge > 0 && birthdayAge <= 150;
   const canSubmit = deliveryDeadline && deliveryDeadline.length > 0;
 
+  // Occasions that require years input
+  const occasionsWithYears = ["Birthday", "Anniversary", "Work Anniversary"];
+  const needsYearsInput = occasionsWithYears.includes(occasionType || "");
+
   const nextStep = () => {
     if (step === "recipient" && canProceedFromRecipient) {
       setStep("occasion");
     } else if (step === "occasion" && canProceedFromOccasion) {
-      // If birthday is selected, go to birthday age step first
-      if (occasionType === "Birthday") {
+      // If occasion needs years input, go to birthday age step first
+      if (needsYearsInput) {
         setStep("birthday-age");
       } else {
         setStep("deadline");
@@ -117,8 +122,8 @@ export default function CreateProject() {
     if (step === "occasion") setStep("recipient");
     if (step === "birthday-age") setStep("occasion");
     if (step === "deadline") {
-      // Go back to birthday age if it was a birthday occasion
-      if (occasionType === "Birthday") {
+      // Go back to birthday age if occasion needs years
+      if (needsYearsInput) {
         setStep("birthday-age");
       } else {
         setStep("occasion");
@@ -341,7 +346,13 @@ export default function CreateProject() {
                         </div>
                       )}
                       <p className="text-sm text-muted-foreground mb-2">Step 2 of 3</p>
-                      <h1 className="text-3xl sm:text-4xl font-bold">How old is {recipientName} turning?</h1>
+                      <h1 className="text-3xl sm:text-4xl font-bold">
+                        {occasionType === "Birthday" 
+                          ? `How old is ${recipientName} turning?`
+                          : occasionType === "Anniversary"
+                          ? `Which anniversary is this?`
+                          : `How many years?`}
+                      </h1>
                       <p className="text-muted-foreground mt-2">
                         This will be shown in the project title
                       </p>
@@ -355,7 +366,7 @@ export default function CreateProject() {
                           <FormControl>
                             <Input
                               type="number"
-                              placeholder="Age"
+                              placeholder={occasionType === "Birthday" ? "Age" : "Years"}
                               className="h-14 text-lg text-center border-2 rounded-xl"
                               autoFocus
                               min={1}
@@ -417,7 +428,9 @@ export default function CreateProject() {
                       <p className="text-sm text-muted-foreground mb-2">Step 3 of 3</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">When do you need it?</h1>
                       <p className="text-muted-foreground mt-2">
-                        {recipientName}'s {occasionType === "Birthday" && birthdayAge ? `${birthdayAge}${getOrdinalSuffix(birthdayAge)} Birthday` : occasionType} Gift
+                        {recipientName}'s {needsYearsInput && birthdayAge 
+                          ? `${birthdayAge}${getOrdinalSuffix(birthdayAge)} ${occasionType}` 
+                          : occasionType} Gift
                       </p>
                     </div>
 
