@@ -304,7 +304,8 @@ export default function OrganizationDashboard() {
 
   const occasionTypes = [
     "Birthday", "Anniversary", "Work Anniversary", "Wedding", "Graduation", 
-    "Retirement", "Baby Shower", "Farewell", "Thank You", "Get Well Soon"
+    "Retirement", "Baby Shower", "Valentines", "Mother's Day", "Father's Day",
+    "Thank You", "Get Well Soon", "Farewell", "Other"
   ];
 
   return (
