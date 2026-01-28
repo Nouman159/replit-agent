@@ -2286,39 +2286,40 @@ export default function ProjectDashboard() {
       </Dialog>
       {/* Invite Dialog - Enhanced with Link and Email tabs */}
       <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
-        <DialogContent className="sm:max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Send Invites</DialogTitle>
-            <DialogDescription>Invite friends and family to record a video message.</DialogDescription>
+        <DialogContent className="max-w-[95vw] sm:max-w-xl max-h-[85vh] overflow-y-auto p-4 sm:p-6">
+          <DialogHeader className="pb-2">
+            <DialogTitle className="text-lg">Send Invites</DialogTitle>
+            <DialogDescription className="text-sm">Invite friends and family to record a video message.</DialogDescription>
           </DialogHeader>
           <Tabs value={inviteTab} onValueChange={(v) => setInviteTab(v as "link" | "email")} className="w-full">
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="link" data-testid="tab-invite-link">
-                <Link2 className="w-4 h-4 mr-2" />
-                Share Link
+              <TabsTrigger value="link" data-testid="tab-invite-link" className="text-xs sm:text-sm px-2 sm:px-4">
+                <Link2 className="w-4 h-4 mr-1 sm:mr-2 shrink-0" />
+                <span>Share Link</span>
               </TabsTrigger>
-              <TabsTrigger value="email" data-testid="tab-invite-email">
-                <Mail className="w-4 h-4 mr-2" />
-                Email Invites
+              <TabsTrigger value="email" data-testid="tab-invite-email" className="text-xs sm:text-sm px-2 sm:px-4">
+                <Mail className="w-4 h-4 mr-1 sm:mr-2 shrink-0" />
+                <span>Email</span>
               </TabsTrigger>
             </TabsList>
             
-            <TabsContent value="link" className="space-y-4 mt-4">
+            <TabsContent value="link" className="space-y-3 sm:space-y-4 mt-3 sm:mt-4">
               <div className="space-y-2">
-                <Label htmlFor="invite-message">Your Message</Label>
+                <Label htmlFor="invite-message" className="text-sm">Your Message</Label>
                 <Textarea
                   id="invite-message"
                   value={inviteMessage}
                   onChange={(e) => setInviteMessage(e.target.value)}
-                  className="min-h-[160px] text-sm"
+                  className="min-h-[120px] sm:min-h-[160px] text-sm"
                   placeholder="Enter your invite message..."
                   data-testid="textarea-invite-message"
                 />
                 <p className="text-xs text-muted-foreground">Edit the message above, then copy to share</p>
               </div>
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end">
                 <Button 
                   variant="outline"
+                  className="w-full sm:w-auto"
                   onClick={async () => {
                     await navigator.clipboard.writeText(inviteMessage);
                     toast({ title: "Message copied!", description: "Paste it in your group chat or text" });
@@ -2331,26 +2332,26 @@ export default function ProjectDashboard() {
               </div>
             </TabsContent>
             
-            <TabsContent value="email" className="space-y-4 mt-4">
+            <TabsContent value="email" className="space-y-3 sm:space-y-4 mt-3 sm:mt-4">
               <div className="space-y-2">
-                <Label htmlFor="email-list">Add Contributors (one email per line)</Label>
+                <Label htmlFor="email-list" className="text-sm">Add Contributors (one email per line)</Label>
                 <Textarea
                   id="email-list"
                   value={emailListInput}
                   onChange={(e) => setEmailListInput(e.target.value)}
-                  className="min-h-[100px] text-sm font-mono"
+                  className="min-h-[80px] sm:min-h-[100px] text-sm font-mono"
                   placeholder="john@example.com&#10;jane@example.com&#10;friend@example.com"
                   data-testid="textarea-email-list"
                 />
-                <div className="flex justify-between items-center">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                   <p className="text-xs text-muted-foreground">
                     {emailListInput.split(/[\n,;\s]+/).filter(e => e.trim() && e.includes('@') && e.includes('.')).length} valid email(s)
                   </p>
                   <Button
                     variant="outline"
                     size="sm"
+                    className="w-full sm:w-auto"
                     onClick={() => {
-                      // Support newlines, commas, semicolons, and spaces as separators
                       const emails = emailListInput.split(/[\n,;\s]+/)
                         .map(e => e.trim().toLowerCase())
                         .filter(e => e && e.includes('@') && e.includes('.'))
@@ -2371,26 +2372,26 @@ export default function ProjectDashboard() {
               
               {emailInvites.length > 0 && (
                 <div className="space-y-2">
-                  <Label>Contributors ({emailInvites.length})</Label>
-                  <div className="max-h-[140px] overflow-y-auto border rounded-md p-2 space-y-1">
+                  <Label className="text-sm">Contributors ({emailInvites.length})</Label>
+                  <div className="max-h-[120px] sm:max-h-[140px] overflow-y-auto border rounded-md p-2 space-y-1">
                     {emailInvites.map((invite: any) => (
                       <div 
                         key={invite.id} 
-                        className="flex items-center justify-between py-1 px-2 hover:bg-muted/50 rounded text-sm"
+                        className="flex items-center justify-between py-1.5 px-2 hover:bg-muted/50 rounded text-xs sm:text-sm gap-2"
                         data-testid={`email-invite-${invite.id}`}
                       >
-                        <div className="flex items-center gap-2 flex-1 min-w-0">
-                          <span className="truncate">{invite.email}</span>
+                        <div className="flex items-center gap-1 sm:gap-2 flex-1 min-w-0">
+                          <span className="truncate text-xs sm:text-sm">{invite.email}</span>
                           {invite.status === 'sent' && (
-                            <Badge variant="outline" className="text-xs shrink-0">
-                              <Check className="w-3 h-3 mr-1" />
-                              Sent
+                            <Badge variant="outline" className="text-[10px] sm:text-xs shrink-0 px-1 sm:px-2">
+                              <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5 sm:mr-1" />
+                              <span className="hidden sm:inline">Sent</span>
                             </Badge>
                           )}
                           {invite.hasSubmitted && (
-                            <Badge variant="default" className="text-xs shrink-0 bg-green-600">
-                              <Video className="w-3 h-3 mr-1" />
-                              Submitted
+                            <Badge variant="default" className="text-[10px] sm:text-xs shrink-0 bg-green-600 px-1 sm:px-2">
+                              <Video className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5 sm:mr-1" />
+                              <span className="hidden sm:inline">Submitted</span>
                             </Badge>
                           )}
                         </div>
@@ -2415,19 +2416,20 @@ export default function ProjectDashboard() {
               )}
               
               <div className="space-y-2 pt-2 border-t">
-                <Label htmlFor="email-body">Personalize Your Email (optional)</Label>
+                <Label htmlFor="email-body" className="text-sm">Personalize Your Email (optional)</Label>
                 <Textarea
                   id="email-body"
                   value={emailBody}
                   onChange={(e) => setEmailBody(e.target.value)}
-                  className="min-h-[80px] text-sm"
+                  className="min-h-[60px] sm:min-h-[80px] text-sm"
                   placeholder={`We're collecting video messages for ${project?.recipientFullName || 'someone special'}! Would you add yours?`}
                   data-testid="textarea-email-body"
                 />
               </div>
               
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end">
                 <Button
+                  className="w-full sm:w-auto"
                   onClick={() => {
                     setSendingEmails(true);
                     sendEmailInvites.mutate({ body: emailBody || undefined });
@@ -2444,11 +2446,11 @@ export default function ProjectDashboard() {
                 </Button>
               </div>
 
-              <div className="space-y-3 pt-4 border-t">
-                <div className="flex items-center justify-between">
+              <div className="space-y-2 sm:space-y-3 pt-3 sm:pt-4 border-t">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Bell className="w-4 h-4 text-muted-foreground" />
-                    <Label className="font-medium">Automatic Reminders</Label>
+                    <Bell className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <Label className="font-medium text-sm">Auto Reminders</Label>
                   </div>
                   <Switch
                     checked={emailSettings?.reminderEnabled ?? true}
@@ -2458,13 +2460,13 @@ export default function ProjectDashboard() {
                 </div>
                 
                 {(emailSettings?.reminderEnabled ?? true) && (
-                  <div className="ml-6 space-y-2 text-sm">
-                    <p className="text-xs text-muted-foreground mb-3">
-                      Reminders include a link to contribute, the deadline, and a list of who has already submitted.
+                  <div className="ml-0 sm:ml-6 space-y-1.5 sm:space-y-2 text-xs sm:text-sm">
+                    <p className="text-xs text-muted-foreground mb-2 sm:mb-3">
+                      Reminders include a link, deadline, and who has submitted.
                     </p>
                     
-                    <div className="flex items-center justify-between py-1">
-                      <span>72 hours before deadline</span>
+                    <div className="flex items-center justify-between py-1 gap-2">
+                      <span className="text-xs sm:text-sm">72h before deadline</span>
                       <Switch
                         checked={emailSettings?.reminder72hEnabled ?? true}
                         onCheckedChange={(checked) => updateEmailSettings.mutate({ reminder72hEnabled: checked })}
@@ -2472,8 +2474,8 @@ export default function ProjectDashboard() {
                       />
                     </div>
                     
-                    <div className="flex items-center justify-between py-1">
-                      <span>48 hours before deadline</span>
+                    <div className="flex items-center justify-between py-1 gap-2">
+                      <span className="text-xs sm:text-sm">48h before deadline</span>
                       <Switch
                         checked={emailSettings?.reminder48hEnabled ?? true}
                         onCheckedChange={(checked) => updateEmailSettings.mutate({ reminder48hEnabled: checked })}
@@ -2481,8 +2483,8 @@ export default function ProjectDashboard() {
                       />
                     </div>
                     
-                    <div className="flex items-center justify-between py-1">
-                      <span>24 hours before deadline</span>
+                    <div className="flex items-center justify-between py-1 gap-2">
+                      <span className="text-xs sm:text-sm">24h before deadline</span>
                       <Switch
                         checked={emailSettings?.reminder24hEnabled ?? true}
                         onCheckedChange={(checked) => updateEmailSettings.mutate({ reminder24hEnabled: checked })}
@@ -2490,8 +2492,8 @@ export default function ProjectDashboard() {
                       />
                     </div>
                     
-                    <div className="flex items-center justify-between py-1">
-                      <span>3 hours before deadline</span>
+                    <div className="flex items-center justify-between py-1 gap-2">
+                      <span className="text-xs sm:text-sm">3h before deadline</span>
                       <Switch
                         checked={emailSettings?.reminder3hEnabled ?? true}
                         onCheckedChange={(checked) => updateEmailSettings.mutate({ reminder3hEnabled: checked })}
@@ -2499,8 +2501,8 @@ export default function ProjectDashboard() {
                       />
                     </div>
                     
-                    <div className="flex items-center justify-between py-1">
-                      <span>When someone submits a video</span>
+                    <div className="flex items-center justify-between py-1 gap-2">
+                      <span className="text-xs sm:text-sm">On new submission</span>
                       <Switch
                         checked={emailSettings?.reminderOnSubmissionEnabled ?? true}
                         onCheckedChange={(checked) => updateEmailSettings.mutate({ reminderOnSubmissionEnabled: checked })}
@@ -2512,8 +2514,8 @@ export default function ProjectDashboard() {
               </div>
             </TabsContent>
           </Tabs>
-          <DialogFooter className="mt-2">
-            <Button variant="outline" onClick={() => setInviteOpen(false)}>
+          <DialogFooter className="mt-2 sm:mt-3">
+            <Button variant="outline" onClick={() => setInviteOpen(false)} className="w-full sm:w-auto">
               Close
             </Button>
           </DialogFooter>
