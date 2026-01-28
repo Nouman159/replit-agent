@@ -284,6 +284,8 @@ export async function sendDeadlineReminder(params: {
   hoursRemaining: number;
   contributeUrl: string;
   hasAlreadySubmitted: boolean;
+  deadline?: string;
+  submittedContributors?: string[];
 }) {
   try {
     const { client, fromEmail } = await getUncachableResendClient();
@@ -294,12 +296,39 @@ export async function sendDeadlineReminder(params: {
     }
     
     const greeting = params.toName ? `Hi ${params.toName}!` : 'Hi there!';
-    const urgencyColor = params.hoursRemaining <= 24 ? '#dc2626' : params.hoursRemaining <= 48 ? '#ea580c' : '#C9A36A';
-    const timeText = params.hoursRemaining <= 24 
-      ? 'less than 24 hours' 
-      : params.hoursRemaining <= 48 
-        ? 'about 48 hours' 
-        : 'about 72 hours';
+    const urgencyColor = params.hoursRemaining <= 3 ? '#dc2626' : params.hoursRemaining <= 24 ? '#dc2626' : params.hoursRemaining <= 48 ? '#ea580c' : '#C9A36A';
+    const timeText = params.hoursRemaining <= 3 
+      ? 'just 3 hours'
+      : params.hoursRemaining <= 24 
+        ? 'less than 24 hours' 
+        : params.hoursRemaining <= 48 
+          ? 'about 48 hours' 
+          : 'about 72 hours';
+    
+    let contributorListHtml = '';
+    if (params.submittedContributors && params.submittedContributors.length > 0) {
+      const names = params.submittedContributors.slice(0, 5);
+      const remaining = params.submittedContributors.length - 5;
+      contributorListHtml = `
+        <div style="background-color: #f0fdf4; border-radius: 8px; padding: 15px 20px; margin: 20px 0;">
+          <p style="color: #166534; font-size: 14px; font-weight: 600; margin: 0 0 10px 0;">
+            Already submitted (${params.submittedContributors.length}):
+          </p>
+          <p style="color: #15803d; font-size: 14px; margin: 0;">
+            ${names.join(', ')}${remaining > 0 ? ` and ${remaining} more` : ''}
+          </p>
+        </div>
+      `;
+    }
+    
+    let deadlineHtml = '';
+    if (params.deadline) {
+      deadlineHtml = `
+        <p style="color: #6b7280; font-size: 14px; margin-top: 20px;">
+          <strong>Deadline:</strong> ${params.deadline}
+        </p>
+      `;
+    }
     
     const content = `
       <h2 style="color: #1a1a1a; margin-bottom: 20px;">${greeting}</h2>
@@ -311,6 +340,8 @@ export async function sendDeadlineReminder(params: {
       <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
         Don't miss your chance to be part of this special video gift. It only takes a minute to record your message!
       </p>
+      ${contributorListHtml}
+      ${deadlineHtml}
       <div style="margin: 30px 0; text-align: center;">
         <a href="${params.contributeUrl}" style="background-color: ${urgencyColor}; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
           Record Now
@@ -329,6 +360,77 @@ export async function sendDeadlineReminder(params: {
     return true;
   } catch (error) {
     console.error('Failed to send deadline reminder:', error);
+    return false;
+  }
+}
+
+// Send submission notification reminder to pending contributors
+export async function sendSubmissionNotificationReminder(params: {
+  toEmail: string;
+  toName?: string;
+  recipientName: string;
+  newContributorName: string;
+  contributeUrl: string;
+  deadline?: string;
+  submittedContributors: string[];
+}) {
+  try {
+    const { client, fromEmail } = await getUncachableResendClient();
+    
+    const greeting = params.toName ? `Hi ${params.toName}!` : 'Hi there!';
+    
+    const names = params.submittedContributors.slice(0, 5);
+    const remaining = params.submittedContributors.length - 5;
+    const contributorListHtml = `
+      <div style="background-color: #f0fdf4; border-radius: 8px; padding: 15px 20px; margin: 20px 0;">
+        <p style="color: #166534; font-size: 14px; font-weight: 600; margin: 0 0 10px 0;">
+          Who's already submitted (${params.submittedContributors.length}):
+        </p>
+        <p style="color: #15803d; font-size: 14px; margin: 0;">
+          ${names.join(', ')}${remaining > 0 ? ` and ${remaining} more` : ''}
+        </p>
+      </div>
+    `;
+    
+    let deadlineHtml = '';
+    if (params.deadline) {
+      deadlineHtml = `
+        <p style="color: #6b7280; font-size: 14px; margin-top: 20px;">
+          <strong>Deadline:</strong> ${params.deadline}
+        </p>
+      `;
+    }
+    
+    const content = `
+      <h2 style="color: #1a1a1a; margin-bottom: 20px;">${greeting}</h2>
+      <div style="background-color: #f0f9ff; border-left: 4px solid #0284c7; padding: 15px 20px; margin: 20px 0;">
+        <p style="color: #0369a1; font-size: 16px; font-weight: 600; margin: 0;">
+          ${params.newContributorName} just recorded a message for ${params.recipientName}!
+        </p>
+      </div>
+      <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
+        Don't miss out on this group gift! Add your message while there's still time.
+      </p>
+      ${contributorListHtml}
+      ${deadlineHtml}
+      <div style="margin: 30px 0; text-align: center;">
+        <a href="${params.contributeUrl}" style="background-color: #C9A36A; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
+          Record Your Message
+        </a>
+      </div>
+    `;
+    
+    await client.emails.send({
+      from: 'onboarding@resend.dev',
+      to: params.toEmail,
+      subject: `${params.newContributorName} added a message for ${params.recipientName} - add yours!`,
+      html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
+    });
+    
+    console.log(`Submission notification reminder sent to: ${params.toEmail}`);
+    return true;
+  } catch (error) {
+    console.error('Failed to send submission notification reminder:', error);
     return false;
   }
 }

@@ -17,7 +17,7 @@ import { generateImage, ai } from "./replit_integrations/image/client";
 import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_integrations/object_storage";
 import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
-import { startCleanupJobs, compilationQueue, startEmailReminderJobs } from "./jobs";
+import { startCleanupJobs, compilationQueue, startEmailReminderJobs, sendSubmissionNotificationReminders } from "./jobs";
 import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail } from "./email";
 import { generateSubtitlesForCompilation } from "./services/transcription";
 import multer from "multer";
@@ -982,6 +982,11 @@ export async function registerRoutes(
         }
       })();
 
+      // Send submission notification reminders to pending contributors (async, don't await)
+      sendSubmissionNotificationReminders(project.id, contributorName).catch(err => {
+        console.error("[Email Reminders] Failed to send submission notifications:", err);
+      });
+
       res.status(201).json({
         ...submission,
         galleryAccessToken: submission.id
@@ -1070,6 +1075,11 @@ export async function registerRoutes(
         displayOrder,
       });
 
+      // Send submission notification reminders to pending contributors (async, don't await)
+      sendSubmissionNotificationReminders(projectId, contributorName).catch(err => {
+        console.error("[Email Reminders] Failed to send submission notifications:", err);
+      });
+
       res.status(201).json(submission);
     } catch (err) {
       console.error("Dashboard upload error:", err);
@@ -1117,6 +1127,11 @@ export async function registerRoutes(
         photoUrl: photoUrl || undefined,
         durationSeconds: durationSeconds || undefined,
         displayOrder,
+      });
+
+      // Send submission notification reminders to pending contributors (async, don't await)
+      sendSubmissionNotificationReminders(projectId, contributorName).catch(err => {
+        console.error("[Email Reminders] Failed to send submission notifications:", err);
       });
 
       res.status(201).json(submission);
@@ -1167,6 +1182,11 @@ export async function registerRoutes(
       });
       
       console.log(`[Email] New submission for ${project.recipientFullName} from ${contributorName}`);
+
+      // Send submission notification reminders to pending contributors (async, don't await)
+      sendSubmissionNotificationReminders(project.id, contributorName).catch(err => {
+        console.error("[Email Reminders] Failed to send submission notifications:", err);
+      });
 
       // Return submission with galleryAccessToken (submission ID) for gallery access
       res.status(201).json({
@@ -3996,7 +4016,16 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       }
 
       const settings = await storage.getProjectEmailSettings(projectId);
-      res.json(settings || { projectId, submissionNotifyEnabled: true, reminderEnabled: true });
+      res.json(settings || { 
+        projectId, 
+        submissionNotifyEnabled: true, 
+        reminderEnabled: true,
+        reminder72hEnabled: true,
+        reminder48hEnabled: true,
+        reminder24hEnabled: true,
+        reminder3hEnabled: true,
+        reminderOnSubmissionEnabled: true
+      });
     } catch (err) {
       console.error("Get email settings error:", err);
       res.status(500).json({ message: "Failed to get email settings" });

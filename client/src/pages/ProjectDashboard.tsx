@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
 import { 
   Video, Users, Copy, CheckCircle, 
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
@@ -214,7 +215,7 @@ export default function ProjectDashboard() {
   const [aiSummaryError, setAiSummaryError] = useState(false);
   
   // Email invite states
-  const [inviteTab, setInviteTab] = useState<"link" | "email">("link");
+  const [inviteTab, setInviteTab] = useState<"link" | "email">("email");
   const [emailListInput, setEmailListInput] = useState("");
   const [emailSubject, setEmailSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
@@ -452,6 +453,40 @@ export default function ProjectDashboard() {
     },
     onSuccess: () => {
       refetchEmailInvites();
+    },
+  });
+
+  // Email settings query for reminders
+  const { data: emailSettings, refetch: refetchEmailSettings } = useQuery<{
+    reminderEnabled: boolean;
+    reminder72hEnabled: boolean;
+    reminder48hEnabled: boolean;
+    reminder24hEnabled: boolean;
+    reminder3hEnabled: boolean;
+    reminderOnSubmissionEnabled: boolean;
+  }>({
+    queryKey: [`/api/projects/${id}/email-settings`],
+    enabled: !!id && isAuthenticated,
+  });
+
+  // Update email settings mutation
+  const updateEmailSettings = useMutation({
+    mutationFn: async (settings: Partial<{
+      reminderEnabled: boolean;
+      reminder72hEnabled: boolean;
+      reminder48hEnabled: boolean;
+      reminder24hEnabled: boolean;
+      reminder3hEnabled: boolean;
+      reminderOnSubmissionEnabled: boolean;
+    }>) => {
+      const res = await apiRequest("PUT", `/api/projects/${id}/email-settings`, settings);
+      return res.json();
+    },
+    onSuccess: () => {
+      refetchEmailSettings();
+    },
+    onError: (err: Error) => {
+      toast({ title: "Failed to update settings", description: err.message, variant: "destructive" });
     },
   });
 
@@ -2406,6 +2441,73 @@ export default function ProjectDashboard() {
                   )}
                   Send {emailInvites.filter((i: any) => i.status === 'pending' && !i.unsubscribed).length} Invite{emailInvites.filter((i: any) => i.status === 'pending' && !i.unsubscribed).length !== 1 ? 's' : ''}
                 </Button>
+              </div>
+
+              <div className="space-y-3 pt-4 border-t">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Bell className="w-4 h-4 text-muted-foreground" />
+                    <Label className="font-medium">Automatic Reminders</Label>
+                  </div>
+                  <Switch
+                    checked={emailSettings?.reminderEnabled ?? true}
+                    onCheckedChange={(checked) => updateEmailSettings.mutate({ reminderEnabled: checked })}
+                    data-testid="switch-reminders-master"
+                  />
+                </div>
+                
+                {(emailSettings?.reminderEnabled ?? true) && (
+                  <div className="ml-6 space-y-2 text-sm">
+                    <p className="text-xs text-muted-foreground mb-3">
+                      Reminders include a link to contribute, the deadline, and a list of who has already submitted.
+                    </p>
+                    
+                    <div className="flex items-center justify-between py-1">
+                      <span>72 hours before deadline</span>
+                      <Switch
+                        checked={emailSettings?.reminder72hEnabled ?? true}
+                        onCheckedChange={(checked) => updateEmailSettings.mutate({ reminder72hEnabled: checked })}
+                        data-testid="switch-reminder-72h"
+                      />
+                    </div>
+                    
+                    <div className="flex items-center justify-between py-1">
+                      <span>48 hours before deadline</span>
+                      <Switch
+                        checked={emailSettings?.reminder48hEnabled ?? true}
+                        onCheckedChange={(checked) => updateEmailSettings.mutate({ reminder48hEnabled: checked })}
+                        data-testid="switch-reminder-48h"
+                      />
+                    </div>
+                    
+                    <div className="flex items-center justify-between py-1">
+                      <span>24 hours before deadline</span>
+                      <Switch
+                        checked={emailSettings?.reminder24hEnabled ?? true}
+                        onCheckedChange={(checked) => updateEmailSettings.mutate({ reminder24hEnabled: checked })}
+                        data-testid="switch-reminder-24h"
+                      />
+                    </div>
+                    
+                    <div className="flex items-center justify-between py-1">
+                      <span>3 hours before deadline</span>
+                      <Switch
+                        checked={emailSettings?.reminder3hEnabled ?? true}
+                        onCheckedChange={(checked) => updateEmailSettings.mutate({ reminder3hEnabled: checked })}
+                        data-testid="switch-reminder-3h"
+                      />
+                    </div>
+                    
+                    <div className="flex items-center justify-between py-1">
+                      <span>When someone submits a video</span>
+                      <Switch
+                        checked={emailSettings?.reminderOnSubmissionEnabled ?? true}
+                        onCheckedChange={(checked) => updateEmailSettings.mutate({ reminderOnSubmissionEnabled: checked })}
+                        data-testid="switch-reminder-on-submission"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </TabsContent>
           </Tabs>

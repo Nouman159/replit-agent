@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { emailInvites, projects, projectEmailSettings } from "../../shared/schema";
+import { emailInvites, projects, projectEmailSettings, submissions } from "../../shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { sendDeadlineReminder, sendClosingAlert } from "../email";
 
@@ -11,6 +11,17 @@ export function startEmailReminderJobs() {
   setInterval(checkAndSendReminders, HOUR_MS);
   
   console.log("[Email Reminders] Started email reminder jobs (running every hour)");
+}
+
+async function getSubmittedContributors(projectId: string): Promise<string[]> {
+  try {
+    const submissionsList = await db.select({ contributorName: submissions.contributorName })
+      .from(submissions)
+      .where(eq(submissions.projectId, projectId));
+    return submissionsList.map(s => s.contributorName);
+  } catch {
+    return [];
+  }
 }
 
 async function checkAndSendReminders() {
@@ -35,6 +46,7 @@ async function checkAndSendReminders() {
       ));
     
     for (const { invite, project, settings } of upcomingDeadlines) {
+      // Check master reminder toggle
       if (settings?.reminderEnabled === false) continue;
       if (!project.deliveryDeadline) continue;
       if (project.compiledVideoUrl) continue;
@@ -54,60 +66,106 @@ async function checkAndSendReminders() {
         day: 'numeric' 
       });
       
+      // Get submitted contributors for this project
+      const submittedContributors = await getSubmittedContributors(project.id);
+      
+      // Check 72h reminder (check individual toggle, default true)
       if (hoursUntilDeadline <= 72 && hoursUntilDeadline > 48 && !invite.reminder72hSent) {
-        const success = await sendDeadlineReminder({
-          toEmail: invite.email,
-          toName: invite.name || undefined,
-          recipientName: project.recipientFullName,
-          hoursRemaining: 72,
-          contributeUrl,
-          hasAlreadySubmitted: false,
-        });
-        
-        if (success) {
-          await db.update(emailInvites)
-            .set({ reminder72hSent: true })
-            .where(eq(emailInvites.id, invite.id));
-          console.log(`[Email Reminders] Sent 72h reminder to ${invite.email}`);
+        const is72hEnabled = settings?.reminder72hEnabled !== false; // default true
+        if (is72hEnabled) {
+          const success = await sendDeadlineReminder({
+            toEmail: invite.email,
+            toName: invite.name || undefined,
+            recipientName: project.recipientFullName,
+            hoursRemaining: 72,
+            contributeUrl,
+            hasAlreadySubmitted: false,
+            deadline: deadlineFormatted,
+            submittedContributors,
+          });
+          
+          if (success) {
+            await db.update(emailInvites)
+              .set({ reminder72hSent: true })
+              .where(eq(emailInvites.id, invite.id));
+            console.log(`[Email Reminders] Sent 72h reminder to ${invite.email}`);
+          }
         }
       }
       
+      // Check 48h reminder
       else if (hoursUntilDeadline <= 48 && hoursUntilDeadline > 24 && !invite.reminder48hSent) {
-        const success = await sendDeadlineReminder({
-          toEmail: invite.email,
-          toName: invite.name || undefined,
-          recipientName: project.recipientFullName,
-          hoursRemaining: 48,
-          contributeUrl,
-          hasAlreadySubmitted: false,
-        });
-        
-        if (success) {
-          await db.update(emailInvites)
-            .set({ reminder48hSent: true })
-            .where(eq(emailInvites.id, invite.id));
-          console.log(`[Email Reminders] Sent 48h reminder to ${invite.email}`);
+        const is48hEnabled = settings?.reminder48hEnabled !== false; // default true
+        if (is48hEnabled) {
+          const success = await sendDeadlineReminder({
+            toEmail: invite.email,
+            toName: invite.name || undefined,
+            recipientName: project.recipientFullName,
+            hoursRemaining: 48,
+            contributeUrl,
+            hasAlreadySubmitted: false,
+            deadline: deadlineFormatted,
+            submittedContributors,
+          });
+          
+          if (success) {
+            await db.update(emailInvites)
+              .set({ reminder48hSent: true })
+              .where(eq(emailInvites.id, invite.id));
+            console.log(`[Email Reminders] Sent 48h reminder to ${invite.email}`);
+          }
         }
       }
       
-      else if (hoursUntilDeadline <= 24 && hoursUntilDeadline > 1 && !invite.reminder24hSent) {
-        const success = await sendDeadlineReminder({
-          toEmail: invite.email,
-          toName: invite.name || undefined,
-          recipientName: project.recipientFullName,
-          hoursRemaining: 24,
-          contributeUrl,
-          hasAlreadySubmitted: false,
-        });
-        
-        if (success) {
-          await db.update(emailInvites)
-            .set({ reminder24hSent: true })
-            .where(eq(emailInvites.id, invite.id));
-          console.log(`[Email Reminders] Sent 24h reminder to ${invite.email}`);
+      // Check 24h reminder
+      else if (hoursUntilDeadline <= 24 && hoursUntilDeadline > 3 && !invite.reminder24hSent) {
+        const is24hEnabled = settings?.reminder24hEnabled !== false; // default true
+        if (is24hEnabled) {
+          const success = await sendDeadlineReminder({
+            toEmail: invite.email,
+            toName: invite.name || undefined,
+            recipientName: project.recipientFullName,
+            hoursRemaining: 24,
+            contributeUrl,
+            hasAlreadySubmitted: false,
+            deadline: deadlineFormatted,
+            submittedContributors,
+          });
+          
+          if (success) {
+            await db.update(emailInvites)
+              .set({ reminder24hSent: true })
+              .where(eq(emailInvites.id, invite.id));
+            console.log(`[Email Reminders] Sent 24h reminder to ${invite.email}`);
+          }
         }
       }
       
+      // Check 3h reminder
+      else if (hoursUntilDeadline <= 3 && hoursUntilDeadline > 1 && !invite.reminder3hSent) {
+        const is3hEnabled = settings?.reminder3hEnabled !== false; // default true
+        if (is3hEnabled) {
+          const success = await sendDeadlineReminder({
+            toEmail: invite.email,
+            toName: invite.name || undefined,
+            recipientName: project.recipientFullName,
+            hoursRemaining: 3,
+            contributeUrl,
+            hasAlreadySubmitted: false,
+            deadline: deadlineFormatted,
+            submittedContributors,
+          });
+          
+          if (success) {
+            await db.update(emailInvites)
+              .set({ reminder3hSent: true })
+              .where(eq(emailInvites.id, invite.id));
+            console.log(`[Email Reminders] Sent 3h reminder to ${invite.email}`);
+          }
+        }
+      }
+      
+      // Closing alert (last hour)
       else if (hoursUntilDeadline <= 1 && hoursUntilDeadline > 0 && !invite.closingAlertSent) {
         const success = await sendClosingAlert({
           toEmail: invite.email,
@@ -137,6 +195,79 @@ async function getProjectToken(projectId: string): Promise<string | null> {
     return token?.token || null;
   } catch {
     return null;
+  }
+}
+
+// Send submission notification reminders to pending contributors
+export async function sendSubmissionNotificationReminders(projectId: string, newContributorName: string) {
+  try {
+    // Check if submission notifications are enabled for this project
+    const [settings] = await db.select()
+      .from(projectEmailSettings)
+      .where(eq(projectEmailSettings.projectId, projectId));
+    
+    // Check master reminder toggle and individual on-submission toggle (both default to true)
+    if (settings?.reminderEnabled === false) return;
+    if (settings?.reminderOnSubmissionEnabled === false) return;
+    
+    // Get project details
+    const [project] = await db.select()
+      .from(projects)
+      .where(eq(projects.id, projectId));
+    
+    if (!project || project.compiledVideoUrl) return; // Don't send if already compiled
+    
+    // Get project token for contribute URL
+    const projectToken = await getProjectToken(projectId);
+    const contributeUrl = projectToken 
+      ? `https://103legacy.com/contribute/${projectToken}`
+      : `https://103legacy.com`;
+    
+    // Get deadline formatted
+    let deadlineFormatted: string | undefined;
+    if (project.deliveryDeadline) {
+      const deadline = new Date(project.deliveryDeadline);
+      deadlineFormatted = deadline.toLocaleDateString('en-US', { 
+        weekday: 'long', 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+      });
+    }
+    
+    // Get submitted contributors
+    const submittedContributors = await getSubmittedContributors(projectId);
+    
+    // Get all pending (not submitted, not unsubscribed) email invites
+    const pendingInvites = await db.select()
+      .from(emailInvites)
+      .where(and(
+        eq(emailInvites.projectId, projectId),
+        eq(emailInvites.hasSubmitted, false),
+        eq(emailInvites.unsubscribed, false)
+      ));
+    
+    // Import the email function dynamically to avoid circular imports
+    const { sendSubmissionNotificationReminder } = await import("../email");
+    
+    for (const invite of pendingInvites) {
+      try {
+        await sendSubmissionNotificationReminder({
+          toEmail: invite.email,
+          toName: invite.name || undefined,
+          recipientName: project.recipientFullName,
+          newContributorName,
+          contributeUrl,
+          deadline: deadlineFormatted,
+          submittedContributors,
+        });
+        console.log(`[Email Reminders] Sent submission notification to ${invite.email}`);
+      } catch (err) {
+        console.error(`[Email Reminders] Failed to send notification to ${invite.email}:`, err);
+      }
+    }
+  } catch (error) {
+    console.error("[Email Reminders] Error sending submission notifications:", error);
   }
 }
 
