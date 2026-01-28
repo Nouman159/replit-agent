@@ -137,6 +137,16 @@ export function VideoPreviewPlayer({
     <Card className={`overflow-hidden border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
       <div className={`aspect-square ${theme.bg} dark:from-muted dark:to-muted/50 relative flex items-center justify-center transition-colors duration-300`}>
         <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 aspect-[9/16] h-full rounded-lg overflow-hidden shadow-lg">
+        {/* Preload first video in background */}
+        {videosWithUrls.length > 0 && showTitleCard && (
+          <video
+            src={videosWithUrls[0].videoUrl}
+            preload="auto"
+            className="hidden"
+            muted
+          />
+        )}
+        
         {showTitleCard ? (
           <div 
             className="absolute inset-0 transition-opacity duration-500"
@@ -179,6 +189,7 @@ export function VideoPreviewPlayer({
                 className="absolute inset-0 w-full h-full object-cover"
                 onEnded={handleVideoEnd}
                 playsInline
+                preload="auto"
                 data-testid="video-preview-player"
               />
             )}
