@@ -109,6 +109,8 @@ export async function sendOrganizationInvite(invite: {
     
     const roleDescription = invite.role === 'admin' ? 'an administrator' : 'a member';
     
+    const signupUrl = `https://103legacy.com/email-signup?email=${encodeURIComponent(invite.toEmail)}`;
+    
     await client.emails.send({
       from: fromEmail || '103Legacy <noreply@103legacy.com>',
       to: invite.toEmail,
@@ -123,12 +125,15 @@ export async function sendOrganizationInvite(invite: {
             103Legacy lets you collect heartfelt video messages from friends and family for special occasions. As ${roleDescription}, you'll be able to ${invite.role === 'admin' ? 'manage projects, team members, and organization settings' : 'create and manage video gift projects for your organization'}.
           </p>
           <div style="margin: 30px 0;">
-            <a href="https://103legacy.com" style="background-color: #6366f1; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 500;">
-              Sign In to Get Started
+            <a href="${signupUrl}" style="background-color: #C9A36A; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 500;">
+              Create Account & Join
             </a>
           </div>
           <p style="color: #6b7280; font-size: 14px;">
-            Sign in with the email address this invitation was sent to (${invite.toEmail}) to access your organization.
+            Click the button above to create your account using this email address (${invite.toEmail}) and automatically join ${invite.organizationName}.
+          </p>
+          <p style="color: #6b7280; font-size: 14px; margin-top: 10px;">
+            Already have an account? <a href="${signupUrl}" style="color: #C9A36A;">Sign in here</a> to access your organization.
           </p>
         </div>
       `

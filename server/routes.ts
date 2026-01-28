@@ -270,6 +270,127 @@ export async function registerRoutes(
     }
   });
 
+  // Email-based signup (for organization invites)
+  app.post("/api/auth/email-signup", async (req, res) => {
+    try {
+      const { name, email, password } = req.body;
+      if (!name || typeof name !== "string" || name.trim().length < 1) {
+        return res.status(400).json({ message: "Name is required" });
+      }
+      if (!email || typeof email !== "string" || !email.includes("@")) {
+        return res.status(400).json({ message: "Valid email is required" });
+      }
+      if (!password || typeof password !== "string" || password.length < 6) {
+        return res.status(400).json({ message: "Password must be at least 6 characters" });
+      }
+
+      const passwordHash = await bcrypt.hash(password, 10);
+      let profile = await storage.getProfileByEmail(email.toLowerCase());
+      
+      if (profile) {
+        // Profile exists (was created during invite) - check if they already have a password
+        if (profile.passwordHash) {
+          return res.status(400).json({ message: "An account with this email already exists. Please log in instead." });
+        }
+        // Update the existing profile with name and password
+        profile = await storage.updateProfile(profile.id, {
+          fullName: name.trim(),
+          passwordHash,
+        }) || profile;
+        console.log(`[Auth] Updated invited profile ${profile.id} with name and password`);
+      } else {
+        // Create new profile
+        profile = await storage.createProfile({
+          fullName: name.trim(),
+          email: email.toLowerCase(),
+          role: "owner",
+          passwordHash,
+        });
+      }
+
+      // Mark any pending organization memberships as joined
+      const userOrgs = await storage.getUserOrganizations(profile.id);
+      for (const membership of userOrgs) {
+        if (!membership.joinedAt) {
+          await storage.updateOrganizationMember(membership.id, { joinedAt: new Date() });
+          console.log(`[Auth] Marked org membership ${membership.id} as joined for user ${profile.id}`);
+        }
+      }
+
+      const session = req.session as AuthenticatedSession;
+      session.userId = profile.id;
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+
+      return res.json({ 
+        success: true, 
+        user: { id: profile.id, fullName: profile.fullName, email: profile.email },
+        organizations: userOrgs.length
+      });
+    } catch (error) {
+      console.error("Email signup error:", error);
+      res.status(500).json({ message: "Failed to create account" });
+    }
+  });
+
+  // Email-based login (for organization members)
+  app.post("/api/auth/email-login", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      if (!email || typeof email !== "string" || !email.includes("@")) {
+        return res.status(400).json({ message: "Valid email is required" });
+      }
+      if (!password || typeof password !== "string") {
+        return res.status(400).json({ message: "Password is required" });
+      }
+
+      const profile = await storage.getProfileByEmail(email.toLowerCase());
+      if (!profile) {
+        return res.status(404).json({ message: "No account found with this email" });
+      }
+
+      if (!profile.passwordHash) {
+        return res.status(400).json({ message: "This account uses phone verification. Please log in with your phone number." });
+      }
+
+      const isValid = await bcrypt.compare(password, profile.passwordHash);
+      if (!isValid) {
+        return res.status(401).json({ message: "Invalid password" });
+      }
+
+      // Mark any pending organization memberships as joined
+      const userOrgs = await storage.getUserOrganizations(profile.id);
+      for (const membership of userOrgs) {
+        if (!membership.joinedAt) {
+          await storage.updateOrganizationMember(membership.id, { joinedAt: new Date() });
+          console.log(`[Auth] Marked org membership ${membership.id} as joined for user ${profile.id}`);
+        }
+      }
+
+      const session = req.session as AuthenticatedSession;
+      session.userId = profile.id;
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+
+      return res.json({ 
+        success: true, 
+        user: { id: profile.id, fullName: profile.fullName, email: profile.email },
+        organizations: userOrgs.length
+      });
+    } catch (error) {
+      console.error("Email login error:", error);
+      res.status(500).json({ message: "Failed to log in" });
+    }
+  });
+
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { phone, password } = req.body;

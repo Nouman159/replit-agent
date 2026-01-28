@@ -73,6 +73,7 @@ const ContributorUpload = lazy(() => import("@/pages/ContributorUpload"));
 const ProjectDashboard = lazy(() => import("@/pages/ProjectDashboard"));
 const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
 const Signup = lazy(() => import("@/pages/Signup"));
+const EmailSignup = lazy(() => import("@/pages/EmailSignup"));
 const Login = lazy(() => import("@/pages/Login"));
 const Verify = lazy(() => import("@/pages/Verify"));
 const Projects = lazy(() => import("@/pages/Projects"));
@@ -118,6 +119,7 @@ function Router() {
         <Route path="/project/:id" component={ProjectDashboard} />
         <Route path="/admin" component={AdminDashboard} />
         <Route path="/signup" component={Signup} />
+        <Route path="/email-signup" component={EmailSignup} />
         <Route path="/login" component={Login} />
         <Route path="/verify" component={Verify} />
         <Route path="/projects" component={Projects} />
