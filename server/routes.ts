@@ -93,6 +93,25 @@ if (ffmpegStatic) {
   ffmpeg.setFfmpegPath(ffmpegStatic);
 }
 
+// Helper to check if a user can access/edit a project
+// Returns true if user is project owner OR is an admin of the project's organization
+async function canUserAccessProject(userId: string, project: { ownerId: string | null; organizationId: string | null }): Promise<boolean> {
+  // Check if user is the project owner
+  if (project.ownerId === userId) {
+    return true;
+  }
+  
+  // Check if project belongs to an organization and user is an admin of that organization
+  if (project.organizationId) {
+    const membership = await storage.getOrganizationMember(project.organizationId, userId);
+    if (membership && membership.role === 'admin') {
+      return true;
+    }
+  }
+  
+  return false;
+}
+
 // Configure multer for video uploads
 const uploadDir = path.join(process.cwd(), "uploads");
 if (!fs.existsSync(uploadDir)) {
@@ -1074,11 +1093,10 @@ export async function registerRoutes(
         return res.status(404).json({ message: "Project not found" });
       }
 
-      // Authorization check: user must own the project or have a draft session
-      if (project.ownerId && project.ownerId !== session.userId) {
-        return res.status(403).json({ message: "Not authorized to add submissions to this project" });
-      }
-      if (!project.ownerId && session.draftProjectId !== projectId) {
+      // Authorization check: user must own the project, be an org admin, or have a draft session
+      const canAccess = session.userId ? await canUserAccessProject(session.userId, project) : false;
+      const isDraftOwner = !project.ownerId && session.draftProjectId === projectId;
+      if (!canAccess && !isDraftOwner) {
         return res.status(403).json({ message: "Not authorized to add submissions to this project" });
       }
 
@@ -1269,12 +1287,12 @@ export async function registerRoutes(
       const session = req.session as AuthenticatedSession;
       
       // Allow update if:
-      // 1. User is authenticated and owns the project
+      // 1. User is authenticated and owns the project OR is an org admin
       // 2. User has this project as their draft project in session (for ownerless drafts)
-      const isOwner = session.userId && project.ownerId === session.userId;
+      const canAccess = session.userId ? await canUserAccessProject(session.userId, project) : false;
       const isDraftOwner = !project.ownerId && session.draftProjectId === id;
       
-      if (!isOwner && !isDraftOwner) {
+      if (!canAccess && !isDraftOwner) {
         return res.status(403).json({ message: "You don't have permission to edit this project" });
       }
 
@@ -1362,8 +1380,9 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(404).json({ message: "Project not found" });
       }
 
-      // Only the owner can delete their project
-      if (project.ownerId !== userId) {
+      // Only the owner or org admin can delete the project
+      const canAccess = await canUserAccessProject(userId, project);
+      if (!canAccess) {
         return res.status(403).json({ message: "Only the project owner can delete this project" });
       }
 
@@ -1472,7 +1491,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       }
 
       const userId = (req.session as any)?.userId;
-      if (project.ownerId && project.ownerId !== userId) {
+      const canAccess = userId ? await canUserAccessProject(userId, project) : false;
+      if (!canAccess) {
         return res.status(403).json({ message: "Not authorized to delete this submission" });
       }
 
@@ -3578,7 +3598,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       if (!project) {
         return res.status(404).json({ message: "Project not found" });
       }
-      if (project.ownerId !== session.userId) {
+      const canAccess = await canUserAccessProject(session.userId, project);
+      if (!canAccess) {
         return res.status(403).json({ message: "Not authorized" });
       }
 
@@ -3666,7 +3687,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       if (!project) {
         return res.status(404).json({ message: "Project not found" });
       }
-      if (project.ownerId !== session.userId) {
+      const canAccess = await canUserAccessProject(session.userId, project);
+      if (!canAccess) {
         return res.status(403).json({ message: "Not authorized" });
       }
 
@@ -3752,7 +3774,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       if (!project) {
         return res.status(404).json({ message: "Project not found" });
       }
-      if (project.ownerId !== session.userId) {
+      const canAccess = await canUserAccessProject(session.userId, project);
+      if (!canAccess) {
         return res.status(403).json({ message: "Not authorized" });
       }
 
@@ -3781,7 +3804,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       if (!project) {
         return res.status(404).json({ message: "Project not found" });
       }
-      if (project.ownerId !== session.userId) {
+      const canAccess = await canUserAccessProject(session.userId, project);
+      if (!canAccess) {
         return res.status(403).json({ message: "Not authorized" });
       }
 
@@ -3853,7 +3877,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       if (!project) {
         return res.status(404).json({ message: "Project not found" });
       }
-      if (project.ownerId !== session.userId) {
+      const canAccess = await canUserAccessProject(session.userId, project);
+      if (!canAccess) {
         return res.status(403).json({ message: "Not authorized" });
       }
 
@@ -3882,7 +3907,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       if (!project) {
         return res.status(404).json({ message: "Project not found" });
       }
-      if (project.ownerId !== session.userId) {
+      const canAccess = await canUserAccessProject(session.userId, project);
+      if (!canAccess) {
         return res.status(403).json({ message: "Not authorized" });
       }
 
@@ -3964,7 +3990,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       if (!project) {
         return res.status(404).json({ message: "Project not found" });
       }
-      if (project.ownerId !== session.userId) {
+      const canAccess = await canUserAccessProject(session.userId, project);
+      if (!canAccess) {
         return res.status(403).json({ message: "Not authorized" });
       }
 
@@ -3992,7 +4019,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       if (!project) {
         return res.status(404).json({ message: "Project not found" });
       }
-      if (project.ownerId !== session.userId) {
+      const canAccess = await canUserAccessProject(session.userId, project);
+      if (!canAccess) {
         return res.status(403).json({ message: "Not authorized" });
       }
 
