@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useEffect, useState } from "react";
 
 interface RecordingFrameOverlayProps {
   className?: string;
@@ -6,6 +6,19 @@ interface RecordingFrameOverlayProps {
 
 export function RecordingFrameOverlay({ className = "" }: RecordingFrameOverlayProps) {
   const maskId = useId().replace(/:/g, '-');
+  const [isDesktop, setIsDesktop] = useState(false);
+  
+  useEffect(() => {
+    const checkDesktop = () => setIsDesktop(window.innerWidth >= 1024);
+    checkDesktop();
+    window.addEventListener('resize', checkDesktop);
+    return () => window.removeEventListener('resize', checkDesktop);
+  }, []);
+  
+  // On desktop, make it more square by increasing left/right margins
+  // Mobile: 12% sides (76% width), Desktop: 30% sides (40% width) for a square-ish frame
+  const sideMargin = isDesktop ? '30%' : '12%';
+  const frameWidth = isDesktop ? '40%' : '76%';
   
   return (
     <div className={`absolute inset-0 pointer-events-none flex items-center justify-center ${className}`}>
@@ -16,9 +29,9 @@ export function RecordingFrameOverlay({ className = "" }: RecordingFrameOverlayP
             <mask id={`frameMask-${maskId}`}>
               <rect x="0" y="0" width="100%" height="100%" fill="white" />
               <rect 
-                x="12%" 
+                x={sideMargin} 
                 y="17%" 
-                width="76%" 
+                width={frameWidth} 
                 height="63%" 
                 rx="12" 
                 ry="12" 
@@ -41,8 +54,8 @@ export function RecordingFrameOverlay({ className = "" }: RecordingFrameOverlayP
       <div 
         className="absolute"
         style={{
-          left: '12%',
-          right: '12%',
+          left: sideMargin,
+          right: sideMargin,
           top: '17%',
           height: '63%'
         }}
