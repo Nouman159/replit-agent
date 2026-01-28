@@ -850,7 +850,7 @@ export default function OrganizationDashboard() {
                           </div>
                         </div>
                       </div>
-                      {isAdmin && member.role !== "admin" && (
+                      {isAdmin && member.profileId !== currentUser?.id && (
                         <Button
                           variant="ghost"
                           size="icon"
