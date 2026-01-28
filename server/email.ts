@@ -110,7 +110,7 @@ export async function sendOrganizationInvite(invite: {
     const roleDescription = invite.role === 'admin' ? 'an administrator' : 'a member';
     
     await client.emails.send({
-      from: 'onboarding@resend.dev',
+      from: fromEmail || '103Legacy <noreply@103legacy.com>',
       to: invite.toEmail,
       subject: `You've been invited to join ${invite.organizationName} on 103Legacy`,
       html: `
