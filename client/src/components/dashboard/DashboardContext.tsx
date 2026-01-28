@@ -1,15 +1,18 @@
 export const OCCASION_OPTIONS = [
   "Birthday",
-  "Anniversary", 
-  "Valentines",
+  "Anniversary",
+  "Work Anniversary",
+  "Wedding",
   "Graduation",
   "Retirement",
-  "Wedding",
   "Baby Shower",
-  "Farewell",
-  "Get Well Soon",
+  "Valentines",
+  "Mother's Day",
+  "Father's Day",
   "Thank You",
-  "Special Occasion",
+  "Get Well Soon",
+  "Farewell",
+  "Other",
 ];
 
 export const PREDEFINED_PROMPTS = [
