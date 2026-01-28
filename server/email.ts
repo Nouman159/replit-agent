@@ -210,16 +210,21 @@ export async function sendContributorInvite(params: {
       </p>
     `;
     
-    // Force use of Resend's test domain until 103legacy.com is verified
-    const sender = 'onboarding@resend.dev';
     const result = await client.emails.send({
-      from: sender,
+      from: fromEmail,
       to: params.toEmail,
       subject: `You're invited to record a video for ${params.recipientName}!`,
       html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
     });
     
     console.log(`[Email] Invite to ${params.toEmail} - Resend response:`, JSON.stringify(result));
+    
+    // Check if Resend returned an error
+    if (result.error) {
+      console.error('[Email] Resend error for', params.toEmail, ':', result.error.message);
+      return false;
+    }
+    
     return true;
   } catch (error: any) {
     console.error('[Email] Failed to send invite to', params.toEmail, '- Error:', error?.message || error);
@@ -627,8 +632,8 @@ export async function sendBulkContributorInvites(params: {
       failed++;
     }
     
-    // Small delay between emails to avoid rate limiting
-    await new Promise(resolve => setTimeout(resolve, 100));
+    // Delay to avoid Resend rate limiting (max 2 requests per second)
+    await new Promise(resolve => setTimeout(resolve, 600));
   }
   
   return { sent, failed };

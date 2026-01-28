@@ -3982,8 +3982,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           failed++;
         }
         
-        // Small delay to avoid rate limiting
-        await new Promise(resolve => setTimeout(resolve, 100));
+        // Delay to avoid Resend rate limiting (max 2 requests per second)
+        await new Promise(resolve => setTimeout(resolve, 600));
       }
 
       res.json({ sent, failed, total: pendingInvites.length });
