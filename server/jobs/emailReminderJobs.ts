@@ -69,6 +69,9 @@ async function checkAndSendReminders() {
       // Get submitted contributors for this project
       const submittedContributors = await getSubmittedContributors(project.id);
       
+      // Include email parameter in URL so it's pre-filled for the contributor
+      const inviteContributeUrl = `${contributeUrl}?email=${encodeURIComponent(invite.email)}`;
+      
       // Check 72h reminder (check individual toggle, default true)
       if (hoursUntilDeadline <= 72 && hoursUntilDeadline > 48 && !invite.reminder72hSent) {
         const is72hEnabled = settings?.reminder72hEnabled !== false; // default true
@@ -78,7 +81,7 @@ async function checkAndSendReminders() {
             toName: invite.name || undefined,
             recipientName: project.recipientFullName,
             hoursRemaining: 72,
-            contributeUrl,
+            contributeUrl: inviteContributeUrl,
             hasAlreadySubmitted: false,
             deadline: deadlineFormatted,
             submittedContributors,
@@ -102,7 +105,7 @@ async function checkAndSendReminders() {
             toName: invite.name || undefined,
             recipientName: project.recipientFullName,
             hoursRemaining: 48,
-            contributeUrl,
+            contributeUrl: inviteContributeUrl,
             hasAlreadySubmitted: false,
             deadline: deadlineFormatted,
             submittedContributors,
@@ -126,7 +129,7 @@ async function checkAndSendReminders() {
             toName: invite.name || undefined,
             recipientName: project.recipientFullName,
             hoursRemaining: 24,
-            contributeUrl,
+            contributeUrl: inviteContributeUrl,
             hasAlreadySubmitted: false,
             deadline: deadlineFormatted,
             submittedContributors,
@@ -150,7 +153,7 @@ async function checkAndSendReminders() {
             toName: invite.name || undefined,
             recipientName: project.recipientFullName,
             hoursRemaining: 3,
-            contributeUrl,
+            contributeUrl: inviteContributeUrl,
             hasAlreadySubmitted: false,
             deadline: deadlineFormatted,
             submittedContributors,
@@ -171,7 +174,7 @@ async function checkAndSendReminders() {
           toEmail: invite.email,
           toName: invite.name || undefined,
           recipientName: project.recipientFullName,
-          contributeUrl,
+          contributeUrl: inviteContributeUrl,
           hasAlreadySubmitted: false,
         });
         
@@ -252,12 +255,15 @@ export async function sendSubmissionNotificationReminders(projectId: string, new
     
     for (const invite of pendingInvites) {
       try {
+        // Include email parameter in URL so it's pre-filled for the contributor
+        const inviteContributeUrl = `${contributeUrl}?email=${encodeURIComponent(invite.email)}`;
+        
         await sendSubmissionNotificationReminder({
           toEmail: invite.email,
           toName: invite.name || undefined,
           recipientName: project.recipientFullName,
           newContributorName,
-          contributeUrl,
+          contributeUrl: inviteContributeUrl,
           deadline: deadlineFormatted,
           submittedContributors,
         });

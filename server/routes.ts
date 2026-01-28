@@ -3970,13 +3970,16 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       let failed = 0;
 
       for (const invite of pendingInvites) {
+        // Include email parameter in URL so it's pre-filled for the contributor
+        const inviteContributeUrl = `${contributeUrl}?email=${encodeURIComponent(invite.email)}`;
+        
         const success = await sendContributorInvite({
           toEmail: invite.email,
           toName: invite.name || undefined,
           recipientName: project.recipientFullName,
           occasionType: project.occasionType,
           message: body || project.message || `We're collecting video messages for ${project.recipientFullName}. Would you like to add yours?`,
-          contributeUrl,
+          contributeUrl: inviteContributeUrl,
           deadline,
           senderName,
         });

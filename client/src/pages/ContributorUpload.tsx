@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Video, Upload, CheckCircle, AlertCircle, Play, Square, 
-  RotateCcw, Heart, Camera, ChevronRight, ChevronLeft, Star, Sparkles, Quote, Users, Check, Clock, ChevronDown, Music, Gift, Film, Send, Lightbulb, Loader2, HelpCircle, X, Pause, Phone
+  RotateCcw, Heart, Camera, ChevronRight, ChevronLeft, Star, Sparkles, Quote, Users, Check, Clock, ChevronDown, Music, Gift, Film, Send, Lightbulb, Loader2, HelpCircle, X, Pause, Mail
 } from "lucide-react";
 import legacyLogo from "@assets/logo.png";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -29,6 +29,10 @@ export default function ContributorUpload() {
     const params = new URLSearchParams(searchString);
     return params.get("m") || undefined;
   }, [searchString]);
+  const emailFromUrl = useMemo(() => {
+    const params = new URLSearchParams(searchString);
+    return params.get("email") || "";
+  }, [searchString]);
   const { toast } = useToast();
   const [step, setStep] = useState<Step>("intro");
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -36,8 +40,7 @@ export default function ContributorUpload() {
   const [videoDuration, setVideoDuration] = useState<number>(0);
   const [trimStartMs, setTrimStartMs] = useState<number | null>(null);
   const [contributorName, setContributorName] = useState("");
-  const [contributorEmail, setContributorEmail] = useState("");
-  const [contributorPhone, setContributorPhone] = useState("");
+  const [contributorEmail, setContributorEmail] = useState(emailFromUrl);
   const [galleryAccessToken, setGalleryAccessToken] = useState<string | null>(null);
   const [showFaqDialog, setShowFaqDialog] = useState(false);
   const [isReviewPlaying, setIsReviewPlaying] = useState(false);
@@ -544,7 +547,7 @@ export default function ContributorUpload() {
       // Submit metadata with cloud object path
       submitMutation.mutate({
         contributorName: contributorName.trim(),
-        contributorEmail: contributorPhone.trim() || undefined, // Using phone field, stored in email field for now
+        contributorEmail: contributorEmail.trim() || undefined,
         videoPath: videoPath!,
         videoUrl: videoPath!,
         durationSeconds: Math.round(videoDuration),
@@ -1347,21 +1350,21 @@ export default function ContributorUpload() {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium mb-2 block">Phone Number</label>
+                  <label className="text-sm font-medium mb-2 block">Email Address</label>
                   <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                     <Input
-                      type="tel"
-                      placeholder="(555) 123-4567"
-                      value={contributorPhone}
-                      onChange={(e) => setContributorPhone(e.target.value)}
+                      type="email"
+                      placeholder="you@example.com"
+                      value={contributorEmail}
+                      onChange={(e) => setContributorEmail(e.target.value)}
                       className="h-12 text-base rounded-xl pl-10"
-                      data-testid="input-contributor-phone"
+                      data-testid="input-contributor-email"
                     />
                   </div>
                   <p className="text-xs text-muted-foreground mt-2 flex items-start gap-1.5">
                     <span className="text-[#C9A36A]">*</span>
-                    Your number will not be used for any marketing purposes ever. We will only contact you if there is an issue with your submission.
+                    Your email will not be used for marketing. We will only contact you if there is an issue with your submission.
                   </p>
                 </div>
               </div>
