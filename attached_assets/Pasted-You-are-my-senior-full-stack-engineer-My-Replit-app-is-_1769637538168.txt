@@ -1,0 +1,41 @@
+You are my senior full-stack engineer. My Replit app is connected to a custom domain, but sometimes users end up on the Replit domain (replit.app / replit.dev). I want my custom domain to be the canonical/primary domain, and I never want users to see the Replit domain in the browser.
+
+CANONICAL DOMAIN:
+- Primary/canonical host must be: 103legacy.com
+- Canonical base URL must be: https://103legacy.com
+
+TASKS (do all of them end-to-end):
+1) Identify my stack (Express/Next/etc). Implement a canonical-domain redirect so that ANY request whose host is not "103legacy.com" is redirected with a 301 to https://103legacy.com + the same path + query string. This must run BEFORE all routes. Respect x-forwarded-host headers when present.
+   - Prevent redirect loops: do not redirect when already on 103legacy.com.
+   - Preserve path + query parameters exactly.
+
+2) Search the codebase for any hardcoded absolute URLs pointing to replit.app, replit.dev, repl.co, or any Replit deployment URL. Replace with relative URLs (preferred) or use a single base URL config variable.
+
+3) Add an environment variable called PUBLIC_BASE_URL set to "https://103legacy.com". Update ALL link generation (emails, redirects, auth callbacks, share links, deep links) to use PUBLIC_BASE_URL instead of req.hostname/req.headers.host. Any outbound link we send (emails/SMS) must use https://103legacy.com and never a Replit domain.
+
+4) Ensure redirects preserve path + query parameters and don’t cause redirect loops (i.e., don’t redirect when already on 103legacy.com). Confirm redirects use 301 (permanent) for non-canonical hosts.
+
+5) If the app uses cookies/sessions/auth, verify cookie domain/secure settings won’t break on the custom domain:
+   - Use secure cookies for HTTPS (Secure flag on in production).
+   - Avoid setting cookie domain to a Replit hostname.
+   - Ensure SameSite settings are appropriate and callbacks continue to work on 103legacy.com.
+
+6) Create a short DNS verification checklist for my domain registrar for Replit custom domain:
+   - Confirm correct A/CNAME/TXT records per Replit’s custom domain instructions.
+   - Remove conflicting A/AAAA/CNAME records.
+   - Confirm SSL is enabled and cert is issued for 103legacy.com.
+   - If using Cloudflare, ensure DNS records are DNS-only (not proxied) until the cert is issued.
+
+7) After making changes, output:
+   - The exact files you changed and what you changed.
+   - How I can test: steps to confirm the Replit domain 301s to https://103legacy.com, and that all internal links keep me on 103legacy.com.
+   - A quick checklist of “gotchas” to verify (auth callbacks, email links, share links, etc.).
+
+IMPORTANT:
+- Make the solution production-safe.
+- Do not break routing or API calls.
+- Prefer relative URLs where possible.
+- Preserve all existing functionality.
+- Do not introduce new dependencies unless necessary.
+
+Now, inspect the repo and implement these changes.

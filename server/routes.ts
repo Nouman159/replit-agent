@@ -1003,7 +1003,7 @@ export async function registerRoutes(
                   recipientName: project.recipientFullName,
                   contributorName,
                   submissionCount: submissionCount.length,
-                  projectDashboardUrl: `https://103legacy.com/dashboard/projects/${project.id}`,
+                  projectDashboardUrl: `${process.env.PUBLIC_BASE_URL || 'https://103legacy.com'}/dashboard/projects/${project.id}`,
                 });
               }
             }
@@ -1871,9 +1871,10 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           
           const emailInvites = await storage.getEmailInvites(projectId);
           const projectToken = await storage.getProjectToken(projectId);
+          const baseUrl = process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') || 'https://103legacy.com';
           const watchUrl = projectToken 
-            ? `https://103legacy.com/gift/${projectToken}`
-            : `https://103legacy.com/dashboard/projects/${projectId}`;
+            ? `${baseUrl}/gift/${projectToken}`
+            : `${baseUrl}/dashboard/projects/${projectId}`;
           
           let sentCount = 0;
           for (const invite of emailInvites) {
@@ -2192,9 +2193,10 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           
           const emailInvites = await storage.getEmailInvites(projectId);
           const projectToken = await storage.getProjectToken(projectId);
+          const baseUrl = process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') || 'https://103legacy.com';
           const watchUrl = projectToken 
-            ? `https://103legacy.com/gift/${projectToken}`
-            : `https://103legacy.com/dashboard/projects/${projectId}`;
+            ? `${baseUrl}/gift/${projectToken}`
+            : `${baseUrl}/dashboard/projects/${projectId}`;
           
           let sentCount = 0;
           for (const invite of emailInvites) {
@@ -3986,9 +3988,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
       // Get project token for contribute URL
       const token = await storage.getProjectToken(projectId);
-      // Use APP_URL env var if set, otherwise fallback to REPLIT_DOMAINS, then default
-      const baseUrl = process.env.APP_URL?.replace(/\/$/, '') 
-        || (process.env.REPLIT_DOMAINS?.split(',')[0] ? 'https://' + process.env.REPLIT_DOMAINS.split(',')[0] : 'https://103legacy.com');
+      // Use PUBLIC_BASE_URL env var for canonical domain
+      const baseUrl = process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') || 'https://103legacy.com';
       const contributeUrl = `${baseUrl}/c/${token}`;
       
       // Get owner info for sender name

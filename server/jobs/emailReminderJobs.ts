@@ -5,13 +5,13 @@ import { sendDeadlineReminder, sendClosingAlert } from "../email";
 
 const HOUR_MS = 60 * 60 * 1000;
 
-// Get the app base URL - prefers APP_URL env var, falls back to REPLIT_DOMAINS, then default
-function getAppUrl(): string {
-  if (process.env.APP_URL) {
-    return process.env.APP_URL.replace(/\/$/, ''); // Remove trailing slash
+// Get the app base URL - prefers PUBLIC_BASE_URL, falls back to APP_URL, then default
+function getBaseUrl(): string {
+  if (process.env.PUBLIC_BASE_URL) {
+    return process.env.PUBLIC_BASE_URL.replace(/\/$/, '');
   }
-  if (process.env.REPLIT_DOMAINS) {
-    return 'https://' + process.env.REPLIT_DOMAINS.split(',')[0];
+  if (process.env.APP_URL) {
+    return process.env.APP_URL.replace(/\/$/, '');
   }
   return 'https://103legacy.com';
 }
@@ -66,7 +66,7 @@ async function checkAndSendReminders() {
       const hoursUntilDeadline = (deadline.getTime() - now.getTime()) / HOUR_MS;
       
       const projectToken = await getProjectToken(project.id);
-      const baseUrl = getAppUrl();
+      const baseUrl = getBaseUrl();
       const contributeUrl = projectToken 
         ? `${baseUrl}/c/${projectToken}`
         : baseUrl;
@@ -236,7 +236,7 @@ export async function sendSubmissionNotificationReminders(projectId: string, new
     
     // Get project token for contribute URL
     const projectToken = await getProjectToken(projectId);
-    const baseUrl = getAppUrl();
+    const baseUrl = getBaseUrl();
     const contributeUrl = projectToken 
       ? `${baseUrl}/c/${projectToken}`
       : baseUrl;

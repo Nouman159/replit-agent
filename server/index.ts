@@ -11,6 +11,40 @@ import { createServer } from "http";
 
 const app = express();
 
+// Canonical domain redirect - redirect all non-canonical hosts to 103legacy.com
+// This must run BEFORE all other routes to ensure consistency
+const CANONICAL_HOST = "103legacy.com";
+app.use((req, res, next) => {
+  // Only redirect in production
+  if (process.env.NODE_ENV !== "production") {
+    return next();
+  }
+  
+  // Get the actual host (respecting x-forwarded-host for proxied requests)
+  let host = (req.headers['x-forwarded-host'] as string || req.headers.host || '').split(':')[0];
+  
+  // Normalize www to non-www
+  if (host.startsWith('www.')) {
+    host = host.slice(4);
+  }
+  
+  // Skip if already on canonical host (prevent redirect loops)
+  if (host === CANONICAL_HOST) {
+    return next();
+  }
+  
+  // Only exempt Stripe webhooks - they must work on the Replit domain for initial setup
+  if (req.path === '/api/stripe/webhook') {
+    return next();
+  }
+  
+  // Build canonical URL preserving path and query string
+  const canonicalUrl = `https://${CANONICAL_HOST}${req.originalUrl}`;
+  
+  // 301 permanent redirect to canonical domain
+  return res.redirect(301, canonicalUrl);
+});
+
 // Enable gzip compression for all responses (reduces transfer size by 60-80%)
 app.use(compression({
   level: 6, // Balanced compression level (1-9, higher = more compression but slower)

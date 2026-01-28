@@ -71,7 +71,7 @@ export async function notifyNewProject(project: {
     <p><strong>Occasion:</strong> ${project.occasionType}</p>
     <p><strong>Owner Email:</strong> ${project.ownerEmail || 'Guest'}</p>
     <p><strong>Project ID:</strong> ${project.id}</p>
-    <p><a href="https://103legacy.com/admin">View in Admin Dashboard</a></p>
+    <p><a href="${process.env.PUBLIC_BASE_URL || 'https://103legacy.com'}/admin">View in Admin Dashboard</a></p>
   `;
   
   await sendAdminNotification(subject, html);
@@ -92,7 +92,7 @@ export async function notifyNewPayment(payment: {
     <p><strong>Tier:</strong> ${payment.tier}</p>
     <p><strong>Owner Email:</strong> ${payment.ownerEmail || 'Unknown'}</p>
     <p><strong>Project ID:</strong> ${payment.projectId}</p>
-    <p><a href="https://103legacy.com/admin">View in Admin Dashboard</a></p>
+    <p><a href="${process.env.PUBLIC_BASE_URL || 'https://103legacy.com'}/admin">View in Admin Dashboard</a></p>
   `;
   
   await sendAdminNotification(subject, html);
@@ -111,7 +111,8 @@ export async function sendOrganizationInvite(invite: {
     const roleDescription = invite.role === 'admin' ? 'an administrator' : 'a member';
     const inviterText = invite.invitedByName || 'Someone';
     
-    const signupUrl = `https://103legacy.com/email-signup?email=${encodeURIComponent(invite.toEmail)}`;
+    const baseUrl = process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') || 'https://103legacy.com';
+    const signupUrl = `${baseUrl}/email-signup?email=${encodeURIComponent(invite.toEmail)}`;
     
     const body = `
       <p>Hi — ${inviterText} invited you to join ${invite.organizationName} as ${roleDescription}.</p>
@@ -489,8 +490,9 @@ export async function sendWelcomeEmail(params: {
   try {
     const { client, fromEmail } = await getUncachableResendClient();
     
-    const projectUrl = `https://103legacy.com/project/${params.projectId}`;
-    const shareUrl = `https://103legacy.com/c/${params.projectToken}`;
+    const baseUrl = process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') || 'https://103legacy.com';
+    const projectUrl = `${baseUrl}/project/${params.projectId}`;
+    const shareUrl = `${baseUrl}/c/${params.projectToken}`;
     
     const body = `
       <p>Hi — your video gift project for ${params.recipientName} is ready.</p>

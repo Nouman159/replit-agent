@@ -35,6 +35,43 @@ The application uses a modern web stack with React 18 (TypeScript, Vite) for the
 - **Valentine's Day Template**: A specialized template for Valentine's Day projects featuring music-synced video compilation, 1-second highlight trimming, and optional slow-motion effects.
 - **Keepsake Card Orders**: Physical video cards with built-in 1080p screens, orderable as an add-on for $100 with Stripe checkout and shipping address collection.
 
+## Custom Domain Configuration
+
+### Canonical Domain: 103legacy.com
+
+The application uses `PUBLIC_BASE_URL` environment variable for all outbound links (emails, SMS, share links). This is set to `https://103legacy.com`.
+
+### DNS Verification Checklist
+
+Before your custom domain works correctly:
+
+1. **Confirm A/CNAME Records**: In your domain registrar (e.g., Namecheap, GoDaddy, Cloudflare):
+   - Add the CNAME or A record as specified in Replit's custom domain settings
+   - For root domain (103legacy.com): May need A record or ALIAS/ANAME record
+   - For www subdomain: CNAME pointing to your Replit deployment
+
+2. **Remove Conflicting Records**: Delete any existing A, AAAA, or CNAME records that conflict with the new setup
+
+3. **SSL/TLS Certificate**: 
+   - Confirm SSL is enabled in Replit's custom domain settings
+   - Wait for certificate to be issued (can take a few minutes)
+   - Verify by visiting https://103legacy.com and checking for padlock icon
+
+4. **Cloudflare Users**: 
+   - Set DNS record to "DNS only" (gray cloud) until SSL cert is issued
+   - After cert is issued, you can enable proxy (orange cloud) if desired
+   - Ensure "Always Use HTTPS" is enabled in Cloudflare SSL/TLS settings
+
+5. **Verify Redirect**: 
+   - Visit the Replit domain directly - should 301 redirect to 103legacy.com
+   - Check that path and query parameters are preserved
+
+### Testing the Configuration
+
+1. Visit `https://<your-replit-domain>/c/test` - should redirect to `https://103legacy.com/c/test`
+2. Send a test invite email - links should use `https://103legacy.com`
+3. Complete a Stripe checkout - return URL should be on `103legacy.com`
+
 ## External Dependencies
 
 - **Database**: PostgreSQL (via `DATABASE_URL`), Drizzle ORM, connect-pg-simple (for session storage).

@@ -24,8 +24,9 @@ export async function initStripe(): Promise<void> {
 
     const stripeSync = await getStripeSync();
 
-    const domains = process.env.REPLIT_DOMAINS?.split(",");
-    const webhookBaseUrl = domains?.[0] ? `https://${domains[0]}` : null;
+    // Use PUBLIC_BASE_URL for webhook URL (canonical domain)
+    const webhookBaseUrl = process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') 
+      || (process.env.REPLIT_DOMAINS?.split(",")[0] ? `https://${process.env.REPLIT_DOMAINS.split(",")[0]}` : null);
     if (webhookBaseUrl) {
       console.log("[Stripe] Setting up managed webhook...");
       try {
@@ -617,8 +618,9 @@ export function registerStripeRoutes(app: Express) {
       }
 
       const stripe = await getUncachableStripeClient();
-      const domains = process.env.REPLIT_DOMAINS?.split(",");
-      const baseUrl = domains?.[0] ? `https://${domains[0]}` : "http://localhost:5000";
+      // Use PUBLIC_BASE_URL for checkout redirects (canonical domain)
+      const baseUrl = process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') 
+        || (process.env.REPLIT_DOMAINS?.split(",")[0] ? `https://${process.env.REPLIT_DOMAINS.split(",")[0]}` : "http://localhost:5000");
 
       // Get or create customer
       const profile = await storage.getProfile(session.userId);
