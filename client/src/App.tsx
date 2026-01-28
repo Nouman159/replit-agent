@@ -7,6 +7,17 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Loader2 } from "lucide-react";
 import { usePrefetchOnIdle } from "@/hooks/use-prefetch";
 
+// Redirect 103legacy.co to 103legacy.com
+function useDomainRedirect() {
+  useEffect(() => {
+    const hostname = window.location.hostname;
+    if (hostname === '103legacy.co' || hostname === 'www.103legacy.co') {
+      const newUrl = window.location.href.replace(hostname, '103legacy.com');
+      window.location.replace(newUrl);
+    }
+  }, []);
+}
+
 // Track page views for analytics
 function usePageViewTracking() {
   const [location] = useLocation();
@@ -137,6 +148,9 @@ function Router() {
 }
 
 function App() {
+  // Redirect 103legacy.co to 103legacy.com
+  useDomainRedirect();
+  
   // Enable mobile keyboard optimization globally
   useMobileInputFocus();
   
