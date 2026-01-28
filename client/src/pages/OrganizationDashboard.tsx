@@ -36,6 +36,12 @@ import {
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
+function getOrdinalSuffix(n: number): string {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return s[(v - 20) % 10] || s[v] || s[0];
+}
+
 interface Organization {
   id: string;
   name: string;
@@ -96,7 +102,8 @@ export default function OrganizationDashboard() {
     recipientFullName: "",
     occasionType: "Birthday",
     deliveryDeadline: "",
-    message: ""
+    message: "",
+    years: ""
   });
   const [linkCopied, setLinkCopied] = useState(false);
 
@@ -156,13 +163,23 @@ export default function OrganizationDashboard() {
 
   const createProjectMutation = useMutation({
     mutationFn: async (data: typeof newProject) => {
-      const res = await apiRequest("POST", `/api/organizations/${org?.id}/projects`, data);
+      // Format occasion type with years if applicable
+      let occasionType = data.occasionType;
+      if (data.years && (data.occasionType === "Birthday" || data.occasionType === "Anniversary")) {
+        const yearNum = parseInt(data.years, 10);
+        if (yearNum > 0) {
+          const suffix = getOrdinalSuffix(yearNum);
+          occasionType = `${yearNum}${suffix} ${data.occasionType}`;
+        }
+      }
+      const payload = { ...data, occasionType };
+      const res = await apiRequest("POST", `/api/organizations/${org?.id}/projects`, payload);
       return res.json() as Promise<Project>;
     },
     onSuccess: (project) => {
       queryClient.invalidateQueries({ queryKey: ["/api/organizations", org?.id, "projects"] });
       setShowNewProjectDialog(false);
-      setNewProject({ recipientFullName: "", occasionType: "Birthday", deliveryDeadline: "", message: "" });
+      setNewProject({ recipientFullName: "", occasionType: "Birthday", deliveryDeadline: "", message: "", years: "" });
       navigate(`/p/${project.id}`);
     },
     onError: (err: Error) => {
@@ -515,7 +532,7 @@ export default function OrganizationDashboard() {
                     <Label>Occasion</Label>
                     <Select 
                       value={newProject.occasionType}
-                      onValueChange={(v) => setNewProject({ ...newProject, occasionType: v })}
+                      onValueChange={(v) => setNewProject({ ...newProject, occasionType: v, years: "" })}
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -527,6 +544,25 @@ export default function OrganizationDashboard() {
                       </SelectContent>
                     </Select>
                   </div>
+                  {(newProject.occasionType === "Birthday" || newProject.occasionType === "Anniversary") && (
+                    <div>
+                      <Label>How many years?</Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        max="150"
+                        value={newProject.years}
+                        onChange={(e) => setNewProject({ ...newProject, years: e.target.value })}
+                        placeholder={newProject.occasionType === "Birthday" ? "e.g., 50" : "e.g., 25"}
+                        data-testid="input-years"
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {newProject.occasionType === "Birthday" 
+                          ? "Enter the age being celebrated" 
+                          : "Enter the number of years being celebrated"}
+                      </p>
+                    </div>
+                  )}
                   <div>
                     <Label>Deadline</Label>
                     <Popover>
