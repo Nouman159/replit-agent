@@ -98,6 +98,7 @@ export async function notifyNewPayment(payment: {
   await sendAdminNotification(subject, html);
 }
 
+// Send organization invite email - transactional format
 export async function sendOrganizationInvite(invite: {
   toEmail: string;
   organizationName: string;
@@ -108,35 +109,23 @@ export async function sendOrganizationInvite(invite: {
     const { client, fromEmail } = await getUncachableResendClient();
     
     const roleDescription = invite.role === 'admin' ? 'an administrator' : 'a member';
+    const inviterText = invite.invitedByName || 'Someone';
     
     const signupUrl = `https://103legacy.com/email-signup?email=${encodeURIComponent(invite.toEmail)}`;
+    
+    const body = `
+      <p>Hi — ${inviterText} invited you to join ${invite.organizationName} as ${roleDescription}.</p>
+      
+      <p><strong>Create your account here:</strong> <a href="${signupUrl}">${signupUrl}</a></p>
+      
+      <p style="color: #666666; font-size: 13px;">If the link doesn't work, copy/paste it into your browser.</p>
+    `;
     
     await client.emails.send({
       from: fromEmail || '103Legacy <noreply@103legacy.com>',
       to: invite.toEmail,
-      subject: `You've been invited to join ${invite.organizationName} on 103Legacy`,
-      html: `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <h2 style="color: #1a1a1a; margin-bottom: 20px;">You're Invited!</h2>
-          <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
-            ${invite.invitedByName ? `${invite.invitedByName} has` : 'You have been'} invited you to join <strong>${invite.organizationName}</strong> as ${roleDescription} on 103Legacy.
-          </p>
-          <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
-            103Legacy lets you collect heartfelt video messages from friends and family for special occasions. As ${roleDescription}, you'll be able to ${invite.role === 'admin' ? 'manage projects, team members, and organization settings' : 'create and manage video gift projects for your organization'}.
-          </p>
-          <div style="margin: 30px 0;">
-            <a href="${signupUrl}" style="background-color: #C9A36A; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 500;">
-              Create Account & Join
-            </a>
-          </div>
-          <p style="color: #6b7280; font-size: 14px;">
-            Click the button above to create your account using this email address (${invite.toEmail}) and automatically join ${invite.organizationName}.
-          </p>
-          <p style="color: #6b7280; font-size: 14px; margin-top: 10px;">
-            Already have an account? <a href="${signupUrl}" style="color: #C9A36A;">Sign in here</a> to access your organization.
-          </p>
-        </div>
-      `
+      subject: `${inviterText} invited you to join ${invite.organizationName}`,
+      html: createTransactionalEmail(body)
     });
     
     console.log(`Organization invite email sent to: ${invite.toEmail}`);
@@ -147,27 +136,36 @@ export async function sendOrganizationInvite(invite: {
   }
 }
 
-// Base email template wrapper
-function wrapEmailTemplate(content: string) {
+// Simple transactional email wrapper - minimal formatting to avoid spam/promotions folder
+function createTransactionalEmail(body: string) {
   return `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #ffffff;">
-      <div style="text-align: center; margin-bottom: 30px;">
-        <img src="https://103legacy.com/logo.png" alt="103Legacy" style="height: 40px;" onerror="this.style.display='none'"/>
-      </div>
-      ${content}
-      <div style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb; text-align: center;">
-        <p style="color: #9ca3af; font-size: 12px; margin: 0;">
-          103Legacy - Collect heartfelt video messages for special occasions
-        </p>
-        <p style="color: #9ca3af; font-size: 12px; margin-top: 8px;">
-          <a href="{{unsubscribeUrl}}" style="color: #9ca3af; text-decoration: underline;">Unsubscribe</a> from these emails
-        </p>
-      </div>
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333333; font-size: 15px; line-height: 1.6;">
+      ${body}
+      <p style="margin-top: 30px; color: #666666; font-size: 14px;">
+        — 103Legacy Notifications<br/>
+        <span style="font-size: 13px; color: #888888;">(Reply to this email if you need help)</span>
+      </p>
     </div>
   `;
 }
 
-// Send contributor invite email
+// Format date nicely like "Thursday, February 5, 2026"
+function formatDeadlineNicely(deadline: string): string {
+  try {
+    const date = new Date(deadline);
+    if (isNaN(date.getTime())) return deadline;
+    return date.toLocaleDateString('en-US', { 
+      weekday: 'long', 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    });
+  } catch {
+    return deadline;
+  }
+}
+
+// Send contributor invite email - transactional format
 export async function sendContributorInvite(params: {
   toEmail: string;
   toName?: string;
@@ -181,45 +179,39 @@ export async function sendContributorInvite(params: {
   try {
     const { client, fromEmail } = await getUncachableResendClient();
     
-    const deadlineText = params.deadline 
-      ? `<p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;"><strong>Deadline:</strong> ${params.deadline}</p>` 
-      : '';
+    const senderText = params.senderName || 'Someone';
+    const deadlineText = params.deadline ? formatDeadlineNicely(params.deadline) : null;
     
-    const greeting = params.toName ? `Hi ${params.toName}!` : 'Hi there!';
-    const fromText = params.senderName ? ` from ${params.senderName}` : '';
+    // Include sender's custom message if provided
+    const messageSection = params.message ? `<p style="margin: 16px 0; padding: 12px; background: #f9f9f9; border-left: 3px solid #ddd;">${params.message}</p>` : '';
     
-    const content = `
-      <h2 style="color: #1a1a1a; margin-bottom: 20px;">${greeting}</h2>
-      <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
-        You're invited to record a video message for <strong>${params.recipientName}</strong>${fromText}!
+    const body = `
+      <p>Hi — ${senderText} invited you to record a short video message for ${params.recipientName}.</p>
+      
+      ${messageSection}
+      
+      <p>
+        <strong>Occasion:</strong> ${params.occasionType}<br/>
+        ${deadlineText ? `<strong>Deadline:</strong> ${deadlineText}` : ''}
       </p>
-      <div style="background-color: #f9fafb; border-radius: 8px; padding: 20px; margin: 20px 0;">
-        <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6; margin: 0; white-space: pre-wrap;">${params.message}</p>
-      </div>
-      <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
-        <strong>Occasion:</strong> ${params.occasionType}
-      </p>
-      ${deadlineText}
-      <div style="margin: 30px 0; text-align: center;">
-        <a href="${params.contributeUrl}" style="background-color: #C9A36A; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
-          Record Your Message
-        </a>
-      </div>
-      <p style="color: #6b7280; font-size: 14px; text-align: center;">
-        It only takes a minute and will mean so much to ${params.recipientName}!
-      </p>
+      
+      <p><strong>Record your message here:</strong> <a href="${params.contributeUrl}">${params.contributeUrl}</a></p>
+      
+      <p style="color: #666666; font-size: 13px;">If the link doesn't work, copy/paste it into your browser.</p>
     `;
+    
+    // Subject line: "Karissa invited you to record a message for Natalie Davis"
+    const subject = `${senderText} invited you to record a message for ${params.recipientName}`;
     
     const result = await client.emails.send({
       from: fromEmail,
       to: params.toEmail,
-      subject: `You're invited to record a video for ${params.recipientName}!`,
-      html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
+      subject,
+      html: createTransactionalEmail(body)
     });
     
     console.log(`[Email] Invite to ${params.toEmail} - Resend response:`, JSON.stringify(result));
     
-    // Check if Resend returned an error
     if (result.error) {
       console.error('[Email] Resend error for', params.toEmail, ':', result.error.message);
       return false;
@@ -232,7 +224,7 @@ export async function sendContributorInvite(params: {
   }
 }
 
-// Send submission notification to all contributors
+// Send submission notification to all contributors - transactional format
 export async function sendSubmissionNotification(params: {
   toEmail: string;
   toName?: string;
@@ -245,32 +237,25 @@ export async function sendSubmissionNotification(params: {
   try {
     const { client, fromEmail } = await getUncachableResendClient();
     
-    const greeting = params.toName ? `Hi ${params.toName}!` : 'Hi there!';
     const actionText = params.hasAlreadySubmitted 
-      ? `<p style="color: #6b7280; font-size: 14px; text-align: center;">You've already submitted your video - thanks!</p>`
-      : `<div style="margin: 30px 0; text-align: center;">
-          <a href="${params.contributeUrl}" style="background-color: #C9A36A; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
-            Add Your Message Too
-          </a>
-        </div>`;
+      ? `<p>You've already submitted your video — thanks!</p>`
+      : `<p><strong>Add your message here:</strong> <a href="${params.contributeUrl}">${params.contributeUrl}</a></p>`;
     
-    const content = `
-      <h2 style="color: #1a1a1a; margin-bottom: 20px;">${greeting}</h2>
-      <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
-        Great news! <strong>${params.contributorName}</strong> just submitted a video message for ${params.recipientName}'s video gift!
-      </p>
-      <div style="background-color: #f0fdf4; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center;">
-        <p style="color: #166534; font-size: 24px; font-weight: bold; margin: 0;">${params.totalSubmissions}</p>
-        <p style="color: #166534; font-size: 14px; margin: 5px 0 0 0;">video${params.totalSubmissions !== 1 ? 's' : ''} collected so far</p>
-      </div>
+    const body = `
+      <p>Hi — ${params.contributorName} just recorded a video message for ${params.recipientName}.</p>
+      
+      <p>${params.totalSubmissions} video${params.totalSubmissions !== 1 ? 's' : ''} collected so far.</p>
+      
       ${actionText}
+      
+      <p style="color: #666666; font-size: 13px;">If the link doesn't work, copy/paste it into your browser.</p>
     `;
     
     await client.emails.send({
       from: fromEmail,
       to: params.toEmail,
-      subject: `${params.contributorName} just added a video for ${params.recipientName}!`,
-      html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
+      subject: `${params.contributorName} recorded a message for ${params.recipientName}`,
+      html: createTransactionalEmail(body)
     });
     
     console.log(`Submission notification sent to: ${params.toEmail}`);
@@ -281,7 +266,7 @@ export async function sendSubmissionNotification(params: {
   }
 }
 
-// Send deadline reminder email
+// Send deadline reminder email - transactional format
 export async function sendDeadlineReminder(params: {
   toEmail: string;
   toName?: string;
@@ -300,65 +285,51 @@ export async function sendDeadlineReminder(params: {
       return true;
     }
     
-    const greeting = params.toName ? `Hi ${params.toName}!` : 'Hi there!';
-    const urgencyColor = params.hoursRemaining <= 3 ? '#dc2626' : params.hoursRemaining <= 24 ? '#dc2626' : params.hoursRemaining <= 48 ? '#ea580c' : '#C9A36A';
-    const timeText = params.hoursRemaining <= 3 
-      ? 'just 3 hours'
-      : params.hoursRemaining <= 24 
-        ? 'less than 24 hours' 
-        : params.hoursRemaining <= 48 
-          ? 'about 48 hours' 
-          : 'about 72 hours';
+    const deadlineFormatted = params.deadline ? formatDeadlineNicely(params.deadline) : null;
     
-    let contributorListHtml = '';
+    // Build contributor list text
+    let contributorListText = '';
     if (params.submittedContributors && params.submittedContributors.length > 0) {
       const names = params.submittedContributors.slice(0, 5);
       const remaining = params.submittedContributors.length - 5;
-      contributorListHtml = `
-        <div style="background-color: #f0fdf4; border-radius: 8px; padding: 15px 20px; margin: 20px 0;">
-          <p style="color: #166534; font-size: 14px; font-weight: 600; margin: 0 0 10px 0;">
-            Already submitted (${params.submittedContributors.length}):
-          </p>
-          <p style="color: #15803d; font-size: 14px; margin: 0;">
-            ${names.join(', ')}${remaining > 0 ? ` and ${remaining} more` : ''}
-          </p>
-        </div>
-      `;
+      contributorListText = `<p>Already submitted: ${names.join(', ')}${remaining > 0 ? ` and ${remaining} more` : ''}</p>`;
     }
     
-    let deadlineHtml = '';
-    if (params.deadline) {
-      deadlineHtml = `
-        <p style="color: #6b7280; font-size: 14px; margin-top: 20px;">
-          <strong>Deadline:</strong> ${params.deadline}
-        </p>
-      `;
-    }
-    
-    const content = `
-      <h2 style="color: #1a1a1a; margin-bottom: 20px;">${greeting}</h2>
-      <div style="background-color: ${urgencyColor}15; border-left: 4px solid ${urgencyColor}; padding: 15px 20px; margin: 20px 0;">
-        <p style="color: ${urgencyColor}; font-size: 16px; font-weight: 600; margin: 0;">
-          Only ${timeText} left to record your video for ${params.recipientName}!
-        </p>
-      </div>
-      <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
-        Don't miss your chance to be part of this special video gift. It only takes a minute to record your message!
+    const body = `
+      <p>Hi — this is a reminder to record your video message for ${params.recipientName}.</p>
+      
+      <p>
+        ${deadlineFormatted ? `<strong>Deadline:</strong> ${deadlineFormatted}` : ''}
       </p>
-      ${contributorListHtml}
-      ${deadlineHtml}
-      <div style="margin: 30px 0; text-align: center;">
-        <a href="${params.contributeUrl}" style="background-color: ${urgencyColor}; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
-          Record Now
-        </a>
-      </div>
+      
+      ${contributorListText}
+      
+      <p><strong>Record your message here:</strong> <a href="${params.contributeUrl}">${params.contributeUrl}</a></p>
+      
+      <p style="color: #666666; font-size: 13px;">If the link doesn't work, copy/paste it into your browser.</p>
     `;
+    
+    // Subject: "Reminder: video message for Natalie Davis (due Feb 5)"
+    let shortDeadline = '';
+    if (params.deadline) {
+      try {
+        const date = new Date(params.deadline);
+        if (!isNaN(date.getTime())) {
+          shortDeadline = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        }
+      } catch {
+        // Invalid date, leave shortDeadline empty
+      }
+    }
+    const subject = shortDeadline 
+      ? `Reminder: video message for ${params.recipientName} (due ${shortDeadline})`
+      : `Reminder: video message for ${params.recipientName}`;
     
     const result = await client.emails.send({
       from: fromEmail,
       to: params.toEmail,
-      subject: `Reminder: ${timeText} left to record for ${params.recipientName}`,
-      html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
+      subject,
+      html: createTransactionalEmail(body)
     });
     
     console.log(`[Email] Deadline reminder to ${params.toEmail} - Resend response:`, JSON.stringify(result));
@@ -375,7 +346,7 @@ export async function sendDeadlineReminder(params: {
   }
 }
 
-// Send submission notification reminder to pending contributors
+// Send submission notification reminder to pending contributors - transactional format
 export async function sendSubmissionNotificationReminder(params: {
   toEmail: string;
   toName?: string;
@@ -388,54 +359,31 @@ export async function sendSubmissionNotificationReminder(params: {
   try {
     const { client, fromEmail } = await getUncachableResendClient();
     
-    const greeting = params.toName ? `Hi ${params.toName}!` : 'Hi there!';
-    
     const names = params.submittedContributors.slice(0, 5);
     const remaining = params.submittedContributors.length - 5;
-    const contributorListHtml = `
-      <div style="background-color: #f0fdf4; border-radius: 8px; padding: 15px 20px; margin: 20px 0;">
-        <p style="color: #166534; font-size: 14px; font-weight: 600; margin: 0 0 10px 0;">
-          Who's already submitted (${params.submittedContributors.length}):
-        </p>
-        <p style="color: #15803d; font-size: 14px; margin: 0;">
-          ${names.join(', ')}${remaining > 0 ? ` and ${remaining} more` : ''}
-        </p>
-      </div>
-    `;
+    const contributorListText = `<p>Already submitted: ${names.join(', ')}${remaining > 0 ? ` and ${remaining} more` : ''}</p>`;
     
-    let deadlineHtml = '';
-    if (params.deadline) {
-      deadlineHtml = `
-        <p style="color: #6b7280; font-size: 14px; margin-top: 20px;">
-          <strong>Deadline:</strong> ${params.deadline}
-        </p>
-      `;
-    }
+    const deadlineFormatted = params.deadline ? formatDeadlineNicely(params.deadline) : null;
     
-    const content = `
-      <h2 style="color: #1a1a1a; margin-bottom: 20px;">${greeting}</h2>
-      <div style="background-color: #f0f9ff; border-left: 4px solid #0284c7; padding: 15px 20px; margin: 20px 0;">
-        <p style="color: #0369a1; font-size: 16px; font-weight: 600; margin: 0;">
-          ${params.newContributorName} just recorded a message for ${params.recipientName}!
-        </p>
-      </div>
-      <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
-        Don't miss out on this group gift! Add your message while there's still time.
+    const body = `
+      <p>Hi — ${params.newContributorName} just recorded a video message for ${params.recipientName}.</p>
+      
+      ${contributorListText}
+      
+      <p>
+        ${deadlineFormatted ? `<strong>Deadline:</strong> ${deadlineFormatted}` : ''}
       </p>
-      ${contributorListHtml}
-      ${deadlineHtml}
-      <div style="margin: 30px 0; text-align: center;">
-        <a href="${params.contributeUrl}" style="background-color: #C9A36A; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
-          Record Your Message
-        </a>
-      </div>
+      
+      <p><strong>Record your message here:</strong> <a href="${params.contributeUrl}">${params.contributeUrl}</a></p>
+      
+      <p style="color: #666666; font-size: 13px;">If the link doesn't work, copy/paste it into your browser.</p>
     `;
     
     const result = await client.emails.send({
       from: fromEmail,
       to: params.toEmail,
-      subject: `${params.newContributorName} added a message for ${params.recipientName} - add yours!`,
-      html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
+      subject: `Quick request: record a message for ${params.recipientName}`,
+      html: createTransactionalEmail(body)
     });
     
     console.log(`[Email] Submission reminder to ${params.toEmail} - Resend response:`, JSON.stringify(result));
@@ -452,7 +400,7 @@ export async function sendSubmissionNotificationReminder(params: {
   }
 }
 
-// Send project closing alert
+// Send project closing alert - transactional format
 export async function sendClosingAlert(params: {
   toEmail: string;
   toName?: string;
@@ -468,30 +416,21 @@ export async function sendClosingAlert(params: {
       return true;
     }
     
-    const greeting = params.toName ? `Hi ${params.toName}!` : 'Hi there!';
-    
-    const content = `
-      <h2 style="color: #1a1a1a; margin-bottom: 20px;">${greeting}</h2>
-      <div style="background-color: #fef2f2; border-left: 4px solid #dc2626; padding: 15px 20px; margin: 20px 0;">
-        <p style="color: #dc2626; font-size: 16px; font-weight: 600; margin: 0;">
-          Last chance! The video gift for ${params.recipientName} is closing soon.
-        </p>
-      </div>
-      <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
-        This is your final opportunity to record a message. Once the project closes, you won't be able to add your video.
-      </p>
-      <div style="margin: 30px 0; text-align: center;">
-        <a href="${params.contributeUrl}" style="background-color: #dc2626; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
-          Record Before It's Too Late
-        </a>
-      </div>
+    const body = `
+      <p>Hi — this is a final reminder to record your video message for ${params.recipientName}.</p>
+      
+      <p>The deadline is approaching soon. Once the project closes, you won't be able to add your video.</p>
+      
+      <p><strong>Record your message here:</strong> <a href="${params.contributeUrl}">${params.contributeUrl}</a></p>
+      
+      <p style="color: #666666; font-size: 13px;">If the link doesn't work, copy/paste it into your browser.</p>
     `;
     
     await client.emails.send({
       from: fromEmail,
       to: params.toEmail,
-      subject: `Final chance to record for ${params.recipientName}!`,
-      html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
+      subject: `Final reminder: video message for ${params.recipientName}`,
+      html: createTransactionalEmail(body)
     });
     
     console.log(`Closing alert sent to: ${params.toEmail}`);
@@ -502,7 +441,7 @@ export async function sendClosingAlert(params: {
   }
 }
 
-// Send completion email with final video
+// Send completion email with final video - transactional format
 export async function sendCompletionEmail(params: {
   toEmail: string;
   toName?: string;
@@ -513,36 +452,21 @@ export async function sendCompletionEmail(params: {
   try {
     const { client, fromEmail } = await getUncachableResendClient();
     
-    const greeting = params.toName ? `Hi ${params.toName}!` : 'Hi there!';
-    
-    const content = `
-      <h2 style="color: #1a1a1a; margin-bottom: 20px;">${greeting}</h2>
-      <div style="background-color: #f0fdf4; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center;">
-        <p style="color: #166534; font-size: 20px; font-weight: bold; margin: 0;">
-          The video gift for ${params.recipientName} is ready!
-        </p>
-      </div>
-      <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
-        Thank you for being part of this special gift! ${params.totalContributors} people came together to create something truly meaningful.
-      </p>
-      <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
-        Watch the final compilation below:
-      </p>
-      <div style="margin: 30px 0; text-align: center;">
-        <a href="${params.videoUrl}" style="background-color: #C9A36A; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
-          Watch the Final Video
-        </a>
-      </div>
-      <p style="color: #6b7280; font-size: 14px; text-align: center;">
-        We hope ${params.recipientName} loves it as much as we loved helping create it!
-      </p>
+    const body = `
+      <p>Hi — the video gift for ${params.recipientName} is ready!</p>
+      
+      <p>${params.totalContributors} people came together to create this special video.</p>
+      
+      <p><strong>Watch it here:</strong> <a href="${params.videoUrl}">${params.videoUrl}</a></p>
+      
+      <p style="color: #666666; font-size: 13px;">If the link doesn't work, copy/paste it into your browser.</p>
     `;
     
     await client.emails.send({
       from: fromEmail,
       to: params.toEmail,
-      subject: `The video gift for ${params.recipientName} is complete!`,
-      html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', '#')
+      subject: `Video gift for ${params.recipientName} is ready`,
+      html: createTransactionalEmail(body)
     });
     
     console.log(`Completion email sent to: ${params.toEmail}`);
@@ -553,7 +477,7 @@ export async function sendCompletionEmail(params: {
   }
 }
 
-// Send welcome email after signup with project link
+// Send welcome email after signup with project link - transactional format
 export async function sendWelcomeEmail(params: {
   toEmail: string;
   toName?: string;
@@ -565,44 +489,30 @@ export async function sendWelcomeEmail(params: {
   try {
     const { client, fromEmail } = await getUncachableResendClient();
     
-    const greeting = params.toName ? `Welcome, ${params.toName}!` : 'Welcome to 103Legacy!';
     const projectUrl = `https://103legacy.com/project/${params.projectId}`;
     const shareUrl = `https://103legacy.com/c/${params.projectToken}`;
     
-    const content = `
-      <h2 style="color: #1a1a1a; margin-bottom: 20px;">${greeting}</h2>
-      <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6;">
-        Thank you for creating an account! Your video gift project for <strong>${params.recipientName}</strong> is ready.
+    const body = `
+      <p>Hi — your video gift project for ${params.recipientName} is ready.</p>
+      
+      <p>
+        <strong>Occasion:</strong> ${params.occasionType}<br/>
+        <strong>Recipient:</strong> ${params.recipientName}
       </p>
-      <div style="background-color: #f9fafb; border-radius: 8px; padding: 20px; margin: 20px 0;">
-        <p style="color: #1a1a1a; font-size: 14px; margin: 0 0 8px 0;"><strong>Occasion:</strong> ${params.occasionType}</p>
-        <p style="color: #1a1a1a; font-size: 14px; margin: 0;"><strong>Recipient:</strong> ${params.recipientName}</p>
-      </div>
-      <h3 style="color: #1a1a1a; margin-top: 30px;">Next Steps:</h3>
-      <ol style="color: #4a4a4a; font-size: 16px; line-height: 1.8; padding-left: 20px;">
-        <li>Manage your project from the dashboard</li>
-        <li>Share the invite link with friends and family</li>
-        <li>Watch the video messages come in!</li>
-      </ol>
-      <div style="margin: 30px 0; text-align: center;">
-        <a href="${projectUrl}" style="background-color: #C9A36A; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">
-          View Your Project
-        </a>
-      </div>
-      <div style="background-color: #fef3c7; border-radius: 8px; padding: 16px; margin: 20px 0;">
-        <p style="color: #92400e; font-size: 14px; margin: 0 0 8px 0;"><strong>Share this link with contributors:</strong></p>
-        <p style="color: #92400e; font-size: 14px; margin: 0; word-break: break-all;">${shareUrl}</p>
-      </div>
-      <p style="color: #6b7280; font-size: 14px;">
-        If you have any questions, just reply to this email. We're here to help!
-      </p>
+      
+      <p><strong>Manage your project:</strong> <a href="${projectUrl}">${projectUrl}</a></p>
+      
+      <p><strong>Share this link with contributors:</strong><br/>
+      <a href="${shareUrl}">${shareUrl}</a></p>
+      
+      <p style="color: #666666; font-size: 13px;">If the links don't work, copy/paste them into your browser.</p>
     `;
     
     await client.emails.send({
       from: fromEmail,
       to: params.toEmail,
-      subject: `Your video gift project for ${params.recipientName} is ready!`,
-      html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', '#')
+      subject: `Your video gift project for ${params.recipientName}`,
+      html: createTransactionalEmail(body)
     });
     
     console.log(`Welcome email sent to: ${params.toEmail}`);
