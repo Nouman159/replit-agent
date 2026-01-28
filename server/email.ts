@@ -567,7 +567,7 @@ export async function sendWelcomeEmail(params: {
     
     const greeting = params.toName ? `Welcome, ${params.toName}!` : 'Welcome to 103Legacy!';
     const projectUrl = `https://103legacy.com/project/${params.projectId}`;
-    const shareUrl = `https://103legacy.com/contribute/${params.projectToken}`;
+    const shareUrl = `https://103legacy.com/c/${params.projectToken}`;
     
     const content = `
       <h2 style="color: #1a1a1a; margin-bottom: 20px;">${greeting}</h2>

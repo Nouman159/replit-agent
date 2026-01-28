@@ -3949,7 +3949,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
       // Get project token for contribute URL
       const token = await storage.getProjectToken(projectId);
-      const contributeUrl = `${process.env.REPLIT_DOMAINS?.split(',')[0] ? 'https://' + process.env.REPLIT_DOMAINS.split(',')[0] : 'https://103legacy.com'}/contribute/${token}`;
+      const contributeUrl = `${process.env.REPLIT_DOMAINS?.split(',')[0] ? 'https://' + process.env.REPLIT_DOMAINS.split(',')[0] : 'https://103legacy.com'}/c/${token}`;
       
       // Get owner info for sender name
       const owner = await storage.getProfile(session.userId);

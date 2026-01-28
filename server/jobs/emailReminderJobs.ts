@@ -56,7 +56,7 @@ async function checkAndSendReminders() {
       
       const projectToken = await getProjectToken(project.id);
       const contributeUrl = projectToken 
-        ? `https://103legacy.com/contribute/${projectToken}`
+        ? `https://103legacy.com/c/${projectToken}`
         : `https://103legacy.com`;
       
       const deadlineFormatted = deadline.toLocaleDateString('en-US', { 
@@ -220,7 +220,7 @@ export async function sendSubmissionNotificationReminders(projectId: string, new
     // Get project token for contribute URL
     const projectToken = await getProjectToken(projectId);
     const contributeUrl = projectToken 
-      ? `https://103legacy.com/contribute/${projectToken}`
+      ? `https://103legacy.com/c/${projectToken}`
       : `https://103legacy.com`;
     
     // Get deadline formatted
