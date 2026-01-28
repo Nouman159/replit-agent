@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Play, Edit3 } from "lucide-react";
+import { Play, Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 
@@ -76,7 +76,10 @@ export function VideoPreviewPlayer({
   const [showTitleCard, setShowTitleCard] = useState(true);
   const [isFading, setIsFading] = useState(false);
   const [titleCardOpacity, setTitleCardOpacity] = useState(1);
-  const videoRef = React.useRef<HTMLVideoElement>(null);
+  const [isPreloaded, setIsPreloaded] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const preloadVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const { data: defaultCoverPhoto } = useQuery<{ imageUrl: string } | null>({
     queryKey: [`/api/default-cover-photos/${encodeURIComponent(occasionType || '')}`],
@@ -127,11 +130,78 @@ export function VideoPreviewPlayer({
     }
   };
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (isPlaying && videoRef.current) {
       videoRef.current.play().catch(() => {});
     }
   }, [isPlaying, currentVideoIndex]);
+
+  // Preload the first video immediately when component mounts
+  useEffect(() => {
+    // Reset preloaded state when submissions change
+    setIsPreloaded(false);
+    
+    if (videosWithUrls.length > 0 && videosWithUrls[0].videoUrl) {
+      // Clean up previous preload video
+      if (preloadVideoRef.current) {
+        preloadVideoRef.current.src = '';
+        preloadVideoRef.current = null;
+      }
+      
+      const video = document.createElement('video');
+      video.preload = 'auto';
+      video.muted = true;
+      video.src = videosWithUrls[0].videoUrl;
+      preloadVideoRef.current = video;
+      
+      const handleCanPlay = () => {
+        setIsPreloaded(true);
+      };
+      
+      const handleError = () => {
+        // On error, still allow playing (will show loading when clicked)
+        setIsPreloaded(true);
+      };
+      
+      video.addEventListener('canplaythrough', handleCanPlay);
+      video.addEventListener('error', handleError);
+      video.load();
+      
+      // Timeout fallback - allow play after 5 seconds even if not fully loaded
+      const timeout = setTimeout(() => {
+        setIsPreloaded(true);
+      }, 5000);
+      
+      return () => {
+        clearTimeout(timeout);
+        video.removeEventListener('canplaythrough', handleCanPlay);
+        video.removeEventListener('error', handleError);
+        video.src = '';
+        preloadVideoRef.current = null;
+      };
+    } else {
+      // No videos, mark as preloaded to avoid spinner
+      setIsPreloaded(true);
+    }
+  }, [videosWithUrls.length, videosWithUrls[0]?.videoUrl]);
+
+  // Preload next video when current video is playing (using metadata to reduce bandwidth)
+  useEffect(() => {
+    if (isPlaying && currentVideoIndex < videosWithUrls.length - 1) {
+      const nextVideo = videosWithUrls[currentVideoIndex + 1];
+      if (nextVideo?.videoUrl) {
+        const video = document.createElement('video');
+        video.preload = 'metadata';
+        video.muted = true;
+        video.src = nextVideo.videoUrl;
+        video.load();
+        
+        return () => {
+          video.src = '';
+        };
+      }
+    }
+  }, [isPlaying, currentVideoIndex, videosWithUrls]);
 
   const currentVideo = videosWithUrls[currentVideoIndex];
 
@@ -139,16 +209,6 @@ export function VideoPreviewPlayer({
     <Card className={`overflow-hidden border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
       <div className={`aspect-square ${theme.bg} dark:from-muted dark:to-muted/50 relative flex items-center justify-center transition-colors duration-300`}>
         <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 aspect-[9/16] h-full rounded-lg overflow-hidden shadow-lg">
-        {/* Preload first video in background */}
-        {videosWithUrls.length > 0 && showTitleCard && (
-          <video
-            src={videosWithUrls[0].videoUrl}
-            preload="auto"
-            className="hidden"
-            muted
-          />
-        )}
-        
         {showTitleCard ? (
           <div 
             className="absolute inset-0 transition-opacity duration-500"
@@ -174,7 +234,11 @@ export function VideoPreviewPlayer({
                     onClick={handlePlay}
                     data-testid="button-play-preview"
                   >
-                    <Play className="w-5 h-5 ml-0.5" />
+                    {!isPreloaded ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <Play className="w-5 h-5 ml-0.5" />
+                    )}
                   </Button>
                 )
               )}
@@ -184,16 +248,26 @@ export function VideoPreviewPlayer({
         ) : (
           <>
             {currentVideo && (
-              <video
-                ref={videoRef}
-                key={currentVideo.id}
-                src={currentVideo.videoUrl}
-                className="absolute inset-0 w-full h-full object-cover"
-                onEnded={handleVideoEnd}
-                playsInline
-                preload="auto"
-                data-testid="video-preview-player"
-              />
+              <>
+                <video
+                  ref={videoRef}
+                  key={currentVideo.id}
+                  src={currentVideo.videoUrl}
+                  className="absolute inset-0 w-full h-full object-cover"
+                  onEnded={handleVideoEnd}
+                  onWaiting={() => setIsBuffering(true)}
+                  onCanPlay={() => setIsBuffering(false)}
+                  onPlaying={() => setIsBuffering(false)}
+                  playsInline
+                  preload="auto"
+                  data-testid="video-preview-player"
+                />
+                {isBuffering && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/40 z-10">
+                    <Loader2 className="w-10 h-10 text-white animate-spin" />
+                  </div>
+                )}
+              </>
             )}
             
             <div className="absolute top-4 left-4 right-4 flex justify-between z-20">
