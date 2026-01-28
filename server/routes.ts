@@ -1183,6 +1183,12 @@ export async function registerRoutes(
       
       console.log(`[Email] New submission for ${project.recipientFullName} from ${contributorName}`);
 
+      // Mark email invite as submitted if contributor email matches
+      const normalizedEmail = contributorEmail?.toLowerCase().trim();
+      if (normalizedEmail) {
+        await storage.markEmailInviteSubmitted(project.id, normalizedEmail);
+      }
+
       // Send submission notification reminders to pending contributors (async, don't await)
       sendSubmissionNotificationReminders(project.id, contributorName).catch(err => {
         console.error("[Email Reminders] Failed to send submission notifications:", err);
