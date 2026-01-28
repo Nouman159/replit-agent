@@ -1,0 +1,75 @@
+Yeah — Yahoo sending this to Junk makes sense, and it’s usually one of these (your screenshot shows a couple big red flags).
+
+The most likely reasons (based on your email)
+1) The link domain doesn’t match your sender domain (biggest red flag)
+
+You’re sending from @103legacy.com, but the CTA link goes to a long Replit/kirk.replit.dev URL with a UUID and query params.
+
+Spam filters hate that pattern because it looks like phishing:
+“Brand email → random hosted link”
+
+✅ Fix:
+
+Put the recording link on a 103legacy.com domain (or subdomain), e.g. https://record.103legacy.com/...
+
+Avoid using dev/temporary domains (replit.dev) in production emails.
+
+2) You’re putting the recipient’s email in the URL query string
+
+Your URL contains ?email=victor.ciardelli%40yahoo.com
+
+That’s another spam/phishing signal (looks like tracking or credential targeting).
+
+✅ Fix:
+
+Use a signed token instead (opaque ID), not the raw email.
+
+Example: https://record.103legacy.com/c/78b2922?token=abc123...
+
+3) SPF/DKIM/DMARC likely failing or missing
+
+If Yahoo can’t verify the message is legitimately from 103legacy.com, it’ll Junk it fast—especially with a mismatched link domain.
+
+✅ Fix:
+
+Ensure SPF + DKIM are passing
+
+Add DMARC (even a basic p=none to start)
+
+Use a reputable transactional provider (Postmark / SendGrid / Mailgun) and set up auth correctly.
+
+How to confirm: In Yahoo, open the email → “View raw message” / “View full headers” and look for:
+
+Authentication-Results: spf=pass/fail … dkim=pass/fail … dmarc=pass/fail
+
+4) Low sender reputation / new domain / low volume
+
+If noreply@103legacy.com is new or you’re sending from a new IP/domain, Yahoo can be aggressive until you build reputation.
+
+✅ Fix:
+
+Send consistently (not bursts)
+
+Keep complaint/bounce rates low
+
+Make sure you have a real reply-to and a consistent “From” identity
+
+5) “Dev/testy” content patterns can trip filters
+
+Subject/body include placeholder stuff like “fsdf” and very short generic language. Filters treat “test-looking” sends as risky.
+
+✅ Fix:
+
+Use real copy + real names
+
+Avoid sending “test” invites to real inboxes unless the infra is production-ready
+
+The fastest path to stop Junk
+
+Stop using Replit/dev links in emails → move links to *.103legacy.com
+
+Remove email address from URL → use token
+
+Verify SPF/DKIM/DMARC are passing
+
+Use a legit transactional ESP + warmed domain identity
