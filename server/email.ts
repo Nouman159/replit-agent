@@ -126,7 +126,8 @@ export async function sendOrganizationInvite(invite: {
       from: fromEmail || '103Legacy <noreply@103legacy.com>',
       to: invite.toEmail,
       subject: `${inviterText} invited you to join ${invite.organizationName}`,
-      html: createTransactionalEmail(body)
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
     });
     
     console.log(`Organization invite email sent to: ${invite.toEmail}`);
@@ -138,16 +139,26 @@ export async function sendOrganizationInvite(invite: {
 }
 
 // Simple transactional email wrapper - minimal formatting to avoid spam/promotions folder
+// Yahoo is strict - keep emails looking like personal correspondence, not marketing
 function createTransactionalEmail(body: string) {
   return `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333333; font-size: 15px; line-height: 1.6;">
+    <div style="font-family: Arial, sans-serif; color: #222222; font-size: 14px; line-height: 1.5;">
       ${body}
-      <p style="margin-top: 30px; color: #666666; font-size: 14px;">
-        — 103Legacy Notifications<br/>
-        <span style="font-size: 13px; color: #888888;">(Reply to this email if you need help)</span>
+      <p style="margin-top: 24px; color: #555555; font-size: 13px;">
+        Best,<br/>
+        The 103Legacy Team
       </p>
     </div>
   `;
+}
+
+// Common email headers for better deliverability
+function getEmailHeaders() {
+  return {
+    'Reply-To': 'support@103legacy.com',
+    'X-Priority': '3',
+    'X-Mailer': '103Legacy'
+  };
 }
 
 // Format date nicely like "Thursday, February 5, 2026"
@@ -208,7 +219,8 @@ export async function sendContributorInvite(params: {
       from: fromEmail,
       to: params.toEmail,
       subject,
-      html: createTransactionalEmail(body)
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
     });
     
     console.log(`[Email] Invite to ${params.toEmail} - Resend response:`, JSON.stringify(result));
@@ -256,7 +268,8 @@ export async function sendSubmissionNotification(params: {
       from: fromEmail,
       to: params.toEmail,
       subject: `${params.contributorName} recorded a message for ${params.recipientName}`,
-      html: createTransactionalEmail(body)
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
     });
     
     console.log(`Submission notification sent to: ${params.toEmail}`);
@@ -330,7 +343,8 @@ export async function sendDeadlineReminder(params: {
       from: fromEmail,
       to: params.toEmail,
       subject,
-      html: createTransactionalEmail(body)
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
     });
     
     console.log(`[Email] Deadline reminder to ${params.toEmail} - Resend response:`, JSON.stringify(result));
@@ -384,7 +398,8 @@ export async function sendSubmissionNotificationReminder(params: {
       from: fromEmail,
       to: params.toEmail,
       subject: `Quick request: record a message for ${params.recipientName}`,
-      html: createTransactionalEmail(body)
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
     });
     
     console.log(`[Email] Submission reminder to ${params.toEmail} - Resend response:`, JSON.stringify(result));
@@ -431,7 +446,8 @@ export async function sendClosingAlert(params: {
       from: fromEmail,
       to: params.toEmail,
       subject: `Final reminder: video message for ${params.recipientName}`,
-      html: createTransactionalEmail(body)
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
     });
     
     console.log(`Closing alert sent to: ${params.toEmail}`);
@@ -467,7 +483,8 @@ export async function sendCompletionEmail(params: {
       from: fromEmail,
       to: params.toEmail,
       subject: `Video gift for ${params.recipientName} is ready`,
-      html: createTransactionalEmail(body)
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
     });
     
     console.log(`Completion email sent to: ${params.toEmail}`);
@@ -514,7 +531,8 @@ export async function sendWelcomeEmail(params: {
       from: fromEmail,
       to: params.toEmail,
       subject: `Your video gift project for ${params.recipientName}`,
-      html: createTransactionalEmail(body)
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
     });
     
     console.log(`Welcome email sent to: ${params.toEmail}`);
