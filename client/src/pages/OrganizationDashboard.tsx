@@ -165,7 +165,7 @@ export default function OrganizationDashboard() {
     mutationFn: async (data: typeof newProject) => {
       // Format occasion type with years if applicable
       let occasionType = data.occasionType;
-      if (data.years && (data.occasionType === "Birthday" || data.occasionType === "Anniversary")) {
+      if (data.years && (data.occasionType === "Birthday" || data.occasionType === "Anniversary" || data.occasionType === "Work Anniversary")) {
         const yearNum = parseInt(data.years, 10);
         if (yearNum > 0) {
           const suffix = getOrdinalSuffix(yearNum);
@@ -303,7 +303,7 @@ export default function OrganizationDashboard() {
   };
 
   const occasionTypes = [
-    "Birthday", "Anniversary", "Wedding", "Graduation", 
+    "Birthday", "Anniversary", "Work Anniversary", "Wedding", "Graduation", 
     "Retirement", "Baby Shower", "Farewell", "Thank You", "Get Well Soon"
   ];
 
@@ -544,7 +544,7 @@ export default function OrganizationDashboard() {
                       </SelectContent>
                     </Select>
                   </div>
-                  {(newProject.occasionType === "Birthday" || newProject.occasionType === "Anniversary") && (
+                  {(newProject.occasionType === "Birthday" || newProject.occasionType === "Anniversary" || newProject.occasionType === "Work Anniversary") && (
                     <div>
                       <Label>How many years?</Label>
                       <Input
