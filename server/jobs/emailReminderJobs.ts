@@ -5,6 +5,17 @@ import { sendDeadlineReminder, sendClosingAlert } from "../email";
 
 const HOUR_MS = 60 * 60 * 1000;
 
+// Get the app base URL - prefers APP_URL env var, falls back to REPLIT_DOMAINS, then default
+function getAppUrl(): string {
+  if (process.env.APP_URL) {
+    return process.env.APP_URL.replace(/\/$/, ''); // Remove trailing slash
+  }
+  if (process.env.REPLIT_DOMAINS) {
+    return 'https://' + process.env.REPLIT_DOMAINS.split(',')[0];
+  }
+  return 'https://103legacy.com';
+}
+
 export function startEmailReminderJobs() {
   checkAndSendReminders();
   
@@ -55,9 +66,10 @@ async function checkAndSendReminders() {
       const hoursUntilDeadline = (deadline.getTime() - now.getTime()) / HOUR_MS;
       
       const projectToken = await getProjectToken(project.id);
+      const baseUrl = getAppUrl();
       const contributeUrl = projectToken 
-        ? `https://103legacy.com/c/${projectToken}`
-        : `https://103legacy.com`;
+        ? `${baseUrl}/c/${projectToken}`
+        : baseUrl;
       
       const deadlineFormatted = deadline.toLocaleDateString('en-US', { 
         weekday: 'long', 
@@ -224,9 +236,10 @@ export async function sendSubmissionNotificationReminders(projectId: string, new
     
     // Get project token for contribute URL
     const projectToken = await getProjectToken(projectId);
+    const baseUrl = getAppUrl();
     const contributeUrl = projectToken 
-      ? `https://103legacy.com/c/${projectToken}`
-      : `https://103legacy.com`;
+      ? `${baseUrl}/c/${projectToken}`
+      : baseUrl;
     
     // Get deadline formatted
     let deadlineFormatted: string | undefined;

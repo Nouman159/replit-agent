@@ -41,19 +41,24 @@ export default function ContributorUpload() {
   const [trimStartMs, setTrimStartMs] = useState<number | null>(null);
   const [contributorName, setContributorName] = useState("");
   const [contributorEmail, setContributorEmail] = useState("");
+  const [prefillApplied, setPrefillApplied] = useState(false);
 
-  // Fetch invitee data by token to pre-fill form
+  // Fetch invitee data by token to pre-fill form (only once on mount)
   useEffect(() => {
-    if (inviteToken) {
+    if (inviteToken && !prefillApplied) {
       fetch(`/api/public/invitee/${inviteToken}`)
         .then(res => res.json())
         .then(data => {
-          if (data.name && !contributorName) setContributorName(data.name);
-          if (data.email && !contributorEmail) setContributorEmail(data.email);
+          if (data.name) setContributorName(data.name);
+          if (data.email) setContributorEmail(data.email);
+          setPrefillApplied(true);
         })
-        .catch(err => console.error("Error fetching invitee:", err));
+        .catch(err => {
+          console.error("Error fetching invitee:", err);
+          setPrefillApplied(true);
+        });
     }
-  }, [inviteToken]);
+  }, [inviteToken, prefillApplied]);
   const [galleryAccessToken, setGalleryAccessToken] = useState<string | null>(null);
   const [showFaqDialog, setShowFaqDialog] = useState(false);
   const [isReviewPlaying, setIsReviewPlaying] = useState(false);
