@@ -2344,13 +2344,14 @@ export default function ProjectDashboard() {
                 />
                 <div className="flex justify-between items-center">
                   <p className="text-xs text-muted-foreground">
-                    {emailListInput.split('\n').filter(e => e.trim() && e.includes('@')).length} valid email(s)
+                    {emailListInput.split(/[\n,;\s]+/).filter(e => e.trim() && e.includes('@') && e.includes('.')).length} valid email(s)
                   </p>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      const emails = emailListInput.split('\n')
+                      // Support newlines, commas, semicolons, and spaces as separators
+                      const emails = emailListInput.split(/[\n,;\s]+/)
                         .map(e => e.trim().toLowerCase())
                         .filter(e => e && e.includes('@') && e.includes('.'))
                         .map(email => ({ email }));
