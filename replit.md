@@ -31,6 +31,7 @@ The application uses a modern web stack with React 18 (TypeScript, Vite) for the
 - **Premium Video Enhancements**: For premium package tiers (pro, video_card), compiled videos include automatic speech-to-text captions (via OpenAI Whisper) burned into the bottom of the video with white text styling, and a logo watermark (organization logo or 103Legacy default) in the top left corner.
 - **SMS Group Feature**: AI-powered group messaging for welcome, submission notifications, and deadline reminders, leveraging Twilio.
 - **TCPA-Compliant Reminders**: Opt-in required, throttled SMS reminders with "STOP" keyword handling.
+- **Automatic Email Reminders**: Configurable email reminder system with master toggle and individual controls for deadline-based reminders (72h, 48h, 24h, 3h before deadline) and on-submission notifications. Reminder emails include contributor lists, deadline info, and contribute links.
 - **Valentine's Day Template**: A specialized template for Valentine's Day projects featuring music-synced video compilation, 1-second highlight trimming, and optional slow-motion effects.
 - **Keepsake Card Orders**: Physical video cards with built-in 1080p screens, orderable as an add-on for $100 with Stripe checkout and shipping address collection.
 
