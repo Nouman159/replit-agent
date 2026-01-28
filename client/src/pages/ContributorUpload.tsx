@@ -1411,7 +1411,7 @@ export default function ContributorUpload() {
                     <Users className="w-5 h-5 text-[#C9A36A]" />
                   </div>
                   <p className="text-sm text-foreground">
-                    <span className="font-medium">Want to see what others recorded?</span> Complete the form below to view all submissions!
+                    <span className="font-medium">Want to see what others recorded?</span> Complete the form to view others submissions!
                   </p>
                 </div>
               </div>
