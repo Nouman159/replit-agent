@@ -46,7 +46,7 @@ export async function sendAdminNotification(subject: string, htmlContent: string
     const { client, fromEmail } = await getUncachableResendClient();
     
     await client.emails.send({
-      from: 'onboarding@resend.dev',
+      from: fromEmail,
       to: ADMIN_EMAIL,
       subject,
       html: htmlContent
@@ -267,7 +267,7 @@ export async function sendSubmissionNotification(params: {
     `;
     
     await client.emails.send({
-      from: 'onboarding@resend.dev',
+      from: fromEmail,
       to: params.toEmail,
       subject: `${params.contributorName} just added a video for ${params.recipientName}!`,
       html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
@@ -354,14 +354,20 @@ export async function sendDeadlineReminder(params: {
       </div>
     `;
     
-    await client.emails.send({
-      from: 'onboarding@resend.dev',
+    const result = await client.emails.send({
+      from: fromEmail,
       to: params.toEmail,
       subject: `Reminder: ${timeText} left to record for ${params.recipientName}`,
       html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
     });
     
-    console.log(`Deadline reminder (${params.hoursRemaining}h) sent to: ${params.toEmail}`);
+    console.log(`[Email] Deadline reminder to ${params.toEmail} - Resend response:`, JSON.stringify(result));
+    
+    if (result.error) {
+      console.error('[Email] Resend error for deadline reminder to', params.toEmail, ':', result.error.message);
+      return false;
+    }
+    
     return true;
   } catch (error) {
     console.error('Failed to send deadline reminder:', error);
@@ -425,14 +431,20 @@ export async function sendSubmissionNotificationReminder(params: {
       </div>
     `;
     
-    await client.emails.send({
-      from: 'onboarding@resend.dev',
+    const result = await client.emails.send({
+      from: fromEmail,
       to: params.toEmail,
       subject: `${params.newContributorName} added a message for ${params.recipientName} - add yours!`,
       html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
     });
     
-    console.log(`Submission notification reminder sent to: ${params.toEmail}`);
+    console.log(`[Email] Submission reminder to ${params.toEmail} - Resend response:`, JSON.stringify(result));
+    
+    if (result.error) {
+      console.error('[Email] Resend error for submission reminder to', params.toEmail, ':', result.error.message);
+      return false;
+    }
+    
     return true;
   } catch (error) {
     console.error('Failed to send submission notification reminder:', error);
@@ -476,7 +488,7 @@ export async function sendClosingAlert(params: {
     `;
     
     await client.emails.send({
-      from: 'onboarding@resend.dev',
+      from: fromEmail,
       to: params.toEmail,
       subject: `Final chance to record for ${params.recipientName}!`,
       html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', `${params.contributeUrl}?unsubscribe=true`)
@@ -527,7 +539,7 @@ export async function sendCompletionEmail(params: {
     `;
     
     await client.emails.send({
-      from: 'onboarding@resend.dev',
+      from: fromEmail,
       to: params.toEmail,
       subject: `The video gift for ${params.recipientName} is complete!`,
       html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', '#')
@@ -587,7 +599,7 @@ export async function sendWelcomeEmail(params: {
     `;
     
     await client.emails.send({
-      from: 'onboarding@resend.dev',
+      from: fromEmail,
       to: params.toEmail,
       subject: `Your video gift project for ${params.recipientName} is ready!`,
       html: wrapEmailTemplate(content).replace('{{unsubscribeUrl}}', '#')
