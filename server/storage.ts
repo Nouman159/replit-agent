@@ -496,6 +496,8 @@ export class DatabaseStorage implements IStorage {
     await db.delete(invitees).where(eq(invitees.projectId, projectId));
     await db.delete(projectTokens).where(eq(projectTokens.projectId, projectId));
     await db.delete(projectAssets).where(eq(projectAssets.projectId, projectId));
+    await db.delete(emailInvites).where(eq(emailInvites.projectId, projectId));
+    await db.delete(projectEmailSettings).where(eq(projectEmailSettings.projectId, projectId));
     // Delete the project itself
     await db.delete(projects).where(eq(projects.id, projectId));
   }
