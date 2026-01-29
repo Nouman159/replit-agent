@@ -3691,6 +3691,127 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  // Admin endpoint to send test emails for deliverability testing
+  app.post("/api/admin/test-emails", async (req, res) => {
+    try {
+      const { emails, adminPassword } = req.body;
+      
+      // Require admin password for security
+      if (adminPassword !== process.env.ADMIN_PASSWORD) {
+        return res.status(403).json({ message: "Invalid admin password" });
+      }
+      
+      if (!emails || !Array.isArray(emails) || emails.length === 0) {
+        return res.status(400).json({ message: "emails array required" });
+      }
+      
+      const results: { email: string; type: string; success: boolean }[] = [];
+      const baseUrl = process.env.PUBLIC_BASE_URL || `https://${req.get('host')}`;
+      
+      for (const toEmail of emails) {
+        console.log(`[TestEmail] Sending all email types to ${toEmail}`);
+        
+        // 1. Contributor Invite
+        try {
+          await sendContributorInvite({
+            toEmail,
+            toName: "Test User",
+            senderName: "Sarah Johnson",
+            recipientName: "John Smith",
+            occasionType: "Birthday",
+            contributeUrl: `${baseUrl}/c/test-token`,
+            message: "Please record a heartfelt message for John's special day!",
+            deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          });
+          results.push({ email: toEmail, type: "contributor_invite", success: true });
+        } catch (e) { results.push({ email: toEmail, type: "contributor_invite", success: false }); }
+        
+        // 2. Deadline Reminder
+        try {
+          await sendDeadlineReminder({
+            toEmail,
+            toName: "Test User",
+            recipientName: "John Smith",
+            hoursRemaining: 48,
+            deadline: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+            contributeUrl: `${baseUrl}/c/test-token`,
+            hasAlreadySubmitted: false,
+            submittedContributors: ["Jane Doe", "Bob Wilson", "Alice Chen"],
+          });
+          results.push({ email: toEmail, type: "deadline_reminder", success: true });
+        } catch (e) { results.push({ email: toEmail, type: "deadline_reminder", success: false }); }
+        
+        // 3. Submission Notification (to project owner)
+        try {
+          await sendSubmissionNotification({
+            toEmail,
+            toName: "Test User",
+            recipientName: "John Smith",
+            contributorName: "Jane Doe",
+            totalSubmissions: 5,
+            contributeUrl: `${baseUrl}/c/test-token`,
+            hasAlreadySubmitted: false,
+          });
+          results.push({ email: toEmail, type: "submission_notification", success: true });
+        } catch (e) { results.push({ email: toEmail, type: "submission_notification", success: false }); }
+        
+        // 4. Final Reminder (Closing Alert)
+        try {
+          await sendClosingAlert({
+            toEmail,
+            toName: "Test User",
+            recipientName: "John Smith",
+            contributeUrl: `${baseUrl}/c/test-token`,
+            hasAlreadySubmitted: false,
+          });
+          results.push({ email: toEmail, type: "final_reminder", success: true });
+        } catch (e) { results.push({ email: toEmail, type: "final_reminder", success: false }); }
+        
+        // 5. Video Ready (Completion Email)
+        try {
+          await sendCompletionEmail({
+            toEmail,
+            toName: "Test User",
+            recipientName: "John Smith",
+            videoUrl: `${baseUrl}/watch/test-token`,
+            totalContributors: 8,
+          });
+          results.push({ email: toEmail, type: "video_ready", success: true });
+        } catch (e) { results.push({ email: toEmail, type: "video_ready", success: false }); }
+        
+        // 6. Project Creation (Welcome Email)
+        try {
+          await sendWelcomeEmail({
+            toEmail,
+            toName: "Test User",
+            projectId: "test-project-id",
+            projectToken: "test-token",
+            recipientName: "John Smith",
+            occasionType: "Birthday",
+          });
+          results.push({ email: toEmail, type: "project_welcome", success: true });
+        } catch (e) { results.push({ email: toEmail, type: "project_welcome", success: false }); }
+        
+        // 7. Organization Invite
+        try {
+          await sendOrganizationInvite({
+            toEmail,
+            invitedByName: "Admin User",
+            organizationName: "Test Company",
+            role: "admin",
+          });
+          results.push({ email: toEmail, type: "organization_invite", success: true });
+        } catch (e) { results.push({ email: toEmail, type: "organization_invite", success: false }); }
+      }
+      
+      console.log(`[TestEmail] Completed sending test emails. Results:`, results);
+      res.json({ success: true, results });
+    } catch (err) {
+      console.error("Test email error:", err);
+      res.status(500).json({ message: "Failed to send test emails" });
+    }
+  });
+
   // Send reminders to eligible invitees (TCPA compliant)
   app.post("/api/projects/:id/send-reminders", async (req, res) => {
     try {
