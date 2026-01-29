@@ -3,34 +3,11 @@ import { useLocation, Link, useSearch } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { X, ChevronDown, Loader2, Eye, EyeOff } from "lucide-react";
+import { X, Loader2, Eye, EyeOff } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
-type CountryCode = {
-  code: string;
-  name: string;
-  flag: string;
-  dialCode: string;
-};
-
-const countryCodes: CountryCode[] = [
-  { code: "US", name: "United States", flag: "🇺🇸", dialCode: "+1" },
-  { code: "CA", name: "Canada", flag: "🇨🇦", dialCode: "+1" },
-  { code: "GB", name: "United Kingdom", flag: "🇬🇧", dialCode: "+44" },
-  { code: "AU", name: "Australia", flag: "🇦🇺", dialCode: "+61" },
-  { code: "DE", name: "Germany", flag: "🇩🇪", dialCode: "+49" },
-  { code: "FR", name: "France", flag: "🇫🇷", dialCode: "+33" },
-  { code: "MX", name: "Mexico", flag: "🇲🇽", dialCode: "+52" },
-];
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -41,11 +18,9 @@ export default function Login() {
     return params.get("redirect") || "";
   }, [searchString]);
   const { toast } = useToast();
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [usePassword, setUsePassword] = useState(true);
-  const [selectedCountry, setSelectedCountry] = useState<CountryCode>(countryCodes[0]);
 
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
@@ -62,26 +37,18 @@ export default function Login() {
   }, [authLoading, isAuthenticated, projects, redirectUrl, setLocation]);
 
   const loginMutation = useMutation({
-    mutationFn: async (data: { phone: string; password?: string }) => {
-      const response = await apiRequest("POST", "/api/auth/login", data);
+    mutationFn: async (data: { email: string; password: string }) => {
+      const response = await apiRequest("POST", "/api/auth/email-login", data);
       return response.json();
     },
     onSuccess: (data) => {
-      if (data.authenticated) {
-        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-        if (redirectUrl) {
-          setLocation(redirectUrl);
-        } else if (data.firstProjectId) {
-          setLocation(`/p/${data.firstProjectId}`);
-        } else if (data.projectCount > 1) {
-          setLocation("/my-projects");
-        } else {
-          setLocation("/create");
-        }
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      if (redirectUrl) {
+        setLocation(redirectUrl);
+      } else if (data.organizations > 0) {
+        setLocation("/my-projects");
       } else {
-        const fullPhone = `${selectedCountry.dialCode}${phone.replace(/\D/g, "")}`;
-        const verifyUrl = `/verify?phone=${encodeURIComponent(fullPhone)}${redirectUrl ? `&redirect=${encodeURIComponent(redirectUrl)}` : ""}`;
-        setLocation(verifyUrl);
+        setLocation("/create");
       }
     },
     onError: (error: Error) => {
@@ -95,15 +62,15 @@ export default function Login() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone.trim()) {
+    if (!email.trim()) {
       toast({
         title: "Required field",
-        description: "Please enter your phone number",
+        description: "Please enter your email address",
         variant: "destructive",
       });
       return;
     }
-    if (usePassword && !password.trim()) {
+    if (!password.trim()) {
       toast({
         title: "Required field",
         description: "Please enter your password",
@@ -111,18 +78,7 @@ export default function Login() {
       });
       return;
     }
-    const fullPhone = `${selectedCountry.dialCode}${phone.replace(/\D/g, "")}`;
-    loginMutation.mutate({ 
-      phone: fullPhone,
-      ...(usePassword ? { password } : {})
-    });
-  };
-
-  const formatPhoneInput = (value: string) => {
-    const digits = value.replace(/\D/g, "");
-    if (digits.length <= 3) return digits;
-    if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
-    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
+    loginMutation.mutate({ email: email.trim().toLowerCase(), password });
   };
 
   return (
@@ -154,97 +110,52 @@ export default function Login() {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
               <label className="text-sm font-medium">
-                Phone <span className="text-destructive">*</span>
+                Email <span className="text-destructive">*</span>
               </label>
-              <div className="flex gap-2">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-14 px-3 bg-muted/50 border-border/50 gap-2"
-                      data-testid="button-country-selector"
-                    >
-                      <span className="text-lg">{selectedCountry.flag}</span>
-                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-56">
-                    {countryCodes.map((country) => (
-                      <DropdownMenuItem
-                        key={country.code}
-                        onClick={() => setSelectedCountry(country)}
-                        className="gap-3"
-                      >
-                        <span className="text-lg">{country.flag}</span>
-                        <span>{country.name}</span>
-                        <span className="text-muted-foreground ml-auto">{country.dialCode}</span>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <Input
-                  type="tel"
-                  placeholder="Phone number"
-                  value={phone}
-                  onChange={(e) => setPhone(formatPhoneInput(e.target.value))}
-                  className="h-14 flex-1 text-base bg-muted/50 border-border/50"
-                  data-testid="input-phone"
-                />
-              </div>
+              <Input
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-14 text-base bg-muted/50 border-border/50"
+                data-testid="input-email"
+              />
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium">
-                  Password {usePassword && <span className="text-destructive">*</span>}
-                </label>
+              <label className="text-sm font-medium">
+                Password <span className="text-destructive">*</span>
+              </label>
+              <div className="relative">
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="h-14 text-base bg-muted/50 border-border/50 pr-12"
+                  data-testid="input-password"
+                />
                 <button
                   type="button"
-                  onClick={() => setUsePassword(!usePassword)}
-                  className="text-xs gold-accent hover:underline"
-                  data-testid="button-toggle-auth-method"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  data-testid="button-toggle-password-visibility"
                 >
-                  {usePassword ? "Use SMS verification instead" : "Use password instead"}
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
-              {usePassword && (
-                <div className="relative">
-                  <Input
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Enter your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="h-14 text-base bg-muted/50 border-border/50 pr-12"
-                    data-testid="input-password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    data-testid="button-toggle-password-visibility"
-                  >
-                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                  </button>
-                </div>
-              )}
-              {!usePassword && (
-                <p className="text-xs text-muted-foreground">
-                  We'll send you a verification code via text message
-                </p>
-              )}
             </div>
 
             <Button
               type="submit"
               className="w-full h-14 text-base gold-bg hover:opacity-90 mt-8"
-              disabled={loginMutation.isPending || !phone.trim() || (usePassword && !password.trim())}
+              disabled={loginMutation.isPending || !email.trim() || !password.trim()}
               data-testid="button-submit"
             >
               {loginMutation.isPending ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
-                usePassword ? "Sign In" : "Continue"
+                "Sign In"
               )}
             </Button>
           </form>
