@@ -337,6 +337,32 @@ export async function registerRoutes(
       }
 
       const session = req.session as AuthenticatedSession;
+      
+      // Claim any draft project from this session
+      let claimedProjectId: string | null = null;
+      if (session.draftProjectId) {
+        const draftProject = await storage.getProject(session.draftProjectId);
+        if (draftProject && !draftProject.ownerId) {
+          await storage.claimDraftProject(session.draftProjectId, profile.id);
+          claimedProjectId = session.draftProjectId;
+          console.log(`[Auth] Claimed draft project ${session.draftProjectId} for user ${profile.id}`);
+          
+          // Send welcome email with project link
+          const projectToken = await storage.getProjectToken(session.draftProjectId);
+          if (projectToken) {
+            sendWelcomeEmail({
+              toEmail: profile.email,
+              toName: profile.fullName,
+              projectId: draftProject.id,
+              projectToken,
+              recipientName: draftProject.recipientFullName,
+              occasionType: draftProject.occasionType,
+            }).catch(err => console.error('[Email] Failed to send welcome email:', err));
+          }
+        }
+        delete session.draftProjectId;
+      }
+
       session.userId = profile.id;
       await new Promise<void>((resolve, reject) => {
         req.session.save((err) => {
@@ -345,9 +371,15 @@ export async function registerRoutes(
         });
       });
 
+      const userProjects = await storage.getProjectsByOwnerId(profile.id);
+      const firstProjectId = claimedProjectId || (userProjects.length > 0 ? userProjects[0].id : null);
+
       return res.json({ 
         success: true, 
+        authenticated: true,
         user: { id: profile.id, fullName: profile.fullName, email: profile.email },
+        firstProjectId,
+        projectCount: userProjects.length,
         organizations: userOrgs.length
       });
     } catch (error) {
@@ -356,7 +388,7 @@ export async function registerRoutes(
     }
   });
 
-  // Email-based login (for organization members)
+  // Email-based login
   app.post("/api/auth/email-login", async (req, res) => {
     try {
       const { email, password } = req.body;
@@ -391,6 +423,19 @@ export async function registerRoutes(
       }
 
       const session = req.session as AuthenticatedSession;
+      
+      // Claim any draft project from this session
+      let claimedProjectId: string | null = null;
+      if (session.draftProjectId) {
+        const draftProject = await storage.getProject(session.draftProjectId);
+        if (draftProject && !draftProject.ownerId) {
+          await storage.claimDraftProject(session.draftProjectId, profile.id);
+          claimedProjectId = session.draftProjectId;
+          console.log(`[Auth] Claimed draft project ${session.draftProjectId} for user ${profile.id}`);
+        }
+        delete session.draftProjectId;
+      }
+      
       session.userId = profile.id;
       await new Promise<void>((resolve, reject) => {
         req.session.save((err) => {
@@ -399,9 +444,15 @@ export async function registerRoutes(
         });
       });
 
+      const userProjects = await storage.getProjectsByOwnerId(profile.id);
+      const firstProjectId = claimedProjectId || (userProjects.length > 0 ? userProjects[0].id : null);
+
       return res.json({ 
-        success: true, 
+        success: true,
+        authenticated: true, 
         user: { id: profile.id, fullName: profile.fullName, email: profile.email },
+        firstProjectId,
+        projectCount: userProjects.length,
         organizations: userOrgs.length
       });
     } catch (error) {

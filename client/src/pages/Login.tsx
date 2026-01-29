@@ -45,7 +45,9 @@ export default function Login() {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       if (redirectUrl) {
         setLocation(redirectUrl);
-      } else if (data.organizations > 0) {
+      } else if (data.firstProjectId) {
+        setLocation(`/p/${data.firstProjectId}`);
+      } else if (data.projectCount > 1) {
         setLocation("/my-projects");
       } else {
         setLocation("/create");
