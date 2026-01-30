@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { ArrowRight, Video, Plus, Heart, User, LogOut, Trash2, Loader2, Settings, Phone, Building2, ChevronRight } from "lucide-react";
+import { ArrowRight, Video, Plus, Heart, User, LogOut, Trash2, Loader2, Settings, Phone, Building2, ChevronRight, Pencil } from "lucide-react";
 import { useAuth, useLogout } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -43,6 +43,8 @@ export default function MyProjects() {
   const [showCreateOrgDialog, setShowCreateOrgDialog] = useState(false);
   const [newOrgName, setNewOrgName] = useState("");
   const [newOrgSlug, setNewOrgSlug] = useState("");
+  const [editNameDialogOpen, setEditNameDialogOpen] = useState(false);
+  const [editedName, setEditedName] = useState("");
 
   // Fetch user's organizations (API returns membership records with nested organization)
   const { data: organizationMemberships } = useQuery<Array<{ organization: Organization }>>({
@@ -87,6 +89,28 @@ export default function MyProjects() {
     onError: (error: Error) => {
       toast({
         title: "Failed to delete",
+        description: error.message || "Something went wrong. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateNameMutation = useMutation({
+    mutationFn: async (fullName: string) => {
+      const res = await apiRequest("PATCH", "/api/auth/profile", { fullName });
+      return res.json();
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      toast({
+        title: "Name updated",
+        description: "Your name has been updated successfully.",
+      });
+      setEditNameDialogOpen(false);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update name",
         description: error.message || "Something went wrong. Please try again.",
         variant: "destructive",
       });
@@ -389,10 +413,24 @@ export default function MyProjects() {
                     <div className="w-16 h-16 rounded-full bg-[#C9A36A]/10 flex items-center justify-center">
                       <User className="w-8 h-8 text-[#C9A36A]" />
                     </div>
-                    <div>
-                      <h3 className="text-lg font-semibold text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="text-settings-name">
-                        {user?.fullName || "User"}
-                      </h3>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-lg font-semibold text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="text-settings-name">
+                          {user?.fullName || "User"}
+                        </h3>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={() => {
+                            setEditedName(user?.fullName || "");
+                            setEditNameDialogOpen(true);
+                          }}
+                          data-testid="button-edit-name"
+                        >
+                          <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
+                        </Button>
+                      </div>
                       <p className="text-sm text-gray-500 dark:text-gray-400">Account Owner</p>
                     </div>
                   </div>
@@ -534,6 +572,55 @@ export default function MyProjects() {
                   <Building2 className="w-4 h-4 mr-2" />
                   Create Organization
                 </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Name Dialog */}
+      <Dialog open={editNameDialogOpen} onOpenChange={setEditNameDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-[#0B0B0B] dark:text-[#F7F3ED]">Edit Your Name</DialogTitle>
+            <DialogDescription className="text-gray-600 dark:text-gray-400">
+              Update your display name that appears on your projects and account.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label htmlFor="edit-name">Full Name</Label>
+              <Input
+                id="edit-name"
+                value={editedName}
+                onChange={(e) => setEditedName(e.target.value)}
+                placeholder="Enter your name"
+                data-testid="input-edit-name"
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() => setEditNameDialogOpen(false)}
+              disabled={updateNameMutation.isPending}
+              data-testid="button-cancel-edit-name"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => updateNameMutation.mutate(editedName)}
+              disabled={updateNameMutation.isPending || !editedName.trim()}
+              className="bg-[#C9A36A] hover:bg-[#B8925A] text-white"
+              data-testid="button-save-name"
+            >
+              {updateNameMutation.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save"
               )}
             </Button>
           </DialogFooter>

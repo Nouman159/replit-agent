@@ -792,6 +792,33 @@ export async function registerRoutes(
     }
   });
 
+  // Update user profile
+  app.patch("/api/auth/profile", async (req, res) => {
+    try {
+      const userId = (req.session as AuthenticatedSession)?.userId;
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      const { fullName } = req.body;
+      if (typeof fullName !== "string" || fullName.trim().length === 0) {
+        return res.status(400).json({ message: "Name is required" });
+      }
+
+      const updatedProfile = await storage.updateProfile(userId, { fullName: fullName.trim() });
+      if (!updatedProfile) {
+        return res.status(404).json({ message: "Profile not found" });
+      }
+
+      res.json({ 
+        user: { id: updatedProfile.id, fullName: updatedProfile.fullName, phone: updatedProfile.phone }
+      });
+    } catch (error) {
+      console.error("Update profile error:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
   app.post("/api/auth/logout", async (req, res) => {
     try {
       req.session.destroy((err) => {
