@@ -9,7 +9,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { Loader2, Calendar as CalendarIcon, ArrowRight, ArrowLeft, Heart, Check, Gift, Cake } from "lucide-react";
+import { Loader2, Calendar as CalendarIcon, ArrowRight, ArrowLeft, Heart, Check, Gift, Cake, MessageSquare } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { PREDEFINED_PROMPTS } from "@/components/dashboard/DashboardContext";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -57,13 +59,14 @@ const formSchema = insertProjectSchema.extend({
   message: z.string().optional(),
 });
 
-type Step = "recipient" | "occasion" | "birthday-age" | "deadline";
+type Step = "recipient" | "occasion" | "birthday-age" | "deadline" | "prompts";
 
 export default function CreateProject() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const createProject = useCreateProject();
   const [step, setStep] = useState<Step>("recipient");
+  const [selectedPrompts, setSelectedPrompts] = useState<string[]>([]);
   
   // Get org slug from URL params
   const orgSlug = new URLSearchParams(window.location.search).get("org");
@@ -104,7 +107,8 @@ export default function CreateProject() {
   const canProceedFromRecipient = recipientName && recipientName.trim().length >= 2;
   const canProceedFromOccasion = occasionType && occasionType.length > 0;
   const canProceedFromBirthdayAge = birthdayAge && birthdayAge > 0 && birthdayAge <= 150;
-  const canSubmit = deliveryDeadline && deliveryDeadline.length > 0;
+  const canProceedFromDeadline = deliveryDeadline && deliveryDeadline.length > 0;
+  const canSubmit = selectedPrompts.length > 0;
 
   // Occasions that require years input
   const occasionsWithYears = ["Birthday", "Anniversary", "Work Anniversary"];
@@ -122,6 +126,8 @@ export default function CreateProject() {
       }
     } else if (step === "birthday-age" && canProceedFromBirthdayAge) {
       setStep("deadline");
+    } else if (step === "deadline" && canProceedFromDeadline) {
+      setStep("prompts");
     }
   };
 
@@ -136,14 +142,22 @@ export default function CreateProject() {
         setStep("occasion");
       }
     }
+    if (step === "prompts") setStep("deadline");
   };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
+      const promptQuestions = selectedPrompts.map((q, i) => ({
+        id: `prompt-${i}`,
+        question: q,
+        order: i + 1
+      }));
+      
       const projectData: any = {
         ...values,
         ownerEmail: values.ownerEmail || "",
         message: values.message || "",
+        promptQuestions,
       };
       
       // Include organization ID if creating from an org link
@@ -166,12 +180,13 @@ export default function CreateProject() {
     }
   }
 
-  // Step numbers: recipient=1, occasion=2, birthday-age=2.5 (shows as 2), deadline=3
+  // Step numbers: recipient=1, occasion=2, birthday-age=2.5 (shows as 2), deadline=3, prompts=4
   const getStepNumber = () => {
     if (step === "recipient") return 1;
     if (step === "occasion") return 2;
     if (step === "birthday-age") return 2; // Sub-step of occasion
-    return 3;
+    if (step === "deadline") return 3;
+    return 4;
   };
   const stepNumber = getStepNumber();
 
@@ -221,7 +236,7 @@ export default function CreateProject() {
                           <Heart className="w-8 h-8 text-white" />
                         </div>
                       )}
-                      <p className="text-sm text-muted-foreground mb-2">Step 1 of 3</p>
+                      <p className="text-sm text-muted-foreground mb-2">Step 1 of 4</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">Who is this for?</h1>
                       <p className="text-muted-foreground mt-2">The person who will receive this video gift</p>
                     </div>
@@ -275,7 +290,7 @@ export default function CreateProject() {
                           <Gift className="w-8 h-8 text-white" />
                         </div>
                       )}
-                      <p className="text-sm text-muted-foreground mb-2">Step 2 of 3</p>
+                      <p className="text-sm text-muted-foreground mb-2">Step 2 of 4</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">What's the occasion?</h1>
                       <p className="text-muted-foreground mt-2">
                         Video gift for {recipientName}
@@ -352,7 +367,7 @@ export default function CreateProject() {
                           <Cake className="w-8 h-8 text-white" />
                         </div>
                       )}
-                      <p className="text-sm text-muted-foreground mb-2">Step 2 of 3</p>
+                      <p className="text-sm text-muted-foreground mb-2">Step 2 of 4</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">
                         {occasionType === "Birthday" 
                           ? `How old is ${recipientName} turning?`
@@ -432,7 +447,7 @@ export default function CreateProject() {
                           <CalendarIcon className="w-8 h-8 text-white" />
                         </div>
                       )}
-                      <p className="text-sm text-muted-foreground mb-2">Step 3 of 3</p>
+                      <p className="text-sm text-muted-foreground mb-2">Step 3 of 4</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">When do you need it?</h1>
                       <p className="text-muted-foreground mt-2">
                         {recipientName}'s {needsYearsInput && birthdayAge 
@@ -485,6 +500,94 @@ export default function CreateProject() {
                     <p className="text-sm text-muted-foreground text-center">
                       Contributors will be reminded to submit before this date
                     </p>
+
+                    <div className="flex gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="lg"
+                        className="h-14 px-6 rounded-xl"
+                        onClick={prevStep}
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="lg"
+                        className="flex-1 h-14 btn-primary-solid rounded-xl"
+                        disabled={!canProceedFromDeadline}
+                        onClick={nextStep}
+                        data-testid="button-next-to-prompts"
+                      >
+                        Next
+                        <ArrowRight className="ml-2 h-5 w-5" />
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+
+                {step === "prompts" && (
+                  <motion.div
+                    key="prompts"
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    className="space-y-8"
+                  >
+                    <div className="text-center">
+                      {organization?.logoUrl ? (
+                        <img src={organization.logoUrl} alt={organization.name} className="w-16 h-16 mx-auto mb-4 rounded-lg object-cover" />
+                      ) : (
+                        <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
+                          <MessageSquare className="w-8 h-8 text-white" />
+                        </div>
+                      )}
+                      <p className="text-sm text-muted-foreground mb-2">Step 4 of 4</p>
+                      <h1 className="text-3xl sm:text-4xl font-bold">Choose Prompts</h1>
+                      <p className="text-muted-foreground mt-2">
+                        Select questions to guide contributors on what to say
+                      </p>
+                    </div>
+
+                    <div className="space-y-3">
+                      {PREDEFINED_PROMPTS.map((prompt) => (
+                        <div 
+                          key={prompt}
+                          onClick={() => {
+                            if (selectedPrompts.includes(prompt)) {
+                              setSelectedPrompts(selectedPrompts.filter(p => p !== prompt));
+                            } else {
+                              setSelectedPrompts([...selectedPrompts, prompt]);
+                            }
+                          }}
+                          className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                            selectedPrompts.includes(prompt) 
+                              ? 'border-[#C9A36A] bg-[#C9A36A]/10' 
+                              : 'border-border hover:border-[#C9A36A]/50'
+                          }`}
+                          data-testid={`prompt-option-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
+                        >
+                          <Checkbox 
+                            checked={selectedPrompts.includes(prompt)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setSelectedPrompts([...selectedPrompts, prompt]);
+                              } else {
+                                setSelectedPrompts(selectedPrompts.filter(p => p !== prompt));
+                              }
+                            }}
+                            className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A]"
+                          />
+                          <span className="text-sm sm:text-base">{prompt}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {selectedPrompts.length > 0 && (
+                      <p className="text-sm text-[#C9A36A] text-center font-medium">
+                        {selectedPrompts.length} prompt{selectedPrompts.length !== 1 ? 's' : ''} selected
+                      </p>
+                    )}
 
                     <div className="flex gap-3">
                       <Button
