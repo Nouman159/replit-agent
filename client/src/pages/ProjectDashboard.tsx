@@ -1361,7 +1361,7 @@ export default function ProjectDashboard() {
                 <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Why we're making this video</span>
               </div>
               <Textarea
-                value={whyMessageValue ?? project.message ?? getDefaultWhyMessage(project.recipientFullName, project.occasionType)}
+                value={whyMessageValue ?? (project.message || getDefaultWhyMessage(project.recipientFullName, project.occasionType))}
                 onChange={(e) => {
                   setWhyMessageValue(e.target.value);
                 }}
