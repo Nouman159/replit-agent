@@ -389,6 +389,18 @@ export default function ContributorUpload() {
   const actuallyStartRecording = () => {
     if (!streamRef.current) return;
     
+    // Verify all tracks are still active before starting
+    const tracks = streamRef.current.getTracks();
+    const inactiveTracks = tracks.filter(t => !t.enabled || t.readyState !== 'live');
+    if (inactiveTracks.length > 0) {
+      toast({
+        title: "Camera connection lost",
+        description: "Please refresh the page and try again",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     // Start canvas rendering for filtered video
     if (beautyFilterEnabled && canvasRef.current) {
       startCanvasRendering();
@@ -405,17 +417,81 @@ export default function ContributorUpload() {
       ? canvasStreamRef.current 
       : streamRef.current;
     
-    const mediaRecorder = new MediaRecorder(recordingStream, options);
+    let mediaRecorder: MediaRecorder;
+    try {
+      mediaRecorder = new MediaRecorder(recordingStream, options);
+    } catch (err) {
+      console.error("MediaRecorder initialization failed:", err);
+      toast({
+        title: "Recording not supported",
+        description: "Your browser may not support video recording. Try using Chrome or Safari.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     mediaRecorderRef.current = mediaRecorder;
     const chunks: Blob[] = [];
+    
+    // Monitor stream tracks for unexpected stops
+    const handleTrackEnded = () => {
+      console.error("Track ended unexpectedly during recording");
+      if (isRecording && mediaRecorderRef.current?.state === 'recording') {
+        toast({
+          title: "Recording interrupted",
+          description: "Your camera or microphone was disconnected. The recording has been saved.",
+          variant: "destructive"
+        });
+        stopRecording();
+      }
+    };
+    tracks.forEach(track => {
+      track.addEventListener('ended', handleTrackEnded);
+    });
     
     mediaRecorder.ondataavailable = (e) => {
       if (e.data.size > 0) chunks.push(e.data);
     };
     
+    mediaRecorder.onerror = (event: Event) => {
+      const error = (event as ErrorEvent).error || event;
+      console.error("MediaRecorder error:", error);
+      setIsRecording(false);
+      if (timerRef.current) clearInterval(timerRef.current);
+      toast({
+        title: "Recording failed",
+        description: "An error occurred during recording. Please try again.",
+        variant: "destructive"
+      });
+    };
+    
     mediaRecorder.onstop = () => {
+      // Clean up track listeners
+      tracks.forEach(track => {
+        track.removeEventListener('ended', handleTrackEnded);
+      });
+      
+      if (chunks.length === 0) {
+        toast({
+          title: "Recording failed",
+          description: "No video data was captured. Please try again.",
+          variant: "destructive"
+        });
+        return;
+      }
+      
       const actualMimeType = mediaRecorder.mimeType || mimeType;
       const blob = new Blob(chunks, { type: actualMimeType });
+      
+      if (blob.size === 0) {
+        toast({
+          title: "Recording failed",
+          description: "The recorded video is empty. Please try again.",
+          variant: "destructive"
+        });
+        return;
+      }
+      
       const extension = actualMimeType.includes('mp4') ? 'mp4' : 'webm';
       setVideoFile(new File([blob], `recording.${extension}`, { type: actualMimeType }));
       const previewUrl = URL.createObjectURL(blob);

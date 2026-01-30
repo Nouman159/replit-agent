@@ -75,9 +75,10 @@ export function registerObjectStorageRoutes(app: Express): void {
       const objectFile = await objectStorageService.getObjectEntityFile(req.path);
       await objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
-      console.error("Error serving object:", error);
+      console.error("[Object Storage] Error serving object:", req.path, error);
       if (error instanceof ObjectNotFoundError) {
-        return res.status(404).json({ error: "Object not found" });
+        console.error("[Object Storage] Object not found:", req.path);
+        return res.status(404).json({ error: "Object not found", path: req.path });
       }
       return res.status(500).json({ error: "Failed to serve object" });
     }

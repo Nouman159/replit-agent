@@ -67,6 +67,37 @@ export default function VocalRecorder() {
   const project = projectData?.project;
   const prompts = project?.promptQuestions || [];
 
+  // Browser compatibility check
+  const [browserSupported, setBrowserSupported] = useState(true);
+  const [browserWarning, setBrowserWarning] = useState<string | null>(null);
+  
+  useEffect(() => {
+    // Check for MediaRecorder support
+    if (typeof MediaRecorder === 'undefined') {
+      setBrowserSupported(false);
+      setBrowserWarning("Your browser doesn't support video recording. Please use Chrome, Safari, or Firefox.");
+      return;
+    }
+    
+    // Check for getUserMedia support
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setBrowserSupported(false);
+      setBrowserWarning("Your browser doesn't support camera access. Please use a modern browser.");
+      return;
+    }
+    
+    // Check supported formats
+    const supportedFormat = getSupportedMimeType();
+    if (!supportedFormat || supportedFormat === 'video/webm') {
+      // video/webm is fallback, might have issues on some devices
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+      if (isIOS && !isSafari) {
+        setBrowserWarning("For best results on iPhone/iPad, please use Safari instead of this browser.");
+      }
+    }
+  }, []);
+
   // Initialize camera when entering record step
   useEffect(() => {
     if (step === "record" && !streamRef.current) {
@@ -120,14 +151,55 @@ export default function VocalRecorder() {
   const startRecording = () => {
     if (!streamRef.current) return;
     
+    // Verify all tracks are still active before starting
+    const tracks = streamRef.current.getTracks();
+    const inactiveTracks = tracks.filter(t => !t.enabled || t.readyState !== 'live');
+    if (inactiveTracks.length > 0) {
+      toast({
+        title: "Camera connection lost",
+        description: "Please refresh the page and try again",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     chunksRef.current = [];
     const mimeType = getSupportedMimeType();
     const options: MediaRecorderOptions = {};
     if (MediaRecorder.isTypeSupported(mimeType)) {
       options.mimeType = mimeType;
     }
-    const mediaRecorder = new MediaRecorder(streamRef.current, options);
+    
+    let mediaRecorder: MediaRecorder;
+    try {
+      mediaRecorder = new MediaRecorder(streamRef.current, options);
+    } catch (err) {
+      console.error("MediaRecorder initialization failed:", err);
+      toast({
+        title: "Recording not supported",
+        description: "Your browser may not support video recording. Try using Chrome or Safari.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     mediaRecorderRef.current = mediaRecorder;
+    
+    // Monitor stream tracks for unexpected stops
+    const handleTrackEnded = () => {
+      console.error("Track ended unexpectedly during recording");
+      if (isRecording && mediaRecorderRef.current?.state === 'recording') {
+        toast({
+          title: "Recording interrupted",
+          description: "Your camera or microphone was disconnected. The recording has been saved.",
+          variant: "destructive"
+        });
+        stopRecording();
+      }
+    };
+    tracks.forEach(track => {
+      track.addEventListener('ended', handleTrackEnded);
+    });
     
     mediaRecorder.ondataavailable = (e) => {
       if (e.data.size > 0) {
@@ -135,9 +207,48 @@ export default function VocalRecorder() {
       }
     };
     
+    mediaRecorder.onerror = (event: Event) => {
+      const error = (event as ErrorEvent).error || event;
+      console.error("MediaRecorder error:", error);
+      setIsRecording(false);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      toast({
+        title: "Recording failed",
+        description: "An error occurred during recording. Please try again.",
+        variant: "destructive"
+      });
+    };
+    
     mediaRecorder.onstop = () => {
+      // Clean up track listeners
+      tracks.forEach(track => {
+        track.removeEventListener('ended', handleTrackEnded);
+      });
+      
+      if (chunksRef.current.length === 0) {
+        toast({
+          title: "Recording failed",
+          description: "No video data was captured. Please try again.",
+          variant: "destructive"
+        });
+        return;
+      }
+      
       const recordedMimeType = mediaRecorder.mimeType || getSupportedMimeType();
       const blob = new Blob(chunksRef.current, { type: recordedMimeType });
+      
+      if (blob.size === 0) {
+        toast({
+          title: "Recording failed",
+          description: "The recorded video is empty. Please try again.",
+          variant: "destructive"
+        });
+        return;
+      }
+      
       setVideoBlob(blob);
       const url = URL.createObjectURL(blob);
       setVideoUrl(url);
@@ -368,6 +479,13 @@ export default function VocalRecorder() {
                 </div>
               </div>
 
+              {/* Browser warning */}
+              {browserWarning && (
+                <div className={`p-3 rounded-lg mb-4 ${browserSupported ? 'bg-yellow-500/20 border border-yellow-500/40' : 'bg-red-500/20 border border-red-500/40'}`}>
+                  <p className="text-white text-sm text-center">{browserWarning}</p>
+                </div>
+              )}
+
               {/* Ready section */}
               <div className="mt-8 mb-4">
                 <div className="flex items-center justify-center gap-2 mb-4">
@@ -375,7 +493,8 @@ export default function VocalRecorder() {
                 </div>
                 <Button
                   onClick={() => setStep("record")}
-                  className="w-full h-14 bg-[#00B4D8] hover:bg-[#0096C7] text-white font-semibold rounded-full text-lg"
+                  disabled={!browserSupported}
+                  className="w-full h-14 bg-[#00B4D8] hover:bg-[#0096C7] text-white font-semibold rounded-full text-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   data-testid="button-open-recorder"
                 >
                   <Video className="w-5 h-5 mr-2" />
