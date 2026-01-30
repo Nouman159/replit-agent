@@ -2113,7 +2113,7 @@ export default function ProjectDashboard() {
             <DialogDescription>Choose questions to guide contributors on what to say.</DialogDescription>
           </DialogHeader>
           <div className="py-4">
-            <p className="text-sm text-muted-foreground mb-4">Can select multiple options.</p>
+            <p className="text-sm text-muted-foreground mb-4">You can select multiple options.</p>
             <div className="space-y-2">
               {PREDEFINED_PROMPTS.map((prompt) => (
                 <div 
