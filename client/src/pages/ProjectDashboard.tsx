@@ -210,6 +210,7 @@ export default function ProjectDashboard() {
   const [editOccasionValue, setEditOccasionValue] = useState("");
   const [editDeadlineValue, setEditDeadlineValue] = useState<Date | undefined>(undefined);
   const [editMessageValue, setEditMessageValue] = useState("");
+  const [whyMessageValue, setWhyMessageValue] = useState<string | null>(null);
   const [expectedContributorsValue, setExpectedContributorsValue] = useState<string>("");
   
   // New dialog states
@@ -1360,15 +1361,20 @@ export default function ProjectDashboard() {
                 <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Why we're making this video</span>
               </div>
               <Textarea
-                value={project.message || getDefaultWhyMessage(project.recipientFullName, project.occasionType)}
+                value={whyMessageValue ?? project.message ?? getDefaultWhyMessage(project.recipientFullName, project.occasionType)}
                 onChange={(e) => {
-                  debouncedSave({ message: e.target.value });
+                  setWhyMessageValue(e.target.value);
+                }}
+                onBlur={() => {
+                  if (whyMessageValue !== null && whyMessageValue !== project.message) {
+                    updateProject.mutate({ message: whyMessageValue });
+                  }
                 }}
                 placeholder="Share why you're creating this video gift..."
                 className="min-h-[80px] text-sm resize-none border-0 bg-transparent p-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                 data-testid="textarea-why-message"
               />
-              <p className="text-xs text-muted-foreground mt-1">This message will be shown to contributors. Changes save automatically.</p>
+              <p className="text-xs text-muted-foreground mt-1">This message will be shown to contributors. Click outside to save.</p>
             </div>
 
             {/* Prompt Questions Section - Clickable */}
