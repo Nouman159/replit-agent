@@ -1357,11 +1357,11 @@ export default function ProjectDashboard() {
             {/* Why Section - Message to contributors - Clickable */}
             <button
               onClick={() => {
-                setEditMessageValue(project.message || "");
+                setEditMessageValue(project.message || getDefaultWhyMessage(project.recipientFullName, project.occasionType));
                 setEditMessageOpen(true);
               }}
               className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md order-5 lg:order-none ${
-                project.message ? 'border-green-500/50' : 'border-red-400/50'
+                project.message ? 'border-green-500/50' : 'border-border'
               }`}
               data-testid="button-edit-why"
             >
