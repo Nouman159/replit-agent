@@ -16,6 +16,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 
+// Helper function to parse date string as local date (avoids timezone issues)
+function parseLocalDate(dateStr: string): Date {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
 // Helper function to get ordinal suffix (1st, 2nd, 3rd, etc.)
 function getOrdinalSuffix(n: number): string {
   const s = ["th", "st", "nd", "rd"];
@@ -450,7 +456,7 @@ export default function CreateProject() {
                                 >
                                   <CalendarIcon className="mr-3 h-5 w-5 text-muted-foreground" />
                                   {field.value ? (
-                                    format(new Date(field.value), "MMMM d, yyyy")
+                                    format(parseLocalDate(field.value), "MMMM d, yyyy")
                                   ) : (
                                     <span className="text-muted-foreground">Pick a date</span>
                                   )}
@@ -460,7 +466,7 @@ export default function CreateProject() {
                             <PopoverContent className="w-auto p-0" align="center">
                               <Calendar
                                 mode="single"
-                                selected={field.value ? new Date(field.value) : undefined}
+                                selected={field.value ? parseLocalDate(field.value) : undefined}
                                 onSelect={(date) => {
                                   if (date) {
                                     field.onChange(format(date, "yyyy-MM-dd"));

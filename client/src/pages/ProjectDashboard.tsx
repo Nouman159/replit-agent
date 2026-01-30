@@ -27,6 +27,14 @@ import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import React, { useState, useCallback, useMemo } from "react";
 
+// Helper function to parse date string as local date (avoids timezone issues)
+function parseLocalDate(dateStr: string): Date {
+  // Handle ISO strings with time component
+  const datePart = dateStr.split('T')[0];
+  const [year, month, day] = datePart.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
 // Helper function to get ordinal suffix (1st, 2nd, 3rd, etc.)
 function getOrdinalSuffix(n: number): string {
   const s = ["th", "st", "nd", "rd"];
@@ -638,7 +646,7 @@ export default function ProjectDashboard() {
   const handleOpenInvite = () => requireAuth(() => {
     // Initialize the editable invite message
     const deadline = project?.deliveryDeadline 
-      ? new Date(project.deliveryDeadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) 
+      ? parseLocalDate(project.deliveryDeadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) 
       : '[Deadline]';
     const defaultMessage = `We are creating a ${project?.occasionType || 'Special Occasion'} Gift for ${project?.recipientFullName}. It will be a compiled video of their favorite people answering a prompt or sharing their wishes using this one click link. Record your videos by ${deadline}!\n\n${shareLink}\n\nThanks`;
     setInviteMessage(defaultMessage);
@@ -769,7 +777,7 @@ export default function ProjectDashboard() {
   };
 
   const openEditDeadline = () => {
-    setEditDeadlineValue(project?.deliveryDeadline ? new Date(project.deliveryDeadline) : undefined);
+    setEditDeadlineValue(project?.deliveryDeadline ? parseLocalDate(project.deliveryDeadline) : undefined);
     setEditDeadlineOpen(true);
   };
 
@@ -1001,7 +1009,7 @@ export default function ProjectDashboard() {
                 <span className={`${theme.textSecondary} ${theme.bodyFont} text-sm sm:text-base`}>Submit videos by</span>
                 <span className={`text-sm sm:text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>
                   {project.deliveryDeadline 
-                    ? format(new Date(project.deliveryDeadline), "MMMM d, yyyy")
+                    ? format(parseLocalDate(project.deliveryDeadline), "MMMM d, yyyy")
                     : "Set a deadline..."}
                 </span>
                 <Edit3 className={`w-3 h-3 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
