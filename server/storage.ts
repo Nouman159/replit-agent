@@ -26,7 +26,9 @@ export interface IStorage {
   
   // Verification Codes
   createVerificationCode(phone: string, code: string, expiresAt: Date): Promise<VerificationCode>;
+  createEmailVerificationCode(email: string, code: string, expiresAt: Date): Promise<VerificationCode>;
   getValidVerificationCode(phone: string, code: string): Promise<VerificationCode | undefined>;
+  getValidEmailVerificationCode(email: string, code: string): Promise<VerificationCode | undefined>;
   markVerificationCodeUsed(id: string): Promise<void>;
   
   // Projects
@@ -201,10 +203,28 @@ export class DatabaseStorage implements IStorage {
     return newCode;
   }
 
+  async createEmailVerificationCode(email: string, code: string, expiresAt: Date): Promise<VerificationCode> {
+    const [newCode] = await db.insert(verificationCodes).values({ email, code, expiresAt }).returning();
+    return newCode;
+  }
+
   async getValidVerificationCode(phone: string, code: string): Promise<VerificationCode | undefined> {
     const [validCode] = await db.select().from(verificationCodes)
       .where(and(
         eq(verificationCodes.phone, phone),
+        eq(verificationCodes.code, code),
+        gt(verificationCodes.expiresAt, new Date()),
+        sql`${verificationCodes.usedAt} IS NULL`
+      ))
+      .orderBy(desc(verificationCodes.createdAt))
+      .limit(1);
+    return validCode;
+  }
+
+  async getValidEmailVerificationCode(email: string, code: string): Promise<VerificationCode | undefined> {
+    const [validCode] = await db.select().from(verificationCodes)
+      .where(and(
+        eq(verificationCodes.email, email),
         eq(verificationCodes.code, code),
         gt(verificationCodes.expiresAt, new Date()),
         sql`${verificationCodes.usedAt} IS NULL`

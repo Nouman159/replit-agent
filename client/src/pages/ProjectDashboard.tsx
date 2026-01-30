@@ -2604,8 +2604,8 @@ export default function ProjectDashboard() {
                     setAuthSubmitting(true);
                     setAuthError("");
                     try {
-                      // Try email signup first
-                      let response = await fetch("/api/auth/email-signup", {
+                      // Try email signup - will send verification code
+                      const response = await fetch("/api/auth/email-signup", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ 
@@ -2615,12 +2615,12 @@ export default function ProjectDashboard() {
                         }),
                       });
                       
-                      let data = await response.json();
+                      const data = await response.json();
                       
                       if (!response.ok) {
                         // If user exists, try login instead
                         if (data.message?.includes("already exists") || data.message?.includes("already registered")) {
-                          response = await fetch("/api/auth/email-login", {
+                          const loginResponse = await fetch("/api/auth/email-login", {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({ 
@@ -2628,19 +2628,30 @@ export default function ProjectDashboard() {
                               password: authPassword
                             }),
                           });
-                          data = await response.json();
-                          if (!response.ok) {
-                            throw new Error(data.message || "Failed to log in");
+                          const loginData = await loginResponse.json();
+                          if (!loginResponse.ok) {
+                            throw new Error(loginData.message || "Failed to log in");
                           }
+                          // Login success
+                          queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+                          setShowSignupPrompt(false);
+                          toast({ title: "Welcome back!", description: "You're now logged in" });
+                          return;
                         } else {
                           throw new Error(data.message || "Failed to create account");
                         }
                       }
                       
-                      // Success - close dialog and refresh auth
-                      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-                      setShowSignupPrompt(false);
-                      toast({ title: "Welcome!", description: "You're now logged in" });
+                      // If requires verification, go to verify step
+                      if (data.requiresVerification) {
+                        setAuthStep("verify");
+                        toast({ title: "Check your email", description: "We sent you a verification code" });
+                      } else {
+                        // Direct success (shouldn't happen with new flow but just in case)
+                        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+                        setShowSignupPrompt(false);
+                        toast({ title: "Welcome!", description: "You're now logged in" });
+                      }
                     } catch (err: any) {
                       setAuthError(err.message || "Something went wrong");
                     } finally {
@@ -2652,12 +2663,89 @@ export default function ProjectDashboard() {
                   {authSubmitting ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Creating account...
+                      Sending code...
                     </>
                   ) : (
-                    "Sign Up & Continue"
+                    "Continue"
                   )}
                 </Button>
+              </div>
+            ) : authStep === "verify" ? (
+              <div className="space-y-4">
+                <div className="text-center mb-4">
+                  <p className="text-sm text-muted-foreground">
+                    We sent a verification code to<br />
+                    <span className="font-medium text-foreground">{authEmail}</span>
+                  </p>
+                </div>
+                <div>
+                  <Label htmlFor="auth-code">Verification Code</Label>
+                  <Input
+                    id="auth-code"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Enter 6-digit code"
+                    value={authCode}
+                    onChange={(e) => setAuthCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    className="text-center text-lg tracking-widest font-mono"
+                    data-testid="input-auth-code"
+                  />
+                </div>
+                {authError && (
+                  <p className="text-destructive text-sm">{authError}</p>
+                )}
+                <Button
+                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+                  disabled={authSubmitting || authCode.length !== 6}
+                  onClick={async () => {
+                    setAuthSubmitting(true);
+                    setAuthError("");
+                    try {
+                      const response = await fetch("/api/auth/email-signup/verify", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ 
+                          code: authCode.trim(),
+                          email: authEmail.trim().toLowerCase()
+                        }),
+                      });
+                      
+                      const data = await response.json();
+                      
+                      if (!response.ok) {
+                        throw new Error(data.message || "Invalid or expired code");
+                      }
+                      
+                      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+                      setShowSignupPrompt(false);
+                      toast({ title: "Welcome!", description: "Your account is ready" });
+                    } catch (err: any) {
+                      setAuthError(err.message || "Invalid code");
+                    } finally {
+                      setAuthSubmitting(false);
+                    }
+                  }}
+                  data-testid="button-auth-verify"
+                >
+                  {authSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Verifying...
+                    </>
+                  ) : (
+                    "Verify & Create Account"
+                  )}
+                </Button>
+                <div className="text-center">
+                  <button
+                    type="button"
+                    className="text-sm text-muted-foreground hover:text-foreground"
+                    onClick={() => setAuthStep("info")}
+                    data-testid="button-auth-back"
+                  >
+                    Back to signup
+                  </button>
+                </div>
               </div>
             ) : null}
           </div>

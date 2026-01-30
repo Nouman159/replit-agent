@@ -18,7 +18,7 @@ import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_inte
 import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue, startEmailReminderJobs, sendSubmissionNotificationReminders } from "./jobs";
-import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder, sendPasswordResetEmail } from "./email";
+import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder, sendPasswordResetEmail, sendEmailVerificationCode } from "./email";
 import { generateSubtitlesForCompilation } from "./services/transcription";
 import multer from "multer";
 import path from "path";
@@ -289,7 +289,7 @@ export async function registerRoutes(
     }
   });
 
-  // Email-based signup (for organization invites)
+  // Email-based signup - Step 1: Send verification code
   app.post("/api/auth/email-signup", async (req, res) => {
     try {
       const { name, email, password } = req.body;
@@ -303,27 +303,106 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Password must be at least 6 characters" });
       }
 
+      const normalizedEmail = email.toLowerCase();
+      
+      // Check if user already has a complete account
+      const existingProfile = await storage.getProfileByEmail(normalizedEmail);
+      if (existingProfile && existingProfile.passwordHash) {
+        return res.status(400).json({ message: "An account with this email already exists. Please log in instead." });
+      }
+
+      // Generate and store verification code
+      const code = generateVerificationCode();
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+      await storage.createEmailVerificationCode(normalizedEmail, code, expiresAt);
+
+      // Send verification email
+      const emailResult = await sendEmailVerificationCode({
+        toEmail: normalizedEmail,
+        code,
+        name: name.trim(),
+      });
+
+      if (!emailResult.success) {
+        console.error(`[Email] Failed to send verification code to ${normalizedEmail}`);
+        return res.status(500).json({ message: "Failed to send verification email. Please try again." });
+      }
+
+      // Store pending signup data in session
+      const session = req.session as AuthenticatedSession & { 
+        pendingSignup?: { name: string; email: string; passwordHash: string } 
+      };
       const passwordHash = await bcrypt.hash(password, 10);
-      let profile = await storage.getProfileByEmail(email.toLowerCase());
+      session.pendingSignup = { name: name.trim(), email: normalizedEmail, passwordHash };
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+
+      return res.json({ 
+        success: true, 
+        requiresVerification: true,
+        message: "Verification code sent to your email" 
+      });
+    } catch (error) {
+      console.error("Email signup error:", error);
+      res.status(500).json({ message: "Failed to send verification code" });
+    }
+  });
+
+  // Email-based signup - Step 2: Verify code and complete signup
+  app.post("/api/auth/email-signup/verify", async (req, res) => {
+    try {
+      const { code, email } = req.body;
+      
+      const session = req.session as AuthenticatedSession & { 
+        pendingSignup?: { name: string; email: string; passwordHash: string } 
+      };
+
+      // Use email from session if not provided (for security)
+      const targetEmail = email?.toLowerCase() || session.pendingSignup?.email;
+      
+      if (!targetEmail) {
+        return res.status(400).json({ message: "Please start the signup process again" });
+      }
+      if (!code || typeof code !== "string") {
+        return res.status(400).json({ message: "Verification code is required" });
+      }
+
+      // Verify the code
+      const validCode = await storage.getValidEmailVerificationCode(targetEmail, code);
+      if (!validCode) {
+        return res.status(400).json({ message: "Invalid or expired verification code" });
+      }
+
+      // Mark code as used
+      await storage.markVerificationCodeUsed(validCode.id);
+
+      // Get signup data from session
+      const pendingSignup = session.pendingSignup;
+      if (!pendingSignup || pendingSignup.email !== targetEmail) {
+        return res.status(400).json({ message: "Session expired. Please start the signup process again." });
+      }
+
+      // Complete the signup
+      let profile = await storage.getProfileByEmail(targetEmail);
       
       if (profile) {
-        // Profile exists (was created during invite) - check if they already have a password
-        if (profile.passwordHash) {
-          return res.status(400).json({ message: "An account with this email already exists. Please log in instead." });
-        }
-        // Update the existing profile with name and password
+        // Profile exists (was created during invite) - update with name and password
         profile = await storage.updateProfile(profile.id, {
-          fullName: name.trim(),
-          passwordHash,
+          fullName: pendingSignup.name,
+          passwordHash: pendingSignup.passwordHash,
         }) || profile;
         console.log(`[Auth] Updated invited profile ${profile.id} with name and password`);
       } else {
         // Create new profile
         profile = await storage.createProfile({
-          fullName: name.trim(),
-          email: email.toLowerCase(),
+          fullName: pendingSignup.name,
+          email: targetEmail,
           role: "owner",
-          passwordHash,
+          passwordHash: pendingSignup.passwordHash,
         });
       }
 
@@ -336,8 +415,6 @@ export async function registerRoutes(
         }
       }
 
-      const session = req.session as AuthenticatedSession;
-      
       // Claim any draft project from this session
       let claimedProjectId: string | null = null;
       if (session.draftProjectId) {
@@ -363,6 +440,8 @@ export async function registerRoutes(
         delete session.draftProjectId;
       }
 
+      // Clear pending signup and set authenticated user
+      delete session.pendingSignup;
       session.userId = profile.id;
       await new Promise<void>((resolve, reject) => {
         req.session.save((err) => {
@@ -383,8 +462,43 @@ export async function registerRoutes(
         organizations: userOrgs.length
       });
     } catch (error) {
-      console.error("Email signup error:", error);
-      res.status(500).json({ message: "Failed to create account" });
+      console.error("Email verification error:", error);
+      res.status(500).json({ message: "Failed to verify email" });
+    }
+  });
+
+  // Resend email verification code
+  app.post("/api/auth/email-signup/resend", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession & { 
+        pendingSignup?: { name: string; email: string; passwordHash: string } 
+      };
+
+      const pendingSignup = session.pendingSignup;
+      if (!pendingSignup) {
+        return res.status(400).json({ message: "No pending signup found. Please start the signup process again." });
+      }
+
+      // Generate and store new verification code
+      const code = generateVerificationCode();
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+      await storage.createEmailVerificationCode(pendingSignup.email, code, expiresAt);
+
+      // Send verification email
+      const emailResult = await sendEmailVerificationCode({
+        toEmail: pendingSignup.email,
+        code,
+        name: pendingSignup.name,
+      });
+
+      if (!emailResult.success) {
+        return res.status(500).json({ message: "Failed to send verification email. Please try again." });
+      }
+
+      return res.json({ success: true, message: "Verification code resent" });
+    } catch (error) {
+      console.error("Resend verification error:", error);
+      res.status(500).json({ message: "Failed to resend verification code" });
     }
   });
 

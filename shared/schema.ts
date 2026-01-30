@@ -204,10 +204,11 @@ export const smsMessages = pgTable("sms_messages", {
   sentAt: timestamp("sent_at").defaultNow(),
 });
 
-// Phone verification codes for authentication
+// Verification codes for authentication (phone or email)
 export const verificationCodes = pgTable("verification_codes", {
   id: uuid("id").primaryKey().defaultRandom(),
-  phone: text("phone").notNull(),
+  phone: text("phone"),
+  email: text("email"),
   code: text("code").notNull(),
   expiresAt: timestamp("expires_at").notNull(),
   usedAt: timestamp("used_at"),

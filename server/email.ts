@@ -138,6 +138,43 @@ export async function sendOrganizationInvite(invite: {
   }
 }
 
+// Send email verification code for signup
+export async function sendEmailVerificationCode(data: {
+  toEmail: string;
+  code: string;
+  name?: string;
+}) {
+  try {
+    const { client, fromEmail } = await getUncachableResendClient();
+    
+    const greeting = data.name ? `Hi ${data.name}` : 'Hi';
+    
+    const body = `
+      <p>${greeting} — your verification code is:</p>
+      
+      <p style="font-size: 28px; font-weight: bold; letter-spacing: 4px; margin: 20px 0; color: #C9A36A;">${data.code}</p>
+      
+      <p>Enter this code to verify your email and complete your account setup.</p>
+      
+      <p style="color: #666666; font-size: 13px;">This code expires in 10 minutes. If you didn't request this, you can safely ignore this email.</p>
+    `;
+    
+    await client.emails.send({
+      from: fromEmail || '103Legacy <noreply@103legacy.com>',
+      to: data.toEmail,
+      subject: `${data.code} is your 103Legacy verification code`,
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
+    });
+    
+    console.log(`Email verification code sent to: ${data.toEmail}`);
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to send email verification code:', error);
+    return { success: false, error };
+  }
+}
+
 // Simple transactional email wrapper - minimal formatting to avoid spam/promotions folder
 // Yahoo is strict - keep emails looking like personal correspondence, not marketing
 function createTransactionalEmail(body: string) {

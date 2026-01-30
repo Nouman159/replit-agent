@@ -3,10 +3,12 @@ import { useLocation, Link, useSearch } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Eye, EyeOff, Mail, Building2 } from "lucide-react";
+import { Loader2, Eye, EyeOff, Mail, Building2, ArrowLeft } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
+
+type Step = "form" | "verify";
 
 export default function EmailSignup() {
   const [, setLocation] = useLocation();
@@ -18,15 +20,47 @@ export default function EmailSignup() {
     return params.get("email") || "";
   }, [searchString]);
 
+  const [step, setStep] = useState<Step>("form");
   const [name, setName] = useState("");
   const [email, setEmail] = useState(inviteEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLogin, setIsLogin] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
 
   const signupMutation = useMutation({
     mutationFn: async (data: { name: string; email: string; password: string }) => {
       const response = await apiRequest("POST", "/api/auth/email-signup", data);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      if (data.requiresVerification) {
+        setStep("verify");
+        toast({
+          title: "Check your email",
+          description: "We sent you a verification code",
+        });
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+        toast({
+          title: "Welcome!",
+          description: "Your account is ready.",
+        });
+        setLocation("/my-projects");
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Something went wrong",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const verifyMutation = useMutation({
+    mutationFn: async (data: { code: string; email: string }) => {
+      const response = await apiRequest("POST", "/api/auth/email-signup/verify", data);
       return response.json();
     },
     onSuccess: (data) => {
@@ -41,8 +75,28 @@ export default function EmailSignup() {
     },
     onError: (error: Error) => {
       toast({
+        title: "Verification failed",
+        description: error.message || "Invalid or expired code",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const resendMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/auth/email-signup/resend", {});
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Code resent",
+        description: "Check your email for a new verification code",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
         title: "Error",
-        description: error.message || "Something went wrong",
+        description: error.message || "Failed to resend code",
         variant: "destructive",
       });
     },
@@ -108,7 +162,104 @@ export default function EmailSignup() {
     }
   };
 
+  const handleVerify = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!verificationCode.trim() || verificationCode.length !== 6) {
+      toast({
+        title: "Invalid code",
+        description: "Please enter the 6-digit verification code",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    verifyMutation.mutate({ code: verificationCode.trim(), email: email.trim() });
+  };
+
   const isPending = signupMutation.isPending || loginMutation.isPending;
+
+  // Verification step
+  if (step === "verify") {
+    return (
+      <div className="min-h-screen flex flex-col bg-background">
+        <div className="flex-1 flex items-center justify-center p-4">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="w-full max-w-md"
+          >
+            <button
+              onClick={() => setStep("form")}
+              className="flex items-center text-sm text-muted-foreground hover:text-foreground mb-6"
+              data-testid="button-back"
+            >
+              <ArrowLeft className="w-4 h-4 mr-1" />
+              Back
+            </button>
+
+            <div className="text-center mb-8">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A] flex items-center justify-center">
+                <Mail className="w-8 h-8 text-white" />
+              </div>
+              <h1 className="text-2xl font-bold mb-2">Verify Your Email</h1>
+              <p className="text-muted-foreground">
+                We sent a verification code to<br />
+                <span className="font-medium text-foreground">{email}</span>
+              </p>
+            </div>
+
+            <form onSubmit={handleVerify} className="space-y-4">
+              <div>
+                <label className="text-sm font-medium mb-2 block">Verification Code</label>
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="Enter 6-digit code"
+                  value={verificationCode}
+                  onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  className="h-14 text-center text-2xl tracking-widest font-mono rounded-xl"
+                  autoFocus
+                  data-testid="input-verification-code"
+                />
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full h-12 text-base btn-primary-solid rounded-xl"
+                disabled={verifyMutation.isPending}
+                data-testid="button-verify"
+              >
+                {verifyMutation.isPending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Verifying...
+                  </>
+                ) : (
+                  "Verify & Create Account"
+                )}
+              </Button>
+            </form>
+
+            <div className="mt-6 text-center">
+              <p className="text-sm text-muted-foreground mb-2">
+                Didn't receive the code?
+              </p>
+              <button
+                type="button"
+                onClick={() => resendMutation.mutate()}
+                disabled={resendMutation.isPending}
+                className="text-sm text-[#C9A36A] hover:underline disabled:opacity-50"
+                data-testid="button-resend-code"
+              >
+                {resendMutation.isPending ? "Sending..." : "Resend code"}
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -201,10 +352,10 @@ export default function EmailSignup() {
               {isPending ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  {isLogin ? "Signing in..." : "Creating account..."}
+                  {isLogin ? "Signing in..." : "Sending code..."}
                 </>
               ) : (
-                isLogin ? "Sign In" : "Create Account"
+                isLogin ? "Sign In" : "Continue"
               )}
             </Button>
           </form>
