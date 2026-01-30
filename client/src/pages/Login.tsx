@@ -148,9 +148,17 @@ export default function Login() {
               </div>
             </div>
 
+            <div className="flex justify-end">
+              <Link href="/forgot-password">
+                <span className="text-sm gold-accent hover:underline cursor-pointer" data-testid="link-forgot-password">
+                  Forgot password?
+                </span>
+              </Link>
+            </div>
+
             <Button
               type="submit"
-              className="w-full h-14 text-base gold-bg hover:opacity-90 mt-8"
+              className="w-full h-14 text-base gold-bg hover:opacity-90 mt-4"
               disabled={loginMutation.isPending || !email.trim() || !password.trim()}
               data-testid="button-submit"
             >

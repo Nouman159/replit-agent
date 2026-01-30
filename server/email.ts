@@ -620,3 +620,36 @@ export async function sendPostDeadlineReminder(params: {
     return false;
   }
 }
+
+// Send password reset email
+export async function sendPasswordResetEmail(params: {
+  toEmail: string;
+  toName?: string;
+  resetUrl: string;
+}) {
+  try {
+    const { client, fromEmail } = await getUncachableResendClient();
+    
+    const body = `
+      <p>Hi — we received a request to reset your password.</p>
+      
+      <p><strong>Reset your password here:</strong> <a href="${params.resetUrl}">${params.resetUrl}</a></p>
+      
+      <p style="color: #666666; font-size: 13px;">This link expires in 1 hour. If you didn't request this, you can safely ignore this email.</p>
+    `;
+    
+    await client.emails.send({
+      from: fromEmail,
+      to: params.toEmail,
+      subject: `Reset your password`,
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
+    });
+    
+    console.log(`Password reset email sent to: ${params.toEmail}`);
+    return true;
+  } catch (error) {
+    console.error('Failed to send password reset email:', error);
+    return false;
+  }
+}

@@ -18,7 +18,7 @@ import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_inte
 import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue, startEmailReminderJobs, sendSubmissionNotificationReminders } from "./jobs";
-import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder } from "./email";
+import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder, sendPasswordResetEmail } from "./email";
 import { generateSubtitlesForCompilation } from "./services/transcription";
 import multer from "multer";
 import path from "path";
@@ -458,6 +458,100 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Email login error:", error);
       res.status(500).json({ message: "Failed to log in" });
+    }
+  });
+
+  // Forgot password - request reset email
+  app.post("/api/auth/forgot-password", async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (!email || typeof email !== "string" || !email.includes("@")) {
+        return res.status(400).json({ message: "Valid email is required" });
+      }
+
+      const profile = await storage.getProfileByEmail(email.toLowerCase());
+      
+      // Always return success to prevent email enumeration attacks
+      if (!profile) {
+        console.log(`[Auth] Forgot password requested for non-existent email: ${email}`);
+        return res.json({ success: true, message: "If an account exists with this email, you will receive a password reset link." });
+      }
+
+      // Generate secure token
+      const token = randomUUID() + randomUUID();
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
+
+      // Store token in database
+      const { passwordResetTokens } = await import("@shared/schema");
+      await db.insert(passwordResetTokens).values({
+        profileId: profile.id,
+        token,
+        expiresAt,
+      });
+
+      // Send reset email
+      const baseUrl = process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') || 'https://103legacy.com';
+      const resetUrl = `${baseUrl}/reset-password?token=${token}`;
+      
+      await sendPasswordResetEmail({
+        toEmail: profile.email,
+        toName: profile.fullName || undefined,
+        resetUrl,
+      });
+
+      console.log(`[Auth] Password reset email sent to: ${email}`);
+      res.json({ success: true, message: "If an account exists with this email, you will receive a password reset link." });
+    } catch (error) {
+      console.error("Forgot password error:", error);
+      res.status(500).json({ message: "Failed to process request" });
+    }
+  });
+
+  // Reset password - verify token and update password
+  app.post("/api/auth/reset-password", async (req, res) => {
+    try {
+      const { token, password } = req.body;
+      if (!token || typeof token !== "string") {
+        return res.status(400).json({ message: "Reset token is required" });
+      }
+      if (!password || typeof password !== "string" || password.length < 6) {
+        return res.status(400).json({ message: "Password must be at least 6 characters" });
+      }
+
+      // Find and validate token
+      const { passwordResetTokens, profiles } = await import("@shared/schema");
+      const [resetToken] = await db.select()
+        .from(passwordResetTokens)
+        .where(eq(passwordResetTokens.token, token));
+
+      if (!resetToken) {
+        return res.status(400).json({ message: "Invalid or expired reset link" });
+      }
+
+      if (resetToken.usedAt) {
+        return res.status(400).json({ message: "This reset link has already been used" });
+      }
+
+      if (new Date() > resetToken.expiresAt) {
+        return res.status(400).json({ message: "This reset link has expired" });
+      }
+
+      // Hash new password and update profile
+      const passwordHash = await bcrypt.hash(password, 10);
+      await db.update(profiles)
+        .set({ passwordHash })
+        .where(eq(profiles.id, resetToken.profileId));
+
+      // Mark token as used
+      await db.update(passwordResetTokens)
+        .set({ usedAt: new Date() })
+        .where(eq(passwordResetTokens.id, resetToken.id));
+
+      console.log(`[Auth] Password reset successful for profile: ${resetToken.profileId}`);
+      res.json({ success: true, message: "Password has been reset successfully" });
+    } catch (error) {
+      console.error("Reset password error:", error);
+      res.status(500).json({ message: "Failed to reset password" });
     }
   });
 

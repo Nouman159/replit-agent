@@ -99,6 +99,8 @@ const EmbeddedCheckout = lazy(() => import("@/pages/EmbeddedCheckout"));
 const UpsellPage = lazy(() => import("@/pages/UpsellPage"));
 const GiftReveal = lazy(() => import("@/pages/GiftReveal"));
 const OrganizationDashboard = lazy(() => import("@/pages/OrganizationDashboard"));
+const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 
 // Loading spinner for lazy-loaded pages
 function PageLoader() {
@@ -132,6 +134,8 @@ function Router() {
         <Route path="/signup" component={Signup} />
         <Route path="/email-signup" component={EmailSignup} />
         <Route path="/login" component={Login} />
+        <Route path="/forgot-password" component={ForgotPassword} />
+        <Route path="/reset-password" component={ResetPassword} />
         <Route path="/verify" component={Verify} />
         <Route path="/projects" component={Projects} />
         <Route path="/my-projects" component={MyProjects} />
