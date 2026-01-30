@@ -1806,7 +1806,6 @@ export default function ProjectDashboard() {
             </motion.div>
         </div>
       </div>
-      
       {/* Keepsake Card Order Dialog */}
       <Dialog open={cardOrderDialogOpen} onOpenChange={setCardOrderDialogOpen}>
         <DialogContent className="max-w-md">
@@ -1930,7 +1929,6 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Edit Recipient Dialog */}
       <Dialog open={editRecipientOpen} onOpenChange={setEditRecipientOpen}>
         <DialogContent>
@@ -2115,9 +2113,7 @@ export default function ProjectDashboard() {
             <DialogDescription>Choose questions to guide contributors on what to say.</DialogDescription>
           </DialogHeader>
           <div className="py-4">
-            <p className="text-sm text-muted-foreground mb-4">
-              Choose questions to guide contributors on what to say. Select multiple options.
-            </p>
+            <p className="text-sm text-muted-foreground mb-4">Can select multiple options.</p>
             <div className="space-y-2">
               {PREDEFINED_PROMPTS.map((prompt) => (
                 <div 
