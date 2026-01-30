@@ -442,6 +442,8 @@ export default function ProjectPreview() {
               className="w-full rounded-lg"
               controls
               autoPlay
+              preload="auto"
+              playsInline
               data-testid="video-player-modal"
             />
             <div className="mt-3 text-center">

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Play } from "lucide-react";
+import { Play, User } from "lucide-react";
 
 interface VideoThumbnailProps {
   videoUrl: string;
@@ -17,52 +17,76 @@ export function VideoThumbnail({
   testId
 }: VideoThumbnailProps) {
   const [thumbnailReady, setThumbnailReady] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
-    const handleLoadedData = () => {
-      video.currentTime = 0.1;
+    setThumbnailReady(false);
+    setLoadError(false);
+
+    const handleLoadedMetadata = () => {
+      // Seek to first frame immediately when metadata loads
+      video.currentTime = 0.01;
     };
 
     const handleSeeked = () => {
       setThumbnailReady(true);
     };
 
-    video.addEventListener('loadeddata', handleLoadedData);
+    const handleError = () => {
+      setLoadError(true);
+    };
+
+    // Use loadedmetadata instead of loadeddata for faster response
+    video.addEventListener('loadedmetadata', handleLoadedMetadata);
     video.addEventListener('seeked', handleSeeked);
+    video.addEventListener('error', handleError);
 
     return () => {
-      video.removeEventListener('loadeddata', handleLoadedData);
+      video.removeEventListener('loadedmetadata', handleLoadedMetadata);
       video.removeEventListener('seeked', handleSeeked);
+      video.removeEventListener('error', handleError);
     };
   }, [videoUrl]);
 
   return (
     <div
-      className="relative aspect-[9/16] rounded-lg overflow-hidden bg-black cursor-pointer group"
+      className="relative aspect-[9/16] rounded-lg overflow-hidden bg-muted cursor-pointer group"
       onClick={onClick}
       data-testid={testId}
     >
       <video
         ref={videoRef}
         src={videoUrl}
-        className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${thumbnailReady ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-200 ${thumbnailReady ? 'opacity-100' : 'opacity-0'}`}
         preload="metadata"
         muted
         playsInline
+        crossOrigin="anonymous"
       />
       
       {!thumbnailReady && (
-        <div className="w-full h-full bg-gradient-to-br from-purple-600 to-pink-500 flex flex-col items-center justify-center">
-          <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center mb-2">
-            <Play className="w-8 h-8 text-white ml-1" />
-          </div>
-          <p className="text-white text-sm font-medium text-center px-2">
-            {contributorName}
-          </p>
+        <div className="w-full h-full bg-muted flex flex-col items-center justify-center">
+          {loadError ? (
+            <>
+              <div className="w-12 h-12 rounded-full bg-muted-foreground/10 flex items-center justify-center mb-2">
+                <User className="w-6 h-6 text-muted-foreground" />
+              </div>
+              <p className="text-muted-foreground text-xs text-center px-2">
+                {contributorName}
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="w-10 h-10 rounded-full bg-muted-foreground/10 flex items-center justify-center mb-2 animate-pulse">
+                <Play className="w-5 h-5 text-muted-foreground ml-0.5" />
+              </div>
+              <div className="h-3 w-16 bg-muted-foreground/10 rounded animate-pulse" />
+            </>
+          )}
         </div>
       )}
       
