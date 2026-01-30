@@ -569,14 +569,7 @@ export default function CreateProject() {
                         >
                           <Checkbox 
                             checked={selectedPrompts.includes(prompt)}
-                            onCheckedChange={(checked) => {
-                              if (checked) {
-                                setSelectedPrompts([...selectedPrompts, prompt]);
-                              } else {
-                                setSelectedPrompts(selectedPrompts.filter(p => p !== prompt));
-                              }
-                            }}
-                            className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A]"
+                            className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A] pointer-events-none"
                           />
                           <span className="text-sm sm:text-base">{prompt}</span>
                         </div>
