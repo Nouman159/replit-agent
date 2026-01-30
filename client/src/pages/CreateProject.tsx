@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Loader2, Calendar as CalendarIcon, ArrowRight, ArrowLeft, Heart, Check, Gift, Cake, MessageSquare } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
 import { PREDEFINED_PROMPTS } from "@/components/dashboard/DashboardContext";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
@@ -550,30 +549,36 @@ export default function CreateProject() {
                     </div>
 
                     <div className="space-y-3">
-                      {PREDEFINED_PROMPTS.map((prompt) => (
-                        <div 
-                          key={prompt}
-                          onClick={() => {
-                            if (selectedPrompts.includes(prompt)) {
-                              setSelectedPrompts(selectedPrompts.filter(p => p !== prompt));
-                            } else {
-                              setSelectedPrompts([...selectedPrompts, prompt]);
-                            }
-                          }}
-                          className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                            selectedPrompts.includes(prompt) 
-                              ? 'border-[#C9A36A] bg-[#C9A36A]/10' 
-                              : 'border-border hover:border-[#C9A36A]/50'
-                          }`}
-                          data-testid={`prompt-option-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
-                        >
-                          <Checkbox 
-                            checked={selectedPrompts.includes(prompt)}
-                            className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A] pointer-events-none"
-                          />
-                          <span className="text-sm sm:text-base">{prompt}</span>
-                        </div>
-                      ))}
+                      {PREDEFINED_PROMPTS.map((prompt) => {
+                        const isSelected = selectedPrompts.includes(prompt);
+                        return (
+                          <div 
+                            key={prompt}
+                            onClick={() => {
+                              if (isSelected) {
+                                setSelectedPrompts(prev => prev.filter(p => p !== prompt));
+                              } else {
+                                setSelectedPrompts(prev => [...prev, prompt]);
+                              }
+                            }}
+                            className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                              isSelected 
+                                ? 'border-[#C9A36A] bg-[#C9A36A]/10' 
+                                : 'border-border hover:border-[#C9A36A]/50'
+                            }`}
+                            data-testid={`prompt-option-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
+                          >
+                            <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+                              isSelected 
+                                ? 'bg-[#C9A36A] border-[#C9A36A]' 
+                                : 'border-[#C9A36A]'
+                            }`}>
+                              {isSelected && <Check className="w-3 h-3 text-white" />}
+                            </div>
+                            <span className="text-sm sm:text-base">{prompt}</span>
+                          </div>
+                        );
+                      })}
                     </div>
 
                     {selectedPrompts.length > 0 && (
