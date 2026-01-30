@@ -69,6 +69,7 @@ const OCCASION_OPTIONS = [
   { value: "Birthday", label: "Birthday" },
   { value: "Valentines", label: "Valentine's Day" },
   { value: "Wedding", label: "Wedding" },
+  { value: "Engagement", label: "Engagement" },
   { value: "Retirement", label: "Retirement" },
   { value: "Anniversary", label: "Anniversary" },
   { value: "Graduation", label: "Graduation" },

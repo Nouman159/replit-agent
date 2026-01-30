@@ -3,6 +3,7 @@ export const OCCASION_OPTIONS = [
   "Anniversary",
   "Work Anniversary",
   "Wedding",
+  "Engagement",
   "Graduation",
   "Retirement",
   "Baby Shower",
