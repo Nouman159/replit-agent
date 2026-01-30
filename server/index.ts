@@ -236,6 +236,10 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Ensure critical tables exist (for production migrations)
+  const { ensureCriticalTables } = await import("./db");
+  await ensureCriticalTables();
+  
   await registerRoutes(httpServer, app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

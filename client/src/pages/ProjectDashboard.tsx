@@ -173,7 +173,7 @@ export default function ProjectDashboard() {
   // Auth modal states
   const [authStep, setAuthStep] = useState<"info" | "verify">("info");
   const [authName, setAuthName] = useState("");
-  const [authPhone, setAuthPhone] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authUsePassword, setAuthUsePassword] = useState(true);
   const [authShowPassword, setAuthShowPassword] = useState(false);
@@ -2527,7 +2527,7 @@ export default function ProjectDashboard() {
         if (!open) {
           setAuthStep("info");
           setAuthName("");
-          setAuthPhone("");
+          setAuthEmail("");
           setAuthPassword("");
           setAuthUsePassword(true);
           setAuthShowPassword(false);
@@ -2538,12 +2538,10 @@ export default function ProjectDashboard() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {authStep === "info" ? "Sign up to send invites" : "Enter verification code"}
+              Sign up to send invites
             </DialogTitle>
             <DialogDescription>
-              {authStep === "info" 
-                ? "Your number is only used for verification & project updates. We won't call you or give it to anyone."
-                : "We sent a code to your phone."}
+              Create an account to manage your project and send invites.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -2561,55 +2559,39 @@ export default function ProjectDashboard() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="auth-phone">Phone number</Label>
+                    <Label htmlFor="auth-email">Email address</Label>
                     <Input
-                      id="auth-phone"
-                      type="tel"
-                      placeholder="+1 (555) 123-4567"
-                      value={authPhone}
-                      onChange={(e) => setAuthPhone(e.target.value)}
-                      data-testid="input-auth-phone"
+                      id="auth-email"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      data-testid="input-auth-email"
                     />
                   </div>
                   <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <Label htmlFor="auth-password">
-                        Password {authUsePassword && <span className="text-destructive">*</span>}
-                      </Label>
+                    <Label htmlFor="auth-password">
+                      Password <span className="text-destructive">*</span>
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="auth-password"
+                        type={authShowPassword ? "text" : "password"}
+                        placeholder="Create a password (min 6 characters)"
+                        value={authPassword}
+                        onChange={(e) => setAuthPassword(e.target.value)}
+                        className="pr-10"
+                        data-testid="input-auth-password"
+                      />
                       <button
                         type="button"
-                        onClick={() => setAuthUsePassword(!authUsePassword)}
-                        className="text-xs text-[#C9A36A] hover:underline"
-                        data-testid="button-auth-toggle-method"
+                        onClick={() => setAuthShowPassword(!authShowPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        data-testid="button-auth-toggle-password"
                       >
-                        {authUsePassword ? "Use SMS instead" : "Use password instead"}
+                        {authShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
-                    {authUsePassword ? (
-                      <div className="relative">
-                        <Input
-                          id="auth-password"
-                          type={authShowPassword ? "text" : "password"}
-                          placeholder="Create a password (min 6 characters)"
-                          value={authPassword}
-                          onChange={(e) => setAuthPassword(e.target.value)}
-                          className="pr-10"
-                          data-testid="input-auth-password"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setAuthShowPassword(!authShowPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                          data-testid="button-auth-toggle-password"
-                        >
-                          {authShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">
-                        We'll send you a verification code via text message
-                      </p>
-                    )}
                   </div>
                 </div>
                 {authError && (
@@ -2617,19 +2599,19 @@ export default function ProjectDashboard() {
                 )}
                 <Button
                   className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
-                  disabled={authSubmitting || !authName.trim() || !authPhone.trim() || (authUsePassword && authPassword.length < 6)}
+                  disabled={authSubmitting || !authName.trim() || !authEmail.trim() || authPassword.length < 6}
                   onClick={async () => {
                     setAuthSubmitting(true);
                     setAuthError("");
                     try {
-                      // Try signup first (with password if using password mode)
-                      let response = await fetch("/api/auth/signup", {
+                      // Try email signup first
+                      let response = await fetch("/api/auth/email-signup", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ 
                           name: authName.trim(), 
-                          phone: authPhone.trim(),
-                          ...(authUsePassword ? { password: authPassword } : {})
+                          email: authEmail.trim().toLowerCase(),
+                          password: authPassword
                         }),
                       });
                       
@@ -2637,13 +2619,13 @@ export default function ProjectDashboard() {
                       
                       if (!response.ok) {
                         // If user exists, try login instead
-                        if (data.message?.includes("already exists")) {
-                          response = await fetch("/api/auth/login", {
+                        if (data.message?.includes("already exists") || data.message?.includes("already registered")) {
+                          response = await fetch("/api/auth/email-login", {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({ 
-                              phone: authPhone.trim(),
-                              ...(authUsePassword ? { password: authPassword } : {})
+                              email: authEmail.trim().toLowerCase(),
+                              password: authPassword
                             }),
                           });
                           data = await response.json();
@@ -2655,15 +2637,10 @@ export default function ProjectDashboard() {
                         }
                       }
                       
-                      // If authenticated directly (password mode), close dialog
-                      if (data.authenticated) {
-                        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-                        setShowSignupPrompt(false);
-                        toast({ title: "Welcome!", description: "You're now logged in" });
-                      } else {
-                        // SMS mode - go to verify step
-                        setAuthStep("verify");
-                      }
+                      // Success - close dialog and refresh auth
+                      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+                      setShowSignupPrompt(false);
+                      toast({ title: "Welcome!", description: "You're now logged in" });
                     } catch (err: any) {
                       setAuthError(err.message || "Something went wrong");
                     } finally {
@@ -2675,91 +2652,14 @@ export default function ProjectDashboard() {
                   {authSubmitting ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      {authUsePassword ? "Saving..." : "Sending code..."}
+                      Creating account...
                     </>
                   ) : (
-                    authUsePassword ? "Save & Get My Link" : "Continue"
+                    "Sign Up & Continue"
                   )}
                 </Button>
-                
-                
               </div>
-            ) : (
-              <div className="space-y-4">
-                <p className="text-muted-foreground text-sm">
-                  Enter the 6-digit code sent to {authPhone}
-                </p>
-                <p className="text-xs text-muted-foreground bg-muted/50 p-2 rounded">
-                  Hint: The code is <span className="font-mono font-bold">000000</span> until SMS is configured
-                </p>
-                <div>
-                  <Label htmlFor="auth-code">Verification code</Label>
-                  <Input
-                    id="auth-code"
-                    placeholder="000000"
-                    value={authCode}
-                    onChange={(e) => setAuthCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    maxLength={6}
-                    className="text-center text-2xl tracking-widest font-mono"
-                    data-testid="input-auth-code"
-                  />
-                </div>
-                {authError && (
-                  <p className="text-destructive text-sm">{authError}</p>
-                )}
-                <Button
-                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
-                  disabled={authSubmitting || authCode.length !== 6}
-                  onClick={async () => {
-                    setAuthSubmitting(true);
-                    setAuthError("");
-                    try {
-                      const response = await fetch("/api/auth/verify", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ 
-                          phone: authPhone.trim(), 
-                          code: authCode,
-                          name: authName.trim()
-                        }),
-                      });
-                      
-                      if (!response.ok) {
-                        const data = await response.json();
-                        throw new Error(data.message || "Invalid code");
-                      }
-                      
-                      // Success! Refresh auth state and close dialog
-                      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-                      setShowSignupPrompt(false);
-                      toast({ title: "Welcome!", description: "You're now logged in" });
-                    } catch (err: any) {
-                      setAuthError(err.message || "Invalid code");
-                    } finally {
-                      setAuthSubmitting(false);
-                    }
-                  }}
-                  data-testid="button-auth-verify"
-                >
-                  {authSubmitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Verifying...
-                    </>
-                  ) : (
-                    "Verify & Continue"
-                  )}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full"
-                  onClick={() => setAuthStep("info")}
-                  data-testid="button-auth-back"
-                >
-                  Back
-                </Button>
-              </div>
-            )}
+            ) : null}
           </div>
         </DialogContent>
       </Dialog>
