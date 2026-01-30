@@ -1354,43 +1354,22 @@ export default function ProjectDashboard() {
               </div>
             )}
 
-            {/* Why Section - Message to contributors - Clickable */}
-            <button
-              onClick={() => {
-                setEditMessageValue(project.message || getDefaultWhyMessage(project.recipientFullName, project.occasionType));
-                setEditMessageOpen(true);
-              }}
-              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md order-5 lg:order-none ${
-                project.message ? 'border-green-500/50' : 'border-border'
-              }`}
-              data-testid="button-edit-why"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Why we're making this video</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  {!project.message && (
-                    <span 
-                      className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        updateProject.mutate({ message: getDefaultWhyMessage(project.recipientFullName, project.occasionType) });
-                      }}
-                      data-testid="button-use-default-why"
-                    >
-                      Use Default
-                    </span>
-                  )}
-                  <Edit3 className={`w-3 h-3 ${theme.textSecondary}`} />
-                </div>
+            {/* Why Section - Message to contributors - Inline editable */}
+            <div className={`w-full p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 border-border transition-colors order-5 lg:order-none`}>
+              <div className="flex items-center gap-2 mb-2">
+                <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Why we're making this video</span>
               </div>
-              {project.message && (
-                <p className={`text-sm mt-2 ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground line-clamp-2`} data-testid="text-why-reason">
-                  {project.message}
-                </p>
-              )}
-            </button>
+              <Textarea
+                value={project.message || getDefaultWhyMessage(project.recipientFullName, project.occasionType)}
+                onChange={(e) => {
+                  debouncedSave({ message: e.target.value });
+                }}
+                placeholder="Share why you're creating this video gift..."
+                className="min-h-[80px] text-sm resize-none border-0 bg-transparent p-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                data-testid="textarea-why-message"
+              />
+              <p className="text-xs text-muted-foreground mt-1">This message will be shown to contributors. Changes save automatically.</p>
+            </div>
 
             {/* Prompt Questions Section - Clickable */}
             <button
