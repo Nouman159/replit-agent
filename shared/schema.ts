@@ -83,6 +83,7 @@ export const projects = pgTable("projects", {
   lastCompiledAt: timestamp("last_compiled_at"),
   compiledSubmissionCount: integer("compiled_submission_count").default(0),
   expectedContributors: integer("expected_contributors"),
+  postDeadlineReminderSent: boolean("post_deadline_reminder_sent").default(false),
   status: projectStatusEnum("status").default("collecting"),
   packageTier: packageTierEnum("package_tier"),
   paymentStatus: paymentStatusEnum("payment_status").default("pending"),

@@ -18,7 +18,7 @@ import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_inte
 import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue, startEmailReminderJobs, sendSubmissionNotificationReminders } from "./jobs";
-import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail } from "./email";
+import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder } from "./email";
 import { generateSubtitlesForCompilation } from "./services/transcription";
 import multer from "multer";
 import path from "path";
@@ -3802,6 +3802,19 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           });
           results.push({ email: toEmail, type: "organization_invite", success: true });
         } catch (e) { results.push({ email: toEmail, type: "organization_invite", success: false }); }
+        
+        // 8. Post-Deadline Reminder (to project owner)
+        try {
+          await sendPostDeadlineReminder({
+            toEmail,
+            toName: "Test User",
+            recipientName: "John Smith",
+            submissionCount: 5,
+            projectUrl: `${baseUrl}/project/test-project-id`,
+            deadline: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+          });
+          results.push({ email: toEmail, type: "post_deadline_reminder", success: true });
+        } catch (e) { results.push({ email: toEmail, type: "post_deadline_reminder", success: false }); }
       }
       
       console.log(`[TestEmail] Completed sending test emails. Results:`, results);

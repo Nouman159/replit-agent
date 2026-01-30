@@ -1,7 +1,7 @@
 import { db } from "../db";
-import { emailInvites, projects, projectEmailSettings, submissions } from "../../shared/schema";
+import { emailInvites, projects, projectEmailSettings, submissions, profiles } from "../../shared/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { sendDeadlineReminder, sendClosingAlert } from "../email";
+import { sendDeadlineReminder, sendClosingAlert, sendPostDeadlineReminder } from "../email";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -18,8 +18,10 @@ function getBaseUrl(): string {
 
 export function startEmailReminderJobs() {
   checkAndSendReminders();
+  checkAndSendPostDeadlineReminders();
   
   setInterval(checkAndSendReminders, HOUR_MS);
+  setInterval(checkAndSendPostDeadlineReminders, HOUR_MS);
   
   console.log("[Email Reminders] Started email reminder jobs (running every hour)");
 }
@@ -202,6 +204,73 @@ async function checkAndSendReminders() {
     }
   } catch (error) {
     console.error("[Email Reminders] Error checking reminders:", error);
+  }
+}
+
+async function checkAndSendPostDeadlineReminders() {
+  const now = new Date();
+  const nowStr = now.toISOString();
+  
+  try {
+    // Find projects where deadline has passed, not yet compiled, and reminder not sent
+    const pastDeadlineProjects = await db.select({
+      project: projects,
+      owner: profiles,
+    })
+      .from(projects)
+      .leftJoin(profiles, eq(projects.ownerId, profiles.id))
+      .where(and(
+        sql`${projects.deliveryDeadline} IS NOT NULL`,
+        sql`${projects.deliveryDeadline}::timestamp < ${nowStr}::timestamp`,
+        sql`${projects.compiledVideoUrl} IS NULL`,
+        sql`(${projects.postDeadlineReminderSent} IS NULL OR ${projects.postDeadlineReminderSent} = false)`
+      ));
+    
+    const baseUrl = getBaseUrl();
+    
+    for (const { project, owner } of pastDeadlineProjects) {
+      if (!owner || !owner.email) {
+        console.log(`[Email Reminders] Skipping post-deadline reminder for project ${project.id} - no owner email`);
+        continue;
+      }
+      
+      // Count submissions for this project
+      const submissionsList = await db.select()
+        .from(submissions)
+        .where(eq(submissions.projectId, project.id));
+      const submissionCount = submissionsList.length;
+      
+      // Only send if there are actually submissions to compile
+      if (submissionCount === 0) {
+        console.log(`[Email Reminders] Skipping post-deadline reminder for project ${project.id} - no submissions`);
+        continue;
+      }
+      
+      const projectUrl = `${baseUrl}/project/${project.id}`;
+      
+      try {
+        const success = await sendPostDeadlineReminder({
+          toEmail: owner.email,
+          toName: owner.fullName || undefined,
+          recipientName: project.recipientFullName,
+          submissionCount,
+          projectUrl,
+          deadline: project.deliveryDeadline!,
+        });
+        
+        if (success) {
+          // Mark reminder as sent
+          await db.update(projects)
+            .set({ postDeadlineReminderSent: true })
+            .where(eq(projects.id, project.id));
+          console.log(`[Email Reminders] Sent post-deadline reminder for project ${project.id} to ${owner.email}`);
+        }
+      } catch (err) {
+        console.error(`[Email Reminders] Failed to send post-deadline reminder for project ${project.id}:`, err);
+      }
+    }
+  } catch (error) {
+    console.error("[Email Reminders] Error checking post-deadline reminders:", error);
   }
 }
 

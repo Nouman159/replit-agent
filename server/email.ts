@@ -580,3 +580,43 @@ export async function sendBulkContributorInvites(params: {
   
   return { sent, failed };
 }
+
+// Send post-deadline reminder to project owner to finalize their video
+export async function sendPostDeadlineReminder(params: {
+  toEmail: string;
+  toName?: string;
+  recipientName: string;
+  submissionCount: number;
+  projectUrl: string;
+  deadline: string;
+}) {
+  try {
+    const { client, fromEmail } = await getUncachableResendClient();
+    
+    const deadlineFormatted = formatDeadlineNicely(params.deadline);
+    
+    const body = `
+      <p>Hi — the deadline for ${params.recipientName}'s video gift has passed.</p>
+      
+      <p>You have ${params.submissionCount} video message${params.submissionCount === 1 ? '' : 's'} collected and ready to compile into a final video.</p>
+      
+      <p><strong>Finalize your video here:</strong> <a href="${params.projectUrl}">${params.projectUrl}</a></p>
+      
+      <p style="color: #666666; font-size: 13px;">The deadline was ${deadlineFormatted}. You can still accept late submissions or finalize the video now.</p>
+    `;
+    
+    await client.emails.send({
+      from: fromEmail,
+      to: params.toEmail,
+      subject: `Ready to finalize: video gift for ${params.recipientName}`,
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
+    });
+    
+    console.log(`Post-deadline reminder sent to: ${params.toEmail}`);
+    return true;
+  } catch (error) {
+    console.error('Failed to send post-deadline reminder:', error);
+    return false;
+  }
+}
