@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { Loader2, Calendar as CalendarIcon, ArrowRight, ArrowLeft, Heart, Check, Gift, Cake, MessageSquare } from "lucide-react";
+import { Loader2, Calendar as CalendarIcon, ArrowRight, ArrowLeft, Heart, Check, Gift, Cake, MessageSquare, Plus, X } from "lucide-react";
 import { PREDEFINED_PROMPTS } from "@/components/dashboard/DashboardContext";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
@@ -66,6 +66,7 @@ export default function CreateProject() {
   const createProject = useCreateProject();
   const [step, setStep] = useState<Step>("recipient");
   const [selectedPrompts, setSelectedPrompts] = useState<string[]>([]);
+  const [customPromptInput, setCustomPromptInput] = useState("");
   
   // Get org slug from URL params
   const orgSlug = new URLSearchParams(window.location.search).get("org");
@@ -548,7 +549,7 @@ export default function CreateProject() {
                       </p>
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="space-y-2 sm:space-y-3 max-h-[40vh] overflow-y-auto">
                       {PREDEFINED_PROMPTS.map((prompt) => {
                         const isSelected = selectedPrompts.includes(prompt);
                         return (
@@ -561,14 +562,14 @@ export default function CreateProject() {
                                 setSelectedPrompts(prev => [...prev, prompt]);
                               }
                             }}
-                            className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                            className={`flex items-center gap-2 sm:gap-3 p-3 sm:p-4 rounded-xl border-2 cursor-pointer transition-all ${
                               isSelected 
                                 ? 'border-[#C9A36A] bg-[#C9A36A]/10' 
                                 : 'border-border hover:border-[#C9A36A]/50'
                             }`}
                             data-testid={`prompt-option-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
                           >
-                            <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+                            <div className={`w-5 h-5 shrink-0 rounded border-2 flex items-center justify-center transition-colors ${
                               isSelected 
                                 ? 'bg-[#C9A36A] border-[#C9A36A]' 
                                 : 'border-[#C9A36A]'
@@ -579,6 +580,62 @@ export default function CreateProject() {
                           </div>
                         );
                       })}
+                      
+                      {/* Custom prompts that were added */}
+                      {selectedPrompts.filter(p => !PREDEFINED_PROMPTS.includes(p)).map((prompt) => (
+                        <div 
+                          key={prompt}
+                          className="flex items-center gap-2 sm:gap-3 p-3 sm:p-4 rounded-xl border-2 border-[#C9A36A] bg-[#C9A36A]/10"
+                          data-testid={`prompt-option-custom-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
+                        >
+                          <div className="w-5 h-5 shrink-0 rounded border-2 bg-[#C9A36A] border-[#C9A36A] flex items-center justify-center">
+                            <Check className="w-3 h-3 text-white" />
+                          </div>
+                          <span className="text-sm sm:text-base flex-1">{prompt}</span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPrompts(prev => prev.filter(p => p !== prompt))}
+                            className="p-1 hover:bg-muted rounded"
+                          >
+                            <X className="w-4 h-4 text-muted-foreground" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Add custom prompt */}
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Add your own prompt..."
+                        value={customPromptInput}
+                        onChange={(e) => setCustomPromptInput(e.target.value)}
+                        className="flex-1 h-12 text-sm sm:text-base rounded-xl"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && customPromptInput.trim()) {
+                            e.preventDefault();
+                            if (!selectedPrompts.includes(customPromptInput.trim())) {
+                              setSelectedPrompts(prev => [...prev, customPromptInput.trim()]);
+                            }
+                            setCustomPromptInput("");
+                          }
+                        }}
+                        data-testid="input-custom-prompt"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-12 px-4 rounded-xl"
+                        onClick={() => {
+                          if (customPromptInput.trim() && !selectedPrompts.includes(customPromptInput.trim())) {
+                            setSelectedPrompts(prev => [...prev, customPromptInput.trim()]);
+                            setCustomPromptInput("");
+                          }
+                        }}
+                        disabled={!customPromptInput.trim()}
+                        data-testid="button-add-custom-prompt"
+                      >
+                        <Plus className="w-5 h-5" />
+                      </Button>
                     </div>
 
                     {selectedPrompts.length > 0 && (
