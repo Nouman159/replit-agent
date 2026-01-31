@@ -22,7 +22,6 @@ export default function PhoneLogin() {
   const { toast } = useToast();
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
 
   useEffect(() => {
@@ -40,29 +39,16 @@ export default function PhoneLogin() {
   }, [authLoading, isAuthenticated, projects, redirectUrl, setLocation]);
 
   const loginMutation = useMutation({
-    mutationFn: async (data: { phone: string; password: string }) => {
+    mutationFn: async (data: { phone: string }) => {
       const response = await apiRequest("POST", "/api/auth/login", data);
       return response.json();
     },
-    onSuccess: (data) => {
-      if (data.requiresVerification) {
-        setStep("verify");
-        toast({
-          title: "Code sent",
-          description: "Check your phone for the verification code",
-        });
-      } else {
-        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-        if (redirectUrl) {
-          setLocation(redirectUrl);
-        } else if (data.firstProjectId) {
-          setLocation(`/p/${data.firstProjectId}`);
-        } else if (data.projectCount > 1) {
-          setLocation("/my-projects");
-        } else {
-          setLocation("/create");
-        }
-      }
+    onSuccess: () => {
+      setStep("verify");
+      toast({
+        title: "Code sent",
+        description: "Check your phone for the verification code",
+      });
     },
     onError: (error: Error) => {
       toast({
@@ -109,15 +95,7 @@ export default function PhoneLogin() {
       });
       return;
     }
-    if (!password.trim()) {
-      toast({
-        title: "Required field",
-        description: "Please enter your password",
-        variant: "destructive",
-      });
-      return;
-    }
-    loginMutation.mutate({ phone: phone.trim(), password });
+    loginMutation.mutate({ phone: phone.trim() });
   };
 
   const handleVerifySubmit = (e: React.FormEvent) => {
@@ -168,7 +146,7 @@ export default function PhoneLogin() {
                 Sign in with SMS
               </h1>
               <p className="text-center text-muted-foreground mb-8">
-                Enter your phone number and password
+                We'll send a verification code to your phone
               </p>
 
               <form onSubmit={handlePhoneSubmit} className="space-y-4">
@@ -185,23 +163,10 @@ export default function PhoneLogin() {
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium" htmlFor="password">Password</label>
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="Enter your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="h-14 text-base"
-                    data-testid="input-password"
-                  />
-                </div>
-
                 <Button
                   type="submit"
                   className="w-full h-14 text-base gold-bg hover:opacity-90 mt-4"
-                  disabled={loginMutation.isPending || !phone.trim() || !password.trim()}
+                  disabled={loginMutation.isPending || !phone.trim()}
                   data-testid="button-submit"
                 >
                   {loginMutation.isPending ? (
@@ -284,7 +249,7 @@ export default function PhoneLogin() {
                 Didn't receive the code?{" "}
                 <button
                   type="button"
-                  onClick={() => loginMutation.mutate({ phone: phone.trim(), password })}
+                  onClick={() => loginMutation.mutate({ phone: phone.trim() })}
                   className="gold-accent hover:underline"
                   disabled={loginMutation.isPending}
                   data-testid="button-resend"
