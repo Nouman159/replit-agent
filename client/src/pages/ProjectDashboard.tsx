@@ -1384,9 +1384,7 @@ export default function ProjectDashboard() {
                 setSelectedPrompts(currentPrompts);
                 setEditPromptsOpen(true);
               }}
-              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 transition-colors cursor-pointer hover:shadow-md order-6 lg:order-none ${
-                project.promptQuestions && project.promptQuestions.length > 0 ? 'border-green-500/50' : 'border-red-400/50'
-              }`}
+              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border border-border transition-colors cursor-pointer hover:shadow-md order-6 lg:order-none`}
               data-testid="button-edit-prompts"
             >
               <div className="flex items-center justify-between">
