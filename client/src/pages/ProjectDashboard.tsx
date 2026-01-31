@@ -1415,65 +1415,6 @@ export default function ProjectDashboard() {
               )}
             </button>
 
-            {/* Share Link - Highlighted when ready */}
-            {(() => {
-              const isReady = project.message && project.promptQuestions && project.promptQuestions.length > 0;
-              return (
-                <div className={`p-4 rounded-xl transition-all order-8 lg:order-none ${isReady ? 'bg-[#C9A36A] shadow-lg' : 'bg-muted/20 border border-border/40'}`}>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isReady ? 'bg-white/20' : 'bg-muted'}`}>
-                        <Link2 className={`w-5 h-5 ${isReady ? 'text-white' : 'text-muted-foreground'}`} />
-                      </div>
-                      <div>
-                        <p className={`text-base font-semibold ${isReady ? 'text-white' : theme.textSecondary}`}>
-                          {isReady ? 'Ready! Send Invites' : 'Send Invites'}
-                        </p>
-                        <p className={`text-sm ${isReady ? 'text-white/80' : 'text-muted-foreground'}`}>
-                          {isReady ? 'Invite friends & family to record' : 'Complete setup to unlock'}
-                        </p>
-                      </div>
-                    </div>
-                    <Button 
-                      size="default" 
-                      className={isReady ? 'bg-white text-[#C9A36A] hover:bg-white/90 font-semibold' : ''}
-                      variant={isReady ? 'default' : 'outline'}
-                      onClick={handleOpenInvite}
-                      data-testid="button-copy-link"
-                    >
-                      <Send className="w-4 h-4 mr-2" />
-                      {isReady ? 'Send Invites' : 'Invite'}
-                    </Button>
-                  </div>
-                  {isReady && (
-                    <div className="mt-3 px-3 py-2 bg-white/20 rounded-lg">
-                      <code className="text-xs text-white/90 font-mono">
-                        {shareLink.replace(window.location.origin, "").slice(0, 30)}...
-                      </code>
-                    </div>
-                  )}
-                  {!isReady && (
-                    <p className="text-xs text-muted-foreground mt-2">
-                      Complete the "Why" message and prompts above to unlock sharing
-                    </p>
-                  )}
-                </div>
-              );
-            })()}
-
-            {/* Copy Link Button */}
-            <div className="flex flex-wrap gap-2 order-8 lg:order-none">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="rounded-full"
-                onClick={copyLinkOnly}
-                data-testid="button-share-link"
-              >
-                <Link2 className="w-4 h-4 mr-2" />
-                Copy Link
-              </Button>
-            </div>
 
             {/* Video & Photo Collector */}
             <div className="order-10 lg:order-none">
@@ -1588,8 +1529,53 @@ export default function ProjectDashboard() {
               />
             </div>
 
-            {/* Package Selection - Right below preview */}
+            {/* Send Invites Section - Clean, refined design */}
             <div className="order-4 lg:order-none">
+              <div className="p-5 rounded-xl border border-border bg-card shadow-sm">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                      <Send className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-base font-medium text-foreground">
+                        Send Invites
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Invite friends & family to record
+                      </p>
+                    </div>
+                  </div>
+                  <Button 
+                    size="default"
+                    onClick={handleOpenInvite}
+                    data-testid="button-copy-link"
+                  >
+                    <Send className="w-4 h-4 mr-2" />
+                    Invite
+                  </Button>
+                </div>
+                <div className="mt-4 flex items-center gap-2">
+                  <div className="flex-1 px-3 py-2 bg-muted/50 rounded-lg overflow-hidden">
+                    <code className="text-xs text-muted-foreground font-mono truncate block">
+                      {shareLink.replace(window.location.origin, "").slice(0, 35)}...
+                    </code>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={copyLinkOnly}
+                    data-testid="button-share-link"
+                  >
+                    <Link2 className="w-4 h-4 mr-1" />
+                    Copy
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Package Selection - Right below preview */}
+            <div className="order-5 lg:order-none">
             {submissionCount > 0 && (
               <Card className={`border-2 shadow-lg transition-all ${readyToFinalize ? 'border-[#C9A36A] bg-[#C9A36A]/5' : 'border-[#C9A36A] bg-gradient-to-br from-[#C9A36A]/10 to-[#C9A36A]/5'}`}>
                 <CardContent className="pt-6 space-y-4">
