@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useLocation, Link } from "wouter";
+import { useState, useEffect } from "react";
+import { useLocation, Link, Redirect } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,11 +9,14 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 
-type UserData = {
-  id: string;
-  fullName: string;
-  email?: string;
-  phone?: string;
+type AuthMeResponse = {
+  user: {
+    id: string;
+    fullName: string;
+    email?: string;
+    phone?: string;
+  };
+  projects: Array<{ id: string; recipientFullName: string; occasionType: string; status: string }>;
 };
 
 export default function AccountSettings() {
@@ -38,14 +41,16 @@ export default function AccountSettings() {
   const [isEditingName, setIsEditingName] = useState(false);
   const [newName, setNewName] = useState("");
 
-  const { data: user, isLoading } = useQuery<UserData>({
+  const { data, isLoading } = useQuery<AuthMeResponse>({
     queryKey: ["/api/auth/me"],
   });
+  
+  const user = data?.user;
 
   // Name update mutation
   const updateNameMutation = useMutation({
     mutationFn: async (data: { fullName: string }) => {
-      const response = await apiRequest("PATCH", "/api/profile", data);
+      const response = await apiRequest("PATCH", "/api/auth/profile", data);
       return response.json();
     },
     onSuccess: () => {
@@ -276,8 +281,7 @@ export default function AccountSettings() {
   }
 
   if (!user) {
-    setLocation("/login");
-    return null;
+    return <Redirect to="/login" />;
   }
 
   const hasRealEmail = user.email && !user.email.endsWith("@phone.local");

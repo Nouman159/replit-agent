@@ -1173,7 +1173,7 @@ export async function registerRoutes(
       const userProjects = await storage.getProjectsByOwnerId(userId);
 
       res.json({ 
-        user: { id: profile.id, fullName: profile.fullName, phone: profile.phone },
+        user: { id: profile.id, fullName: profile.fullName, phone: profile.phone, email: profile.email },
         projects: userProjects.map(p => ({ id: p.id, recipientFullName: p.recipientFullName, occasionType: p.occasionType, status: p.status }))
       });
     } catch (error) {
@@ -1201,7 +1201,7 @@ export async function registerRoutes(
       }
 
       res.json({ 
-        user: { id: updatedProfile.id, fullName: updatedProfile.fullName, phone: updatedProfile.phone }
+        user: { id: updatedProfile.id, fullName: updatedProfile.fullName, phone: updatedProfile.phone, email: updatedProfile.email }
       });
     } catch (error) {
       console.error("Update profile error:", error);
