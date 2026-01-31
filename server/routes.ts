@@ -677,6 +677,107 @@ export async function registerRoutes(
     }
   });
 
+  // Add phone to existing account (for email-based accounts)
+  app.post("/api/auth/add-phone", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      const { phone } = req.body;
+      
+      if (!phone || typeof phone !== "string") {
+        return res.status(400).json({ message: "Valid phone number is required" });
+      }
+
+      const normalizedPhone = phone.replace(/[\s\-()]/g, "");
+      
+      // Check if phone is already used by another account
+      const existingProfile = await storage.getProfileByPhone(normalizedPhone);
+      if (existingProfile && existingProfile.id !== session.userId) {
+        return res.status(400).json({ message: "This phone number is already in use by another account" });
+      }
+
+      // Get current user's profile
+      const userProfile = await storage.getProfile(session.userId!);
+      if (!userProfile) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // If user already has a real phone, don't allow adding another
+      if (userProfile.phone && !userProfile.phone.includes("placeholder")) {
+        return res.status(400).json({ message: "You already have a phone number associated with your account" });
+      }
+
+      // Generate verification code
+      const code = generateVerificationCode();
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+      await storage.createVerificationCode(normalizedPhone, code, expiresAt);
+
+      // Send SMS via Twilio
+      const smsResult = await sendSMS(normalizedPhone, `Your 103Legacy verification code is: ${code}. This code expires in 10 minutes.`);
+      if (!smsResult.success) {
+        console.error(`[SMS] Failed to send verification code to ${normalizedPhone}:`, smsResult.error);
+        return res.status(500).json({ message: "Failed to send verification SMS. Please try again." });
+      }
+
+      return res.json({ 
+        success: true, 
+        requiresVerification: true,
+        message: "Verification code sent to your phone" 
+      });
+    } catch (error) {
+      console.error("Add phone error:", error);
+      res.status(500).json({ message: "Failed to add phone number" });
+    }
+  });
+
+  // Verify phone to add to account
+  app.post("/api/auth/verify-add-phone", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      const { phone, code } = req.body;
+      
+      if (!phone || typeof phone !== "string") {
+        return res.status(400).json({ message: "Phone number is required" });
+      }
+      if (!code || typeof code !== "string" || !/^\d{6}$/.test(code)) {
+        return res.status(400).json({ message: "Valid 6-digit code is required" });
+      }
+
+      const normalizedPhone = phone.replace(/[\s\-()]/g, "");
+
+      // Verify the code
+      const validCode = await storage.getValidVerificationCode(normalizedPhone, code);
+      if (!validCode) {
+        return res.status(400).json({ message: "Invalid or expired verification code" });
+      }
+
+      // Mark code as used
+      await storage.markVerificationCodeUsed(validCode.id);
+
+      // Check if phone is already used by another account
+      const existingProfile = await storage.getProfileByPhone(normalizedPhone);
+      if (existingProfile && existingProfile.id !== session.userId) {
+        return res.status(400).json({ message: "This phone number is already in use by another account" });
+      }
+
+      // Update user's profile with the new phone
+      await storage.updateProfile(session.userId!, { phone: normalizedPhone });
+
+      return res.json({ 
+        success: true,
+        message: "Phone number added to your account successfully" 
+      });
+    } catch (error) {
+      console.error("Verify add phone error:", error);
+      res.status(500).json({ message: "Failed to verify phone number" });
+    }
+  });
+
   // Email-based login
   app.post("/api/auth/email-login", async (req, res) => {
     try {
