@@ -1,7 +1,7 @@
 import { db } from "./db";
 import {
   profiles, projects, projectTokens, invitees, promptQuestions, submissions, 
-  messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes, campaigns, reactionVideos, defaultCoverPhotos, cardOrders,
+  messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes, pendingEmailSignups, campaigns, reactionVideos, defaultCoverPhotos, cardOrders,
   organizations, organizationMembers, emailInvites, projectEmailSettings,
   type Profile, type Project, type ProjectToken, type Invitee, type PromptQuestion,
   type Submission, type AdminTask, type MessageLog, type SmsGroupMember, type SmsMessage,
@@ -30,6 +30,11 @@ export interface IStorage {
   getValidVerificationCode(phone: string, code: string): Promise<VerificationCode | undefined>;
   getValidEmailVerificationCode(email: string, code: string): Promise<VerificationCode | undefined>;
   markVerificationCodeUsed(id: string): Promise<void>;
+  
+  // Pending Email Signups
+  createPendingEmailSignup(data: { email: string; name: string; passwordHash: string; token: string; expiresAt: Date }): Promise<{ id: string; token: string }>;
+  getPendingEmailSignupByToken(token: string): Promise<{ id: string; email: string; name: string; passwordHash: string; expiresAt: Date; verifiedAt: Date | null } | undefined>;
+  markPendingEmailSignupVerified(id: string): Promise<void>;
   
   // Projects
   createProject(project: InsertProject, ownerId: string): Promise<Project>;
@@ -236,6 +241,29 @@ export class DatabaseStorage implements IStorage {
 
   async markVerificationCodeUsed(id: string): Promise<void> {
     await db.update(verificationCodes).set({ usedAt: new Date() }).where(eq(verificationCodes.id, id));
+  }
+
+  async createPendingEmailSignup(data: { email: string; name: string; passwordHash: string; token: string; expiresAt: Date }): Promise<{ id: string; token: string }> {
+    const [result] = await db.insert(pendingEmailSignups).values(data).returning({ id: pendingEmailSignups.id, token: pendingEmailSignups.token });
+    return result;
+  }
+
+  async getPendingEmailSignupByToken(token: string): Promise<{ id: string; email: string; name: string; passwordHash: string; expiresAt: Date; verifiedAt: Date | null } | undefined> {
+    const [result] = await db.select({
+      id: pendingEmailSignups.id,
+      email: pendingEmailSignups.email,
+      name: pendingEmailSignups.name,
+      passwordHash: pendingEmailSignups.passwordHash,
+      expiresAt: pendingEmailSignups.expiresAt,
+      verifiedAt: pendingEmailSignups.verifiedAt,
+    }).from(pendingEmailSignups)
+      .where(eq(pendingEmailSignups.token, token))
+      .limit(1);
+    return result;
+  }
+
+  async markPendingEmailSignupVerified(id: string): Promise<void> {
+    await db.update(pendingEmailSignups).set({ verifiedAt: new Date() }).where(eq(pendingEmailSignups.id, id));
   }
 
   async createProject(project: InsertProject, ownerId: string): Promise<Project> {

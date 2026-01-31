@@ -143,7 +143,7 @@ export async function sendOrganizationInvite(invite: {
   }
 }
 
-// Send email verification code for signup
+// Send email verification code for signup (legacy - kept for compatibility)
 export async function sendEmailVerificationCode(data: {
   toEmail: string;
   code: string;
@@ -176,6 +176,51 @@ export async function sendEmailVerificationCode(data: {
     return { success: true };
   } catch (error) {
     console.error('Failed to send email verification code:', error);
+    return { success: false, error };
+  }
+}
+
+// Send email verification link for signup
+export async function sendEmailVerificationLink(data: {
+  toEmail: string;
+  token: string;
+  name?: string;
+}) {
+  try {
+    const { client, fromEmail } = await getUncachableResendClient();
+    
+    const baseUrl = process.env.PUBLIC_BASE_URL || 'https://103legacy.com';
+    const verificationLink = `${baseUrl}/verify-email?token=${data.token}`;
+    
+    const greeting = data.name ? `Hi ${data.name}` : 'Hi';
+    
+    const body = `
+      <p>${greeting},</p>
+      
+      <p>Thank you for signing up for 103Legacy! Please verify your email address by clicking the button below:</p>
+      
+      <p style="margin: 24px 0;">
+        <a href="${verificationLink}" style="display: inline-block; background-color: #C9A36A; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold;">Verify Email Address</a>
+      </p>
+      
+      <p style="color: #666666; font-size: 13px;">Or copy and paste this link into your browser:</p>
+      <p style="color: #666666; font-size: 13px; word-break: break-all;">${verificationLink}</p>
+      
+      <p style="color: #666666; font-size: 13px; margin-top: 20px;">This link expires in 24 hours. If you didn't create an account, you can safely ignore this email.</p>
+    `;
+    
+    await client.emails.send({
+      from: fromEmail || '103Legacy <noreply@103legacy.com>',
+      to: data.toEmail,
+      subject: 'Verify your 103Legacy account',
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
+    });
+    
+    console.log(`Email verification link sent to: ${data.toEmail}`);
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to send email verification link:', error);
     return { success: false, error };
   }
 }
