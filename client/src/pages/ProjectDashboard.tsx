@@ -1355,6 +1355,56 @@ export default function ProjectDashboard() {
               </div>
             )}
 
+            {/* Send Invites Section - Desktop: after deadline, Mobile: after video preview */}
+            <div className="order-4 lg:order-none hidden lg:block">
+              <div className="relative p-5 rounded-xl border-2 border-primary/30 bg-gradient-to-br from-primary/5 via-background to-primary/5 shadow-md">
+                <div className="absolute -top-3 left-4">
+                  <span className="px-3 py-1 text-xs font-semibold bg-primary text-primary-foreground rounded-full shadow-sm">
+                    Next Step
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-4 mt-2">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-full bg-primary/15 flex items-center justify-center ring-2 ring-primary/20">
+                      <Send className="w-6 h-6 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-lg font-semibold text-foreground">
+                        Send Invites
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Invite friends & family to record their messages
+                      </p>
+                    </div>
+                  </div>
+                  <Button 
+                    size="lg"
+                    onClick={handleOpenInvite}
+                    data-testid="button-copy-link-desktop"
+                  >
+                    <Send className="w-4 h-4 mr-2" />
+                    Invite
+                  </Button>
+                </div>
+                <div className="mt-4 flex items-center gap-2">
+                  <div className="flex-1 px-3 py-2 bg-muted/50 rounded-lg overflow-hidden border border-border/50">
+                    <code className="text-xs text-muted-foreground font-mono truncate block">
+                      {shareLink.replace(window.location.origin, "").slice(0, 35)}...
+                    </code>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={copyLinkOnly}
+                    data-testid="button-share-link-desktop"
+                  >
+                    <Link2 className="w-4 h-4 mr-1" />
+                    Copy
+                  </Button>
+                </div>
+              </div>
+            </div>
+
             {/* Why Section - Message to contributors - Inline editable */}
             <div className={`w-full p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 border-border transition-colors order-5 lg:order-none`}>
               <div className="flex items-center gap-2 mb-2">
@@ -1527,8 +1577,8 @@ export default function ProjectDashboard() {
               />
             </div>
 
-            {/* Send Invites Section - Prominent call to action */}
-            <div className="order-4 lg:order-none">
+            {/* Send Invites Section - Mobile only (under video preview) */}
+            <div className="order-4 lg:hidden">
               <div className="relative p-5 rounded-xl border-2 border-primary/30 bg-gradient-to-br from-primary/5 via-background to-primary/5 shadow-md">
                 <div className="absolute -top-3 left-4">
                   <span className="px-3 py-1 text-xs font-semibold bg-primary text-primary-foreground rounded-full shadow-sm">
