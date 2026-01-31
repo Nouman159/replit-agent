@@ -102,6 +102,9 @@ const OrganizationDashboard = lazy(() => import("@/pages/OrganizationDashboard")
 const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const VerifyEmail = lazy(() => import("@/pages/VerifyEmail"));
+const PhoneLogin = lazy(() => import("@/pages/PhoneLogin"));
+const PhoneSignup = lazy(() => import("@/pages/PhoneSignup"));
+const AccountSettings = lazy(() => import("@/pages/AccountSettings"));
 
 // Loading spinner for lazy-loaded pages
 function PageLoader() {
@@ -139,6 +142,9 @@ function Router() {
         <Route path="/reset-password" component={ResetPassword} />
         <Route path="/verify" component={Verify} />
         <Route path="/verify-email" component={VerifyEmail} />
+        <Route path="/phone-login" component={PhoneLogin} />
+        <Route path="/phone-signup" component={PhoneSignup} />
+        <Route path="/settings" component={AccountSettings} />
         <Route path="/projects" component={Projects} />
         <Route path="/my-projects" component={MyProjects} />
         <Route path="/lp/:slug" component={CampaignLanding} />

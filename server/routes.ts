@@ -571,6 +571,112 @@ export async function registerRoutes(
     }
   });
 
+  // Add email to existing account (for phone-based accounts)
+  app.post("/api/auth/add-email", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      const { email } = req.body;
+      
+      if (!email || typeof email !== "string" || !email.includes("@")) {
+        return res.status(400).json({ message: "Valid email is required" });
+      }
+
+      const normalizedEmail = email.toLowerCase();
+      
+      // Check if email is already used by another account
+      const existingProfile = await storage.getProfileByEmail(normalizedEmail);
+      if (existingProfile && existingProfile.id !== session.userId) {
+        return res.status(400).json({ message: "This email is already in use by another account" });
+      }
+
+      // Get current user's profile
+      const userProfile = await storage.getProfile(session.userId!);
+      if (!userProfile) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // If user already has a real email, don't allow adding another
+      if (userProfile.email && !userProfile.email.endsWith("@phone.local")) {
+        return res.status(400).json({ message: "You already have an email associated with your account" });
+      }
+
+      // Generate verification code
+      const code = generateVerificationCode();
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+      await storage.createEmailVerificationCode(normalizedEmail, code, expiresAt);
+
+      // Send verification email
+      const emailResult = await sendEmailVerificationCode({
+        toEmail: normalizedEmail,
+        code,
+        name: userProfile.fullName,
+      });
+
+      if (!emailResult.success) {
+        console.error(`[Email] Failed to send verification code to ${normalizedEmail}`);
+        return res.status(500).json({ message: "Failed to send verification email. Please try again." });
+      }
+
+      return res.json({ 
+        success: true, 
+        requiresVerification: true,
+        message: "Verification code sent to your email" 
+      });
+    } catch (error) {
+      console.error("Add email error:", error);
+      res.status(500).json({ message: "Failed to add email" });
+    }
+  });
+
+  // Verify email to add to account
+  app.post("/api/auth/verify-add-email", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      const { email, code } = req.body;
+      
+      if (!email || typeof email !== "string") {
+        return res.status(400).json({ message: "Email is required" });
+      }
+      if (!code || typeof code !== "string" || !/^\d{6}$/.test(code)) {
+        return res.status(400).json({ message: "Valid 6-digit code is required" });
+      }
+
+      const normalizedEmail = email.toLowerCase();
+
+      // Verify the code
+      const validCode = await storage.getValidEmailVerificationCode(normalizedEmail, code);
+      if (!validCode) {
+        return res.status(400).json({ message: "Invalid or expired verification code" });
+      }
+
+      // Mark code as used
+      await storage.markVerificationCodeUsed(validCode.id);
+
+      // Check if email is already used by another account
+      const existingProfile = await storage.getProfileByEmail(normalizedEmail);
+      if (existingProfile && existingProfile.id !== session.userId) {
+        return res.status(400).json({ message: "This email is already in use by another account" });
+      }
+
+      // Update user's profile with the new email
+      await storage.updateProfile(session.userId!, { email: normalizedEmail });
+
+      return res.json({ 
+        success: true,
+        message: "Email added to your account successfully" 
+      });
+    } catch (error) {
+      console.error("Verify add email error:", error);
+      res.status(500).json({ message: "Failed to verify email" });
+    }
+  });
+
   // Email-based login
   app.post("/api/auth/email-login", async (req, res) => {
     try {
