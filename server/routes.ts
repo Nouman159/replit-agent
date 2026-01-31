@@ -190,6 +190,81 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
 
+  // === OG Meta for Social Media Crawlers ===
+  // This middleware serves OG-injected HTML for social media crawlers (Facebook, Twitter, etc.)
+  // Must run before Vite takes over in development mode
+  app.get("/c/:token", async (req, res, next) => {
+    const userAgent = req.headers["user-agent"] || "";
+    
+    // Common social media and crawler user agents
+    const crawlerPatterns = [
+      "facebookexternalhit",
+      "Facebot",
+      "Twitterbot",
+      "LinkedInBot",
+      "Slackbot",
+      "WhatsApp",
+      "TelegramBot",
+      "Discordbot",
+      "Pinterest",
+      "bot",
+      "crawl",
+      "spider",
+      "curl",
+      "wget",
+    ];
+    
+    const isCrawler = crawlerPatterns.some(pattern => 
+      userAgent.toLowerCase().includes(pattern.toLowerCase())
+    );
+    
+    if (!isCrawler) {
+      // Not a crawler, let Vite/static handler serve the SPA
+      return next();
+    }
+    
+    try {
+      const { getContributorPageOGMeta, injectOGMetaTags } = await import("./og-meta");
+      const baseUrl = process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') || 'https://103legacy.com';
+      const ogMeta = await getContributorPageOGMeta(req.params.token, baseUrl);
+      
+      if (!ogMeta) {
+        return next();
+      }
+      
+      // Read the index.html template
+      const fsModule = await import("fs");
+      const pathModule = await import("path");
+      const { fileURLToPath } = await import("url");
+      
+      // Get __dirname equivalent for ES modules
+      const __filename = fileURLToPath(import.meta.url);
+      const __dirname = pathModule.dirname(__filename);
+      
+      // In development, read from client/index.html; in production, from dist/public/index.html
+      let indexPath: string;
+      if (process.env.NODE_ENV === "production") {
+        indexPath = pathModule.resolve(__dirname, "public", "index.html");
+      } else {
+        indexPath = pathModule.resolve(__dirname, "..", "client", "index.html");
+      }
+      
+      if (!fsModule.existsSync(indexPath)) {
+        return next();
+      }
+      
+      let html = await fsModule.promises.readFile(indexPath, "utf-8");
+      html = injectOGMetaTags(html, ogMeta);
+      
+      res.set("Content-Type", "text/html");
+      res.set("Cache-Control", "no-cache, no-store, must-revalidate");
+      res.send(html);
+    } catch (error) {
+      console.error("Error serving OG meta for crawler:", error);
+      next();
+    }
+  });
+
   // === Authentication ===
   const phoneRegex = /^\+?[1-9]\d{6,14}$/;
   
