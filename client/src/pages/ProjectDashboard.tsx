@@ -1529,25 +1529,30 @@ export default function ProjectDashboard() {
               />
             </div>
 
-            {/* Send Invites Section - Clean, refined design */}
+            {/* Send Invites Section - Prominent call to action */}
             <div className="order-4 lg:order-none">
-              <div className="p-5 rounded-xl border border-border bg-card shadow-sm">
-                <div className="flex items-center justify-between gap-4">
+              <div className="relative p-5 rounded-xl border-2 border-primary/30 bg-gradient-to-br from-primary/5 via-background to-primary/5 shadow-md">
+                <div className="absolute -top-3 left-4">
+                  <span className="px-3 py-1 text-xs font-semibold bg-primary text-primary-foreground rounded-full shadow-sm">
+                    Next Step
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-4 mt-2">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Send className="w-5 h-5 text-primary" />
+                    <div className="w-12 h-12 rounded-full bg-primary/15 flex items-center justify-center ring-2 ring-primary/20">
+                      <Send className="w-6 h-6 text-primary" />
                     </div>
                     <div>
-                      <p className="text-base font-medium text-foreground">
+                      <p className="text-lg font-semibold text-foreground">
                         Send Invites
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Invite friends & family to record
+                        Invite friends & family to record their messages
                       </p>
                     </div>
                   </div>
                   <Button 
-                    size="default"
+                    size="lg"
                     onClick={handleOpenInvite}
                     data-testid="button-copy-link"
                   >
@@ -1556,7 +1561,7 @@ export default function ProjectDashboard() {
                   </Button>
                 </div>
                 <div className="mt-4 flex items-center gap-2">
-                  <div className="flex-1 px-3 py-2 bg-muted/50 rounded-lg overflow-hidden">
+                  <div className="flex-1 px-3 py-2 bg-muted/50 rounded-lg overflow-hidden border border-border/50">
                     <code className="text-xs text-muted-foreground font-mono truncate block">
                       {shareLink.replace(window.location.origin, "").slice(0, 35)}...
                     </code>
