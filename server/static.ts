@@ -1,6 +1,7 @@
 import express, { type Express } from "express";
 import fs from "fs";
 import path from "path";
+import { extractContributorToken, getContributorPageOGMeta, injectOGMetaTags } from "./og-meta";
 
 export function serveStatic(app: Express) {
   const distPath = path.resolve(__dirname, "public");
@@ -57,10 +58,23 @@ export function serveStatic(app: Express) {
     })
   );
 
-  app.use("*", (_req, res) => {
+  app.use("*", async (req, res) => {
     res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     res.setHeader("Pragma", "no-cache");
     res.setHeader("Expires", "0");
-    res.sendFile(path.resolve(distPath, "index.html"));
+    
+    const indexPath = path.resolve(distPath, "index.html");
+    let html = await fs.promises.readFile(indexPath, "utf-8");
+    
+    const token = extractContributorToken(req.originalUrl);
+    if (token) {
+      const baseUrl = process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') || 'https://103legacy.com';
+      const ogMeta = await getContributorPageOGMeta(token, baseUrl);
+      if (ogMeta) {
+        html = injectOGMetaTags(html, ogMeta);
+      }
+    }
+    
+    res.set("Content-Type", "text/html").send(html);
   });
 }
