@@ -2271,13 +2271,13 @@ export default function ProjectDashboard() {
           </DialogHeader>
           <Tabs value={inviteTab} onValueChange={(v) => setInviteTab(v as "link" | "email")} className="w-full">
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="link" data-testid="tab-invite-link" className="text-xs sm:text-sm px-2 sm:px-4">
-                <Link2 className="w-4 h-4 mr-1 sm:mr-2 shrink-0" />
-                <span>Share Link</span>
-              </TabsTrigger>
               <TabsTrigger value="email" data-testid="tab-invite-email" className="text-xs sm:text-sm px-2 sm:px-4">
                 <Mail className="w-4 h-4 mr-1 sm:mr-2 shrink-0" />
                 <span>Email</span>
+              </TabsTrigger>
+              <TabsTrigger value="link" data-testid="tab-invite-link" className="text-xs sm:text-sm px-2 sm:px-4">
+                <Link2 className="w-4 h-4 mr-1 sm:mr-2 shrink-0" />
+                <span>Share Link</span>
               </TabsTrigger>
             </TabsList>
             
