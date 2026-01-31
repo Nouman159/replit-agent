@@ -5,6 +5,7 @@ interface User {
   id: string;
   fullName: string | null;
   phone: string | null;
+  email: string | null;
 }
 
 interface UserProject {

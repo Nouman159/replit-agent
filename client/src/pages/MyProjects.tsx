@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { ArrowRight, Video, Plus, Heart, User, LogOut, Trash2, Loader2, Settings, Phone, Building2, ChevronRight, Pencil } from "lucide-react";
+import { ArrowRight, Video, Plus, Heart, User, LogOut, Trash2, Loader2, Settings, Phone, Building2, ChevronRight, Pencil, Mail, CheckCircle } from "lucide-react";
 import { useAuth, useLogout } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -435,19 +435,75 @@ export default function MyProjects() {
                     </div>
                   </div>
 
-                  {user?.phone && (
-                    <div className="border-t border-[#C9A36A]/10 pt-6 space-y-4">
+                  {/* Contact Information */}
+                  <div className="border-t border-[#C9A36A]/10 pt-6 space-y-4">
+                    {user?.phone && (
                       <div className="flex items-center gap-3">
                         <Phone className="w-5 h-5 text-gray-400" />
-                        <div>
+                        <div className="flex-1">
                           <p className="text-xs text-gray-500 dark:text-gray-400">Phone</p>
                           <p className="text-sm text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="text-settings-phone">
                             {user.phone}
                           </p>
                         </div>
+                        <CheckCircle className="w-4 h-4 text-green-500" />
                       </div>
-                    </div>
-                  )}
+                    )}
+                    
+                    {user?.email && !user.email.endsWith("@phone.local") ? (
+                      <div className="flex items-center gap-3">
+                        <Mail className="w-5 h-5 text-gray-400" />
+                        <div className="flex-1">
+                          <p className="text-xs text-gray-500 dark:text-gray-400">Email</p>
+                          <p className="text-sm text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="text-settings-email">
+                            {user.email}
+                          </p>
+                        </div>
+                        <CheckCircle className="w-4 h-4 text-green-500" />
+                      </div>
+                    ) : (
+                      <Link href="/settings">
+                        <button className="flex items-center gap-3 w-full p-3 border border-dashed border-[#C9A36A]/30 rounded-lg hover-elevate text-left" data-testid="button-add-email">
+                          <Mail className="w-5 h-5 text-[#C9A36A]" />
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-[#0B0B0B] dark:text-[#F7F3ED]">Add Email Address</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">Add an email to receive notifications</p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-gray-400" />
+                        </button>
+                      </Link>
+                    )}
+                    
+                    {!user?.phone && (
+                      <Link href="/settings">
+                        <button className="flex items-center gap-3 w-full p-3 border border-dashed border-[#C9A36A]/30 rounded-lg hover-elevate text-left" data-testid="button-add-phone">
+                          <Phone className="w-5 h-5 text-[#C9A36A]" />
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-[#0B0B0B] dark:text-[#F7F3ED]">Add Phone Number</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">Add a phone for SMS notifications</p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-gray-400" />
+                        </button>
+                      </Link>
+                    )}
+                  </div>
+
+                  {/* Manage Account Link */}
+                  <div className="border-t border-[#C9A36A]/10 pt-6">
+                    <Link href="/settings">
+                      <Button
+                        variant="outline"
+                        className="w-full justify-between"
+                        data-testid="button-manage-account"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Settings className="w-4 h-4" />
+                          Manage Account Settings
+                        </span>
+                        <ChevronRight className="w-4 h-4" />
+                      </Button>
+                    </Link>
+                  </div>
 
                   {/* Logout Button */}
                   <div className="border-t border-[#C9A36A]/10 pt-6">
