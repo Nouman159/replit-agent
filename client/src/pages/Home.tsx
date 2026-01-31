@@ -129,14 +129,16 @@ export default function Home() {
       {/* Header */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-[#F7F3ED]/95 dark:bg-[#0B0B0B]/95 backdrop-blur-md border-b border-[#0B0B0B]/5 dark:border-[#F7F3ED]/5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-[#C9A36A] flex items-center justify-center">
-              <Heart className="w-4 h-4 text-white fill-white" />
+          <Link href="/" data-testid="link-logo-header">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-[#C9A36A] flex items-center justify-center">
+                <Heart className="w-4 h-4 text-white fill-white" />
+              </div>
+              <span className="text-xl font-semibold tracking-tight text-[#0B0B0B] dark:text-[#F7F3ED]">
+                103Legacy
+              </span>
             </div>
-            <span className="text-xl font-semibold tracking-tight text-[#0B0B0B] dark:text-[#F7F3ED]" data-testid="logo-header">
-              103Legacy
-            </span>
-          </div>
+          </Link>
           <div className="flex items-center gap-3">
             <Link href="/login">
               <Button 
@@ -151,7 +153,7 @@ export default function Home() {
             <Link href="/create">
               <Button 
                 size="sm"
-                className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-full px-5"
+                className="gold-bg text-white rounded-full px-5"
                 data-testid="button-start-header"
               >
                 Start Free
@@ -191,7 +193,7 @@ export default function Home() {
                 <Link href="/create">
                   <Button 
                     size="lg" 
-                    className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] hover:bg-[#0B0B0B]/90 dark:hover:bg-[#F7F3ED]/90 h-14 px-8 text-base font-semibold rounded-full w-full sm:w-auto"
+                    className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] px-8 font-semibold rounded-full w-full sm:w-auto"
                     data-testid="button-get-started-hero"
                   >
                     Create Their Moment
@@ -284,20 +286,20 @@ export default function Home() {
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {milestones.map((item, i) => (
-              <motion.div
-                key={i}
-                className="bg-[#F7F3ED] dark:bg-[#1a1a1a] rounded-2xl p-6 text-center hover-elevate cursor-pointer"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                onClick={() => setLocation("/create")}
-                data-testid={`milestone-${item.age.toLowerCase().replace(/\s/g, '-')}`}
-              >
-                <div className="text-4xl font-bold text-[#C9A36A] mb-2">{item.age}</div>
-                {item.label && <div className="text-lg font-semibold text-[#0B0B0B] dark:text-[#F7F3ED] mb-2">{item.label}</div>}
-                <p className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">{item.desc}</p>
-              </motion.div>
+              <Link key={i} href="/create">
+                <motion.div
+                  className="bg-[#F7F3ED] dark:bg-[#1a1a1a] rounded-2xl p-6 text-center hover-elevate cursor-pointer h-full"
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.1 }}
+                  data-testid={`link-milestone-${item.age.toLowerCase().replace(/\s/g, '-')}`}
+                >
+                  <div className="text-4xl font-bold text-[#C9A36A] mb-2">{item.age}</div>
+                  {item.label && <div className="text-lg font-semibold text-[#0B0B0B] dark:text-[#F7F3ED] mb-2">{item.label}</div>}
+                  <p className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">{item.desc}</p>
+                </motion.div>
+              </Link>
             ))}
           </div>
 
@@ -467,7 +469,7 @@ export default function Home() {
                 <Button 
                   size="lg" 
                   variant="outline"
-                  className="w-full h-12 font-semibold rounded-full border-[#0B0B0B] dark:border-[#F7F3ED] text-[#0B0B0B] dark:text-[#F7F3ED]"
+                  className="w-full font-semibold rounded-full border-[#0B0B0B] dark:border-[#F7F3ED] text-[#0B0B0B] dark:text-[#F7F3ED]"
                   data-testid="button-start-standard"
                 >
                   Start Free
@@ -510,7 +512,7 @@ export default function Home() {
               <Link href="/create" className="block">
                 <Button 
                   size="lg" 
-                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white h-12 font-semibold rounded-full"
+                  className="w-full gold-bg text-white font-semibold rounded-full"
                   data-testid="button-start-pro"
                 >
                   Start Free
@@ -551,7 +553,7 @@ export default function Home() {
                 <Button 
                   size="lg" 
                   variant="outline"
-                  className="w-full h-12 font-semibold rounded-full border-[#F7F3ED] dark:border-[#0B0B0B] text-[#F7F3ED] dark:text-[#0B0B0B]"
+                  className="w-full font-semibold rounded-full border-[#F7F3ED] dark:border-[#0B0B0B] text-[#F7F3ED] dark:text-[#0B0B0B]"
                   data-testid="button-start-card"
                 >
                   Start Free
@@ -645,7 +647,7 @@ export default function Home() {
             <Link href="/create">
               <Button 
                 size="lg" 
-                className="bg-white text-[#C9A36A] hover:bg-white/90 h-14 px-10 text-base font-semibold rounded-full"
+                className="bg-white text-[#C9A36A] px-10 font-semibold rounded-full"
                 data-testid="button-final-cta"
               >
                 Create Their Moment — Free
