@@ -3,7 +3,7 @@ import { useLocation, Link, useSearch } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { X, Loader2, Eye, EyeOff } from "lucide-react";
+import { X, Loader2, Eye, EyeOff, Mail } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
@@ -20,6 +20,7 @@ export default function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [verificationSent, setVerificationSent] = useState(false);
 
   const signupMutation = useMutation({
     mutationFn: async (data: { name: string; email: string; password: string }) => {
@@ -27,15 +28,19 @@ export default function Signup() {
       return response.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-      if (redirectUrl) {
-        setLocation(redirectUrl);
-      } else if (data.firstProjectId) {
-        setLocation(`/p/${data.firstProjectId}`);
-      } else if (data.projectCount > 1) {
-        setLocation("/my-projects");
+      if (data.requiresEmailVerification) {
+        setVerificationSent(true);
       } else {
-        setLocation("/create");
+        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+        if (redirectUrl) {
+          setLocation(redirectUrl);
+        } else if (data.firstProjectId) {
+          setLocation(`/p/${data.firstProjectId}`);
+        } else if (data.projectCount > 1) {
+          setLocation("/my-projects");
+        } else {
+          setLocation("/create");
+        }
       }
     },
     onError: (error: Error) => {
@@ -79,6 +84,63 @@ export default function Signup() {
       password
     });
   };
+
+  // Show verification sent screen
+  if (verificationSent) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
+        <header className="p-4">
+          <Link href="/">
+            <button 
+              className="p-2 hover-elevate rounded-md"
+              data-testid="button-close"
+            >
+              <X className="w-6 h-6" />
+            </button>
+          </Link>
+        </header>
+
+        <main className="flex-1 flex flex-col items-center justify-center px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="w-full max-w-md text-center"
+          >
+            <div className="w-20 h-20 bg-[#C9A36A]/20 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Mail className="w-10 h-10 text-[#C9A36A]" />
+            </div>
+            
+            <h1 className="text-2xl font-bold mb-3" data-testid="text-verification-title">
+              Check your email
+            </h1>
+            <p className="text-muted-foreground mb-2">
+              We sent a verification link to
+            </p>
+            <p className="font-medium text-lg mb-6" data-testid="text-email-address">
+              {email}
+            </p>
+            <p className="text-muted-foreground text-sm mb-8">
+              Click the link in your email to verify your account and start creating your video gift.
+            </p>
+            
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Didn't receive the email? Check your spam folder or{" "}
+                <button
+                  type="button"
+                  onClick={() => setVerificationSent(false)}
+                  className="gold-accent hover:underline"
+                  data-testid="button-try-again"
+                >
+                  try again
+                </button>
+              </p>
+            </div>
+          </motion.div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
