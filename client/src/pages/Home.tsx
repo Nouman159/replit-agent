@@ -3,13 +3,20 @@ import { Link, useLocation } from "wouter";
 import { 
   ArrowRight, Video, Gift, Users, Star, Play, 
   Heart, Check, ChevronDown, ChevronUp,
-  Clock, Sparkles, MessageSquare, Share2,
-  Smartphone, Package
+  Smartphone, Package, Pause
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
-import CustomerReactionsSection from "@/components/CustomerReactionsSection";
+import { useQuery } from "@tanstack/react-query";
+import type { ReactionVideo } from "@shared/schema";
+
+const milestones = [
+  { age: "60th", label: "Birthday", desc: "Celebrate six decades of love, wisdom, and cherished memories" },
+  { age: "50th", label: "Birthday", desc: "Half a century of making everyone's life brighter" },
+  { age: "Retirement", label: "", desc: "Honor years of dedication with messages from everyone who benefited" },
+  { age: "80th", label: "Birthday", desc: "Eight decades of a life well-lived, celebrated by those who love them" },
+];
 
 const testimonials = [
   {
@@ -38,39 +45,6 @@ const testimonials = [
   },
 ];
 
-const features = [
-  { 
-    icon: Share2, 
-    title: "One link for everyone", 
-    desc: "Share a single link. Friends record from their phones — no app downloads, no accounts needed." 
-  },
-  { 
-    icon: Smartphone, 
-    title: "Phone-native recording", 
-    desc: "Vertical videos that look great on any screen. Short, heartfelt messages from people who matter." 
-  },
-  { 
-    icon: Video, 
-    title: "Professional compilation", 
-    desc: "We combine all videos into a beautiful montage. Add captions and music with Pro Edit." 
-  },
-  { 
-    icon: Package, 
-    title: "Premium keepsake card", 
-    desc: "Beautiful linen card with embedded screen. A gift they can hold, not just another email." 
-  },
-  { 
-    icon: Clock, 
-    title: "Fast turnaround", 
-    desc: "Ships approximately 2 days after your deadline. Rush options available when you need it." 
-  },
-  { 
-    icon: MessageSquare, 
-    title: "Real human support", 
-    desc: "Text or email us anytime. We'll help make this the best gift you've ever given." 
-  },
-];
-
 const faqs = [
   {
     q: "Do contributors need to download an app?",
@@ -82,15 +56,11 @@ const faqs = [
   },
   {
     q: "How many people can contribute?",
-    a: "As many as you want! Most projects average 15–30 contributors, but we've had compilations with 50+ videos."
+    a: "As many as you want! Most projects average 28 contributors, but we've had compilations with 50+ videos."
   },
   {
     q: "How fast will I receive the card?",
     a: "Once all videos are in and your deadline passes, we compile within 24–48 hours and ship immediately. Most customers receive their card within 5–7 days total."
-  },
-  {
-    q: "What if I need it sooner?",
-    a: "We offer rush options! Contact us and we'll do everything we can to meet your timeline."
   },
   {
     q: "Can I preview before it ships?",
@@ -102,20 +72,20 @@ const howItWorks = [
   {
     step: "1",
     icon: Gift,
-    title: "Tell us about the recipient",
-    desc: "Create your project in seconds. Choose the occasion and set a deadline for video collection."
+    title: "Tell us who you're celebrating",
+    desc: "Takes 2 minutes. Choose the occasion, add their name, set a deadline."
   },
   {
     step: "2",
     icon: Users,
-    title: "Invite friends & family",
-    desc: "Share one simple link. Everyone records heartfelt messages from their phone — no app needed."
+    title: "Share one link with everyone",
+    desc: "Friends & family record from their phones. No app needed, no accounts."
   },
   {
     step: "3",
     icon: Heart,
-    title: "Receive your keepsake",
-    desc: "We compile everything into a beautiful montage and ship a premium video card to your door."
+    title: "Watch them feel unforgettable",
+    desc: "We compile it all. They unwrap a gift that shows exactly how loved they are."
   },
 ];
 
@@ -123,7 +93,15 @@ export default function Home() {
   const [, setLocation] = useLocation();
   const { isAuthenticated, projects, isLoading: authLoading } = useAuth();
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
-  const pricingRef = useRef<HTMLDivElement>(null);
+  const [heroVideoPlaying, setHeroVideoPlaying] = useState(false);
+  const heroVideoRef = useRef<HTMLVideoElement>(null);
+
+  const { data: reactionVideos = [] } = useQuery<ReactionVideo[]>({
+    queryKey: ["/api/reaction-videos"],
+  });
+
+  // Get the first reaction video with a video URL for the hero
+  const heroReactionVideo = reactionVideos.find(v => v.videoUrl && v.videoUrl.length > 0);
 
   useEffect(() => {
     if (!authLoading && isAuthenticated && projects.length > 0) {
@@ -134,6 +112,17 @@ export default function Home() {
       }
     }
   }, [authLoading, isAuthenticated, projects, setLocation]);
+
+  const handleHeroVideoClick = () => {
+    if (heroVideoRef.current) {
+      if (heroVideoPlaying) {
+        heroVideoRef.current.pause();
+      } else {
+        heroVideoRef.current.play();
+      }
+      setHeroVideoPlaying(!heroVideoPlaying);
+    }
+  };
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B]">
@@ -171,138 +160,182 @@ export default function Home() {
           </div>
         </div>
       </header>
-      {/* Hero Section */}
-      <section className="relative pt-28 pb-10 lg:pt-36 lg:pb-14 overflow-hidden">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6">
-          <motion.div
-            className="text-center"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <h1 className="sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight mb-6 text-[#0B0B0B] dark:text-[#F7F3ED] text-[38px]">A Group Gift They Will Never Forget</h1>
-            
-            <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 leading-relaxed max-w-2xl mx-auto">Collect video messages. Create a keepsake they'll treasure forever.</p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-              <Link href="/create">
-                <Button 
-                  size="lg" 
-                  className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] hover:bg-[#0B0B0B]/90 dark:hover:bg-[#F7F3ED]/90 h-14 px-8 text-base font-semibold rounded-full w-full sm:w-auto"
-                  data-testid="button-get-started-hero"
-                >
-                  Create Your Gift
-                  <ArrowRight className="ml-2 w-5 h-5" />
-                </Button>
-              </Link>
-              <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50">Free to start. Pay when it's ready.</p>
-            </div>
 
-            {/* Social proof */}
-            <div className="mt-10 flex items-center justify-center gap-4">
-              <div className="flex -space-x-2">
-                {["S", "M", "J", "D"].map((initial, i) => (
-                  <div 
-                    key={i}
-                    className="w-10 h-10 rounded-full bg-[#C9A36A]/20 border-2 border-[#F7F3ED] dark:border-[#0B0B0B] flex items-center justify-center"
+      {/* Hero Section - Emotion First */}
+      <section className="relative pt-24 pb-8 lg:pt-32 lg:pb-12 overflow-hidden">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+            {/* Left: Emotional Copy */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+            >
+              <p className="text-[#C9A36A] font-medium mb-3 text-sm uppercase tracking-wide">
+                The best way to show someone you love them
+              </p>
+              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight mb-6 text-[#0B0B0B] dark:text-[#F7F3ED] leading-[1.1]">
+                Make them feel <span className="text-[#C9A36A]">unforgettable</span>
+              </h1>
+              
+              <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-6 leading-relaxed">
+                Imagine their face when they realize all those video messages are for <em>them</em>. 
+                The tears. The laughter. The moment they finally see how loved they truly are.
+              </p>
+
+              <p className="text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 mb-8 text-sm">
+                We've helped create <strong className="text-[#0B0B0B] dark:text-[#F7F3ED]">237 moments of pure joy</strong> with an average of <strong className="text-[#0B0B0B] dark:text-[#F7F3ED]">28 people</strong> contributing messages per gift.
+              </p>
+              
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Link href="/create">
+                  <Button 
+                    size="lg" 
+                    className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] hover:bg-[#0B0B0B]/90 dark:hover:bg-[#F7F3ED]/90 h-14 px-8 text-base font-semibold rounded-full w-full sm:w-auto"
+                    data-testid="button-get-started-hero"
                   >
-                    <span className="text-sm font-semibold text-[#C9A36A]">{initial}</span>
+                    Create Their Moment
+                    <ArrowRight className="ml-2 w-5 h-5" />
+                  </Button>
+                </Link>
+              </div>
+              <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mt-4">Free to start. Only pay when you're ready.</p>
+            </motion.div>
+
+            {/* Right: Reaction Video */}
+            <motion.div
+              className="relative"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+            >
+              <div className="relative aspect-[9/16] max-w-[320px] mx-auto rounded-3xl overflow-hidden shadow-2xl bg-black">
+                {heroReactionVideo?.videoUrl ? (
+                  <>
+                    <video
+                      ref={heroVideoRef}
+                      src={heroReactionVideo.videoUrl}
+                      poster={heroReactionVideo.thumbnailUrl}
+                      className="w-full h-full object-cover"
+                      playsInline
+                      loop
+                      onPlay={() => setHeroVideoPlaying(true)}
+                      onPause={() => setHeroVideoPlaying(false)}
+                      data-testid="hero-reaction-video"
+                    />
+                    <button
+                      onClick={handleHeroVideoClick}
+                      className="absolute inset-0 flex items-center justify-center bg-black/20 hover:bg-black/30 transition-colors group"
+                      data-testid="button-play-hero-video"
+                    >
+                      <div className={`w-16 h-16 rounded-full bg-white/90 flex items-center justify-center transition-transform group-hover:scale-110 ${heroVideoPlaying ? 'opacity-0 group-hover:opacity-100' : 'opacity-100'}`}>
+                        {heroVideoPlaying ? (
+                          <Pause className="w-6 h-6 text-[#0B0B0B] ml-0" />
+                        ) : (
+                          <Play className="w-6 h-6 text-[#0B0B0B] ml-1" />
+                        )}
+                      </div>
+                    </button>
+                  </>
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-[#C9A36A]/20 to-[#C9A36A]/40 flex items-center justify-center">
+                    <div className="text-center p-6">
+                      <Heart className="w-12 h-12 text-[#C9A36A] mx-auto mb-4" />
+                      <p className="text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 text-sm">
+                        Watch real reactions
+                      </p>
+                    </div>
                   </div>
-                ))}
-              </div>
-              <div>
-                <div className="flex gap-0.5">
-                  {[1,2,3,4,5].map(i => (
-                    <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
-                  ))}
+                )}
+                
+                {/* Floating quote */}
+                <div className="absolute bottom-4 left-4 right-4 bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur rounded-xl p-3 shadow-lg">
+                  <p className="text-xs text-[#0B0B0B] dark:text-[#F7F3ED] italic">
+                    "I had no idea how loved I was until I watched this"
+                  </p>
                 </div>
-                <p className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60 mt-0.5">
-                  Loved by thousands of families
-                </p>
               </div>
-            </div>
-          </motion.div>
+
+              {/* Decorative elements */}
+              <div className="absolute -top-4 -right-4 w-20 h-20 bg-[#C9A36A]/10 rounded-full blur-2xl" />
+              <div className="absolute -bottom-8 -left-8 w-32 h-32 bg-[#C9A36A]/10 rounded-full blur-3xl" />
+            </motion.div>
+          </div>
         </div>
       </section>
-      {/* Customer Reactions */}
-      <CustomerReactionsSection />
-      {/* How It Works */}
-      <section className="py-20 bg-white dark:bg-[#111]">
+
+      {/* They Deserve This - Milestone Birthdays */}
+      <section className="py-16 bg-white dark:bg-[#111]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
-            className="text-center mb-16"
+            className="text-center mb-12"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
             <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[#0B0B0B] dark:text-[#F7F3ED]">
-              Simple as 1, 2, 3
+              They deserve to feel celebrated
             </h2>
-            <p className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 max-w-xl mx-auto">
-              No editing skills required. Create a meaningful gift in minutes.
+            <p className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 max-w-2xl mx-auto text-lg">
+              A card gets thrown away. A video gift? They'll watch it a hundred times — 
+              every time they need to remember how much they matter.
             </p>
           </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
-            {howItWorks.map((item, i) => (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {milestones.map((item, i) => (
               <motion.div
                 key={i}
-                className="text-center relative"
-                initial={{ opacity: 0, y: 30 }}
+                className="bg-[#F7F3ED] dark:bg-[#1a1a1a] rounded-2xl p-6 text-center hover-elevate cursor-pointer"
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: i * 0.15 }}
+                transition={{ delay: i * 0.1 }}
+                onClick={() => setLocation("/create")}
+                data-testid={`milestone-${item.age.toLowerCase().replace(/\s/g, '-')}`}
               >
-                {/* Connection line */}
-                {i < 2 && (
-                  <div className="hidden md:block absolute top-10 left-[60%] w-[80%] h-[2px] bg-gradient-to-r from-[#C9A36A]/40 to-[#C9A36A]/10" />
-                )}
-                
-                <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-[#C9A36A]/10 flex items-center justify-center relative">
-                  <item.icon className="w-8 h-8 text-[#C9A36A]" />
-                  <div className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-[#C9A36A] flex items-center justify-center">
-                    <span className="text-sm font-bold text-white">{item.step}</span>
-                  </div>
-                </div>
-                <h3 className="text-lg font-semibold mb-3 text-[#0B0B0B] dark:text-[#F7F3ED]">{item.title}</h3>
-                <p className="text-sm text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 leading-relaxed max-w-xs mx-auto">{item.desc}</p>
+                <div className="text-4xl font-bold text-[#C9A36A] mb-2">{item.age}</div>
+                {item.label && <div className="text-lg font-semibold text-[#0B0B0B] dark:text-[#F7F3ED] mb-2">{item.label}</div>}
+                <p className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">{item.desc}</p>
               </motion.div>
             ))}
           </div>
 
           <motion.div 
-            className="text-center mt-14"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            className="text-center mt-10"
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
           >
             <Link href="/create">
               <Button 
-                size="lg" 
-                className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white h-14 px-10 text-base font-semibold rounded-full"
-                data-testid="button-start-creating"
+                variant="outline" 
+                size="lg"
+                className="rounded-full px-8"
+                data-testid="button-other-occasions"
               >
-                Start Creating — It's Free
+                Or choose another occasion
                 <ArrowRight className="ml-2 w-4 h-4" />
               </Button>
             </Link>
           </motion.div>
         </div>
       </section>
-      {/* Testimonials */}
-      <section className="py-20 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
+
+      {/* Emotional Testimonials */}
+      <section className="py-16 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
-            className="text-center mb-16"
+            className="text-center mb-12"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
             <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[#0B0B0B] dark:text-[#F7F3ED]">
-              Stories that warm our hearts
+              These reactions say it all
             </h2>
-            <p className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 max-w-xl mx-auto">
-              See why families trust us with their most meaningful moments.
+            <p className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70">
+              Real stories from real families
             </p>
           </motion.div>
 
@@ -322,7 +355,7 @@ export default function Home() {
                     <Star key={j} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
                   ))}
                 </div>
-                <p className="text-[#0B0B0B] dark:text-[#F7F3ED] mb-6 leading-relaxed">
+                <p className="text-[#0B0B0B] dark:text-[#F7F3ED] mb-6 leading-relaxed text-lg">
                   "{item.quote}"
                 </p>
                 <div className="flex items-center gap-3">
@@ -339,57 +372,66 @@ export default function Home() {
           </div>
         </div>
       </section>
-      {/* Features */}
-      <section className="py-20 bg-white dark:bg-[#111]">
+
+      {/* How It Works - Keep It Simple */}
+      <section className="py-16 bg-white dark:bg-[#111]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
-            className="text-center mb-16"
+            className="text-center mb-12"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
             <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[#0B0B0B] dark:text-[#F7F3ED]">
-              Everything you need, nothing you don't
+              So easy, you'll wonder why you didn't do this sooner
             </h2>
             <p className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 max-w-xl mx-auto">
-              We handle the hard parts so you can focus on what matters — the people.
+              No editing skills. No chasing people. We handle everything.
             </p>
           </motion.div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {features.map((item, i) => (
+          <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
+            {howItWorks.map((item, i) => (
               <motion.div
                 key={i}
-                className="bg-[#F7F3ED] dark:bg-[#1a1a1a] rounded-2xl p-6 border border-[#0B0B0B]/5 dark:border-[#F7F3ED]/10"
-                initial={{ opacity: 0, y: 20 }}
+                className="text-center relative"
+                initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: i * 0.08 }}
+                transition={{ delay: i * 0.15 }}
               >
-                <div className="w-12 h-12 rounded-xl bg-[#C9A36A] flex items-center justify-center mb-4">
-                  <item.icon className="w-6 h-6 text-white" />
+                {i < 2 && (
+                  <div className="hidden md:block absolute top-10 left-[60%] w-[80%] h-[2px] bg-gradient-to-r from-[#C9A36A]/40 to-[#C9A36A]/10" />
+                )}
+                
+                <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-[#C9A36A]/10 flex items-center justify-center relative">
+                  <item.icon className="w-8 h-8 text-[#C9A36A]" />
+                  <div className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-[#C9A36A] flex items-center justify-center">
+                    <span className="text-sm font-bold text-white">{item.step}</span>
+                  </div>
                 </div>
-                <h3 className="font-semibold mb-2 text-[#0B0B0B] dark:text-[#F7F3ED]">{item.title}</h3>
-                <p className="text-sm text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 leading-relaxed">{item.desc}</p>
+                <h3 className="text-lg font-semibold mb-3 text-[#0B0B0B] dark:text-[#F7F3ED]">{item.title}</h3>
+                <p className="text-sm text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 leading-relaxed max-w-xs mx-auto">{item.desc}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
+
       {/* Pricing */}
-      <section ref={pricingRef} className="py-20 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
+      <section className="py-16 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <motion.div 
-            className="text-center mb-16"
+            className="text-center mb-12"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
             <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[#0B0B0B] dark:text-[#F7F3ED]">
-              Transparent pricing
+              Simple, honest pricing
             </h2>
             <p className="text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 max-w-xl mx-auto">
-              Start free. Only pay when you're ready to receive your keepsake.
+              Start free. Collect all the videos. Only pay when you're ready.
             </p>
           </motion.div>
 
@@ -528,8 +570,9 @@ export default function Home() {
           </motion.p>
         </div>
       </section>
+
       {/* FAQ */}
-      <section className="py-20 bg-white dark:bg-[#111]">
+      <section className="py-16 bg-white dark:bg-[#111]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <motion.div 
             className="text-center mb-12"
@@ -538,7 +581,7 @@ export default function Home() {
             viewport={{ once: true }}
           >
             <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-[#0B0B0B] dark:text-[#F7F3ED]">
-              Questions? We've got answers.
+              Got questions?
             </h2>
           </motion.div>
 
@@ -583,7 +626,8 @@ export default function Home() {
           </div>
         </div>
       </section>
-      {/* Final CTA */}
+
+      {/* Final CTA - Emotional */}
       <section className="py-20 bg-gradient-to-br from-[#C9A36A] to-[#a88a54]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
           <motion.div
@@ -593,10 +637,10 @@ export default function Home() {
           >
             <Heart className="w-12 h-12 text-white/80 mx-auto mb-6" />
             <h2 className="text-3xl sm:text-4xl font-bold mb-4 text-white">
-              Ready to create something unforgettable?
+              They've spent years making everyone else feel special
             </h2>
             <p className="text-white/80 mb-8 max-w-xl mx-auto text-lg">
-              Imagine their face when they realize all those messages are for them.
+              Now it's their turn. Create a gift that shows them exactly how loved they are.
             </p>
             <Link href="/create">
               <Button 
@@ -604,13 +648,14 @@ export default function Home() {
                 className="bg-white text-[#C9A36A] hover:bg-white/90 h-14 px-10 text-base font-semibold rounded-full"
                 data-testid="button-final-cta"
               >
-                Create Your Gift — Free
+                Create Their Moment — Free
                 <ArrowRight className="ml-2 w-5 h-5" />
               </Button>
             </Link>
           </motion.div>
         </div>
       </section>
+
       {/* Footer */}
       <footer className="py-10 bg-[#0B0B0B] dark:bg-[#F7F3ED]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
