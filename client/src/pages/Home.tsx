@@ -227,10 +227,10 @@ export default function Home() {
                     />
                     <button
                       onClick={handleHeroVideoClick}
-                      className="absolute inset-0 flex items-center justify-center bg-black/20 hover:bg-black/30 transition-colors group"
+                      className="absolute inset-0 flex items-center justify-center bg-black/20"
                       data-testid="button-play-hero-video"
                     >
-                      <div className={`w-16 h-16 rounded-full bg-white/90 flex items-center justify-center transition-transform group-hover:scale-110 ${heroVideoPlaying ? 'opacity-0 group-hover:opacity-100' : 'opacity-100'}`}>
+                      <div className={`w-16 h-16 rounded-full bg-white/90 flex items-center justify-center ${heroVideoPlaying ? 'opacity-0' : 'opacity-100'}`}>
                         {heroVideoPlaying ? (
                           <Pause className="w-6 h-6 text-[#0B0B0B] ml-0" />
                         ) : (
