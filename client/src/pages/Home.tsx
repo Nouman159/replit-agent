@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
 import CustomerReactionsSection from "@/components/CustomerReactionsSection";
+import emotionalReactionImg from "@/assets/images/emotional-reaction.png";
 
 const testimonials = [
   {
@@ -216,28 +217,22 @@ export default function Home() {
               {/* Phone frame */}
               <div className="relative bg-[#1a1a1a] rounded-[2.5rem] p-2 shadow-2xl w-[240px] sm:w-[280px]">
                 <div className="bg-[#0B0B0B] rounded-[2rem] overflow-hidden aspect-[9/16] relative">
-                  {/* Video preview content */}
-                  <div className="absolute inset-0 bg-gradient-to-b from-[#C9A36A]/15 to-transparent flex flex-col items-center justify-center p-4">
-                    <div className="w-14 h-14 mb-3 rounded-full bg-white/10 backdrop-blur flex items-center justify-center">
+                  {/* Emotional reaction image */}
+                  <img 
+                    src={emotionalReactionImg} 
+                    alt="Mom crying happy tears watching video gift" 
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                  {/* Play button overlay */}
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
                       <Play className="w-6 h-6 text-white ml-0.5" />
                     </div>
+                  </div>
+                  {/* Bottom gradient with text */}
+                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-12">
                     <p className="text-white font-semibold text-sm">Happy 60th Mom!</p>
-                    <p className="text-white/60 text-xs mt-1">24 video messages</p>
-                    
-                    {/* Contributors */}
-                    <div className="mt-4 flex -space-x-2">
-                      {["A", "B", "C", "D", "E"].map((letter) => (
-                        <div
-                          key={letter}
-                          className="w-7 h-7 rounded-full bg-[#C9A36A] border-2 border-[#0B0B0B] flex items-center justify-center text-[10px] font-semibold text-white"
-                        >
-                          {letter}
-                        </div>
-                      ))}
-                      <div className="w-7 h-7 rounded-full bg-[#C9A36A]/70 border-2 border-[#0B0B0B] flex items-center justify-center text-[10px] font-semibold text-white">
-                        +19
-                      </div>
-                    </div>
+                    <p className="text-white/70 text-xs mt-0.5">24 video messages from family</p>
                   </div>
                 </div>
                 {/* Notch */}
