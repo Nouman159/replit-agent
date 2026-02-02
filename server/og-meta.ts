@@ -52,8 +52,15 @@ export async function getContributorPageOGMeta(token: string, baseUrl: string): 
 }
 
 export function injectOGMetaTags(html: string, meta: OGMeta): string {
+  // Remove existing OG and Twitter meta tags to prevent duplicates
+  let modifiedHtml = html
+    .replace(/<meta\s+property="og:[^"]*"\s+content="[^"]*"\s*\/?>/gi, '')
+    .replace(/<meta\s+name="twitter:[^"]*"\s+content="[^"]*"\s*\/?>/gi, '')
+    .replace(/<!-- Default Open Graph Meta Tags[^>]*-->/gi, '')
+    .replace(/<title>[^<]*<\/title>/gi, '');
+
   const ogTags = `
-    <!-- Open Graph Meta Tags -->
+    <!-- Dynamic Open Graph Meta Tags -->
     <meta property="og:type" content="website" />
     <meta property="og:title" content="${escapeHtml(meta.title)}" />
     <meta property="og:description" content="${escapeHtml(meta.description)}" />
@@ -71,7 +78,7 @@ export function injectOGMetaTags(html: string, meta: OGMeta): string {
     <title>${escapeHtml(meta.title)}</title>
   `;
 
-  return html.replace('</head>', `${ogTags}</head>`);
+  return modifiedHtml.replace('</head>', `${ogTags}</head>`);
 }
 
 function escapeHtml(text: string): string {
