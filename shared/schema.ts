@@ -5,7 +5,7 @@ import { z } from "zod";
 
 // Enums
 export const roleEnum = pgEnum("role", ["owner", "admin", "va"]);
-export const projectStatusEnum = pgEnum("project_status", ["collecting", "ready_to_finalize", "compiling", "review_sent", "approved", "shipped", "completed"]);
+export const projectStatusEnum = pgEnum("project_status", ["collecting", "ready_to_finalize", "finalized", "compiling", "review_sent", "approved", "shipped", "completed"]);
 export const orgMemberRoleEnum = pgEnum("org_member_role", ["admin", "member"]);
 export const inviteStatusEnum = pgEnum("invite_status", ["invited", "submitted"]);
 export const submissionStatusEnum = pgEnum("submission_status", ["received", "approved", "flagged", "needs_conversion"]);
@@ -38,6 +38,10 @@ export const organizations = pgTable("organizations", {
   prepaidKeepsakes: integer("prepaid_keepsakes").default(0),
   usedKeepsakes: integer("used_keepsakes").default(0),
   quotaUpdatedAt: timestamp("quota_updated_at"),
+  requireAdminAddress: boolean("require_admin_address").default(false),
+  cardCreditsEnabled: boolean("card_credits_enabled").default(false),
+  cardCreditsTotal: integer("card_credits_total").default(0),
+  cardCreditsUsed: integer("card_credits_used").default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -99,6 +103,14 @@ export const projects = pgTable("projects", {
   stripeSessionId: text("stripe_session_id"),
   stripePaymentIntentId: text("stripe_payment_intent_id"),
   paidAt: timestamp("paid_at"),
+  recipientAddressStreet: text("recipient_address_street"),
+  recipientAddressCity: text("recipient_address_city"),
+  recipientAddressState: text("recipient_address_state"),
+  recipientAddressZip: text("recipient_address_zip"),
+  recipientAddressCountry: text("recipient_address_country"),
+  addressEnteredAt: timestamp("address_entered_at"),
+  addressEnteredByProfileId: uuid("address_entered_by_profile_id").references(() => profiles.id),
+  creditDeductedAt: timestamp("credit_deducted_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
