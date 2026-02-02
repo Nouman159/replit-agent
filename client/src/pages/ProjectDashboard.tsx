@@ -967,7 +967,7 @@ export default function ProjectDashboard() {
             data-testid="button-floating-invite"
           >
             <UserPlus className="w-5 h-5 mb-1" />
-            <span className="text-xs font-medium">Invite</span>
+            <span className="text-xs font-medium">Save & Share</span>
           </button>
         </div>
       </div>
@@ -2566,10 +2566,10 @@ export default function ProjectDashboard() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              Sign up to send invites
+              Claim Your Project
             </DialogTitle>
             <DialogDescription>
-              Create an account to manage your project and send invites.
+              Create a free account to save your project, track who's contributed, and download the final video.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
