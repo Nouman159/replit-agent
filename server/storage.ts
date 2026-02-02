@@ -42,7 +42,7 @@ export interface IStorage {
   createProject(project: InsertProject, ownerId: string): Promise<Project>;
   createDraftProject(project: InsertProject): Promise<Project>;
   claimDraftProject(projectId: string, ownerId: string): Promise<Project | undefined>;
-  updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'lastCompiledAt' | 'compiledSubmissionCount' | 'expectedContributors'>>): Promise<Project | undefined>;
+  updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'lastCompiledAt' | 'compiledSubmissionCount' | 'expectedContributors' | 'recipientAddressStreet' | 'recipientAddressCity' | 'recipientAddressState' | 'recipientAddressZip' | 'recipientAddressCountry' | 'addressEnteredAt' | 'addressEnteredByProfileId' | 'creditDeductedAt'>>): Promise<Project | undefined>;
   getProject(id: string): Promise<Project | undefined>;
   getProjectsByOwnerId(ownerId: string): Promise<Project[]>;
   getProjectByToken(token: string): Promise<Project | undefined>;
@@ -336,7 +336,7 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(projects).where(eq(projects.ownerId, ownerId)).orderBy(desc(projects.createdAt));
   }
 
-  async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'lastCompiledAt' | 'compiledSubmissionCount' | 'expectedContributors'>>): Promise<Project | undefined> {
+  async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'lastCompiledAt' | 'compiledSubmissionCount' | 'expectedContributors' | 'recipientAddressStreet' | 'recipientAddressCity' | 'recipientAddressState' | 'recipientAddressZip' | 'recipientAddressCountry' | 'addressEnteredAt' | 'addressEnteredByProfileId' | 'creditDeductedAt'>>): Promise<Project | undefined> {
     const updateData: Record<string, any> = {};
     
     if (updates.recipientFullName !== undefined) {
@@ -374,6 +374,30 @@ export class DatabaseStorage implements IStorage {
     }
     if (updates.expectedContributors !== undefined) {
       updateData.expectedContributors = updates.expectedContributors;
+    }
+    if (updates.recipientAddressStreet !== undefined) {
+      updateData.recipientAddressStreet = updates.recipientAddressStreet;
+    }
+    if (updates.recipientAddressCity !== undefined) {
+      updateData.recipientAddressCity = updates.recipientAddressCity;
+    }
+    if (updates.recipientAddressState !== undefined) {
+      updateData.recipientAddressState = updates.recipientAddressState;
+    }
+    if (updates.recipientAddressZip !== undefined) {
+      updateData.recipientAddressZip = updates.recipientAddressZip;
+    }
+    if (updates.recipientAddressCountry !== undefined) {
+      updateData.recipientAddressCountry = updates.recipientAddressCountry;
+    }
+    if (updates.addressEnteredAt !== undefined) {
+      updateData.addressEnteredAt = updates.addressEnteredAt;
+    }
+    if (updates.addressEnteredByProfileId !== undefined) {
+      updateData.addressEnteredByProfileId = updates.addressEnteredByProfileId;
+    }
+    if (updates.creditDeductedAt !== undefined) {
+      updateData.creditDeductedAt = updates.creditDeductedAt;
     }
     
     if (Object.keys(updateData).length === 0) {

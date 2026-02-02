@@ -18,7 +18,7 @@ import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_inte
 import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue, startEmailReminderJobs, sendSubmissionNotificationReminders } from "./jobs";
-import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder, sendPasswordResetEmail, sendPasswordChangedEmail, sendEmailVerificationCode, sendEmailVerificationLink } from "./email";
+import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder, sendPasswordResetEmail, sendPasswordChangedEmail, sendEmailVerificationCode, sendEmailVerificationLink, sendAddressRequiredNotification } from "./email";
 import { generateSubtitlesForCompilation } from "./services/transcription";
 import multer from "multer";
 import path from "path";
@@ -2082,6 +2082,66 @@ export async function registerRoutes(
     }
   });
 
+  // Update recipient address for organization projects (admin only)
+  app.patch("/api/projects/:id/recipient-address", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const id = req.params.id;
+      if (!isValidUUID(id)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+      
+      const project = await storage.getProject(id);
+      if (!project) return res.status(404).json({ message: "Project not found" });
+      
+      // This endpoint is only for organization projects
+      if (!project.organizationId) {
+        return res.status(400).json({ message: "This feature is only available for organization projects" });
+      }
+      
+      const org = await storage.getOrganization(project.organizationId);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if user is an org admin or system admin
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      const profile = await storage.getProfileById(session.userId);
+      const isOrgAdmin = member?.role === "admin";
+      const isSystemAdmin = profile?.role === "admin";
+      
+      if (!isOrgAdmin && !isSystemAdmin) {
+        return res.status(403).json({ message: "Admin access required to update recipient address" });
+      }
+      
+      const { street, city, state, zip, country } = req.body;
+      
+      // Basic validation
+      if (!street || !city || !state || !zip) {
+        return res.status(400).json({ message: "Street, city, state, and zip are required" });
+      }
+      
+      const updatedProject = await storage.updateProject(id, {
+        recipientAddressStreet: street,
+        recipientAddressCity: city,
+        recipientAddressState: state,
+        recipientAddressZip: zip,
+        recipientAddressCountry: country || "US",
+        addressEnteredAt: new Date(),
+        addressEnteredByProfileId: session.userId,
+      });
+      
+      res.json(updatedProject);
+    } catch (err) {
+      console.error("Update recipient address error:", err);
+      res.status(500).json({ message: "Failed to update recipient address" });
+    }
+  });
+
   // AI-generated invite summary
   app.post("/api/projects/:id/invite-summary", async (req, res) => {
     try {
@@ -3491,7 +3551,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(403).json({ message: "Admin access required" });
       }
       
-      const { name, logoUrl, primaryColor, secondaryColor, backgroundColor, textColor, useGradientBackground, welcomeMessage } = req.body;
+      const { name, logoUrl, primaryColor, secondaryColor, backgroundColor, textColor, useGradientBackground, welcomeMessage, requireAdminAddress, cardCreditsEnabled, cardCreditsTotal, cardCreditsUsed } = req.body;
       
       // Only include fields that are provided in the request
       const updates: Record<string, unknown> = {};
@@ -3503,6 +3563,10 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       if (textColor !== undefined) updates.textColor = textColor;
       if (useGradientBackground !== undefined) updates.useGradientBackground = useGradientBackground;
       if (welcomeMessage !== undefined) updates.welcomeMessage = welcomeMessage;
+      if (requireAdminAddress !== undefined) updates.requireAdminAddress = requireAdminAddress;
+      if (cardCreditsEnabled !== undefined) updates.cardCreditsEnabled = cardCreditsEnabled;
+      if (cardCreditsTotal !== undefined) updates.cardCreditsTotal = cardCreditsTotal;
+      if (cardCreditsUsed !== undefined) updates.cardCreditsUsed = cardCreditsUsed;
       
       const updated = await storage.updateOrganization(org.id, updates);
       
@@ -3719,6 +3783,103 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       });
     } catch (err) {
       console.error("Finalize with credits error:", err);
+      res.status(500).json({ message: "Failed to finalize project" });
+    }
+  });
+  
+  // Finalize organization project (for orgs with card credits enabled)
+  // This locks the project and notifies admin if address is needed
+  app.post("/api/projects/:id/finalize-org-project", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const project = await storage.getProject(req.params.id);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+      
+      // Only for organization projects
+      if (!project.organizationId) {
+        return res.status(400).json({ message: "This endpoint is only for organization projects" });
+      }
+      
+      // Check user can access project
+      const canAccess = await canUserAccessProject(session.userId, project);
+      if (!canAccess) {
+        return res.status(403).json({ message: "Not authorized to finalize this project" });
+      }
+      
+      const org = await storage.getOrganization(project.organizationId);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if organization has card credits enabled
+      if (!org.cardCreditsEnabled) {
+        return res.status(400).json({ message: "Card credits not enabled for this organization" });
+      }
+      
+      // Check if credits are available
+      const remainingCredits = (org.cardCreditsTotal || 0) - (org.cardCreditsUsed || 0);
+      if (remainingCredits < 1) {
+        return res.status(400).json({ 
+          message: "No card credits remaining",
+          remainingCredits: 0
+        });
+      }
+      
+      // Update project status to finalized
+      await db.update(projects)
+        .set({ status: "finalized" })
+        .where(eq(projects.id, project.id));
+      
+      // Check if address is needed and not present
+      const hasAddress = !!(project.recipientAddressStreet && project.recipientAddressCity && 
+                           project.recipientAddressState && project.recipientAddressZip);
+      
+      if (org.requireAdminAddress && !hasAddress) {
+        // Find org admins and notify them
+        const orgMembers = await storage.getOrganizationMembers(org.id);
+        const admins = orgMembers.filter(m => m.role === "admin");
+        
+        // Get project owner info
+        const projectOwner = project.ownerId ? await storage.getProfileById(project.ownerId) : null;
+        const ownerName = projectOwner?.fullName || "A team member";
+        
+        const baseUrl = process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') || 'https://103legacy.com';
+        
+        // Send email to all org admins
+        for (const admin of admins) {
+          const adminProfile = await storage.getProfileById(admin.profileId);
+          if (adminProfile?.email) {
+            try {
+              await sendAddressRequiredNotification({
+                toEmail: adminProfile.email,
+                toName: adminProfile.fullName || undefined,
+                recipientName: project.recipientFullName,
+                occasionType: project.occasionType,
+                projectUrl: `${baseUrl}/p/${project.id}`,
+                organizationName: org.name,
+                submitterName: ownerName
+              });
+            } catch (emailErr) {
+              console.error(`Failed to send address request email to ${adminProfile.email}:`, emailErr);
+            }
+          }
+        }
+      }
+      
+      res.json({ 
+        success: true, 
+        message: "Project finalized successfully",
+        addressRequired: org.requireAdminAddress && !hasAddress,
+        hasAddress
+      });
+    } catch (err) {
+      console.error("Finalize org project error:", err);
       res.status(500).json({ message: "Failed to finalize project" });
     }
   });

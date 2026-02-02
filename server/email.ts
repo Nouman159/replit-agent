@@ -772,3 +772,43 @@ export async function sendPasswordChangedEmail(params: {
     return false;
   }
 }
+
+export async function sendAddressRequiredNotification(params: {
+  toEmail: string;
+  toName?: string;
+  recipientName: string;
+  occasionType: string;
+  projectUrl: string;
+  organizationName: string;
+  submitterName: string;
+}): Promise<boolean> {
+  try {
+    const { client, fromEmail } = await getUncachableResendClient();
+
+    await client.emails.send({
+      from: fromEmail,
+      to: params.toEmail,
+      subject: `Action Required: Shipping Address Needed for ${params.recipientName}'s Video Gift`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h2 style="color: #333;">Shipping Address Required</h2>
+          <p>${params.submitterName} has finalized a video gift project for <strong>${params.recipientName}</strong> (${params.occasionType}).</p>
+          <p>Please enter the recipient's shipping address so the order can be fulfilled:</p>
+          <p style="margin: 20px 0;">
+            <a href="${params.projectUrl}" 
+               style="background-color: #0066FF; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">
+              Enter Shipping Address
+            </a>
+          </p>
+          <p style="color: #666; font-size: 14px;">Organization: ${params.organizationName}</p>
+        </div>
+      `
+    });
+
+    console.log(`Sent address required notification to ${params.toEmail}`);
+    return true;
+  } catch (error) {
+    console.error('Failed to send address required notification:', error);
+    return false;
+  }
+}

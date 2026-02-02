@@ -19,7 +19,7 @@ import {
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
   MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown,
   Phone, Send, UserPlus, Upload, Image, X, RefreshCw, Plus, Music, Sparkles, User, LogOut, GripVertical, Trash2, Timer,
-  Eye, EyeOff
+  Eye, EyeOff, Lock, MapPin
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
@@ -263,6 +263,19 @@ export default function ProjectDashboard() {
     country: "US"
   });
   const [cardOrderSubmitting, setCardOrderSubmitting] = useState(false);
+  
+  // Organization project states
+  const [recipientAddressOpen, setRecipientAddressOpen] = useState(false);
+  const [recipientAddress, setRecipientAddress] = useState({
+    street: "",
+    city: "",
+    state: "",
+    zip: "",
+    country: "US"
+  });
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [finalizeOrgDialogOpen, setFinalizeOrgDialogOpen] = useState(false);
+  const [finalizingOrg, setFinalizingOrg] = useState(false);
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -291,6 +304,84 @@ export default function ProjectDashboard() {
     enabled: !!project?.organizationId && isAuthenticated,
   });
 
+  // Fetch organization details for address requirement settings
+  const { data: organization, error: orgError } = useQuery<{
+    id: string;
+    name: string;
+    requireAdminAddress: boolean;
+    cardCreditsEnabled: boolean;
+    cardCreditsTotal: number;
+    cardCreditsUsed: number;
+  }>({
+    queryKey: ["/api/organizations", project?.organizationId],
+    queryFn: async () => {
+      const res = await fetch(`/api/organizations/${project.organizationId}`);
+      if (!res.ok) {
+        throw new Error("Failed to load organization details");
+      }
+      return res.json();
+    },
+    enabled: !!project?.organizationId && isAuthenticated,
+    retry: 1,
+  });
+
+  // Fetch organization members to check if user is admin
+  const { data: orgMembers, error: membersError } = useQuery<Array<{ profileId: string; role: string }>>({
+    queryKey: ["/api/organizations", project?.organizationId, "members"],
+    queryFn: async () => {
+      const res = await fetch(`/api/organizations/${project.organizationId}/members`);
+      if (!res.ok) {
+        throw new Error("Failed to load organization members");
+      }
+      return res.json();
+    },
+    enabled: !!project?.organizationId && isAuthenticated,
+    retry: 1,
+  });
+  
+  // Show toast if org queries fail
+  useEffect(() => {
+    if (orgError) {
+      toast({ 
+        title: "Organization data unavailable", 
+        description: "Some admin controls may be hidden",
+        variant: "destructive" 
+      });
+    }
+    if (membersError) {
+      toast({ 
+        title: "Member data unavailable", 
+        description: "Could not verify your admin status",
+        variant: "destructive" 
+      });
+    }
+  }, [orgError, membersError]);
+
+  // Get current user to check if they're an org admin
+  const { data: authData } = useQuery<{ user: { id: string } }>({
+    queryKey: ["/api/auth/me"],
+    enabled: isAuthenticated,
+  });
+  
+  const currentUserId = authData?.user?.id;
+  const isOrgAdmin = orgMembers?.some(m => m.profileId === currentUserId && m.role === "admin") || false;
+  const isProjectOwner = project?.ownerId === currentUserId;
+  
+  // Can finalize org project: project owner or org admin
+  const canFinalizeOrgProject = isProjectOwner || isOrgAdmin;
+  
+  // Can manage address: only org admins (address is admin-controlled)
+  const canManageAddress = isOrgAdmin;
+  
+  // Check if project has recipient address
+  const hasRecipientAddress = !!(project?.recipientAddressStreet && project?.recipientAddressCity && 
+                                 project?.recipientAddressState && project?.recipientAddressZip);
+  
+  // Calculate remaining card credits
+  const remainingCardCredits = organization?.cardCreditsEnabled 
+    ? (organization.cardCreditsTotal || 0) - (organization.cardCreditsUsed || 0) 
+    : 0;
+
   // Mutation to finalize project using organization credits
   const finalizeWithCredits = useMutation({
     mutationFn: async (packageTier: string) => {
@@ -311,6 +402,49 @@ export default function ProjectDashboard() {
       });
     },
   });
+
+  // Save recipient address (for org admins)
+  const handleSaveRecipientAddress = async () => {
+    if (!recipientAddress.street || !recipientAddress.city || !recipientAddress.state || !recipientAddress.zip) {
+      toast({ title: "Please fill in all required fields", variant: "destructive" });
+      return;
+    }
+    
+    setSavingAddress(true);
+    try {
+      await apiRequest("PATCH", `/api/projects/${id}/recipient-address`, recipientAddress);
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      toast({ title: "Shipping address saved" });
+      setRecipientAddressOpen(false);
+    } catch (err: any) {
+      toast({ title: "Failed to save address", description: err.message, variant: "destructive" });
+    } finally {
+      setSavingAddress(false);
+    }
+  };
+
+  // Finalize org project (locks submissions, notifies admin if address needed)
+  const handleFinalizeOrgProject = async () => {
+    setFinalizingOrg(true);
+    try {
+      const result = await apiRequest("POST", `/api/projects/${id}/finalize-org-project`, {});
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      setFinalizeOrgDialogOpen(false);
+      
+      if (result.addressRequired) {
+        toast({ 
+          title: "Project finalized",
+          description: "An admin has been notified to enter the shipping address."
+        });
+      } else {
+        toast({ title: "Project finalized successfully" });
+      }
+    } catch (err: any) {
+      toast({ title: "Failed to finalize", description: err.message, variant: "destructive" });
+    } finally {
+      setFinalizingOrg(false);
+    }
+  };
 
   const updateProject = useMutation({
     mutationFn: async (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string; allowGifts?: boolean; partyMode?: boolean; useValentineTemplate?: boolean; expectedContributors?: number | null }) => {
@@ -857,6 +991,7 @@ export default function ProjectDashboard() {
     ready_to_finalize: "Ready to Finalize",
     compiling: "Compiling",
     completed: "Completed",
+    finalized: "Finalized",
   };
 
   return (
@@ -1022,6 +1157,69 @@ export default function ProjectDashboard() {
                 </span>
                 <Edit3 className={`w-3 h-3 ${theme.textSecondary} opacity-0 group-hover:opacity-100 transition-opacity`} />
               </button>
+              
+              {/* Organization Project Status & Admin Controls */}
+              {project.organizationId && (
+                <div className="mt-4 space-y-3">
+                  {/* Status badges */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {project.status === "finalized" && (
+                      <Badge variant="secondary" className="bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
+                        Finalized - Awaiting Fulfillment
+                      </Badge>
+                    )}
+                    {organization?.requireAdminAddress && !hasRecipientAddress && project.status === "finalized" && (
+                      <Badge variant="secondary" className="bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300">
+                        Address Required
+                      </Badge>
+                    )}
+                    {hasRecipientAddress && (
+                      <Badge variant="secondary" className="bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300">
+                        Address Entered
+                      </Badge>
+                    )}
+                  </div>
+                  
+                  {/* Action buttons for org projects */}
+                  <div className="flex flex-wrap gap-2">
+                    {/* Finalize button - show for project owners/admins when collecting or ready_to_finalize */}
+                    {canFinalizeOrgProject && (project.status === "collecting" || project.status === "ready_to_finalize") && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setFinalizeOrgDialogOpen(true)}
+                        data-testid="button-finalize-org-project"
+                      >
+                        <Lock className="w-4 h-4 mr-1" />
+                        Finalize Project
+                      </Button>
+                    )}
+                    
+                    {/* Address entry button - show for org admins when address required */}
+                    {canManageAddress && organization?.requireAdminAddress && project.status === "finalized" && (
+                      <Button
+                        variant={hasRecipientAddress ? "outline" : "default"}
+                        size="sm"
+                        onClick={() => setRecipientAddressOpen(true)}
+                        data-testid="button-enter-recipient-address"
+                      >
+                        <MapPin className="w-4 h-4 mr-1" />
+                        {hasRecipientAddress ? "Edit Shipping Address" : "Enter Shipping Address"}
+                      </Button>
+                    )}
+                  </div>
+                  
+                  {/* Show address details if entered */}
+                  {hasRecipientAddress && canManageAddress && (
+                    <div className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">
+                      <p className="font-medium mb-1">Shipping Address:</p>
+                      <p>{project.recipientAddressStreet}</p>
+                      <p>{project.recipientAddressCity}, {project.recipientAddressState} {project.recipientAddressZip}</p>
+                      {project.recipientAddressCountry !== "US" && <p>{project.recipientAddressCountry}</p>}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Valentine's Template Section - Moved above Why section */}
@@ -1981,6 +2179,149 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      {/* Recipient Address Dialog (for org admins) */}
+      <Dialog open={recipientAddressOpen} onOpenChange={(open) => {
+        if (open && project) {
+          setRecipientAddress({
+            street: project.recipientAddressStreet || "",
+            city: project.recipientAddressCity || "",
+            state: project.recipientAddressState || "",
+            zip: project.recipientAddressZip || "",
+            country: project.recipientAddressCountry || "US"
+          });
+        }
+        setRecipientAddressOpen(open);
+      }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Recipient Shipping Address</DialogTitle>
+            <DialogDescription>
+              Enter the shipping address for {project?.recipientFullName}'s video gift
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="recipient-street">Street Address</Label>
+              <Input
+                id="recipient-street"
+                value={recipientAddress.street}
+                onChange={(e) => setRecipientAddress({ ...recipientAddress, street: e.target.value })}
+                placeholder="123 Main Street"
+                data-testid="input-recipient-street"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="recipient-city">City</Label>
+                <Input
+                  id="recipient-city"
+                  value={recipientAddress.city}
+                  onChange={(e) => setRecipientAddress({ ...recipientAddress, city: e.target.value })}
+                  placeholder="New York"
+                  data-testid="input-recipient-city"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="recipient-state">State</Label>
+                <Input
+                  id="recipient-state"
+                  value={recipientAddress.state}
+                  onChange={(e) => setRecipientAddress({ ...recipientAddress, state: e.target.value })}
+                  placeholder="NY"
+                  data-testid="input-recipient-state"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="recipient-zip">ZIP Code</Label>
+                <Input
+                  id="recipient-zip"
+                  value={recipientAddress.zip}
+                  onChange={(e) => setRecipientAddress({ ...recipientAddress, zip: e.target.value })}
+                  placeholder="10001"
+                  data-testid="input-recipient-zip"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="recipient-country">Country</Label>
+                <Input
+                  id="recipient-country"
+                  value={recipientAddress.country}
+                  onChange={(e) => setRecipientAddress({ ...recipientAddress, country: e.target.value })}
+                  placeholder="US"
+                  data-testid="input-recipient-country"
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRecipientAddressOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSaveRecipientAddress}
+              disabled={savingAddress || !recipientAddress.street || !recipientAddress.city || !recipientAddress.state || !recipientAddress.zip}
+              data-testid="button-save-recipient-address"
+            >
+              {savingAddress ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save Address"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Finalize Org Project Confirmation Dialog */}
+      <Dialog open={finalizeOrgDialogOpen} onOpenChange={setFinalizeOrgDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Finalize Video Gift</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to finalize this video gift project?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="p-4 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg">
+              <p className="text-sm text-amber-800 dark:text-amber-200">
+                <strong>Important:</strong> Once finalized, no more video submissions can be added to this project. This action cannot be undone.
+              </p>
+            </div>
+            {organization?.cardCreditsEnabled && (
+              <div className="text-sm text-muted-foreground">
+                <p>Card credits remaining: <strong>{remainingCardCredits}</strong></p>
+                <p className="mt-1">One credit will be used when the order is fulfilled.</p>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setFinalizeOrgDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleFinalizeOrgProject}
+              disabled={finalizingOrg}
+              data-testid="button-confirm-finalize-org"
+            >
+              {finalizingOrg ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Finalizing...
+                </>
+              ) : (
+                "Finalize Project"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Edit Recipient Dialog */}
       <Dialog open={editRecipientOpen} onOpenChange={setEditRecipientOpen}>
         <DialogContent>

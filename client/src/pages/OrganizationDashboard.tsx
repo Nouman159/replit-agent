@@ -53,6 +53,10 @@ interface Organization {
   textColor: string;
   useGradientBackground: boolean;
   welcomeMessage: string | null;
+  requireAdminAddress: boolean;
+  cardCreditsEnabled: boolean;
+  cardCreditsTotal: number;
+  cardCreditsUsed: number;
   createdAt: string;
 }
 
@@ -227,7 +231,11 @@ export default function OrganizationDashboard() {
     backgroundColor: "#FFFFFF",
     textColor: "#000000",
     useGradientBackground: false,
-    welcomeMessage: ""
+    welcomeMessage: "",
+    requireAdminAddress: false,
+    cardCreditsEnabled: false,
+    cardCreditsTotal: 0,
+    cardCreditsUsed: 0
   });
   
   // Initialize form when org loads or settings dialog opens
@@ -240,7 +248,11 @@ export default function OrganizationDashboard() {
         backgroundColor: org.backgroundColor || "#FFFFFF",
         textColor: org.textColor || "#000000",
         useGradientBackground: org.useGradientBackground || false,
-        welcomeMessage: org.welcomeMessage || ""
+        welcomeMessage: org.welcomeMessage || "",
+        requireAdminAddress: org.requireAdminAddress || false,
+        cardCreditsEnabled: org.cardCreditsEnabled || false,
+        cardCreditsTotal: org.cardCreditsTotal || 0,
+        cardCreditsUsed: org.cardCreditsUsed || 0
       });
     }
   };
@@ -459,6 +471,55 @@ export default function OrganizationDashboard() {
                         placeholder="Custom message shown to contributors"
                       />
                     </div>
+                    
+                    <div className="border-t pt-4 mt-4 space-y-4">
+                      <Label className="text-sm font-medium">Fulfillment Settings</Label>
+                      
+                      <div className="flex items-center gap-2">
+                        <Checkbox 
+                          id="require-admin-address" 
+                          checked={settingsForm.requireAdminAddress}
+                          onCheckedChange={(checked) => setSettingsForm(s => ({ ...s, requireAdminAddress: !!checked }))}
+                        />
+                        <Label htmlFor="require-admin-address" className="text-sm cursor-pointer">
+                          Require admin to enter recipient address before fulfillment
+                        </Label>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <Checkbox 
+                            id="card-credits-enabled" 
+                            checked={settingsForm.cardCreditsEnabled}
+                            onCheckedChange={(checked) => setSettingsForm(s => ({ ...s, cardCreditsEnabled: !!checked }))}
+                          />
+                          <Label htmlFor="card-credits-enabled" className="text-sm cursor-pointer">
+                            Enable card credits tracking
+                          </Label>
+                        </div>
+                        
+                        {settingsForm.cardCreditsEnabled && (
+                          <div className="ml-6 space-y-2">
+                            <div className="flex items-center gap-2">
+                              <Label className="text-sm w-24">Total Credits:</Label>
+                              <Input 
+                                type="number"
+                                min={0}
+                                value={settingsForm.cardCreditsTotal}
+                                onChange={(e) => setSettingsForm(s => ({ ...s, cardCreditsTotal: parseInt(e.target.value) || 0 }))}
+                                className="w-24"
+                              />
+                            </div>
+                            <div className="text-sm text-muted-foreground">
+                              Used: {settingsForm.cardCreditsUsed} / {settingsForm.cardCreditsTotal} 
+                              {settingsForm.cardCreditsTotal > 0 && (
+                                <span className="ml-2">({settingsForm.cardCreditsTotal - settingsForm.cardCreditsUsed} remaining)</span>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
                   <DialogFooter>
                     <Button 
@@ -470,7 +531,11 @@ export default function OrganizationDashboard() {
                           backgroundColor: settingsForm.backgroundColor,
                           textColor: settingsForm.textColor,
                           useGradientBackground: settingsForm.useGradientBackground,
-                          welcomeMessage: settingsForm.welcomeMessage
+                          welcomeMessage: settingsForm.welcomeMessage,
+                          requireAdminAddress: settingsForm.requireAdminAddress,
+                          cardCreditsEnabled: settingsForm.cardCreditsEnabled,
+                          cardCreditsTotal: settingsForm.cardCreditsTotal,
+                          cardCreditsUsed: settingsForm.cardCreditsUsed
                         });
                       }}
                       disabled={updateOrgMutation.isPending}
