@@ -17,25 +17,26 @@ export async function getContributorPageOGMeta(token: string, baseUrl: string): 
     }
 
     const recipientName = project.recipientFullName || "Someone Special";
-    const occasion = project.occasionType || "celebration";
+    const occasion = project.occasionType || "Celebration";
     
-    const title = `Add to ${recipientName}'s ${occasion} video gift`;
+    // Format: "{Name}'s {Occasion} Video Gift"
+    const title = `${recipientName}'s ${occasion} Video Gift`;
     const description = `Record a video message for ${recipientName}! Join others in creating a memorable video gift.`;
     
     let image = `${baseUrl}${DEFAULT_OG_IMAGE}`;
     
+    // Try to get the project's cover photo based on occasion type
     try {
-      const submissions = await storage.getSubmissions(project.id);
-      const firstWithThumbnail = submissions.find(s => s.thumbnailUrl);
-      if (firstWithThumbnail?.thumbnailUrl) {
-        if (firstWithThumbnail.thumbnailUrl.startsWith('http')) {
-          image = firstWithThumbnail.thumbnailUrl;
+      const coverPhoto = await storage.getDefaultCoverPhotoByOccasion(project.occasionType);
+      if (coverPhoto?.imageUrl) {
+        if (coverPhoto.imageUrl.startsWith('http')) {
+          image = coverPhoto.imageUrl;
         } else {
-          image = `${baseUrl}${firstWithThumbnail.thumbnailUrl.startsWith('/') ? '' : '/'}${firstWithThumbnail.thumbnailUrl}`;
+          image = `${baseUrl}${coverPhoto.imageUrl.startsWith('/') ? '' : '/'}${coverPhoto.imageUrl}`;
         }
       }
     } catch (e) {
-      console.error("Error fetching submissions for OG image:", e);
+      console.error("Error fetching cover photo for OG image:", e);
     }
 
     return {
