@@ -1370,10 +1370,10 @@ export default function ProjectDashboard() {
                     </div>
                     <div>
                       <p className="text-lg font-semibold text-foreground">
-                        Send Invites
+                        Save & Share
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Invite friends & family to record their messages
+                        Save your project, then invite friends & family
                       </p>
                     </div>
                   </div>
@@ -1383,7 +1383,7 @@ export default function ProjectDashboard() {
                     data-testid="button-copy-link-desktop"
                   >
                     <Send className="w-4 h-4 mr-2" />
-                    Invite
+                    Save & Share
                   </Button>
                 </div>
                 <div className="mt-4 flex items-center gap-2">
@@ -1592,10 +1592,10 @@ export default function ProjectDashboard() {
                     </div>
                     <div>
                       <p className="text-lg font-semibold text-foreground">
-                        Send Invites
+                        Save & Share
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Invite friends & family to record their messages
+                        Save your project, then invite friends & family
                       </p>
                     </div>
                   </div>
@@ -1605,7 +1605,7 @@ export default function ProjectDashboard() {
                     data-testid="button-copy-link"
                   >
                     <Send className="w-4 h-4 mr-2" />
-                    Invite
+                    Save & Share
                   </Button>
                 </div>
                 <div className="mt-4 flex items-center gap-2">
@@ -2316,7 +2316,7 @@ export default function ProjectDashboard() {
       <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
         <DialogContent className="max-w-[95vw] sm:max-w-xl max-h-[85vh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader className="pb-2">
-            <DialogTitle className="text-lg">Send Invites</DialogTitle>
+            <DialogTitle className="text-lg">Share Your Project</DialogTitle>
             <DialogDescription className="text-sm">Invite friends and family to record a video message.</DialogDescription>
           </DialogHeader>
           <Tabs value={inviteTab} onValueChange={(v) => setInviteTab(v as "link" | "email")} className="w-full">
