@@ -2713,11 +2713,46 @@ export default function ProjectDashboard() {
                 )}
                 <div className="text-center pt-2 space-y-3">
                   <p className="text-xs text-muted-foreground">
-                    Didn't receive the email? Check your spam folder or try again.
+                    Didn't receive the email? Check your spam folder.
                   </p>
                   <Button
                     variant="outline"
                     className="w-full"
+                    disabled={authSubmitting}
+                    onClick={async () => {
+                      setAuthSubmitting(true);
+                      setAuthError("");
+                      try {
+                        const response = await fetch("/api/auth/email-signup/resend", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ email: authEmail.trim().toLowerCase() }),
+                        });
+                        const data = await response.json();
+                        if (!response.ok) {
+                          throw new Error(data.message || "Failed to resend email");
+                        }
+                        toast({ title: "Email sent!", description: "Check your inbox for the verification link" });
+                      } catch (err: any) {
+                        setAuthError(err.message || "Failed to resend email");
+                      } finally {
+                        setAuthSubmitting(false);
+                      }
+                    }}
+                    data-testid="button-resend-email"
+                  >
+                    {authSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Sending...
+                      </>
+                    ) : (
+                      "Resend verification email"
+                    )}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="w-full text-muted-foreground"
                     onClick={() => {
                       setAuthStep("info");
                       setAuthError("");

@@ -31,8 +31,10 @@ export default function VerifyEmail() {
         if (response.ok && data.success) {
           setStatus("success");
           queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+          // Use dynamic redirect from server (project page if claimed, otherwise /create)
+          const redirectTo = data.redirectTo || "/create";
           setTimeout(() => {
-            setLocation("/create");
+            setLocation(redirectTo);
           }, 2000);
         } else {
           setStatus("error");

@@ -18,7 +18,7 @@ import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_inte
 import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue, startEmailReminderJobs, sendSubmissionNotificationReminders } from "./jobs";
-import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder, sendPasswordResetEmail, sendEmailVerificationCode, sendEmailVerificationLink } from "./email";
+import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder, sendPasswordResetEmail, sendPasswordChangedEmail, sendEmailVerificationCode, sendEmailVerificationLink } from "./email";
 import { generateSubtitlesForCompilation } from "./services/transcription";
 import multer from "multer";
 import path from "path";
@@ -540,35 +540,50 @@ export async function registerRoutes(
   // Resend email verification code
   app.post("/api/auth/email-signup/resend", async (req, res) => {
     try {
-      const session = req.session as AuthenticatedSession & { 
-        pendingSignup?: { name: string; email: string; passwordHash: string } 
-      };
-
-      const pendingSignup = session.pendingSignup;
-      if (!pendingSignup) {
-        return res.status(400).json({ message: "No pending signup found. Please start the signup process again." });
+      const { email } = req.body;
+      
+      if (!email || typeof email !== "string" || !email.includes("@")) {
+        return res.status(400).json({ message: "Valid email is required" });
       }
+      
+      const normalizedEmail = email.toLowerCase();
+      
+      // Find pending signup for this email
+      const pendingSignup = await storage.getPendingEmailSignupByEmail(normalizedEmail);
+      
+      // Return generic success to prevent user enumeration
+      // but only actually resend if there's a valid pending signup
+      if (!pendingSignup || pendingSignup.verifiedAt) {
+        console.log(`[Auth] Resend attempted for email without valid pending signup: ${normalizedEmail}`);
+        return res.json({ success: true, message: "If a pending signup exists, a new verification email has been sent." });
+      }
+      
+      // Generate new token and update expiry
+      const newToken = randomUUID();
+      const newExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+      
+      await storage.updatePendingEmailSignup(pendingSignup.id, {
+        token: newToken,
+        expiresAt: newExpiresAt,
+      });
 
-      // Generate and store new verification code
-      const code = generateVerificationCode();
-      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-      await storage.createEmailVerificationCode(pendingSignup.email, code, expiresAt);
-
-      // Send verification email
-      const emailResult = await sendEmailVerificationCode({
-        toEmail: pendingSignup.email,
-        code,
+      // Send verification email with new link
+      const emailResult = await sendEmailVerificationLink({
+        toEmail: normalizedEmail,
+        token: newToken,
         name: pendingSignup.name,
       });
 
       if (!emailResult.success) {
+        console.error(`[Auth] Failed to send verification email to: ${normalizedEmail}`);
         return res.status(500).json({ message: "Failed to send verification email. Please try again." });
       }
 
-      return res.json({ success: true, message: "Verification code resent" });
+      console.log(`[Auth] Verification email resent to: ${normalizedEmail}`);
+      return res.json({ success: true, message: "Verification email resent" });
     } catch (error) {
       console.error("Resend verification error:", error);
-      res.status(500).json({ message: "Failed to resend verification code" });
+      res.status(500).json({ message: "Failed to resend verification email" });
     }
   });
 
@@ -627,6 +642,32 @@ export async function registerRoutes(
       // Log the user in
       const session = req.session as AuthenticatedSession;
       session.userId = profile!.id;
+      
+      // Claim any draft project from this session
+      let claimedProjectId: string | null = null;
+      if (session.draftProjectId) {
+        const draftProject = await storage.getProject(session.draftProjectId);
+        if (draftProject && !draftProject.ownerId) {
+          await storage.claimDraftProject(session.draftProjectId, profile!.id);
+          claimedProjectId = session.draftProjectId;
+          console.log(`[Auth] Claimed draft project ${session.draftProjectId} for user ${profile!.id} via email verification`);
+          
+          // Send welcome email with project link
+          const projectToken = await storage.getProjectToken(session.draftProjectId);
+          if (projectToken) {
+            sendWelcomeEmail({
+              toEmail: profile!.email!,
+              toName: profile!.fullName,
+              projectId: draftProject.id,
+              projectToken: projectToken,
+              recipientName: draftProject.recipientFullName,
+              occasionType: draftProject.occasionType,
+            }).catch(err => console.error("[Email] Welcome email failed:", err));
+          }
+        }
+        delete session.draftProjectId;
+      }
+      
       await new Promise<void>((resolve, reject) => {
         req.session.save((err) => {
           if (err) reject(err);
@@ -634,11 +675,14 @@ export async function registerRoutes(
         });
       });
 
-      // Return success with redirect info
+      // Redirect to claimed project if exists, otherwise to create page
+      const redirectTo = claimedProjectId ? `/p/${claimedProjectId}` : "/create";
+      
       return res.json({ 
         success: true,
         message: "Email verified successfully",
-        redirectTo: "/create"
+        redirectTo,
+        claimedProjectId
       });
     } catch (error) {
       console.error("Email verification error:", error);
@@ -1011,6 +1055,30 @@ export async function registerRoutes(
       await db.update(passwordResetTokens)
         .set({ usedAt: new Date() })
         .where(eq(passwordResetTokens.id, resetToken.id));
+
+      // Get user profile for email notification
+      const profile = await storage.getProfileById(resetToken.profileId);
+      
+      // Send confirmation email (security notification)
+      if (profile?.email) {
+        sendPasswordChangedEmail({
+          toEmail: profile.email,
+          toName: profile.fullName || undefined,
+        }).catch(err => console.error("[Email] Failed to send password changed notification:", err));
+      }
+      
+      // Invalidate all other sessions for this user (security measure)
+      // Delete sessions from the database that belong to this user
+      try {
+        await db.execute(sql`
+          DELETE FROM session 
+          WHERE sess::jsonb->>'userId' = ${resetToken.profileId}
+        `);
+        console.log(`[Auth] Invalidated all sessions for profile: ${resetToken.profileId}`);
+      } catch (sessionErr) {
+        console.error("[Auth] Failed to invalidate sessions:", sessionErr);
+        // Continue anyway - password was still changed successfully
+      }
 
       console.log(`[Auth] Password reset successful for profile: ${resetToken.profileId}`);
       res.json({ success: true, message: "Password has been reset successfully" });

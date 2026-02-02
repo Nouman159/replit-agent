@@ -740,3 +740,35 @@ export async function sendPasswordResetEmail(params: {
     return false;
   }
 }
+
+// Send password changed confirmation email (security notification)
+export async function sendPasswordChangedEmail(params: {
+  toEmail: string;
+  toName?: string;
+}) {
+  try {
+    const { client, fromEmail } = await getUncachableResendClient();
+    
+    const body = `
+      <p>Hi${params.toName ? ` ${params.toName}` : ''} — your password was just changed.</p>
+      
+      <p>If you made this change, you can ignore this email.</p>
+      
+      <p style="color: #666666; font-size: 13px;">If you didn't change your password, please contact us immediately as your account may be compromised.</p>
+    `;
+    
+    await client.emails.send({
+      from: fromEmail,
+      to: params.toEmail,
+      subject: `Your password was changed`,
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
+    });
+    
+    console.log(`Password changed confirmation email sent to: ${params.toEmail}`);
+    return true;
+  } catch (error) {
+    console.error('Failed to send password changed email:', error);
+    return false;
+  }
+}

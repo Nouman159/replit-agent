@@ -34,6 +34,8 @@ export interface IStorage {
   // Pending Email Signups
   createPendingEmailSignup(data: { email: string; name: string; passwordHash: string; token: string; expiresAt: Date }): Promise<{ id: string; token: string }>;
   getPendingEmailSignupByToken(token: string): Promise<{ id: string; email: string; name: string; passwordHash: string; expiresAt: Date; verifiedAt: Date | null } | undefined>;
+  getPendingEmailSignupByEmail(email: string): Promise<{ id: string; email: string; name: string; passwordHash: string; expiresAt: Date; verifiedAt: Date | null } | undefined>;
+  updatePendingEmailSignup(id: string, data: { token?: string; expiresAt?: Date }): Promise<void>;
   markPendingEmailSignupVerified(id: string): Promise<void>;
   
   // Projects
@@ -264,6 +266,25 @@ export class DatabaseStorage implements IStorage {
 
   async markPendingEmailSignupVerified(id: string): Promise<void> {
     await db.update(pendingEmailSignups).set({ verifiedAt: new Date() }).where(eq(pendingEmailSignups.id, id));
+  }
+
+  async getPendingEmailSignupByEmail(email: string): Promise<{ id: string; email: string; name: string; passwordHash: string; expiresAt: Date; verifiedAt: Date | null } | undefined> {
+    const [result] = await db.select({
+      id: pendingEmailSignups.id,
+      email: pendingEmailSignups.email,
+      name: pendingEmailSignups.name,
+      passwordHash: pendingEmailSignups.passwordHash,
+      expiresAt: pendingEmailSignups.expiresAt,
+      verifiedAt: pendingEmailSignups.verifiedAt,
+    }).from(pendingEmailSignups)
+      .where(eq(pendingEmailSignups.email, email))
+      .orderBy(desc(pendingEmailSignups.createdAt))
+      .limit(1);
+    return result;
+  }
+
+  async updatePendingEmailSignup(id: string, data: { token?: string; expiresAt?: Date }): Promise<void> {
+    await db.update(pendingEmailSignups).set(data).where(eq(pendingEmailSignups.id, id));
   }
 
   async createProject(project: InsertProject, ownerId: string): Promise<Project> {
