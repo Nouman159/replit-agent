@@ -2670,15 +2670,10 @@ export default function ProjectDashboard() {
                         }
                       }
                       
-                      // If requires verification, go to verify step
-                      if (data.requiresVerification) {
+                      // Always require email verification
+                      if (data.requiresEmailVerification || data.success) {
                         setAuthStep("verify");
-                        toast({ title: "Check your email", description: "We sent you a verification code" });
-                      } else {
-                        // Direct success (shouldn't happen with new flow but just in case)
-                        queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-                        setShowSignupPrompt(false);
-                        toast({ title: "Welcome!", description: "You're now logged in" });
+                        toast({ title: "Check your email", description: "We sent you a verification link" });
                       }
                     } catch (err: any) {
                       setAuthError(err.message || "Something went wrong");
@@ -2700,79 +2695,37 @@ export default function ProjectDashboard() {
               </div>
             ) : authStep === "verify" ? (
               <div className="space-y-4">
-                <div className="text-center mb-4">
+                <div className="text-center py-4">
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A]/20 flex items-center justify-center">
+                    <Mail className="w-8 h-8 text-[#C9A36A]" />
+                  </div>
+                  <h3 className="text-lg font-semibold mb-2">Check Your Email</h3>
                   <p className="text-sm text-muted-foreground">
-                    We sent a verification code to<br />
+                    We sent a verification link to<br />
                     <span className="font-medium text-foreground">{authEmail}</span>
                   </p>
-                </div>
-                <div>
-                  <Label htmlFor="auth-code">Verification Code</Label>
-                  <Input
-                    id="auth-code"
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="Enter 6-digit code"
-                    value={authCode}
-                    onChange={(e) => setAuthCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    className="text-center text-lg tracking-widest font-mono"
-                    data-testid="input-auth-code"
-                  />
+                  <p className="text-sm text-muted-foreground mt-3">
+                    Click the link in the email to verify your account and continue.
+                  </p>
                 </div>
                 {authError && (
-                  <p className="text-destructive text-sm">{authError}</p>
+                  <p className="text-destructive text-sm text-center">{authError}</p>
                 )}
-                <Button
-                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
-                  disabled={authSubmitting || authCode.length !== 6}
-                  onClick={async () => {
-                    setAuthSubmitting(true);
-                    setAuthError("");
-                    try {
-                      const response = await fetch("/api/auth/email-signup/verify", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ 
-                          code: authCode.trim(),
-                          email: authEmail.trim().toLowerCase()
-                        }),
-                      });
-                      
-                      const data = await response.json();
-                      
-                      if (!response.ok) {
-                        throw new Error(data.message || "Invalid or expired code");
-                      }
-                      
-                      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-                      setShowSignupPrompt(false);
-                      toast({ title: "Welcome!", description: "Your account is ready" });
-                    } catch (err: any) {
-                      setAuthError(err.message || "Invalid code");
-                    } finally {
-                      setAuthSubmitting(false);
-                    }
-                  }}
-                  data-testid="button-auth-verify"
-                >
-                  {authSubmitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Verifying...
-                    </>
-                  ) : (
-                    "Verify & Create Account"
-                  )}
-                </Button>
-                <div className="text-center">
-                  <button
-                    type="button"
-                    className="text-sm text-muted-foreground hover:text-foreground"
-                    onClick={() => setAuthStep("info")}
+                <div className="text-center pt-2 space-y-3">
+                  <p className="text-xs text-muted-foreground">
+                    Didn't receive the email? Check your spam folder or try again.
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => {
+                      setAuthStep("info");
+                      setAuthError("");
+                    }}
                     data-testid="button-auth-back"
                   >
                     Back to signup
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : null}
