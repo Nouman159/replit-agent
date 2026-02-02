@@ -25,7 +25,7 @@ import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 
 // Helper function to parse date string as local date (avoids timezone issues)
 function parseLocalDate(dateStr: string): Date {
@@ -272,6 +272,13 @@ export default function ProjectDashboard() {
     }),
     enabled: !!id,
   });
+
+  // Set default email body when project loads
+  useEffect(() => {
+    if (project?.recipientFullName && !emailBody) {
+      setEmailBody(`We're collecting video messages for ${project.recipientFullName}! Would you add yours?`);
+    }
+  }, [project?.recipientFullName]);
 
   // Fetch organization quota if project belongs to an organization
   const { data: orgQuota } = useQuery({
