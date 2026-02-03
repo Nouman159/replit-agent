@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -46,10 +46,21 @@ const packageFeatures: Record<PackageTier, string[]> = {
   ]
 };
 
+const packages: { tier: PackageTier; title: string; price: number; subtitle: string; icon: typeof Video }[] = [
+  { tier: "standard", title: "Standard", price: 20, subtitle: "Digital video", icon: Video },
+  { tier: "video_card", title: "Video Card", price: 100, subtitle: "Physical keepsake", icon: CreditCard },
+  { tier: "pro", title: "Pro Edit", price: 35, subtitle: "Captions & music", icon: Music },
+];
+
+const DEFAULT_CENTER_INDEX = packages.findIndex(p => p.tier === "video_card");
+
 export default function PackageSelection() {
   const { projectId } = useParams<{ projectId: string }>();
   const [, setLocation] = useLocation();
   const [selectedPackage, setSelectedPackage] = useState<PackageTier>("video_card");
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const hasInitialScrolled = useRef(false);
 
   const { data: project, isLoading } = useQuery<Project>({
     queryKey: ["/api/projects", projectId],
@@ -70,6 +81,54 @@ export default function PackageSelection() {
       setLocation(`/project/${projectId}`);
     }
   }, [project, organization, projectId, setLocation]);
+
+  const scrollToPackage = useCallback((index: number) => {
+    const container = scrollContainerRef.current;
+    const card = cardRefs.current[index];
+    if (container && card) {
+      const containerRect = container.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
+      const scrollLeft = card.offsetLeft - (containerRect.width / 2) + (cardRect.width / 2);
+      container.scrollTo({ left: scrollLeft, behavior: 'smooth' });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (hasInitialScrolled.current) return;
+    const timer = setTimeout(() => {
+      scrollToPackage(DEFAULT_CENTER_INDEX);
+      hasInitialScrolled.current = true;
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [scrollToPackage]);
+
+  const handleScroll = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container || window.innerWidth >= 768) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const containerCenter = containerRect.left + containerRect.width / 2;
+
+    let closestIndex = 0;
+    let closestDistance = Infinity;
+
+    cardRefs.current.forEach((card, index) => {
+      if (card) {
+        const cardRect = card.getBoundingClientRect();
+        const cardCenter = cardRect.left + cardRect.width / 2;
+        const distance = Math.abs(containerCenter - cardCenter);
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestIndex = index;
+        }
+      }
+    });
+
+    const newTier = packages[closestIndex]?.tier;
+    if (newTier && newTier !== selectedPackage) {
+      setSelectedPackage(newTier);
+    }
+  }, [selectedPackage]);
 
   if (isLoading) {
     return (
@@ -92,12 +151,6 @@ export default function PackageSelection() {
   };
 
   const submissionCount = project.submissions?.length ?? 0;
-
-  const packages: { tier: PackageTier; title: string; price: number; subtitle: string; icon: typeof Video }[] = [
-    { tier: "standard", title: "Standard", price: 20, subtitle: "Digital video", icon: Video },
-    { tier: "video_card", title: "Video Card", price: 100, subtitle: "Physical keepsake", icon: CreditCard },
-    { tier: "pro", title: "Pro Edit", price: 35, subtitle: "Captions & music", icon: Music },
-  ];
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#F7F3ED] to-[#EDE8E0] dark:from-background dark:to-background py-8 px-4">
@@ -122,7 +175,11 @@ export default function PackageSelection() {
           </div>
         ) : (
           <div className="flex flex-col items-center">
-            <div className="flex gap-6 md:gap-8 mb-12 overflow-x-auto pb-6 md:pb-0 md:overflow-visible md:justify-center snap-x snap-mandatory md:snap-none w-full px-4 md:px-0">
+            <div 
+              ref={scrollContainerRef}
+              onScroll={handleScroll}
+              className="flex gap-6 md:gap-8 mb-12 overflow-x-auto pb-6 md:pb-0 md:overflow-visible md:justify-center snap-x snap-mandatory md:snap-none w-full px-4 md:px-0"
+            >
               {packages.map((pkg, index) => {
                 const isSelected = selectedPackage === pkg.tier;
                 const videoUrl = pkg.tier === "standard" ? previews?.standard 
@@ -132,6 +189,7 @@ export default function PackageSelection() {
                 return (
                   <motion.div
                     key={pkg.tier}
+                    ref={(el) => { cardRefs.current[index] = el; }}
                     initial={{ opacity: 0, y: 30 }}
                     animate={{ 
                       opacity: 1, 
@@ -174,7 +232,7 @@ export default function PackageSelection() {
                 className="bg-[#C9A36A] text-white shadow-lg"
                 data-testid="button-continue-to-checkout"
               >
-                Continue with {packages.find(p => p.tier === selectedPackage)?.title}
+                Complete checkout
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </motion.div>
