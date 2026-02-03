@@ -2834,19 +2834,24 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       }
 
       await new Promise<void>((resolve, reject) => {
-        let proFilterGraph: string;
+        let proFilterParts: string[] = [];
+        
         if (srtPath && fs.existsSync(srtPath)) {
           const escapedSrtPath = srtPath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
-          proFilterGraph = [
-            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,subtitles='${escapedSrtPath}':force_style='FontSize=24,PrimaryColour=&HFFFFFF,OutlineColour=&H000000,Outline=2,Alignment=2,MarginV=80'[outv]`,
-            '[1:a]volume=0.06[music]'
-          ].join(';');
+          proFilterParts.push(
+            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30,subtitles='${escapedSrtPath}':force_style='FontName=Arial,FontSize=6,PrimaryColour=&HFFFFFF&,OutlineColour=&H000000&,BorderStyle=1,Outline=1,Shadow=0,Alignment=2,MarginV=20,MarginL=50,MarginR=50,WrapStyle=2'[outv]`
+          );
         } else {
-          proFilterGraph = [
-            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[outv]`,
-            '[1:a]volume=0.06[music]'
-          ].join(';');
+          proFilterParts.push(
+            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30[outv]`
+          );
         }
+        
+        proFilterParts.push(`[0:a]aformat=sample_rates=44100:channel_layouts=stereo[src_audio]`);
+        proFilterParts.push(`[1:a]volume=0.06[musicv]`);
+        proFilterParts.push(`[src_audio][musicv]amix=inputs=2:duration=first[outa]`);
+        
+        const proFilterGraph = proFilterParts.join(';');
         
         const ffmpegCmd = ffmpeg(localVideoPath)
           .inputOptions(['-t', '7'])
@@ -2855,7 +2860,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           .complexFilter(proFilterGraph)
           .outputOptions([
             '-map', '[outv]',
-            '-map', '[music]',
+            '-map', '[outa]',
             '-c:v', 'libx264',
             '-preset', 'fast',
             '-crf', '23',
