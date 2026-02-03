@@ -179,13 +179,13 @@ export default function Home() {
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-center lg:gap-8 xl:gap-12">
             {/* Text content - left side on desktop */}
             <motion.div
-              className="text-center lg:text-left lg:max-w-2xl"
+              className="text-center lg:text-left lg:max-w-2xl px-4 sm:px-0"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
             >
               {/* Main headline - simple and emotional */}
-              <h1 className="sm:text-5xl lg:text-[3.25rem] xl:text-6xl font-bold tracking-tight mb-5 text-[#0B0B0B] dark:text-[#F7F3ED] text-[52px]">
+              <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] xl:text-6xl font-bold tracking-tight mb-5 text-[#0B0B0B] dark:text-[#F7F3ED] leading-tight">
                 The Group Video Gift<br />
                 <span className="text-[#C9A36A]">They'll Never Forget</span>
               </h1>
