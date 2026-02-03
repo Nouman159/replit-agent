@@ -1,19 +1,12 @@
 import { useState, useEffect } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { 
-  ArrowLeft, 
-  ArrowRight, 
-  Check, 
-  Sparkles, 
-  Play, 
-  Loader2,
-  Gift
-} from "lucide-react";
+import { Check, ArrowRight, Loader2 } from "lucide-react";
+
+import packageStandard from "@/assets/images/package-standard.png";
+import packagePro from "@/assets/images/package-pro.png";
+import packageVideoCard from "@/assets/images/package-videocard.png";
 
 type PackageTier = "standard" | "pro" | "video_card";
 
@@ -50,8 +43,6 @@ export default function PackageSelection() {
     }
   }, [project, organization, projectId, setLocation]);
 
-  const submissionCount = project?.submissions?.length || 0;
-
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F7F3ED] dark:bg-background">
@@ -69,227 +60,127 @@ export default function PackageSelection() {
   }
 
   const handleContinue = () => {
-    const tier = selectedPackage === "video_card" ? "video_card" : selectedPackage;
-    setLocation(`/checkout/${projectId}/${tier}`);
+    setLocation(`/checkout/${projectId}/${selectedPackage}`);
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F3ED] dark:bg-background">
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <Button 
-          variant="ghost"
-          onClick={() => setLocation(`/project/${projectId}`)}
-          className="mb-6"
-          data-testid="button-back-to-project"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to project
-        </Button>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-8"
-        >
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A]/20 flex items-center justify-center">
-            <Gift className="w-8 h-8 text-[#C9A36A]" />
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-[#0B0B0B] dark:text-foreground mb-2">
+    <div className="min-h-screen bg-[#F7F3ED] dark:bg-background py-8 px-4">
+      <div className="max-w-5xl mx-auto">
+        <div className="text-center mb-10">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-[#0B0B0B] dark:text-foreground mb-2">
             Choose Your Package
           </h1>
           <p className="text-muted-foreground">
-            {project.recipientFullName}'s {project.occasionType} Gift • {submissionCount} video{submissionCount !== 1 ? 's' : ''} collected
+            {project.recipientFullName}'s gift
           </p>
-        </motion.div>
+        </div>
 
-        <div className="grid gap-6 md:grid-cols-3 mb-8">
+        <div className="grid gap-6 md:grid-cols-3 mb-10">
           <PackageCard
+            image={packageStandard}
             title="Standard"
             price={20}
+            subtitle="Digital video"
             selected={selectedPackage === "standard"}
             onClick={() => setSelectedPackage("standard")}
-            features={[
-              "Vertical 9:16 montage",
-              "Smooth transitions",
-              "Digital download",
-              "Share anywhere"
-            ]}
             testId="card-package-standard"
           />
 
           <PackageCard
+            image={packagePro}
             title="Pro Edit"
             price={35}
+            subtitle="Captions & music"
             selected={selectedPackage === "pro"}
             onClick={() => setSelectedPackage("pro")}
-            popular
-            features={[
-              "Everything in Standard",
-              "Auto-generated captions",
-              "Background music",
-              "Professional polish"
-            ]}
             testId="card-package-pro"
           />
 
           <PackageCard
-            title="Physical Video Card"
+            image={packageVideoCard}
+            title="Video Card"
             price={100}
+            subtitle="Physical keepsake"
             selected={selectedPackage === "video_card"}
             onClick={() => setSelectedPackage("video_card")}
-            premium
-            features={[
-              "Everything in Pro Edit",
-              "Premium linen card",
-              "Built-in 1080p screen",
-              "Free shipping included"
-            ]}
+            recommended
             testId="card-package-video-card"
           />
         </div>
 
-        <div className="bg-white dark:bg-card rounded-2xl border-2 border-[#C9A36A] p-6 mb-8">
-          <div className="flex flex-col lg:flex-row gap-6">
-            <div className="flex-1">
-              <h3 className="text-xl font-semibold text-[#0B0B0B] dark:text-foreground mb-4 flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-[#C9A36A]" />
-                The Physical Video Card Experience
-              </h3>
-              <p className="text-muted-foreground mb-4">
-                Imagine their face when they open a beautiful linen card and see a video playing just for them. 
-                It's not just a gift—it's a keepsake they'll treasure forever.
-              </p>
-              <ul className="space-y-2 text-sm">
-                <li className="flex items-center gap-2 text-muted-foreground">
-                  <Check className="w-4 h-4 text-[#C9A36A]" />
-                  High-quality 1080p embedded screen
-                </li>
-                <li className="flex items-center gap-2 text-muted-foreground">
-                  <Check className="w-4 h-4 text-[#C9A36A]" />
-                  Rechargeable with included USB cable
-                </li>
-                <li className="flex items-center gap-2 text-muted-foreground">
-                  <Check className="w-4 h-4 text-[#C9A36A]" />
-                  Arrives in 5-7 business days
-                </li>
-              </ul>
-            </div>
-            <div className="lg:w-72 aspect-[4/3] rounded-xl bg-gradient-to-br from-[#C9A36A]/20 to-[#8B7355]/20 flex items-center justify-center overflow-hidden">
-              <div className="text-center p-6">
-                <div className="w-40 h-32 mx-auto bg-white dark:bg-card rounded-lg shadow-xl flex items-center justify-center mb-3 relative">
-                  <div className="absolute inset-2 bg-gradient-to-br from-[#C9A36A]/30 to-[#C9A36A]/10 rounded flex items-center justify-center">
-                    <Play className="w-8 h-8 text-[#C9A36A]" />
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground">Premium Linen Video Card</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={() => setLocation(`/project/${projectId}`)}
-            data-testid="button-cancel"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Go Back
-          </Button>
+        <div className="flex justify-center">
           <Button
             size="lg"
             onClick={handleContinue}
-            className="bg-[#C9A36A] text-white"
+            className="bg-[#C9A36A] text-white px-12"
             data-testid="button-continue-to-checkout"
           >
-            Continue to Checkout
+            Continue
             <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
         </div>
-
-        <p className="text-center text-sm text-muted-foreground mt-4">
-          Secure checkout with Apple Pay, Google Pay & card
-        </p>
       </div>
     </div>
   );
 }
 
 function PackageCard({
+  image,
   title,
   price,
+  subtitle,
   selected,
   onClick,
-  features,
-  popular,
-  premium,
+  recommended,
   testId,
 }: {
+  image: string;
   title: string;
   price: number;
+  subtitle: string;
   selected: boolean;
   onClick: () => void;
-  features: string[];
-  popular?: boolean;
-  premium?: boolean;
+  recommended?: boolean;
   testId: string;
 }) {
   return (
-    <Card 
-      className={`relative cursor-pointer transition-all h-full ${
-        selected 
-          ? 'border-2 border-[#C9A36A] shadow-lg ring-2 ring-[#C9A36A]/20' 
-          : 'border-2 border-border'
-      } ${premium ? 'bg-gradient-to-br from-[#C9A36A]/5 to-[#C9A36A]/10' : ''}`}
+    <div
       onClick={onClick}
+      className={`relative cursor-pointer rounded-2xl overflow-hidden transition-all bg-white dark:bg-card ${
+        selected
+          ? "ring-3 ring-[#C9A36A] shadow-lg"
+          : "ring-1 ring-border"
+      }`}
       data-testid={testId}
     >
-        {popular && (
-          <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#C9A36A] text-white">
-            Most Popular
-          </Badge>
-        )}
-        {premium && (
-          <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#C9A36A] to-[#8B7355] text-white">
-            <Sparkles className="w-3 h-3 mr-1" />
-            Best Value
-          </Badge>
-        )}
-        <CardContent className="pt-8 pb-6">
-          <div className="text-center mb-4">
-            <h3 className="text-lg font-semibold text-[#0B0B0B] dark:text-foreground mb-1">
-              {title}
-            </h3>
-            <div className="flex items-baseline justify-center gap-1">
-              <span className="text-3xl font-bold text-[#C9A36A]">${price}</span>
-            </div>
-          </div>
-          
-          <ul className="space-y-2">
-            {features.map((feature, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
-                <Check className="w-4 h-4 text-[#C9A36A] flex-shrink-0 mt-0.5" />
-                {feature}
-              </li>
-            ))}
-          </ul>
+      {recommended && (
+        <div className="absolute top-3 right-3 bg-[#C9A36A] text-white text-xs font-medium px-3 py-1 rounded-full z-10">
+          Recommended
+        </div>
+      )}
 
-          <div className={`mt-4 py-2 rounded-lg flex items-center justify-center ${
-            selected 
-              ? 'bg-[#C9A36A] text-white' 
-              : 'bg-muted text-muted-foreground'
-          }`}>
-            {selected ? (
-              <span className="flex items-center gap-2 font-medium text-sm">
-                <Check className="w-4 h-4" />
-                Selected
-              </span>
-            ) : (
-              <span className="text-sm">Click to select</span>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <div className="aspect-square bg-[#F7F3ED] dark:bg-muted/50 flex items-center justify-center p-6">
+        <img
+          src={image}
+          alt={title}
+          className="w-full h-full object-contain"
+        />
+      </div>
+
+      <div className="p-5 text-center">
+        <h3 className="text-lg font-semibold text-[#0B0B0B] dark:text-foreground">
+          {title}
+        </h3>
+        <p className="text-sm text-muted-foreground mb-3">{subtitle}</p>
+        <div className="flex items-center justify-center gap-2">
+          <span className="text-2xl font-bold text-[#C9A36A]">${price}</span>
+          {selected && (
+            <div className="w-6 h-6 rounded-full bg-[#C9A36A] flex items-center justify-center">
+              <Check className="w-4 h-4 text-white" />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
