@@ -2896,10 +2896,12 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         // Center video horizontally, vertically centered + 20px down
         const offsetX = cutoutX + Math.round((cutoutWidth - scaledWidth) / 2);
         const offsetY = cutoutY + Math.round((cutoutHeight - scaledHeight) / 2) + 20;
-        // Place video IN FRONT of frame, scaled to fit cutout
+        // Place video IN FRONT of frame, on a white background, scaled to fit cutout
         const cardFilterGraph = [
+          `color=c=white:s=1920x1920:d=7[bg]`,
           `[0:v]scale=${scaledWidth}:${scaledHeight}[vid]`,
-          `[1:v][vid]overlay=${offsetX}:${offsetY}[outv]`
+          `[bg][1:v]overlay=0:0[frame_on_white]`,
+          `[frame_on_white][vid]overlay=${offsetX}:${offsetY}[outv]`
         ].join(';');
         
         const ffmpegCmd = ffmpeg(proPath)
