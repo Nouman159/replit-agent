@@ -1949,18 +1949,23 @@ export async function registerRoutes(
   // Draft project creation - allows unauthenticated users to start a project
   app.post("/api/projects/draft", async (req, res) => {
     try {
+      console.log("[Draft] Creating project with data:", JSON.stringify(req.body, null, 2));
       const session = req.session as AuthenticatedSession;
       
       // If user is authenticated, use normal project creation
       if (session.userId) {
+        console.log("[Draft] User authenticated, creating owned project for:", session.userId);
         const input = api.projects.create.input.parse(req.body);
         const project = await storage.createProject(input, session.userId);
+        console.log("[Draft] Project created:", project.id);
         return res.status(201).json(project);
       }
       
       // Create draft project with null owner
+      console.log("[Draft] Creating unowned draft project");
       const input = api.projects.create.input.parse(req.body);
       const project = await storage.createDraftProject(input);
+      console.log("[Draft] Draft project created:", project.id);
       
       // Store draft project ID in session
       session.draftProjectId = project.id;
@@ -1976,10 +1981,12 @@ export async function registerRoutes(
       res.status(201).json(project);
     } catch (err) {
       if (err instanceof z.ZodError) {
+        console.error("[Draft] Validation error:", JSON.stringify(err.errors, null, 2));
         return res.status(400).json({ message: err.errors[0].message });
       }
-      console.error("Draft project error:", err);
-      res.status(500).json({ message: "Failed to create project" });
+      console.error("[Draft] Error creating project:", err);
+      const errorMessage = err instanceof Error ? err.message : "Failed to create project";
+      res.status(500).json({ message: errorMessage });
     }
   });
   
