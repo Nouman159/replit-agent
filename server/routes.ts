@@ -2827,8 +2827,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
       await new Promise<void>((resolve, reject) => {
         const proFilterGraph = [
-          `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,` +
-          `drawtext=text='Your captions will appear here':fontsize=42:fontcolor=white:x=(w-text_w)/2:y=h-180:shadowcolor=black@0.7:shadowx=2:shadowy=2[outv]`,
+          `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[outv]`,
           '[1:a]volume=0.06[music]'
         ].join(';');
         
