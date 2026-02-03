@@ -174,7 +174,7 @@ export default function Home() {
       </header>
       {/* Hero Section - Clean and focused */}
       <section className="relative pt-28 pb-10 lg:pt-32 lg:pb-16 overflow-hidden">
-        <div className="max-w-5xl mx-auto px-6 sm:px-10 lg:px-12">
+        <div className="max-w-6xl mx-auto px-8 sm:px-12 lg:px-16">
           {/* Two-column layout on desktop - tighter gap, centered */}
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-center lg:gap-8 xl:gap-12">
             {/* Text content - left side on desktop */}
