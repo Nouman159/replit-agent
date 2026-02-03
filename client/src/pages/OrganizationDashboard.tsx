@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { 
   Building2, Users, Video, Plus, Settings, 
   Calendar, ChevronRight, Loader2, UserPlus,
-  Mail, Trash2, Upload, ImageIcon, Package, CreditCard, AlertTriangle, Copy, Check
+  Mail, Trash2, Upload, ImageIcon, Package, CreditCard, AlertTriangle, Copy, Check, MapPin
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { format, startOfDay } from "date-fns";
@@ -77,6 +77,13 @@ interface Project {
   status: string;
   submissionCount: number;
   createdAt: string;
+  recipientAddressStreet: string | null;
+  recipientAddressCity: string | null;
+  recipientAddressState: string | null;
+  recipientAddressZip: string | null;
+  recipientAddressCountry: string | null;
+  addressEnteredAt: string | null;
+  creditDeductedAt: string | null;
 }
 
 interface Member {
@@ -110,6 +117,14 @@ export default function OrganizationDashboard() {
     years: ""
   });
   const [linkCopied, setLinkCopied] = useState(false);
+  const [addressProject, setAddressProject] = useState<Project | null>(null);
+  const [addressForm, setAddressForm] = useState({
+    street: "",
+    city: "",
+    state: "",
+    zip: "",
+    country: "US"
+  });
 
   const { data: org, isLoading: orgLoading } = useQuery<Organization>({
     queryKey: ["/api/organizations", slug],
@@ -218,6 +233,40 @@ export default function OrganizationDashboard() {
     }
   });
 
+  const updateAddressMutation = useMutation({
+    mutationFn: async ({ projectId, address }: { projectId: string; address: typeof addressForm }) => {
+      return apiRequest("POST", `/api/projects/${projectId}/address`, address);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", org?.id, "projects"] });
+      setAddressProject(null);
+      setAddressForm({ street: "", city: "", state: "", zip: "", country: "US" });
+      toast({ title: "Address saved successfully" });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Failed to save address", description: err.message, variant: "destructive" });
+    }
+  });
+
+  // Helper to check if project needs address
+  const projectNeedsAddress = (project: Project) => {
+    // Project needs address if:
+    // 1. Organization requires admin address
+    // 2. Project is finalized (status = finalized/completed OR has creditDeductedAt)
+    // 3. Address is incomplete (missing any required field)
+    const isFinalized = project.status === "finalized" || 
+                        project.status === "completed" || 
+                        !!project.creditDeductedAt;
+    const hasCompleteAddress = project.recipientAddressStreet && 
+                               project.recipientAddressCity && 
+                               project.recipientAddressState && 
+                               project.recipientAddressZip;
+    return isFinalized && !hasCompleteAddress && org?.requireAdminAddress;
+  };
+
+  // Projects needing attention (finalized without address)
+  const projectsNeedingAttention = projects?.filter(projectNeedsAddress) || [];
+
   // Logo upload state and ref
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
@@ -311,6 +360,7 @@ export default function OrganizationDashboard() {
   const statusColors: Record<string, string> = {
     collecting: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
     ready_to_finalize: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
+    finalized: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200",
     completed: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
   };
 
@@ -553,6 +603,58 @@ export default function OrganizationDashboard() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-8">
+        {/* Needs Attention Section - Finalized projects without shipping address */}
+        {isAdmin && projectsNeedingAttention.length > 0 && (
+          <div className="mb-8">
+            <div className="flex items-center gap-2 mb-4">
+              <AlertTriangle className="w-5 h-5 text-orange-500" />
+              <h2 className="text-xl font-semibold">Needs Attention</h2>
+              <Badge variant="outline" className="border-orange-500 text-orange-600">
+                {projectsNeedingAttention.length} project{projectsNeedingAttention.length !== 1 ? "s" : ""}
+              </Badge>
+            </div>
+            <Card className="border-orange-300 bg-orange-50 dark:bg-orange-950/20">
+              <CardContent className="p-4">
+                <p className="text-sm text-muted-foreground mb-4">
+                  These finalized projects need shipping addresses before cards can be sent.
+                </p>
+                <div className="space-y-3">
+                  {projectsNeedingAttention.map((project) => (
+                    <div 
+                      key={project.id} 
+                      className="flex items-center justify-between p-3 bg-background rounded-lg border"
+                    >
+                      <div className="flex items-center gap-3">
+                        <MapPin className="w-5 h-5 text-orange-500" />
+                        <div>
+                          <h3 className="font-medium">{project.recipientFullName}</h3>
+                          <p className="text-sm text-muted-foreground">{project.occasionType}</p>
+                        </div>
+                      </div>
+                      <Button
+                        onClick={() => {
+                          setAddressProject(project);
+                          setAddressForm({
+                            street: project.recipientAddressStreet || "",
+                            city: project.recipientAddressCity || "",
+                            state: project.recipientAddressState || "",
+                            zip: project.recipientAddressZip || "",
+                            country: project.recipientAddressCountry || "US"
+                          });
+                        }}
+                        data-testid={`button-add-address-${project.id}`}
+                      >
+                        <MapPin className="w-4 h-4 mr-2" />
+                        Add Address
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
         {/* Projects Section - At Top */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
@@ -721,6 +823,12 @@ export default function OrganizationDashboard() {
                           <Badge className={statusColors[project.status] || "bg-gray-100"}>
                             {project.status.replace(/_/g, " ")}
                           </Badge>
+                          {projectNeedsAddress(project) && (
+                            <Badge variant="outline" className="border-orange-500 text-orange-600 text-xs">
+                              <MapPin className="w-3 h-3 mr-1" />
+                              Needs Address
+                            </Badge>
+                          )}
                         </div>
                         <div className="flex items-center gap-4 text-sm text-muted-foreground">
                           <span className="flex items-center gap-1">
@@ -1005,6 +1113,103 @@ export default function OrganizationDashboard() {
                 <Trash2 className="w-4 h-4 mr-2" />
               )}
               Delete Project
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Shipping Address Dialog */}
+      <Dialog open={!!addressProject} onOpenChange={(open) => !open && setAddressProject(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-primary" />
+              Shipping Address
+            </DialogTitle>
+            <DialogDescription>
+              Enter the shipping address for {addressProject?.recipientFullName}'s keepsake card.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Street Address</Label>
+              <Input
+                value={addressForm.street}
+                onChange={(e) => setAddressForm({ ...addressForm, street: e.target.value })}
+                placeholder="123 Main St"
+                data-testid="input-address-street"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>City</Label>
+                <Input
+                  value={addressForm.city}
+                  onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
+                  placeholder="City"
+                  data-testid="input-address-city"
+                />
+              </div>
+              <div>
+                <Label>State</Label>
+                <Input
+                  value={addressForm.state}
+                  onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })}
+                  placeholder="CA"
+                  data-testid="input-address-state"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>ZIP Code</Label>
+                <Input
+                  value={addressForm.zip}
+                  onChange={(e) => setAddressForm({ ...addressForm, zip: e.target.value })}
+                  placeholder="90210"
+                  data-testid="input-address-zip"
+                />
+              </div>
+              <div>
+                <Label>Country</Label>
+                <Select 
+                  value={addressForm.country} 
+                  onValueChange={(v) => setAddressForm({ ...addressForm, country: v })}
+                >
+                  <SelectTrigger data-testid="select-address-country">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="US">United States</SelectItem>
+                    <SelectItem value="CA">Canada</SelectItem>
+                    <SelectItem value="UK">United Kingdom</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setAddressProject(null)}
+              data-testid="button-cancel-address"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => addressProject && updateAddressMutation.mutate({
+                projectId: addressProject.id,
+                address: addressForm
+              })}
+              disabled={updateAddressMutation.isPending || !addressForm.street || !addressForm.city || !addressForm.state || !addressForm.zip}
+              data-testid="button-save-address"
+            >
+              {updateAddressMutation.isPending ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Check className="w-4 h-4 mr-2" />
+              )}
+              Save Address
             </Button>
           </DialogFooter>
         </DialogContent>
