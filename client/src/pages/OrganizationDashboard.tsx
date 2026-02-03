@@ -248,12 +248,27 @@ export default function OrganizationDashboard() {
     }
   });
 
+  const markFulfilledMutation = useMutation({
+    mutationFn: async (projectId: string) => {
+      return apiRequest("POST", `/api/projects/${projectId}/fulfill`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", org?.id, "projects"] });
+      toast({ title: "Project marked as fulfilled" });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Failed to mark as fulfilled", description: err.message, variant: "destructive" });
+    }
+  });
+
   // Helper to check if project needs address
   const projectNeedsAddress = (project: Project) => {
     // Project needs address if:
     // 1. Organization requires admin address
     // 2. Project is finalized (status = finalized/completed OR has creditDeductedAt)
     // 3. Address is incomplete (missing any required field)
+    // 4. Not already fulfilled
+    if (project.fulfilledAt) return false;
     const isFinalized = project.status === "finalized" || 
                         project.status === "completed" || 
                         !!project.creditDeductedAt;
@@ -262,6 +277,19 @@ export default function OrganizationDashboard() {
                                project.recipientAddressState && 
                                project.recipientAddressZip;
     return isFinalized && !hasCompleteAddress && org?.requireAdminAddress;
+  };
+
+  // Helper to check if project is awaiting fulfillment
+  const projectAwaitingFulfillment = (project: Project) => {
+    if (project.fulfilledAt) return false;
+    const isFinalized = project.status === "finalized" || 
+                        project.status === "completed" || 
+                        !!project.creditDeductedAt;
+    const hasCompleteAddress = project.recipientAddressStreet && 
+                               project.recipientAddressCity && 
+                               project.recipientAddressState && 
+                               project.recipientAddressZip;
+    return isFinalized && hasCompleteAddress;
   };
 
   // Projects needing attention (finalized without address)
@@ -828,7 +856,12 @@ export default function OrganizationDashboard() {
                               <MapPin className="w-3 h-3 mr-1" />
                               Needs Address
                             </Badge>
-                          ) : (project.status === "finalized" || project.status === "completed" || project.creditDeductedAt) && project.recipientAddressStreet ? (
+                          ) : project.fulfilledAt ? (
+                            <Badge variant="outline" className="border-green-500 text-green-600 text-xs">
+                              <Check className="w-3 h-3 mr-1" />
+                              Fulfilled
+                            </Badge>
+                          ) : projectAwaitingFulfillment(project) ? (
                             <Badge variant="outline" className="border-purple-500 text-purple-600 text-xs">
                               Awaiting Fulfillment
                             </Badge>
@@ -848,6 +881,27 @@ export default function OrganizationDashboard() {
                         </div>
                       </Link>
                       <div className="flex items-center gap-2">
+                        {isAdmin && projectAwaitingFulfillment(project) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-green-600 border-green-500 hover:bg-green-50"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              markFulfilledMutation.mutate(project.id);
+                            }}
+                            disabled={markFulfilledMutation.isPending}
+                            data-testid={`button-fulfill-project-${project.id}`}
+                          >
+                            {markFulfilledMutation.isPending ? (
+                              <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                            ) : (
+                              <Check className="w-3 h-3 mr-1" />
+                            )}
+                            Mark Fulfilled
+                          </Button>
+                        )}
                         {isAdmin && (
                           <Button
                             size="icon"

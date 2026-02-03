@@ -111,6 +111,8 @@ export const projects = pgTable("projects", {
   addressEnteredAt: timestamp("address_entered_at"),
   addressEnteredByProfileId: uuid("address_entered_by_profile_id").references(() => profiles.id),
   creditDeductedAt: timestamp("credit_deducted_at"),
+  fulfilledAt: timestamp("fulfilled_at"),
+  fulfilledByProfileId: uuid("fulfilled_by_profile_id").references(() => profiles.id),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

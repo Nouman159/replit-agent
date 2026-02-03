@@ -2142,6 +2142,52 @@ export async function registerRoutes(
     }
   });
 
+  // Mark project as fulfilled (admin only)
+  app.post("/api/projects/:id/fulfill", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const id = req.params.id;
+      if (!isValidUUID(id)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+      
+      const project = await storage.getProject(id);
+      if (!project) return res.status(404).json({ message: "Project not found" });
+      
+      if (!project.organizationId) {
+        return res.status(400).json({ message: "This feature is only available for organization projects" });
+      }
+      
+      const org = await storage.getOrganization(project.organizationId);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      const profile = await storage.getProfileById(session.userId);
+      const isOrgAdmin = member?.role === "admin";
+      const isSystemAdmin = profile?.role === "admin";
+      
+      if (!isOrgAdmin && !isSystemAdmin) {
+        return res.status(403).json({ message: "Admin access required to mark as fulfilled" });
+      }
+      
+      const updatedProject = await storage.updateProject(id, {
+        fulfilledAt: new Date(),
+        fulfilledByProfileId: session.userId,
+      });
+      
+      res.json(updatedProject);
+    } catch (err) {
+      console.error("Mark fulfilled error:", err);
+      res.status(500).json({ message: "Failed to mark as fulfilled" });
+    }
+  });
+
   // AI-generated invite summary
   app.post("/api/projects/:id/invite-summary", async (req, res) => {
     try {
