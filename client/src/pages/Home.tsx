@@ -174,90 +174,95 @@ export default function Home() {
       </header>
       {/* Hero Section - Clean and focused */}
       <section className="relative pt-28 pb-6 lg:pt-36 lg:pb-10 overflow-hidden">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6">
-          <motion.div
-            className="text-center"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            {/* Main headline - simple and emotional */}
-            <h1 className="text-[36px] sm:text-5xl lg:text-6xl font-bold tracking-tight mb-5 text-[#0B0B0B] dark:text-[#F7F3ED] leading-[1.1]">
-              The Group Video Gift<br />
-              <span className="text-[#C9A36A]">They'll Never Forget</span>
-            </h1>
-            
-            {/* One simple explanation */}
-            <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 max-w-md mx-auto">
-              Friends & family record messages. We turn them into one beautiful video.
-            </p>
-            
-            {/* CTA */}
-            <Link href="/create">
-              <Button 
-                size="lg" 
-                className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] h-14 px-10 text-base font-semibold rounded-full"
-                data-testid="button-get-started-hero"
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          {/* Two-column layout on desktop */}
+          <div className="lg:grid lg:grid-cols-2 lg:gap-12 lg:items-center">
+            {/* Text content - left side on desktop */}
+            <motion.div
+              className="text-center lg:text-left"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+            >
+              {/* Main headline - simple and emotional */}
+              <h1 className="text-[36px] sm:text-5xl lg:text-6xl font-bold tracking-tight mb-5 text-[#0B0B0B] dark:text-[#F7F3ED] leading-[1.1]">
+                The Group Video Gift<br />
+                <span className="text-[#C9A36A]">They'll Never Forget</span>
+              </h1>
+              
+              {/* One simple explanation */}
+              <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 max-w-md mx-auto lg:mx-0">
+                Friends & family record messages. We turn them into one beautiful video.
+              </p>
+              
+              {/* CTA */}
+              <Link href="/create">
+                <Button 
+                  size="lg" 
+                  className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] h-14 px-10 text-base font-semibold rounded-full"
+                  data-testid="button-get-started-hero"
+                >
+                  Create Your Gift
+                  <ArrowRight className="ml-2 w-5 h-5" />
+                </Button>
+              </Link>
+              <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mt-3">Free to start. No app needed.</p>
+              
+              {/* Social proof - moved here for desktop layout */}
+              <motion.div 
+                className="mt-8 flex items-center justify-center lg:justify-start gap-2"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.5 }}
               >
-                Create Your Gift
-                <ArrowRight className="ml-2 w-5 h-5" />
-              </Button>
-            </Link>
-            <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mt-3">Free to start. No app needed.</p>
-          </motion.div>
-          
-          {/* Phone visual - single clean focal point */}
-          <motion.div
-            className="mt-12 flex justify-center"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          >
-            <div className="relative">
-              {/* Phone frame */}
-              <div className="relative bg-[#1a1a1a] rounded-[2.5rem] p-2 shadow-2xl w-[240px] sm:w-[280px]">
-                <div className="bg-[#0B0B0B] rounded-[2rem] overflow-hidden aspect-[9/16] relative">
-                  {/* Emotional reaction image */}
-                  <img 
-                    src={emotionalReactionImg} 
-                    alt="Mom crying happy tears watching video gift" 
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                  {/* Play button overlay */}
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                      <Play className="w-6 h-6 text-white ml-0.5" />
+                <div className="flex gap-0.5">
+                  {[1,2,3,4,5].map(i => (
+                    <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
+                  ))}
+                </div>
+                <span className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">
+                  Loved by thousands of families
+                </span>
+              </motion.div>
+            </motion.div>
+            
+            {/* Phone visual - right side on desktop */}
+            <motion.div
+              className="mt-12 lg:mt-0 flex justify-center lg:justify-end"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+            >
+              <div className="relative">
+                {/* Phone frame */}
+                <div className="relative bg-[#1a1a1a] rounded-[2.5rem] p-2 shadow-2xl w-[240px] sm:w-[280px] lg:w-[300px]">
+                  <div className="bg-[#0B0B0B] rounded-[2rem] overflow-hidden aspect-[9/16] relative">
+                    {/* Emotional reaction image */}
+                    <img 
+                      src={emotionalReactionImg} 
+                      alt="Mom crying happy tears watching video gift" 
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                    {/* Play button overlay */}
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                        <Play className="w-6 h-6 text-white ml-0.5" />
+                      </div>
+                    </div>
+                    {/* Bottom gradient with text */}
+                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-12">
+                      <p className="text-white font-semibold text-sm">Happy 60th Mom!</p>
+                      <p className="text-white/70 text-xs mt-0.5">24 video messages from family</p>
                     </div>
                   </div>
-                  {/* Bottom gradient with text */}
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-12">
-                    <p className="text-white font-semibold text-sm">Happy 60th Mom!</p>
-                    <p className="text-white/70 text-xs mt-0.5">24 video messages from family</p>
-                  </div>
+                  {/* Notch */}
+                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-20 h-5 bg-[#1a1a1a] rounded-b-xl" />
                 </div>
-                {/* Notch */}
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-20 h-5 bg-[#1a1a1a] rounded-b-xl" />
               </div>
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
           
-          {/* Simple social proof */}
-          <motion.div 
-            className="mt-10 flex items-center justify-center gap-2"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-          >
-            <div className="flex gap-0.5">
-              {[1,2,3,4,5].map(i => (
-                <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
-              ))}
-            </div>
-            <span className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">
-              Loved by thousands of families
-            </span>
-          </motion.div>
-        </div>
+          </div>
       </section>
       
       {/* Customer Reactions - Moved higher for emotional impact */}
