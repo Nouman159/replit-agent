@@ -430,16 +430,19 @@ export default function ProjectDashboard() {
       const response = await apiRequest("POST", `/api/projects/${id}/finalize-org-project`, {});
       const result = await response.json() as { addressRequired?: boolean };
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations"] });
       setFinalizeOrgDialogOpen(false);
       
-      if (result.addressRequired) {
-        toast({ 
-          title: "Project finalized",
-          description: "An admin has been notified to enter the shipping address."
-        });
-      } else {
-        toast({ title: "Project finalized successfully" });
-      }
+      // Redirect to success page where they can see/download the video
+      toast({ 
+        title: "Video finalized!",
+        description: "Your video compilation is being prepared. Redirecting..."
+      });
+      
+      // Navigate to the checkout success page which shows the video
+      setTimeout(() => {
+        setLocation(`/checkout/success?project_id=${id}`);
+      }, 1000);
     } catch (err: any) {
       toast({ title: "Failed to finalize", description: err.message, variant: "destructive" });
     } finally {
@@ -1824,110 +1827,64 @@ export default function ProjectDashboard() {
             {submissionCount > 0 && (
               <Card className={`border-2 shadow-lg transition-all ${readyToFinalize ? 'border-[#C9A36A] bg-[#C9A36A]/5' : 'border-[#C9A36A] bg-gradient-to-br from-[#C9A36A]/10 to-[#C9A36A]/5'}`}>
                 <CardContent className="pt-6 space-y-4">
-                  {/* Organization Credits UI */}
-                  {project?.organizationId && orgQuota && (orgQuota.remainingVideos > 0 || orgQuota.remainingKeepsakes > 0) ? (
+                  {/* Organization Credits UI - Simple finalize flow */}
+                  {project?.organizationId && organization?.cardCreditsEnabled && remainingCardCredits > 0 ? (
                     <>
-                      <div className="flex items-center gap-3 mb-2 p-3 bg-[#C9A36A]/10 rounded-lg">
-                        <Package className="w-6 h-6 text-[#C9A36A]" />
-                        <div>
-                          <span className="font-semibold text-lg text-[#0B0B0B] dark:text-foreground">Finalize with Organization Credits</span>
-                          <p className="text-sm text-muted-foreground">Use your organization's prepaid credits</p>
-                        </div>
-                      </div>
-
-                      {/* Credit Balance Display */}
-                      <div className="flex gap-4 p-3 bg-muted/50 rounded-lg">
-                        <div className="flex-1 text-center">
-                          <p className="text-2xl font-bold text-[#C9A36A]">{orgQuota.remainingVideos}</p>
-                          <p className="text-xs text-muted-foreground">Video Credits</p>
-                        </div>
-                        <div className="flex-1 text-center border-l">
-                          <p className="text-2xl font-bold text-[#C9A36A]">{orgQuota.remainingKeepsakes}</p>
-                          <p className="text-xs text-muted-foreground">Keepsake Credits</p>
-                        </div>
-                      </div>
-
-                      <div className="space-y-3">
-                        <PackageOption 
-                          selected={selectedPackage === "standard"}
-                          onClick={() => setSelectedPackage("standard")}
-                          title="Standard"
-                          price="1 video credit"
-                          description="Vertical montage compilation"
-                          testId="button-select-standard-credits"
-                        />
-                        <PackageOption 
-                          selected={selectedPackage === "pro"}
-                          onClick={() => setSelectedPackage("pro")}
-                          title="Pro Edit"
-                          price="1 video credit"
-                          description="Captions, music & transitions"
-                          popular
-                          testId="button-select-pro-credits"
-                        />
-                        {orgQuota.remainingKeepsakes > 0 && (
-                          <PackageOption 
-                            selected={selectedPackage === "card"}
-                            onClick={() => setSelectedPackage("card")}
-                            title="Physical Video Card"
-                            price="1 video + 1 keepsake credit"
-                            description="Premium linen card with 1080p screen"
-                            testId="button-select-card-credits"
-                          />
-                        )}
-                      </div>
-
-                      <div className="pt-2 space-y-2 text-sm text-muted-foreground">
-                        {selectedPackage === "card" && (
-                          <>
-                            <p className="flex items-center gap-2">
-                              <Check className="w-4 h-4 text-[#C9A36A]" />
-                              Includes Pro Edit (captions & music)
-                            </p>
-                            <p className="flex items-center gap-2">
-                              <Check className="w-4 h-4 text-[#C9A36A]" />
-                              1080p embedded screen
-                            </p>
-                            <p className="flex items-center gap-2">
-                              <Check className="w-4 h-4 text-[#C9A36A]" />
-                              Free shipping included
-                            </p>
-                          </>
-                        )}
-                        {selectedPackage === "pro" && (
-                          <p className="flex items-center gap-2">
-                            <Check className="w-4 h-4 text-[#C9A36A]" />
-                            Professional captions & background music
-                          </p>
-                        )}
-                        {selectedPackage === "standard" && (
-                          <p className="flex items-center gap-2">
-                            <Check className="w-4 h-4 text-[#C9A36A]" />
-                            Digital download ready to share
-                          </p>
-                        )}
-                      </div>
-
-                      <Button 
-                        className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-10 text-sm"
-                        onClick={() => {
-                          const packageTier = selectedPackage === "card" ? "video_card" : selectedPackage;
-                          finalizeWithCredits.mutate(packageTier);
-                        }}
-                        disabled={finalizeWithCredits.isPending || (selectedPackage === "card" && (orgQuota.remainingVideos < 1 || orgQuota.remainingKeepsakes < 1)) || (selectedPackage !== "card" && orgQuota.remainingVideos < 1)}
-                        data-testid="button-finalize-with-credits"
+                      <div 
+                        className="flex items-center gap-3 mb-2 p-3 bg-[#C9A36A]/10 rounded-lg cursor-pointer hover:bg-[#C9A36A]/20 transition-colors"
+                        onClick={() => setReadyToFinalize(!readyToFinalize)}
                       >
-                        {finalizeWithCredits.isPending ? (
-                          <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Check className="mr-2 h-3.5 w-3.5" />
-                        )}
-                        Use Credits to Finalize
-                        <ArrowRight className="ml-2 h-3.5 w-3.5" />
-                      </Button>
-                      <p className="text-center text-xs text-muted-foreground">
-                        No payment required - using organization credits
-                      </p>
+                        <Checkbox 
+                          id="ready-to-finalize-org"
+                          checked={readyToFinalize}
+                          onCheckedChange={(checked) => setReadyToFinalize(checked === true)}
+                          className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A] h-5 w-5"
+                          data-testid="checkbox-ready-to-finalize-org"
+                        />
+                        <label 
+                          htmlFor="ready-to-finalize-org" 
+                          className="flex items-center gap-2 cursor-pointer flex-1"
+                        >
+                          <Package className="w-6 h-6 text-[#C9A36A]" />
+                          <div>
+                            <span className="font-semibold text-lg text-[#0B0B0B] dark:text-foreground">Ready to finalize your video?</span>
+                            <p className="text-sm text-muted-foreground">{remainingCardCredits} credits remaining</p>
+                          </div>
+                        </label>
+                      </div>
+
+                      {readyToFinalize && (
+                        <>
+                          <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
+                            <p className="flex items-center gap-2">
+                              <Check className="w-4 h-4 text-[#C9A36A]" />
+                              Digital download ready to share
+                            </p>
+                            <p className="flex items-center gap-2 mt-1">
+                              <Check className="w-4 h-4 text-[#C9A36A]" />
+                              1 credit will be used
+                            </p>
+                          </div>
+
+                          <Button 
+                            className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-10 text-sm"
+                            onClick={() => setFinalizeOrgDialogOpen(true)}
+                            disabled={finalizingOrg}
+                            data-testid="button-finalize-with-credits"
+                          >
+                            {finalizingOrg ? (
+                              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Check className="mr-2 h-3.5 w-3.5" />
+                            )}
+                            Finalize Video
+                            <ArrowRight className="ml-2 h-3.5 w-3.5" />
+                          </Button>
+                          <p className="text-center text-xs text-muted-foreground">
+                            No payment required - using organization credits
+                          </p>
+                        </>
+                      )}
                     </>
                   ) : (
                     <>
@@ -2292,7 +2249,7 @@ export default function ProjectDashboard() {
           <DialogHeader>
             <DialogTitle>Finalize Video Gift</DialogTitle>
             <DialogDescription>
-              Are you sure you want to finalize this video gift project?
+              Are you sure you want to finalize this video gift?
             </DialogDescription>
           </DialogHeader>
           <div className="py-4 space-y-4">
@@ -2301,12 +2258,9 @@ export default function ProjectDashboard() {
                 <strong>Important:</strong> Once finalized, no more video submissions can be added to this project. This action cannot be undone.
               </p>
             </div>
-            {organization?.cardCreditsEnabled && (
-              <div className="text-sm text-muted-foreground">
-                <p>Card credits remaining: <strong>{remainingCardCredits}</strong></p>
-                <p className="mt-1">One credit will be used when the order is fulfilled.</p>
-              </div>
-            )}
+            <div className="text-sm text-muted-foreground">
+              <p>1 credit will be used from your organization account.</p>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setFinalizeOrgDialogOpen(false)}>

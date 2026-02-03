@@ -3506,15 +3506,23 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
   
-  // Get organization by slug
-  app.get("/api/organizations/:slug", async (req, res) => {
+  // Get organization by slug or ID
+  app.get("/api/organizations/:slugOrId", async (req, res) => {
     try {
       const session = req.session as AuthenticatedSession;
       if (!session.userId) {
         return res.status(401).json({ message: "Authentication required" });
       }
       
-      const org = await storage.getOrganizationBySlug(req.params.slug);
+      // Try to find by slug first, then by ID
+      let org = await storage.getOrganizationBySlug(req.params.slugOrId);
+      if (!org) {
+        // Check if it's a UUID format and try to find by ID
+        const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.slugOrId);
+        if (isUUID) {
+          org = await storage.getOrganization(req.params.slugOrId);
+        }
+      }
       if (!org) {
         return res.status(404).json({ message: "Organization not found" });
       }
@@ -3831,10 +3839,27 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         });
       }
       
-      // Update project status to finalized
+      // Deduct 1 card credit
+      await db.update(organizations)
+        .set({ 
+          cardCreditsUsed: sql`${organizations.cardCreditsUsed} + 1`
+        })
+        .where(eq(organizations.id, org.id));
+      
+      // Update project status to finalized and mark as paid
       await db.update(projects)
-        .set({ status: "finalized" })
+        .set({ 
+          status: "finalized",
+          paymentStatus: "paid",
+          packageTier: "standard",
+          paidAt: new Date()
+        })
         .where(eq(projects.id, project.id));
+      
+      // Trigger video compilation
+      const compilationType = project.useValentineTemplate ? "valentine" : "preview";
+      const jobId = compilationQueue.addJob(project.id, compilationType);
+      console.log(`[Card Credits] Started ${compilationType} compilation job ${jobId} for project ${project.id}`);
       
       // Check if address is needed and not present
       const hasAddress = !!(project.recipientAddressStreet && project.recipientAddressCity && 
