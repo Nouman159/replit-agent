@@ -1596,7 +1596,7 @@ export default function ProjectDashboard() {
             </div>
 
             {/* Video & Photo Collector - After invite, before why message */}
-            <div className="order-[4.5] lg:order-none">
+            <div className="order-5 lg:order-none">
               <MediaCollector 
                 projectId={project.id}
                 projectToken={project.token}
@@ -1610,7 +1610,7 @@ export default function ProjectDashboard() {
             </div>
 
             {/* Why Section - Message to contributors - Inline editable */}
-            <div className={`w-full p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 border-border transition-colors order-5 lg:order-none`}>
+            <div className={`w-full p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 border-border transition-colors order-6 lg:order-none`}>
               <div className="flex items-center gap-2 mb-2">
                 <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Why we're making this video</span>
               </div>
@@ -1638,7 +1638,7 @@ export default function ProjectDashboard() {
                 setSelectedPrompts(currentPrompts);
                 setEditPromptsOpen(true);
               }}
-              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border border-border transition-colors cursor-pointer hover:shadow-md order-6 lg:order-none`}
+              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border border-border transition-colors cursor-pointer hover:shadow-md order-7 lg:order-none`}
               data-testid="button-edit-prompts"
             >
               <div className="flex items-center justify-between">
