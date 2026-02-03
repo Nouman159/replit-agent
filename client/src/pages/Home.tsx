@@ -207,28 +207,11 @@ export default function Home() {
                 </Button>
               </Link>
               <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mt-3">Free to start. No app needed.</p>
-              
-              {/* Social proof - moved here for desktop layout */}
-              <motion.div 
-                className="mt-8 flex items-center justify-center lg:justify-start gap-2"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
-              >
-                <div className="flex gap-0.5">
-                  {[1,2,3,4,5].map(i => (
-                    <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
-                  ))}
-                </div>
-                <span className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">
-                  Loved by thousands of families
-                </span>
-              </motion.div>
             </motion.div>
             
             {/* Phone visual - right side on desktop */}
             <motion.div
-              className="mt-12 lg:mt-0 flex justify-center lg:justify-end"
+              className="mt-12 lg:mt-0 flex flex-col items-center lg:items-end"
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
@@ -259,6 +242,23 @@ export default function Home() {
                   <div className="absolute top-0 left-1/2 -translate-x-1/2 w-20 h-5 bg-[#1a1a1a] rounded-b-xl" />
                 </div>
               </div>
+              
+              {/* Social proof - below the phone on desktop */}
+              <motion.div 
+                className="mt-6 flex items-center justify-center gap-2"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.5 }}
+              >
+                <div className="flex gap-0.5">
+                  {[1,2,3,4,5].map(i => (
+                    <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
+                  ))}
+                </div>
+                <span className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">
+                  Loved by thousands of families
+                </span>
+              </motion.div>
             </motion.div>
           </div>
           
