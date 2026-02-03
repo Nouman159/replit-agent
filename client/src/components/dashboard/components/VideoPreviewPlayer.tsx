@@ -223,11 +223,11 @@ export function VideoPreviewPlayer({
             {/* Edit Cover Photo Button */}
             <button
               onClick={onUploadImage}
-              className="absolute top-3 right-3 z-20 p-2 bg-black/50 hover:bg-black/70 rounded-full transition-colors group"
-              title="Change cover photo"
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 bg-black/50 hover:bg-black/70 rounded-full transition-colors flex items-center gap-1.5"
               data-testid="button-edit-cover-photo"
             >
-              <Camera className="w-4 h-4 text-white group-hover:scale-110 transition-transform" />
+              <Camera className="w-3.5 h-3.5 text-white" />
+              <span className="text-xs text-white font-medium">Change Cover Photo</span>
             </button>
             
             <div className={`absolute inset-0 flex flex-col items-center justify-center`}>
