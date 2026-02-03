@@ -1181,23 +1181,9 @@ export default function ProjectDashboard() {
                     )}
                   </div>
                   
-                  {/* Action buttons for org projects */}
-                  <div className="flex flex-wrap gap-2">
-                    {/* Finalize button - show for project owners/admins when collecting or ready_to_finalize */}
-                    {canFinalizeOrgProject && (project.status === "collecting" || project.status === "ready_to_finalize") && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setFinalizeOrgDialogOpen(true)}
-                        data-testid="button-finalize-org-project"
-                      >
-                        <Lock className="w-4 h-4 mr-1" />
-                        Finalize Project
-                      </Button>
-                    )}
-                    
-                    {/* Address entry button - show for org admins when address required */}
-                    {canManageAddress && organization?.requireAdminAddress && project.status === "finalized" && (
+                  {/* Address entry button - show for org admins when project is finalized and address required */}
+                  {canManageAddress && organization?.requireAdminAddress && project.status === "finalized" && (
+                    <div className="flex flex-wrap gap-2">
                       <Button
                         variant={hasRecipientAddress ? "outline" : "default"}
                         size="sm"
@@ -1207,8 +1193,8 @@ export default function ProjectDashboard() {
                         <MapPin className="w-4 h-4 mr-1" />
                         {hasRecipientAddress ? "Edit Shipping Address" : "Enter Shipping Address"}
                       </Button>
-                    )}
-                  </div>
+                    </div>
+                  )}
                   
                   {/* Show address details if entered */}
                   {hasRecipientAddress && canManageAddress && (
@@ -2033,17 +2019,38 @@ export default function ProjectDashboard() {
                           <Button 
                             className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-10 text-sm"
                             onClick={() => requireAuth(() => {
-                              const packageTier = selectedPackage === "card" ? "video_card" : selectedPackage;
-                              setLocation(`/checkout/${id}/${packageTier}`);
+                              // For org projects with requireAdminAddress, finalize and notify admin
+                              if (project?.organizationId && organization?.requireAdminAddress && canFinalizeOrgProject) {
+                                setFinalizeOrgDialogOpen(true);
+                              } else if (project?.organizationId && organization?.requireAdminAddress && !canFinalizeOrgProject) {
+                                // User doesn't have permission
+                                toast({ 
+                                  title: "Permission denied", 
+                                  description: "Only project owners or organization admins can finalize this project",
+                                  variant: "destructive"
+                                });
+                              } else {
+                                const packageTier = selectedPackage === "card" ? "video_card" : selectedPackage;
+                                setLocation(`/checkout/${id}/${packageTier}`);
+                              }
                             })}
+                            disabled={finalizingOrg}
                             data-testid="button-finalize-order"
                           >
-                            <CreditCard className="mr-2 h-3.5 w-3.5" />
-                            Finalize & Pay
+                            {finalizingOrg ? (
+                              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                            ) : project?.organizationId && organization?.requireAdminAddress ? (
+                              <Lock className="mr-2 h-3.5 w-3.5" />
+                            ) : (
+                              <CreditCard className="mr-2 h-3.5 w-3.5" />
+                            )}
+                            {project?.organizationId && organization?.requireAdminAddress ? "Finalize Project" : "Finalize & Pay"}
                             <ArrowRight className="ml-2 h-3.5 w-3.5" />
                           </Button>
                           <p className="text-center text-xs text-muted-foreground">
-                            Secure checkout with Apple Pay, Google Pay & card
+                            {project?.organizationId && organization?.requireAdminAddress 
+                              ? "An admin will be notified to enter shipping details"
+                              : "Secure checkout with Apple Pay, Google Pay & card"}
                           </p>
                         </>
                       )}
