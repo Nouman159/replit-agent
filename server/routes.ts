@@ -2889,16 +2889,18 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         const cutoutHeight = 1520;
         const cutoutX = 460;
         const cutoutY = 80;
-        // Video is 9:16 (1080x1920). Scale to 73% of cutout height, then center
-        // Fitting to height 1520 * 0.73 = 1110: width = 1110 * (1080/1920) = 624
-        const scaledHeight = Math.round(cutoutHeight * 0.73);
+        // Video is 9:16 (1080x1920). Scale to 75% of cutout height, then center
+        // Fitting to height 1520 * 0.75 = 1140: width = 1140 * (1080/1920) = 641
+        const scaledHeight = Math.round(cutoutHeight * 0.75);
         const scaledWidth = Math.round(scaledHeight * (1080 / 1920));
+        const cornerRadius = 10;
         // Center video both horizontally and vertically within cutout
         const offsetX = cutoutX + Math.round((cutoutWidth - scaledWidth) / 2);
         const offsetY = cutoutY + Math.round((cutoutHeight - scaledHeight) / 2);
-        // Place video IN FRONT of frame, scaled to fit cutout
+        // Place video IN FRONT of frame, scaled to fit cutout with rounded corners
+        // Use geq filter to create rounded corners with alpha channel
         const cardFilterGraph = [
-          `[0:v]scale=${scaledWidth}:${scaledHeight}[vid]`,
+          `[0:v]scale=${scaledWidth}:${scaledHeight},format=yuva420p,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255)'[vid]`,
           `[1:v][vid]overlay=${offsetX}:${offsetY}[outv]`
         ].join(';');
         
