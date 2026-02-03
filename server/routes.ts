@@ -27,7 +27,7 @@ import fs from "fs";
 import ffmpeg from "fluent-ffmpeg";
 import ffmpegStatic from "ffmpeg-static";
 import { sql, eq, and, gte, lte, count } from "drizzle-orm";
-import { projects, pageViews } from "@shared/schema";
+import { projects, pageViews, organizations } from "@shared/schema";
 
 // Initialize object storage service
 const objectStorageService = new ObjectStorageService();
@@ -3830,7 +3830,17 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(400).json({ message: "Card credits not enabled for this organization" });
       }
       
-      // Check if credits are available
+      // IDEMPOTENCY: Check if project was already finalized with credit deducted
+      if (project.status === "finalized" && project.creditDeductedAt) {
+        console.log(`[Card Credits] Project ${project.id} already finalized with credit deducted at ${project.creditDeductedAt}`);
+        return res.json({ 
+          success: true, 
+          message: "Project already finalized",
+          alreadyFinalized: true
+        });
+      }
+      
+      // Check if credits are available (preliminary check - transaction will enforce this)
       const remainingCredits = (org.cardCreditsTotal || 0) - (org.cardCreditsUsed || 0);
       if (remainingCredits < 1) {
         return res.status(400).json({ 
@@ -3839,27 +3849,83 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         });
       }
       
-      // Deduct 1 card credit
-      await db.update(organizations)
-        .set({ 
-          cardCreditsUsed: sql`${organizations.cardCreditsUsed} + 1`
-        })
-        .where(eq(organizations.id, org.id));
+      // Use database transaction to ensure credit deduction and project update are atomic
+      // If project update fails (already finalized), the credit deduction is rolled back
+      let transactionSuccess = false;
+      try {
+        await db.transaction(async (tx) => {
+          // ATOMIC: Deduct 1 card credit only if cardCreditsUsed < cardCreditsTotal
+          const creditResult = await tx.update(organizations)
+            .set({ 
+              cardCreditsUsed: sql`${organizations.cardCreditsUsed} + 1`
+            })
+            .where(
+              and(
+                eq(organizations.id, org.id),
+                sql`${organizations.cardCreditsUsed} < ${organizations.cardCreditsTotal}`
+              )
+            );
+          
+          // Check if credit was actually deducted
+          const creditRowsAffected = (creditResult as any).rowCount ?? 0;
+          if (creditRowsAffected === 0) {
+            throw new Error("NO_CREDITS_REMAINING");
+          }
+          
+          // Update project status to finalized - only if not already finalized
+          const projectResult = await tx.update(projects)
+            .set({ 
+              status: "finalized",
+              paymentStatus: "paid",
+              packageTier: "standard",
+              paidAt: new Date(),
+              creditDeductedAt: new Date()
+            })
+            .where(
+              and(
+                eq(projects.id, project.id),
+                sql`${projects.creditDeductedAt} IS NULL`
+              )
+            );
+          
+          // Check if project was actually updated
+          const projectRowsAffected = (projectResult as any).rowCount ?? 0;
+          if (projectRowsAffected === 0) {
+            throw new Error("PROJECT_ALREADY_FINALIZED");
+          }
+          
+          console.log(`[Card Credits] Transaction: Deducted 1 credit from org ${org.id} and finalized project ${project.id}`);
+          transactionSuccess = true;
+        });
+      } catch (txErr: any) {
+        if (txErr.message === "NO_CREDITS_REMAINING") {
+          console.log(`[Card Credits] Failed to deduct credit - no credits available`);
+          return res.status(400).json({ 
+            message: "No card credits remaining",
+            remainingCredits: 0
+          });
+        }
+        if (txErr.message === "PROJECT_ALREADY_FINALIZED") {
+          console.log(`[Card Credits] Project ${project.id} was already finalized by another request - credit rolled back`);
+          return res.json({ 
+            success: true, 
+            message: "Project already finalized",
+            alreadyFinalized: true
+          });
+        }
+        throw txErr;
+      }
       
-      // Update project status to finalized and mark as paid
-      await db.update(projects)
-        .set({ 
-          status: "finalized",
-          paymentStatus: "paid",
-          packageTier: "standard",
-          paidAt: new Date()
-        })
-        .where(eq(projects.id, project.id));
-      
-      // Trigger video compilation
-      const compilationType = project.useValentineTemplate ? "valentine" : "preview";
-      const jobId = compilationQueue.addJob(project.id, compilationType);
-      console.log(`[Card Credits] Started ${compilationType} compilation job ${jobId} for project ${project.id}`);
+      // Trigger video compilation (only if not already compiling/compiled)
+      // This happens outside the transaction since it's an external side effect
+      let jobId = null;
+      if (!project.compiledVideoUrl && transactionSuccess) {
+        const compilationType = project.useValentineTemplate ? "valentine" : "preview";
+        jobId = compilationQueue.addJob(project.id, compilationType);
+        console.log(`[Card Credits] Started ${compilationType} compilation job ${jobId} for project ${project.id}`);
+      } else if (project.compiledVideoUrl) {
+        console.log(`[Card Credits] Project ${project.id} already has compiled video, skipping compilation`);
+      }
       
       // Check if address is needed and not present
       const hasAddress = !!(project.recipientAddressStreet && project.recipientAddressCity && 
@@ -3901,7 +3967,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         success: true, 
         message: "Project finalized successfully",
         addressRequired: org.requireAdminAddress && !hasAddress,
-        hasAddress
+        hasAddress,
+        jobId
       });
     } catch (err) {
       console.error("Finalize org project error:", err);
