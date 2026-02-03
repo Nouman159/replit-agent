@@ -1831,54 +1831,8 @@ export default function ProjectDashboard() {
               />
             </div>
 
-            {/* Send Invites Section - Mobile only (under video preview) */}
-            <div className="order-4 lg:hidden">
-              <div className="p-5 rounded-2xl bg-[#C9A36A]/15 border-2 border-[#C9A36A] shadow-lg">
-                <div className="flex flex-col gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-[#C9A36A]/20 flex items-center justify-center flex-shrink-0">
-                      <UserPlus className="w-6 h-6 text-[#8B7355]" />
-                    </div>
-                    <div>
-                      <p className="text-lg font-bold text-foreground">
-                        Invite Your Contributors
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Share this link to collect videos
-                      </p>
-                    </div>
-                  </div>
-                  <Button 
-                    size="lg"
-                    onClick={handleOpenInvite}
-                    className="w-full"
-                    data-testid="button-copy-link"
-                  >
-                    <UserPlus className="w-5 h-5 mr-2" />
-                    Share Link
-                  </Button>
-                </div>
-                <div className="mt-4 flex items-center gap-2">
-                  <div className="flex-1 px-3 py-2.5 bg-muted/50 rounded-xl overflow-hidden border border-border">
-                    <code className="text-xs text-muted-foreground font-mono truncate block">
-                      {shareLink.replace(window.location.origin, "").slice(0, 30)}...
-                    </code>
-                  </div>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={copyLinkOnly}
-                    data-testid="button-share-link"
-                  >
-                    <Copy className="w-4 h-4 mr-1" />
-                    Copy
-                  </Button>
-                </div>
-              </div>
-            </div>
-
             {/* Package Selection - Right below preview */}
-            <div className="order-5 lg:order-none">
+            <div className="order-4 lg:order-none">
             {submissionCount > 0 && (
               <Card className={`border-2 shadow-lg transition-all ${readyToFinalize ? 'border-[#C9A36A] bg-[#C9A36A]/5' : 'border-[#C9A36A] bg-gradient-to-br from-[#C9A36A]/10 to-[#C9A36A]/5'}`}>
                 <CardContent className="pt-6 space-y-4">
@@ -2071,6 +2025,52 @@ export default function ProjectDashboard() {
                 </CardContent>
               </Card>
             )}
+            </div>
+
+            {/* Send Invites Section - Mobile only (under video preview) */}
+            <div className="order-5 lg:hidden">
+              <div className="p-5 rounded-2xl bg-[#C9A36A]/15 border-2 border-[#C9A36A] shadow-lg">
+                <div className="flex flex-col gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-full bg-[#C9A36A]/20 flex items-center justify-center flex-shrink-0">
+                      <UserPlus className="w-6 h-6 text-[#8B7355]" />
+                    </div>
+                    <div>
+                      <p className="text-lg font-bold text-foreground">
+                        Invite Your Contributors
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Share this link to collect videos
+                      </p>
+                    </div>
+                  </div>
+                  <Button 
+                    size="lg"
+                    onClick={handleOpenInvite}
+                    className="w-full"
+                    data-testid="button-copy-link"
+                  >
+                    <UserPlus className="w-5 h-5 mr-2" />
+                    Share Link
+                  </Button>
+                </div>
+                <div className="mt-4 flex items-center gap-2">
+                  <div className="flex-1 px-3 py-2.5 bg-muted/50 rounded-xl overflow-hidden border border-border">
+                    <code className="text-xs text-muted-foreground font-mono truncate block">
+                      {shareLink.replace(window.location.origin, "").slice(0, 30)}...
+                    </code>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={copyLinkOnly}
+                    data-testid="button-share-link"
+                  >
+                    <Copy className="w-4 h-4 mr-1" />
+                    Copy
+                  </Button>
+                </div>
+              </div>
             </div>
 
             </motion.div>
