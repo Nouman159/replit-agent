@@ -4,10 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Check, ArrowRight, Loader2 } from "lucide-react";
 
-import packageStandardVideo from "@/assets/videos/package-standard-preview.mp4";
-import packageProVideo from "@/assets/videos/package-pro-preview.mp4";
-import packageVideoCardVideo from "@/assets/videos/package-videocard-preview.mp4";
-
 type PackageTier = "standard" | "pro" | "video_card";
 
 interface Organization {
@@ -23,6 +19,12 @@ interface Project {
   organizationId?: number | null;
 }
 
+interface PackagePreviews {
+  standard: string;
+  pro: string;
+  video_card: string;
+}
+
 export default function PackageSelection() {
   const { projectId } = useParams<{ projectId: string }>();
   const [, setLocation] = useLocation();
@@ -35,6 +37,11 @@ export default function PackageSelection() {
   const { data: organization } = useQuery<Organization>({
     queryKey: ["/api/organizations", project?.organizationId],
     enabled: !!project?.organizationId,
+  });
+
+  const { data: previews, isLoading: previewsLoading } = useQuery<PackagePreviews>({
+    queryKey: ["/api/projects", projectId, "package-previews"],
+    enabled: !!project && (project.submissions?.length ?? 0) > 0,
   });
 
   useEffect(() => {
@@ -63,6 +70,8 @@ export default function PackageSelection() {
     setLocation(`/checkout/${projectId}/${selectedPackage}`);
   };
 
+  const submissionCount = project.submissions?.length ?? 0;
+
   return (
     <div className="min-h-screen bg-[#F7F3ED] dark:bg-background py-8 px-4">
       <div className="max-w-5xl mx-auto">
@@ -75,38 +84,45 @@ export default function PackageSelection() {
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3 mb-10">
-          <PackageCard
-            video={packageStandardVideo}
-            title="Standard"
-            price={20}
-            subtitle="Digital video"
-            selected={selectedPackage === "standard"}
-            onClick={() => setSelectedPackage("standard")}
-            testId="card-package-standard"
-          />
+        {previewsLoading && submissionCount > 0 ? (
+          <div className="flex flex-col items-center justify-center py-20">
+            <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A] mb-4" />
+            <p className="text-muted-foreground">Generating your previews...</p>
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-3 mb-10">
+            <PackageCard
+              videoUrl={previews?.standard}
+              title="Standard"
+              price={20}
+              subtitle="Digital video"
+              selected={selectedPackage === "standard"}
+              onClick={() => setSelectedPackage("standard")}
+              testId="card-package-standard"
+            />
 
-          <PackageCard
-            video={packageProVideo}
-            title="Pro Edit"
-            price={35}
-            subtitle="Captions & music"
-            selected={selectedPackage === "pro"}
-            onClick={() => setSelectedPackage("pro")}
-            testId="card-package-pro"
-          />
+            <PackageCard
+              videoUrl={previews?.pro}
+              title="Pro Edit"
+              price={35}
+              subtitle="Captions & music"
+              selected={selectedPackage === "pro"}
+              onClick={() => setSelectedPackage("pro")}
+              testId="card-package-pro"
+            />
 
-          <PackageCard
-            video={packageVideoCardVideo}
-            title="Video Card"
-            price={100}
-            subtitle="Physical keepsake"
-            selected={selectedPackage === "video_card"}
-            onClick={() => setSelectedPackage("video_card")}
-            recommended
-            testId="card-package-video-card"
-          />
-        </div>
+            <PackageCard
+              videoUrl={previews?.video_card}
+              title="Video Card"
+              price={100}
+              subtitle="Physical keepsake"
+              selected={selectedPackage === "video_card"}
+              onClick={() => setSelectedPackage("video_card")}
+              recommended
+              testId="card-package-video-card"
+            />
+          </div>
+        )}
 
         <div className="flex justify-center">
           <Button
@@ -125,7 +141,7 @@ export default function PackageSelection() {
 }
 
 function PackageCard({
-  video,
+  videoUrl,
   title,
   price,
   subtitle,
@@ -134,7 +150,7 @@ function PackageCard({
   recommended,
   testId,
 }: {
-  video: string;
+  videoUrl?: string;
   title: string;
   price: number;
   subtitle: string;
@@ -160,14 +176,21 @@ function PackageCard({
       )}
 
       <div className="aspect-[3/4] bg-[#F7F3ED] dark:bg-muted/50 flex items-center justify-center overflow-hidden">
-        <video
-          src={video}
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="w-full h-full object-cover"
-        />
+        {videoUrl ? (
+          <video
+            src={videoUrl}
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="flex flex-col items-center justify-center text-muted-foreground">
+            <Loader2 className="w-6 h-6 animate-spin mb-2" />
+            <span className="text-sm">Loading...</span>
+          </div>
+        )}
       </div>
 
       <div className="p-5 text-center">

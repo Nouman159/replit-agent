@@ -2753,6 +2753,140 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  // Generate 7-second package preview clips (standard, pro, video_card)
+  app.get("/api/projects/:id/package-previews", async (req, res) => {
+    try {
+      const projectId = req.params.id;
+      if (!isValidUUID(projectId)) {
+        return res.status(400).json({ message: "Invalid project ID format" });
+      }
+
+      const project = await storage.getProject(projectId);
+      if (!project) return res.status(404).json({ message: "Project not found" });
+
+      const submissions = await storage.getSubmissions(projectId);
+      const validSubmissions = submissions.filter(s => s.videoUrl);
+
+      if (validSubmissions.length === 0) {
+        return res.status(400).json({ message: "No videos available for preview" });
+      }
+
+      const projectUploadDir = path.join(uploadDir, projectId);
+      if (!fs.existsSync(projectUploadDir)) {
+        fs.mkdirSync(projectUploadDir, { recursive: true });
+      }
+
+      const previewDir = path.join(projectUploadDir, 'package-previews');
+      if (!fs.existsSync(previewDir)) {
+        fs.mkdirSync(previewDir, { recursive: true });
+      }
+
+      const standardPath = path.join(previewDir, 'standard-preview.mp4');
+      const proPath = path.join(previewDir, 'pro-preview.mp4');
+      const videoCardPath = path.join(previewDir, 'videocard-preview.mp4');
+
+      const standardUrl = `/uploads/${projectId}/package-previews/standard-preview.mp4`;
+      const proUrl = `/uploads/${projectId}/package-previews/pro-preview.mp4`;
+      const videoCardUrl = `/uploads/${projectId}/package-previews/videocard-preview.mp4`;
+
+      const allExist = fs.existsSync(standardPath) && fs.existsSync(proPath) && fs.existsSync(videoCardPath);
+      if (allExist) {
+        return res.json({ standard: standardUrl, pro: proUrl, video_card: videoCardUrl });
+      }
+
+      const firstSub = validSubmissions[0];
+      const localVideoPath = await getLocalVideoPath(firstSub.videoUrl!, projectId, 0);
+
+      const outWidth = 1080;
+      const outHeight = 1920;
+
+      await new Promise<void>((resolve, reject) => {
+        const ffmpegCmd = ffmpeg(localVideoPath)
+          .inputOptions(['-t', '7'])
+          .complexFilter([
+            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[outv]`
+          ])
+          .outputOptions([
+            '-map', '[outv]',
+            '-map', '0:a?',
+            '-c:v', 'libx264',
+            '-preset', 'fast',
+            '-crf', '23',
+            '-c:a', 'aac',
+            '-b:a', '128k',
+            '-shortest',
+            '-y'
+          ])
+          .output(standardPath)
+          .on('end', () => resolve())
+          .on('error', (err: Error) => reject(err));
+        ffmpegCmd.run();
+      });
+
+      const bgMusicPath = path.join(process.cwd(), 'attached_assets', 'g6a8wy6nki4mnehyeskzhydpgkcw_1769039430344.mp3');
+
+      await new Promise<void>((resolve, reject) => {
+        const ffmpegCmd = ffmpeg(localVideoPath)
+          .inputOptions(['-t', '7'])
+          .input(bgMusicPath)
+          .inputOptions(['-stream_loop', '-1'])
+          .complexFilter([
+            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,` +
+            `drawtext=text='Your captions will appear here':fontsize=42:fontcolor=white:x=(w-text_w)/2:y=h-180:shadowcolor=black:shadowx=2:shadowy=2[outv]`,
+            '[1:a]volume=0.06[music]'
+          ])
+          .outputOptions([
+            '-map', '[outv]',
+            '-map', '[music]',
+            '-c:v', 'libx264',
+            '-preset', 'fast',
+            '-crf', '23',
+            '-c:a', 'aac',
+            '-b:a', '128k',
+            '-t', '7',
+            '-y'
+          ])
+          .output(proPath)
+          .on('end', () => resolve())
+          .on('error', (err: Error) => reject(err));
+        ffmpegCmd.run();
+      });
+
+      const videoCardFramePath = path.join(process.cwd(), 'attached_assets', 'video-card-frame.png');
+
+      await new Promise<void>((resolve, reject) => {
+        const ffmpegCmd = ffmpeg(localVideoPath)
+          .inputOptions(['-t', '7'])
+          .input(videoCardFramePath)
+          .complexFilter([
+            `[0:v]scale=540:960:force_original_aspect_ratio=decrease,pad=540:960:(ow-iw)/2:(oh-ih)/2:black[vid]`,
+            `[1:v]scale=${outWidth}:${outHeight}[frame]`,
+            `[frame][vid]overlay=(W-w)/2:(H-h)/2[outv]`
+          ])
+          .outputOptions([
+            '-map', '[outv]',
+            '-map', '0:a?',
+            '-c:v', 'libx264',
+            '-preset', 'fast',
+            '-crf', '23',
+            '-c:a', 'aac',
+            '-b:a', '128k',
+            '-t', '7',
+            '-y'
+          ])
+          .output(videoCardPath)
+          .on('end', () => resolve())
+          .on('error', (err: Error) => reject(err));
+        ffmpegCmd.run();
+      });
+
+      res.json({ standard: standardUrl, pro: proUrl, video_card: videoCardUrl });
+    } catch (err) {
+      console.error("Package preview generation error:", err);
+      res.status(500).json({ message: "Failed to generate package previews" });
+    }
+  });
+
   // Compile Valentine template video (trimmed clips synced to beat with audio track)
   app.post("/api/projects/:id/compile-valentine", async (req, res) => {
     try {
