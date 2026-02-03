@@ -1714,9 +1714,9 @@ export default function ProjectDashboard() {
                   </SortableContext>
                 </DndContext>
               ) : (
-                <div className="text-center py-10 px-6 rounded-2xl bg-[#C9A36A]/10 border-2 border-[#C9A36A] transition-colors duration-300">
-                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A]/20 flex items-center justify-center">
-                    <UserPlus className="w-8 h-8 text-[#8B7355]" />
+                <div className="text-center py-10 px-6 rounded-2xl bg-muted/30 border-2 border-border transition-colors duration-300">
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-muted/50 flex items-center justify-center">
+                    <UserPlus className="w-8 h-8 text-muted-foreground" />
                   </div>
                   <p className="text-lg font-semibold text-foreground mb-2">Ready to collect videos!</p>
                   <p className="text-sm text-muted-foreground mb-5 max-w-xs mx-auto">
