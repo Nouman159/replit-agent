@@ -173,19 +173,19 @@ export default function Home() {
         </div>
       </header>
       {/* Hero Section - Clean and focused */}
-      <section className="relative pt-28 pb-6 lg:pt-36 lg:pb-10 overflow-hidden">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          {/* Two-column layout on desktop */}
-          <div className="lg:grid lg:grid-cols-2 lg:gap-12 lg:items-center">
+      <section className="relative pt-28 pb-10 lg:pt-32 lg:pb-16 overflow-hidden">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6">
+          {/* Two-column layout on desktop - tighter gap, centered */}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-center lg:gap-8 xl:gap-12">
             {/* Text content - left side on desktop */}
             <motion.div
-              className="text-center lg:text-left"
+              className="text-center lg:text-left lg:max-w-lg"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
             >
               {/* Main headline - simple and emotional */}
-              <h1 className="text-[36px] sm:text-5xl lg:text-6xl font-bold tracking-tight mb-5 text-[#0B0B0B] dark:text-[#F7F3ED] leading-[1.1]">
+              <h1 className="text-[36px] sm:text-5xl lg:text-[3.25rem] xl:text-6xl font-bold tracking-tight mb-5 text-[#0B0B0B] dark:text-[#F7F3ED] leading-[1.1]">
                 The Group Video Gift<br />
                 <span className="text-[#C9A36A]">They'll Never Forget</span>
               </h1>
@@ -211,14 +211,14 @@ export default function Home() {
             
             {/* Phone visual - right side on desktop */}
             <motion.div
-              className="mt-12 lg:mt-0 flex flex-col items-center lg:items-end"
+              className="mt-10 lg:mt-0 flex flex-col items-center"
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
             >
               <div className="relative">
                 {/* Phone frame */}
-                <div className="relative bg-[#1a1a1a] rounded-[2.5rem] p-2 shadow-2xl w-[240px] sm:w-[280px] lg:w-[300px]">
+                <div className="relative bg-[#1a1a1a] rounded-[2.5rem] p-2 shadow-2xl w-[220px] sm:w-[260px] lg:w-[280px]">
                   <div className="bg-[#0B0B0B] rounded-[2rem] overflow-hidden aspect-[9/16] relative">
                     {/* Emotional reaction image */}
                     <img 
@@ -243,9 +243,9 @@ export default function Home() {
                 </div>
               </div>
               
-              {/* Social proof - below the phone on desktop */}
+              {/* Social proof - below the phone */}
               <motion.div 
-                className="mt-6 flex items-center justify-center gap-2"
+                className="mt-5 flex items-center justify-center gap-2"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.5 }}
@@ -261,8 +261,7 @@ export default function Home() {
               </motion.div>
             </motion.div>
           </div>
-          
-          </div>
+        </div>
       </section>
       
       {/* Customer Reactions - Moved higher for emotional impact */}
