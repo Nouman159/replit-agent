@@ -2882,18 +2882,21 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const videoCardFramePath = path.join(process.cwd(), 'attached_assets', 'video-card-frame.png');
 
       // Video Card preview uses Pro Edit as source (includes captions + background music)
-      // The new frame is 1644x1644 (square), screen area is approximately 935x1233 at position (393, 103)
-      // Video is 1080x1920 (9:16), scaling to fit 935x1233 gives ~694x1233, center horizontally
+      // The frame is 1644x1644 (square). Screen area (video display only, not logo/buttons):
+      // Top: y=148 (below 103LEGACY logo), Bottom: y=1296 (above nav buttons)
+      // Left: x=400, Right: x=1290 → width=890, height=1148
       await new Promise<void>((resolve, reject) => {
-        const screenWidth = 935;
-        const screenHeight = 1233;
-        const screenX = 393;
-        const screenY = 103;
-        // Scale video to fit screen height, center horizontally within screen area
-        // offsetX = screenX + (screenWidth - scaledWidth) / 2 = 393 + (935 - 694) / 2 = 393 + 120 = 513
+        const screenWidth = 890;
+        const screenHeight = 1148;
+        const screenX = 400;
+        const screenY = 148;
+        // Video is 1080x1920 (9:16=0.5625). Fitting to height 1148 → width = 1148*0.5625 = 646
+        // Center horizontally: offsetX = 400 + (890 - 646) / 2 = 400 + 122 = 522
+        const scaledWidth = Math.round(screenHeight * (1080 / 1920));
+        const offsetX = screenX + Math.round((screenWidth - scaledWidth) / 2);
         const cardFilterGraph = [
-          `[0:v]scale=-1:${screenHeight}[vid]`,
-          `[1:v][vid]overlay=513:${screenY}[outv]`
+          `[0:v]scale=${scaledWidth}:${screenHeight}[vid]`,
+          `[1:v][vid]overlay=${offsetX}:${screenY}[outv]`
         ].join(';');
         
         const ffmpegCmd = ffmpeg(proPath)
