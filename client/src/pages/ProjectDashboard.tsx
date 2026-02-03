@@ -1118,6 +1118,50 @@ export default function ProjectDashboard() {
         </div>
       </div>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+        {/* Progress Indicator */}
+        {(() => {
+          const hasShared = project?.smsGroupMembers?.length > 0 || (project?.submissions?.length > 0 && project.submissions.some((s: any) => !s.manualContributorKey));
+          const hasVideos = project?.submissions?.length > 0;
+          const isFinalized = project?.status === "finalized" || project?.status === "paid";
+          const currentStep = isFinalized ? 3 : hasVideos ? 2 : hasShared ? 1 : 0;
+          
+          return (
+            <div className="mb-8">
+              <div className="flex items-center justify-between max-w-xl mx-auto">
+                {[
+                  { step: 1, label: "Share Link", icon: <UserPlus className="w-4 h-4" /> },
+                  { step: 2, label: "Collect Videos", icon: <Video className="w-4 h-4" /> },
+                  { step: 3, label: "Finalize", icon: <Package className="w-4 h-4" /> },
+                ].map((item, i) => (
+                  <div key={item.step} className="flex items-center flex-1">
+                    <div className={`flex flex-col items-center ${i > 0 ? 'flex-1' : ''}`}>
+                      {i > 0 && (
+                        <div className={`h-1 w-full mb-2 rounded-full ${currentStep >= item.step ? 'bg-[#C9A36A]' : 'bg-muted'}`} />
+                      )}
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${
+                        currentStep >= item.step 
+                          ? 'bg-[#C9A36A]/20 border-[#C9A36A] text-[#8B7355]' 
+                          : currentStep === item.step - 1 
+                            ? 'bg-[#C9A36A]/10 border-[#C9A36A] text-[#8B7355] ring-2 ring-[#C9A36A]/30 ring-offset-2' 
+                            : 'bg-muted border-muted text-muted-foreground'
+                      }`}>
+                        {currentStep > item.step ? <Check className="w-5 h-5" /> : item.icon}
+                      </div>
+                      <span className={`text-xs mt-1 font-medium ${
+                        currentStep >= item.step || currentStep === item.step - 1
+                          ? 'text-foreground' 
+                          : 'text-muted-foreground'
+                      }`}>
+                        {item.label}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+        
         <div className="flex flex-col lg:grid lg:grid-cols-[1fr,400px] gap-6 lg:gap-12">
           
           {/* Left Column - Project Details (Desktop: standard order, Mobile: specific order) */}
@@ -1552,23 +1596,23 @@ export default function ProjectDashboard() {
 
             {/* Send Invites Section - Desktop: after deadline, Mobile: after video preview */}
             <div className="order-4 lg:order-none hidden lg:block">
-              <div className="relative p-5 rounded-xl border-2 border-primary/30 bg-gradient-to-br from-primary/5 via-background to-primary/5 shadow-md">
+              <div className="relative p-6 rounded-2xl bg-[#C9A36A]/15 border-2 border-[#C9A36A] shadow-lg">
                 <div className="absolute -top-3 left-4">
-                  <span className="px-3 py-1 text-xs font-semibold bg-primary text-primary-foreground rounded-full shadow-sm">
-                    Next Step
+                  <span className="px-3 py-1.5 text-xs font-bold bg-foreground text-background rounded-full shadow-md">
+                    Step 1 of 3
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-4 mt-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-primary/15 flex items-center justify-center ring-2 ring-primary/20">
-                      <Send className="w-6 h-6 text-primary" />
+                <div className="flex items-center justify-between gap-6 mt-1">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-full bg-[#C9A36A]/20 flex items-center justify-center">
+                      <UserPlus className="w-7 h-7 text-[#8B7355]" />
                     </div>
                     <div>
-                      <p className="text-lg font-semibold text-foreground">
-                        Save & Share
+                      <p className="text-xl font-bold text-foreground">
+                        Invite Your Contributors
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Save your project, then invite friends & family
+                        Share this link with friends & family to collect their videos
                       </p>
                     </div>
                   </div>
@@ -1577,23 +1621,23 @@ export default function ProjectDashboard() {
                     onClick={handleOpenInvite}
                     data-testid="button-copy-link-desktop"
                   >
-                    <Send className="w-4 h-4 mr-2" />
-                    Save & Share
+                    <UserPlus className="w-5 h-5 mr-2" />
+                    Share Link
                   </Button>
                 </div>
-                <div className="mt-4 flex items-center gap-2">
-                  <div className="flex-1 px-3 py-2 bg-muted/50 rounded-lg overflow-hidden border border-border/50">
-                    <code className="text-xs text-muted-foreground font-mono truncate block">
-                      {shareLink.replace(window.location.origin, "").slice(0, 35)}...
+                <div className="mt-5 flex items-center gap-2">
+                  <div className="flex-1 px-4 py-3 bg-muted/50 rounded-xl overflow-hidden border border-border">
+                    <code className="text-sm text-muted-foreground font-mono truncate block">
+                      {shareLink.replace(window.location.origin, "").slice(0, 40)}...
                     </code>
                   </div>
                   <Button 
                     variant="outline" 
-                    size="sm"
+                    size="default"
                     onClick={copyLinkOnly}
                     data-testid="button-share-link-desktop"
                   >
-                    <Link2 className="w-4 h-4 mr-1" />
+                    <Copy className="w-4 h-4 mr-2" />
                     Copy
                   </Button>
                 </div>
@@ -1719,14 +1763,22 @@ export default function ProjectDashboard() {
                   </SortableContext>
                 </DndContext>
               ) : (
-                <div className={`text-center py-8 px-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-dashed border-border/60 transition-colors duration-300`}>
-                  <div className={`w-12 h-12 mx-auto mb-3 rounded-full ${theme.cardBg} flex items-center justify-center`}>
-                    <Video className={`w-6 h-6 ${theme.textSecondary}`} />
+                <div className="text-center py-10 px-6 rounded-2xl bg-[#C9A36A]/10 border-2 border-[#C9A36A] transition-colors duration-300">
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A]/20 flex items-center justify-center">
+                    <UserPlus className="w-8 h-8 text-[#8B7355]" />
                   </div>
-                  <p className={`${theme.textSecondary} ${theme.bodyFont} mb-1 transition-all duration-300`}>No videos yet</p>
-                  <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont} transition-all duration-300`}>
-                    Share your invite link to start collecting
+                  <p className="text-lg font-semibold text-foreground mb-2">Ready to collect videos!</p>
+                  <p className="text-sm text-muted-foreground mb-5 max-w-xs mx-auto">
+                    Share your invite link with friends & family so they can record their messages
                   </p>
+                  <Button 
+                    size="lg"
+                    onClick={handleOpenInvite}
+                    data-testid="button-share-empty-state"
+                  >
+                    <UserPlus className="w-5 h-5 mr-2" />
+                    Share Invite Link
+                  </Button>
                 </div>
               )}
             </div>
@@ -1774,39 +1826,40 @@ export default function ProjectDashboard() {
 
             {/* Send Invites Section - Mobile only (under video preview) */}
             <div className="order-4 lg:hidden">
-              <div className="relative p-5 rounded-xl border-2 border-primary/30 bg-gradient-to-br from-primary/5 via-background to-primary/5 shadow-md">
+              <div className="relative p-5 rounded-2xl bg-[#C9A36A]/15 border-2 border-[#C9A36A] shadow-lg">
                 <div className="absolute -top-3 left-4">
-                  <span className="px-3 py-1 text-xs font-semibold bg-primary text-primary-foreground rounded-full shadow-sm">
-                    Next Step
+                  <span className="px-3 py-1.5 text-xs font-bold bg-foreground text-background rounded-full shadow-md">
+                    Step 1 of 3
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-4 mt-2">
+                <div className="flex flex-col gap-4 mt-1">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-primary/15 flex items-center justify-center ring-2 ring-primary/20">
-                      <Send className="w-6 h-6 text-primary" />
+                    <div className="w-12 h-12 rounded-full bg-[#C9A36A]/20 flex items-center justify-center flex-shrink-0">
+                      <UserPlus className="w-6 h-6 text-[#8B7355]" />
                     </div>
                     <div>
-                      <p className="text-lg font-semibold text-foreground">
-                        Save & Share
+                      <p className="text-lg font-bold text-foreground">
+                        Invite Your Contributors
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Save your project, then invite friends & family
+                        Share this link to collect videos
                       </p>
                     </div>
                   </div>
                   <Button 
                     size="lg"
                     onClick={handleOpenInvite}
+                    className="w-full"
                     data-testid="button-copy-link"
                   >
-                    <Send className="w-4 h-4 mr-2" />
-                    Save & Share
+                    <UserPlus className="w-5 h-5 mr-2" />
+                    Share Link
                   </Button>
                 </div>
                 <div className="mt-4 flex items-center gap-2">
-                  <div className="flex-1 px-3 py-2 bg-muted/50 rounded-lg overflow-hidden border border-border/50">
+                  <div className="flex-1 px-3 py-2.5 bg-muted/50 rounded-xl overflow-hidden border border-border">
                     <code className="text-xs text-muted-foreground font-mono truncate block">
-                      {shareLink.replace(window.location.origin, "").slice(0, 35)}...
+                      {shareLink.replace(window.location.origin, "").slice(0, 30)}...
                     </code>
                   </div>
                   <Button 
@@ -1815,7 +1868,7 @@ export default function ProjectDashboard() {
                     onClick={copyLinkOnly}
                     data-testid="button-share-link"
                   >
-                    <Link2 className="w-4 h-4 mr-1" />
+                    <Copy className="w-4 h-4 mr-1" />
                     Copy
                   </Button>
                 </div>
