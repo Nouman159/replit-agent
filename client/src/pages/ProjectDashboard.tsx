@@ -1123,53 +1123,6 @@ export default function ProjectDashboard() {
           </div>
         </div>
       </header>
-      {/* Floating Action Tab - Right Side */}
-      <div className="fixed right-0 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col items-center">
-        <div className="bg-[#C9A36A]/90 backdrop-blur-sm rounded-l-xl shadow-xl py-3 px-2 space-y-1">
-          <button
-            onClick={() => requireAuth(() => setTextBlastOpen(true))}
-            className="flex flex-col items-center justify-center w-full p-2 rounded-lg hover:bg-white/20 transition-colors text-white"
-            data-testid="button-floating-text-blast"
-          >
-            <Send className="w-5 h-5 mb-1" />
-            <span className="text-xs font-medium">Text Blast</span>
-          </button>
-          
-          <div className="flex flex-col items-center justify-center w-full p-2">
-            <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-lg">
-              <div className="text-center">
-                <span className="text-lg font-bold text-[#0B0B0B]">{(() => {
-                  // Count SMS group members
-                  const smsCount = project?.smsGroupMembers?.length || 0;
-                  
-                  // Get unique contributors from submissions (excluding SMS members)
-                  const submissions = project?.submissions?.filter((s: any) => !s.smsMemberId) || [];
-                  
-                  // Collect unique contributor keys
-                  const uniqueKeys = new Set<string>();
-                  for (const sub of submissions) {
-                    // Use manualContributorKey if available, otherwise use submission id
-                    const key = sub.manualContributorKey || sub.id;
-                    uniqueKeys.add(key);
-                  }
-                  
-                  return smsCount + uniqueKeys.size;
-                })()}</span>
-              </div>
-            </div>
-            <span className="text-xs font-medium text-white mt-1">Loved Ones</span>
-          </div>
-          
-          <button
-            onClick={handleOpenInvite}
-            className="flex flex-col items-center justify-center w-full p-2 rounded-lg hover:bg-white/20 transition-colors text-white"
-            data-testid="button-floating-invite"
-          >
-            <UserPlus className="w-5 h-5 mb-1" />
-            <span className="text-xs font-medium">Save & Share</span>
-          </button>
-        </div>
-      </div>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
         <div className="flex flex-col lg:grid lg:grid-cols-[1fr,400px] gap-6 lg:gap-12">
           
