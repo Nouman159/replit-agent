@@ -174,12 +174,12 @@ export default function Home() {
       </header>
       {/* Hero Section - Clean and focused */}
       <section className="relative pt-28 pb-10 lg:pt-32 lg:pb-16 overflow-hidden">
-        <div className="max-w-6xl mx-auto px-8 sm:px-12 lg:px-16">
+        <div className="max-w-7xl mx-auto px-8 sm:px-12 lg:px-16">
           {/* Two-column layout on desktop - tighter gap, centered */}
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-center lg:gap-8 xl:gap-12">
             {/* Text content - left side on desktop */}
             <motion.div
-              className="text-center lg:max-w-lg"
+              className="text-center lg:text-left lg:max-w-2xl"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
