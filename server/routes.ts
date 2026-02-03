@@ -2893,9 +2893,9 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         // Fitting to height 1520 * 0.77 = 1170: width = 1170 * (1080/1920) = 658
         const scaledHeight = Math.round(cutoutHeight * 0.77);
         const scaledWidth = Math.round(scaledHeight * (1080 / 1920));
-        // Center video horizontally, vertically centered + 10px down
+        // Center video horizontally, vertically centered + 20px down
         const offsetX = cutoutX + Math.round((cutoutWidth - scaledWidth) / 2);
-        const offsetY = cutoutY + Math.round((cutoutHeight - scaledHeight) / 2) + 10;
+        const offsetY = cutoutY + Math.round((cutoutHeight - scaledHeight) / 2) + 20;
         // Place video IN FRONT of frame, scaled to fit cutout
         const cardFilterGraph = [
           `[0:v]scale=${scaledWidth}:${scaledHeight}[vid]`,
