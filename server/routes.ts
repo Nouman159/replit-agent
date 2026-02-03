@@ -2629,7 +2629,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
             .replace(/:/g, '\\:')         // Escape colons
             .replace(/'/g, "\\'");        // Escape single quotes
           const nextOutput = logoInputIndex >= 0 ? 'subv' : 'outv';
-          filterParts.push(`[${currentVideoOutput}]subtitles='${escapedSrtPath}':force_style='FontName=Arial,FontSize=6,PrimaryColour=&HFFFFFF&,OutlineColour=&H000000&,BorderStyle=1,Outline=1,Shadow=0,Alignment=2,MarginV=20,MarginL=50,MarginR=50,WrapStyle=2'[${nextOutput}]`);
+          filterParts.push(`[${currentVideoOutput}]subtitles='${escapedSrtPath}':force_style='FontName=Arial,FontSize=18,PrimaryColour=&HFFFFFF&,OutlineColour=&H000000&,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=40,MarginL=40,MarginR=40,WrapStyle=2'[${nextOutput}]`);
           currentVideoOutput = nextOutput;
         }
         
@@ -2839,7 +2839,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         if (srtPath && fs.existsSync(srtPath)) {
           const escapedSrtPath = srtPath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
           proFilterParts.push(
-            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30,subtitles='${escapedSrtPath}':force_style='FontName=Arial,FontSize=6,PrimaryColour=&HFFFFFF&,OutlineColour=&H000000&,BorderStyle=1,Outline=1,Shadow=0,Alignment=2,MarginV=20,MarginL=50,MarginR=50,WrapStyle=2'[outv]`
+            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30,subtitles='${escapedSrtPath}':force_style='FontName=Arial,FontSize=18,PrimaryColour=&HFFFFFF&,OutlineColour=&H000000&,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=40,MarginL=40,MarginR=40,WrapStyle=2'[outv]`
           );
         } else {
           proFilterParts.push(
@@ -2881,6 +2881,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
       const videoCardFramePath = path.join(process.cwd(), 'attached_assets', 'video-card-frame.png');
 
+      // Video Card preview uses Pro Edit as source (includes captions + background music)
       await new Promise<void>((resolve, reject) => {
         const cardFilterGraph = [
           `[0:v]scale=540:960:force_original_aspect_ratio=decrease,pad=540:960:(ow-iw)/2:(oh-ih)/2:black[vid]`,
@@ -2888,8 +2889,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           `[frame][vid]overlay=(W-w)/2:(H-h)/2[outv]`
         ].join(';');
         
-        const ffmpegCmd = ffmpeg(localVideoPath)
-          .inputOptions(['-t', '7'])
+        const ffmpegCmd = ffmpeg(proPath)
           .input(videoCardFramePath)
           .complexFilter(cardFilterGraph)
           .outputOptions([
