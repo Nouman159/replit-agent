@@ -196,17 +196,19 @@ export default function Home() {
               </p>
               
               {/* CTA */}
-              <Link href="/create">
-                <Button 
-                  size="lg" 
-                  className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] h-14 px-10 text-base font-semibold rounded-full"
-                  data-testid="button-get-started-hero"
-                >
-                  Create Your Gift
-                  <ArrowRight className="ml-2 w-5 h-5" />
-                </Button>
-              </Link>
-              <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mt-3">Free to start. No app needed.</p>
+              <div className="flex flex-col items-center lg:items-start">
+                <Link href="/create">
+                  <Button 
+                    size="lg" 
+                    className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] h-14 px-10 text-base font-semibold rounded-full"
+                    data-testid="button-get-started-hero"
+                  >
+                    Create Your Gift
+                    <ArrowRight className="ml-2 w-5 h-5" />
+                  </Button>
+                </Link>
+                <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mt-3">Free to start. No app needed.</p>
+              </div>
             </motion.div>
             
             {/* Phone visual - right side on desktop */}
