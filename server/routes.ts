@@ -2882,28 +2882,24 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const videoCardFramePath = path.join(process.cwd(), 'attached_assets', 'video-card-frame.png');
 
       // Video Card preview uses Pro Edit as source (includes captions + background music)
-      // Frame is 1920x1920 with transparent cutout. Video goes BEHIND frame, showing through cutout.
+      // Frame is 1920x1920 with transparent cutout. Video overlaid ON TOP of frame, scaled to fit cutout.
       // Cutout area measured: x=460 to x=1540 (width=1080), y=80 to y=1600 (height=1520)
-      // Scale video 1% larger to cover edge imperfections
       await new Promise<void>((resolve, reject) => {
         const cutoutWidth = 1080;
         const cutoutHeight = 1520;
         const cutoutX = 460;
         const cutoutY = 80;
-        // Add 1% extra size to cover edge imperfections (1520 * 1.01 ≈ 1535)
-        const extraScale = 1.01;
-        const scaledHeight = Math.round(cutoutHeight * extraScale);
-        // Video is 9:16, so width = height * (9/16) = 1535 * 0.5625 ≈ 863
+        // Video is 9:16 (1080x1920). Scale to fit cutout height, then center horizontally
+        // Fitting to height 1520: width = 1520 * (1080/1920) = 855
+        const scaledHeight = cutoutHeight;
         const scaledWidth = Math.round(scaledHeight * (1080 / 1920));
-        // Center the slightly larger video in the cutout area
+        // Center video horizontally within cutout
         const offsetX = cutoutX + Math.round((cutoutWidth - scaledWidth) / 2);
-        const offsetY = cutoutY - Math.round((scaledHeight - cutoutHeight) / 2);
-        // Place video BEHIND frame: scale video, create 1920x1920 canvas, place video, then overlay frame on top
+        const offsetY = cutoutY;
+        // Place video IN FRONT of frame, scaled to fit cutout
         const cardFilterGraph = [
           `[0:v]scale=${scaledWidth}:${scaledHeight}[vid]`,
-          `color=black:s=1920x1920:d=7[bg]`,
-          `[bg][vid]overlay=${offsetX}:${offsetY}[withvid]`,
-          `[withvid][1:v]overlay=0:0[outv]`
+          `[1:v][vid]overlay=${offsetX}:${offsetY}[outv]`
         ].join(';');
         
         const ffmpegCmd = ffmpeg(proPath)
