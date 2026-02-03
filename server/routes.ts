@@ -2893,14 +2893,12 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         // Fitting to height 1520 * 0.75 = 1140: width = 1140 * (1080/1920) = 641
         const scaledHeight = Math.round(cutoutHeight * 0.75);
         const scaledWidth = Math.round(scaledHeight * (1080 / 1920));
-        const cornerRadius = 10;
         // Center video both horizontally and vertically within cutout
         const offsetX = cutoutX + Math.round((cutoutWidth - scaledWidth) / 2);
         const offsetY = cutoutY + Math.round((cutoutHeight - scaledHeight) / 2);
-        // Place video IN FRONT of frame, scaled to fit cutout with rounded corners
-        // Use geq filter to create rounded corners with alpha channel
+        // Place video IN FRONT of frame, scaled to fit cutout
         const cardFilterGraph = [
-          `[0:v]scale=${scaledWidth}:${scaledHeight},format=yuva420p,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(gt(abs(W/2-X),W/2-${cornerRadius})*gt(abs(H/2-Y),H/2-${cornerRadius}),if(lte(hypot(abs(W/2-X)-(W/2-${cornerRadius}),abs(H/2-Y)-(H/2-${cornerRadius})),${cornerRadius}),255,0),255)'[vid]`,
+          `[0:v]scale=${scaledWidth}:${scaledHeight}[vid]`,
           `[1:v][vid]overlay=${offsetX}:${offsetY}[outv]`
         ].join(';');
         
