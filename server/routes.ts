@@ -2882,16 +2882,17 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const videoCardFramePath = path.join(process.cwd(), 'attached_assets', 'video-card-frame.png');
 
       // Video Card preview uses Pro Edit as source (includes captions + background music)
-      // The frame is 1644x1644 (square). Screen area (video display only, not logo/buttons):
-      // Top: y=148 (below 103LEGACY logo), Bottom: y=1296 (above nav buttons)
-      // Left: x=400, Right: x=1290 → width=890, height=1148
+      // The frame is 1644x1644 (square). Screen fills the white rectangle area:
+      // Measured from reference: screen spans x=393 to x=1328 (width=935), y=68 to y=1340 (height=1272)
       await new Promise<void>((resolve, reject) => {
-        const screenWidth = 890;
-        const screenHeight = 1148;
-        const screenX = 400;
-        const screenY = 148;
-        // Video is 1080x1920 (9:16=0.5625). Fitting to height 1148 → width = 1148*0.5625 = 646
-        // Center horizontally: offsetX = 400 + (890 - 646) / 2 = 400 + 122 = 522
+        const screenWidth = 935;
+        const screenHeight = 1272;
+        const screenX = 393;
+        const screenY = 68;
+        // Video is 1080x1920 (9:16=0.5625). Scale to fill screen width, center vertically
+        // Fitting to width 935 → height = 935/0.5625 = 1662, too tall
+        // Fitting to height 1272 → width = 1272*0.5625 = 716
+        // Center horizontally: offsetX = 393 + (935 - 716) / 2 = 393 + 110 = 503
         const scaledWidth = Math.round(screenHeight * (1080 / 1920));
         const offsetX = screenX + Math.round((screenWidth - scaledWidth) / 2);
         const cardFilterGraph = [
