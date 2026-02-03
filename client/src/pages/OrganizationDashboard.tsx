@@ -235,7 +235,7 @@ export default function OrganizationDashboard() {
 
   const updateAddressMutation = useMutation({
     mutationFn: async ({ projectId, address }: { projectId: string; address: typeof addressForm }) => {
-      return apiRequest("POST", `/api/projects/${projectId}/address`, address);
+      return apiRequest("PATCH", `/api/projects/${projectId}/recipient-address`, address);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/organizations", org?.id, "projects"] });
