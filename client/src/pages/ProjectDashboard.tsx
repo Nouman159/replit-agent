@@ -75,7 +75,8 @@ import {
   MediaCollector, 
   VideoPreviewPlayer, 
   ContributorsList, 
-  PackageOption 
+  PackageOption,
+  CoverPhotoDialog
 } from "@/components/dashboard/components";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 import valentinePreviewVideo from "@assets/Vid_2_1768253191183.mp4";
@@ -172,6 +173,7 @@ export default function ProjectDashboard() {
   const [themeStyle, setThemeStyle] = useState<ThemeStyle>("classic");
   const [cardImage, setCardImage] = useState<string | null>(null);
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
+  const [coverPhotoDialogOpen, setCoverPhotoDialogOpen] = useState(false);
   const cardImageInputRef = React.useRef<HTMLInputElement>(null);
   
   // Auto-save status
@@ -312,6 +314,8 @@ export default function ProjectDashboard() {
     cardCreditsEnabled: boolean;
     cardCreditsTotal: number;
     cardCreditsUsed: number;
+    defaultCoverImageUrl?: string;
+    logoUrl?: string;
   }>({
     queryKey: ["/api/organizations", project?.organizationId],
     queryFn: async () => {
@@ -356,6 +360,55 @@ export default function ProjectDashboard() {
       });
     }
   }, [project?.organizationId, orgError, membersError]);
+
+  // Auto-apply organization default cover for org projects (with logo fallback)
+  useEffect(() => {
+    if (organization && !cardImage) {
+      if (organization.defaultCoverImageUrl) {
+        setCardImage(organization.defaultCoverImageUrl);
+      } else if (organization.logoUrl) {
+        // Generate a simple cover with logo centered on white background
+        const canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 1920;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          // White background
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          
+          // Load and draw logo
+          const img = document.createElement('img');
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            const maxLogoWidth = 400;
+            const maxLogoHeight = 300;
+            let logoWidth = img.width;
+            let logoHeight = img.height;
+            
+            // Scale down if needed
+            if (logoWidth > maxLogoWidth) {
+              const ratio = maxLogoWidth / logoWidth;
+              logoWidth = maxLogoWidth;
+              logoHeight = logoHeight * ratio;
+            }
+            if (logoHeight > maxLogoHeight) {
+              const ratio = maxLogoHeight / logoHeight;
+              logoHeight = maxLogoHeight;
+              logoWidth = logoWidth * ratio;
+            }
+            
+            const x = (canvas.width - logoWidth) / 2;
+            const y = (canvas.height - logoHeight) / 2;
+            ctx.drawImage(img, x, y, logoWidth, logoHeight);
+            
+            setCardImage(canvas.toDataURL('image/png'));
+          };
+          img.src = organization.logoUrl;
+        }
+      }
+    }
+  }, [organization, cardImage]);
 
   // Get current user to check if they're an org admin
   const { data: authData } = useQuery<{ user: { id: string } }>({
@@ -1759,6 +1812,7 @@ export default function ProjectDashboard() {
                   occasionType={project.occasionType}
                   cardImage={cardImage}
                   onUploadImage={() => cardImageInputRef.current?.click()}
+                  onOpenCoverDialog={() => setCoverPhotoDialogOpen(true)}
                   theme={theme}
                   useValentineTemplate={project.useValentineTemplate || false}
                   compiledVideoUrl={project.compiledVideoUrl}
@@ -2020,6 +2074,20 @@ export default function ProjectDashboard() {
             </motion.div>
         </div>
       </div>
+      
+      {/* Cover Photo Selection Dialog */}
+      <CoverPhotoDialog
+        open={coverPhotoDialogOpen}
+        onOpenChange={setCoverPhotoDialogOpen}
+        onSelectTemplate={(imageUrl) => {
+          setCardImage(imageUrl);
+          toast({ title: "Cover photo updated!", description: "Your cover photo has been changed" });
+        }}
+        onUploadImage={() => cardImageInputRef.current?.click()}
+        currentImage={cardImage}
+        occasionType={project?.occasionType || null}
+      />
+
       {/* Keepsake Card Order Dialog */}
       <Dialog open={cardOrderDialogOpen} onOpenChange={setCardOrderDialogOpen}>
         <DialogContent className="max-w-md">

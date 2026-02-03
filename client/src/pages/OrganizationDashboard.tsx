@@ -314,8 +314,13 @@ export default function OrganizationDashboard() {
     requireAdminAddress: false,
     cardCreditsEnabled: false,
     cardCreditsTotal: 0,
-    cardCreditsUsed: 0
+    cardCreditsUsed: 0,
+    defaultCoverImageUrl: ""
   });
+  
+  // Default cover upload state
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const [isUploadingCover, setIsUploadingCover] = useState(false);
   
   // Initialize form when org loads or settings dialog opens
   const initializeSettingsForm = () => {
@@ -331,7 +336,8 @@ export default function OrganizationDashboard() {
         requireAdminAddress: org.requireAdminAddress || false,
         cardCreditsEnabled: org.cardCreditsEnabled || false,
         cardCreditsTotal: org.cardCreditsTotal || 0,
-        cardCreditsUsed: org.cardCreditsUsed || 0
+        cardCreditsUsed: org.cardCreditsUsed || 0,
+        defaultCoverImageUrl: (org as any).defaultCoverImageUrl || ""
       });
     }
   };
@@ -362,6 +368,35 @@ export default function OrganizationDashboard() {
       toast({ title: "Failed to upload logo", variant: "destructive" });
     } finally {
       setIsUploadingLogo(false);
+    }
+  };
+
+  const handleCoverUpload = async (file: File) => {
+    if (!org?.id) return;
+    
+    setIsUploadingCover(true);
+    try {
+      const formData = new FormData();
+      formData.append("cover", file);
+      
+      const response = await fetch(`/api/organizations/${org.id}/default-cover`, {
+        method: "POST",
+        body: formData,
+        credentials: "include"
+      });
+      
+      if (!response.ok) {
+        throw new Error("Failed to upload cover");
+      }
+      
+      const data = await response.json();
+      queryClient.invalidateQueries({ queryKey: ["/api/organizations", slug] });
+      setSettingsForm(s => ({ ...s, defaultCoverImageUrl: data.imageUrl }));
+      toast({ title: "Default cover uploaded successfully" });
+    } catch (err) {
+      toast({ title: "Failed to upload cover", variant: "destructive" });
+    } finally {
+      setIsUploadingCover(false);
     }
   };
 
@@ -492,6 +527,60 @@ export default function OrganizationDashboard() {
                         </div>
                       </div>
                     </div>
+                    
+                    <div className="border-t pt-4 mt-4">
+                      <Label className="text-sm font-medium">Default Project Cover</Label>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        This image will be used as the default cover for all projects created in your organization
+                      </p>
+                      <div className="flex items-center gap-4">
+                        <div className="w-20 h-36 rounded-lg border bg-muted/30 flex items-center justify-center overflow-hidden">
+                          {settingsForm.defaultCoverImageUrl ? (
+                            <img 
+                              src={settingsForm.defaultCoverImageUrl} 
+                              alt="Default cover" 
+                              className="w-full h-full object-cover"
+                            />
+                          ) : org?.logoUrl ? (
+                            <div className="w-full h-full bg-white flex items-center justify-center p-2">
+                              <img src={org.logoUrl} alt="Logo" className="max-w-full max-h-12" />
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground text-center px-2">No cover set</span>
+                          )}
+                        </div>
+                        <div>
+                          <input
+                            ref={coverInputRef}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                handleCoverUpload(file);
+                              }
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => coverInputRef.current?.click()}
+                            disabled={isUploadingCover}
+                            data-testid="button-upload-cover"
+                          >
+                            {isUploadingCover ? (
+                              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Uploading...</>
+                            ) : (
+                              <><Upload className="w-4 h-4 mr-2" /> Upload Cover</>
+                            )}
+                          </Button>
+                          <p className="text-xs text-muted-foreground mt-1">Recommended: 1080x1920px (9:16 ratio)</p>
+                        </div>
+                      </div>
+                    </div>
+
                     <div>
                       <Label>Organization Name</Label>
                       <Input 

@@ -42,6 +42,7 @@ interface VideoPreviewPlayerProps {
   occasionType: string | null;
   cardImage: string | null;
   onUploadImage: () => void;
+  onOpenCoverDialog?: () => void;
   theme: {
     bg: string;
     accentBg: string;
@@ -65,6 +66,7 @@ export function VideoPreviewPlayer({
   occasionType,
   cardImage,
   onUploadImage,
+  onOpenCoverDialog,
   theme,
   useValentineTemplate,
   compiledVideoUrl,
@@ -222,7 +224,7 @@ export function VideoPreviewPlayer({
             
             {/* Edit Cover Photo Button */}
             <button
-              onClick={onUploadImage}
+              onClick={onOpenCoverDialog || onUploadImage}
               className="absolute bottom-3 left-3 z-20 px-3 py-1.5 bg-black/50 hover:bg-black/70 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap"
               data-testid="button-edit-cover-photo"
             >

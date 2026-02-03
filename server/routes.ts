@@ -3710,6 +3710,64 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
   
+  // Upload organization default cover image
+  app.post("/api/organizations/:id/default-cover", imageUpload.single("cover"), async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      // Check if user is an admin
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+      
+      // Read file from disk (multer uses disk storage)
+      const fileBuffer = fs.readFileSync(req.file.path);
+      
+      // Get presigned upload URL from object storage
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+      
+      // Upload the file buffer to the presigned URL
+      const uploadResponse = await fetch(uploadURL, {
+        method: "PUT",
+        body: fileBuffer,
+        headers: {
+          "Content-Type": req.file.mimetype,
+        },
+      });
+      
+      // Clean up temp file
+      fs.unlinkSync(req.file.path);
+      
+      if (!uploadResponse.ok) {
+        throw new Error(`Failed to upload to object storage: ${uploadResponse.status}`);
+      }
+      
+      // Update organization with default cover URL
+      await storage.updateOrganization(org.id, {
+        defaultCoverImageUrl: objectPath
+      });
+      
+      res.json({ imageUrl: objectPath });
+    } catch (err) {
+      console.error("Upload organization default cover error:", err);
+      res.status(500).json({ message: "Failed to upload cover" });
+    }
+  });
+  
   // Get organization quota
   app.get("/api/organizations/:id/quota", async (req, res) => {
     try {

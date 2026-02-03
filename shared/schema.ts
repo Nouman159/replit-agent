@@ -42,6 +42,7 @@ export const organizations = pgTable("organizations", {
   cardCreditsEnabled: boolean("card_credits_enabled").default(false),
   cardCreditsTotal: integer("card_credits_total").default(0),
   cardCreditsUsed: integer("card_credits_used").default(0),
+  defaultCoverImageUrl: text("default_cover_image_url"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
