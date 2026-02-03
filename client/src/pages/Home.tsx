@@ -179,7 +179,7 @@ export default function Home() {
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-center lg:gap-8 xl:gap-12">
             {/* Text content - left side on desktop */}
             <motion.div
-              className="text-center lg:text-left lg:max-w-lg"
+              className="text-center lg:max-w-lg"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
@@ -191,12 +191,12 @@ export default function Home() {
               </h1>
               
               {/* One simple explanation */}
-              <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 max-w-md mx-auto lg:mx-0">
+              <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 max-w-md mx-auto">
                 Friends & family record messages. We turn them into one beautiful video.
               </p>
               
               {/* CTA */}
-              <div className="flex flex-col items-center lg:items-start">
+              <div className="flex flex-col items-center">
                 <Link href="/create">
                   <Button 
                     size="lg" 
