@@ -19,7 +19,7 @@ import {
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
   MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown,
   Phone, Send, UserPlus, Upload, Image, X, RefreshCw, Plus, Music, Sparkles, User, LogOut, GripVertical, Trash2, Timer,
-  Eye, EyeOff, Lock, MapPin
+  Eye, EyeOff, Lock, MapPin, Gift
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { format, startOfDay } from "date-fns";
@@ -2872,49 +2872,55 @@ export default function ProjectDashboard() {
           setAuthError("");
         }
       }}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>
-              Claim Your Project
-            </DialogTitle>
-            <DialogDescription>
-              Create a free account to save your project, track who's contributed, and download the final video.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4">
-            {authStep === "info" ? (
-              <div className="space-y-4">
+        <DialogContent className="sm:max-w-md p-0 overflow-hidden">
+          {authStep === "info" ? (
+            <>
+              {/* Header with gradient background */}
+              <div className="bg-gradient-to-br from-[#C9A36A] to-[#8B7355] p-6 text-center">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                  <Gift className="w-8 h-8 text-white" />
+                </div>
+                <h2 className="text-xl font-bold text-white mb-1">Claim Your Project</h2>
+                <p className="text-white/80 text-sm">
+                  Save your project and download the final video
+                </p>
+              </div>
+              
+              {/* Form content */}
+              <div className="p-6 space-y-4">
                 <div className="space-y-3">
                   <div>
-                    <Label htmlFor="auth-name">Your name</Label>
+                    <Label htmlFor="auth-name" className="text-sm font-medium">Your name</Label>
                     <Input
                       id="auth-name"
                       placeholder="Enter your name"
                       value={authName}
                       onChange={(e) => setAuthName(e.target.value)}
+                      className="mt-1.5"
                       data-testid="input-auth-name"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="auth-email">Email address</Label>
+                    <Label htmlFor="auth-email" className="text-sm font-medium">Email address</Label>
                     <Input
                       id="auth-email"
                       type="email"
                       placeholder="you@example.com"
                       value={authEmail}
                       onChange={(e) => setAuthEmail(e.target.value)}
+                      className="mt-1.5"
                       data-testid="input-auth-email"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="auth-password">
-                      Password <span className="text-destructive">*</span>
+                    <Label htmlFor="auth-password" className="text-sm font-medium">
+                      Password
                     </Label>
-                    <div className="relative">
+                    <div className="relative mt-1.5">
                       <Input
                         id="auth-password"
                         type={authShowPassword ? "text" : "password"}
-                        placeholder="Create a password (min 6 characters)"
+                        placeholder="Min 6 characters"
                         value={authPassword}
                         onChange={(e) => setAuthPassword(e.target.value)}
                         className="pr-10"
@@ -2923,7 +2929,7 @@ export default function ProjectDashboard() {
                       <button
                         type="button"
                         onClick={() => setAuthShowPassword(!authShowPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                         data-testid="button-auth-toggle-password"
                       >
                         {authShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -2932,10 +2938,12 @@ export default function ProjectDashboard() {
                   </div>
                 </div>
                 {authError && (
-                  <p className="text-destructive text-sm">{authError}</p>
+                  <div className="bg-destructive/10 border border-destructive/20 rounded-md p-3">
+                    <p className="text-destructive text-sm">{authError}</p>
+                  </div>
                 )}
                 <Button
-                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white h-11"
                   disabled={authSubmitting || !authName.trim() || !authEmail.trim() || authPassword.length < 6}
                   onClick={async () => {
                     setAuthSubmitting(true);
@@ -3002,26 +3010,35 @@ export default function ProjectDashboard() {
                   )}
                 </Button>
               </div>
-            ) : authStep === "verify" ? (
-              <div className="space-y-4">
-                <div className="text-center py-4">
-                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A]/20 flex items-center justify-center">
-                    <Mail className="w-8 h-8 text-[#C9A36A]" />
-                  </div>
-                  <h3 className="text-lg font-semibold mb-2">Check Your Email</h3>
+            </>
+          ) : authStep === "verify" ? (
+            <>
+              {/* Header with gradient background */}
+              <div className="bg-gradient-to-br from-[#C9A36A] to-[#8B7355] p-6 text-center">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                  <Mail className="w-8 h-8 text-white" />
+                </div>
+                <h2 className="text-xl font-bold text-white mb-1">Check Your Email</h2>
+                <p className="text-white/80 text-sm">
+                  We sent a verification link
+                </p>
+              </div>
+              
+              {/* Verify content */}
+              <div className="p-6 space-y-4">
+                <div className="text-center">
                   <p className="text-sm text-muted-foreground">
-                    We sent a verification link to<br />
-                    <span className="font-medium text-foreground">{authEmail}</span>
+                    Click the link we sent to
                   </p>
-                  <p className="text-sm text-muted-foreground mt-3">
-                    Click the link in the email to verify your account and continue.
-                  </p>
+                  <p className="font-medium text-foreground mt-1">{authEmail}</p>
                 </div>
                 {authError && (
-                  <p className="text-destructive text-sm text-center">{authError}</p>
+                  <div className="bg-destructive/10 border border-destructive/20 rounded-md p-3">
+                    <p className="text-destructive text-sm text-center">{authError}</p>
+                  </div>
                 )}
-                <div className="text-center pt-2 space-y-3">
-                  <p className="text-xs text-muted-foreground">
+                <div className="pt-2 space-y-3">
+                  <p className="text-xs text-muted-foreground text-center">
                     Didn't receive the email? Check your spam folder.
                   </p>
                   <Button
@@ -3072,8 +3089,8 @@ export default function ProjectDashboard() {
                   </Button>
                 </div>
               </div>
-            ) : null}
-          </div>
+            </>
+          ) : null}
         </DialogContent>
       </Dialog>
       {/* Valentine Preview Dialog */}
