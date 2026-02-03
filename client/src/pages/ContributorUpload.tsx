@@ -63,6 +63,7 @@ export default function ContributorUpload() {
   const [showFaqDialog, setShowFaqDialog] = useState(false);
   const [isReviewPlaying, setIsReviewPlaying] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadStatusMessage, setUploadStatusMessage] = useState("Uploading your video...");
   const [uploadedVideoPath, setUploadedVideoPath] = useState<string | null>(null);
   const reviewVideoRef = useRef<HTMLVideoElement>(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -542,6 +543,7 @@ export default function ContributorUpload() {
     
     setStep("uploading");
     setUploadProgress(0);
+    setUploadStatusMessage("Uploading your video...");
     
     try {
       // Step 1: Request presigned URL for cloud upload
@@ -561,7 +563,7 @@ export default function ContributorUpload() {
       }
       
       const { uploadURL, objectPath } = await urlResponse.json();
-      setUploadProgress(50);
+      setUploadProgress(30);
       
       // Step 2: Upload directly to cloud storage
       const uploadResponse = await fetch(uploadURL, {
@@ -574,13 +576,40 @@ export default function ContributorUpload() {
         throw new Error("Failed to upload video");
       }
       
+      setUploadProgress(50);
+      setUploadStatusMessage("Converting for all devices...");
+      
+      // Step 3: Transcode video to H.264/MP4 for universal compatibility
+      const transcodeResponse = await fetch("/api/videos/transcode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          objectPath,
+          projectToken: token,
+        }),
+      });
+      
+      if (!transcodeResponse.ok) {
+        console.warn("Transcoding failed, using original video");
+        setUploadedVideoPath(objectPath);
+      } else {
+        const { transcodedPath } = await transcodeResponse.json();
+        setUploadedVideoPath(transcodedPath);
+      }
+      
+      setUploadProgress(90);
+      setUploadStatusMessage("Almost done...");
+      
+      // Brief pause to show progress
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
       setUploadProgress(100);
-      setUploadedVideoPath(objectPath);
+      setUploadStatusMessage("Video ready!");
       
       // Wait a moment to show 100%, then go to details
       setTimeout(() => {
         setStep("details");
-      }, 500);
+      }, 800);
     } catch (err) {
       console.error("Upload error:", err);
       toast({ 
@@ -598,11 +627,12 @@ export default function ContributorUpload() {
     
     setIsUploading(true);
     setUploadProgress(0);
+    setUploadStatusMessage("Uploading your video...");
     
     try {
       let videoPath = uploadedVideoPath;
       
-      // If video wasn't already uploaded (device upload flow), upload it now
+      // If video wasn't already uploaded (device upload flow), upload and transcode it now
       if (!videoPath) {
         // Step 1: Request presigned URL for cloud upload
         const urlResponse = await fetch("/api/videos/request-upload-url", {
@@ -621,7 +651,7 @@ export default function ContributorUpload() {
         }
         
         const { uploadURL, objectPath } = await urlResponse.json();
-        setUploadProgress(50);
+        setUploadProgress(30);
         
         // Step 2: Upload directly to cloud storage
         const uploadResponse = await fetch(uploadURL, {
@@ -634,8 +664,29 @@ export default function ContributorUpload() {
           throw new Error("Failed to upload video");
         }
         
-        setUploadProgress(100);
-        videoPath = objectPath;
+        setUploadProgress(50);
+        setUploadStatusMessage("Converting for all devices...");
+        
+        // Step 3: Transcode video to H.264/MP4 for universal compatibility
+        const transcodeResponse = await fetch("/api/videos/transcode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            objectPath,
+            projectToken: token,
+          }),
+        });
+        
+        if (!transcodeResponse.ok) {
+          console.warn("Transcoding failed, using original video");
+          videoPath = objectPath;
+        } else {
+          const { transcodedPath } = await transcodeResponse.json();
+          videoPath = transcodedPath;
+        }
+        
+        setUploadProgress(90);
+        setUploadStatusMessage("Almost done...");
       }
       
       // Submit metadata with cloud object path
@@ -1385,7 +1436,7 @@ export default function ContributorUpload() {
                 
                 <h2 className="text-2xl font-bold text-white mb-2">DO NOT EXIT</h2>
                 <p className="text-white/70 text-sm">
-                  Your video is uploading... {uploadProgress > 0 ? `${uploadProgress}%` : ''}
+                  {uploadStatusMessage}
                 </p>
               </div>
             </motion.div>

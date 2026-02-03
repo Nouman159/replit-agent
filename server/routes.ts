@@ -3441,6 +3441,131 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  // Transcode video to H.264/MP4 for universal browser compatibility
+  app.post("/api/videos/transcode", async (req, res) => {
+    try {
+      const { objectPath, projectToken } = req.body;
+
+      if (!objectPath || !projectToken) {
+        return res.status(400).json({ error: "objectPath and projectToken required" });
+      }
+
+      // Verify the project exists
+      const project = await storage.getProjectByToken(projectToken);
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+
+      console.log(`[Transcode] Starting transcoding for ${objectPath}`);
+
+      // Create temp directory for processing
+      const projectDir = path.join(uploadDir, project.id);
+      if (!fs.existsSync(projectDir)) {
+        fs.mkdirSync(projectDir, { recursive: true });
+      }
+      const tempDir = path.join(projectDir, 'temp_transcode');
+      if (!fs.existsSync(tempDir)) {
+        fs.mkdirSync(tempDir, { recursive: true });
+      }
+
+      // Download original video from cloud storage
+      const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
+      const [buffer] = await objectFile.download();
+      
+      const inputPath = path.join(tempDir, `input_${Date.now()}.original`);
+      const outputPath = path.join(tempDir, `output_${Date.now()}.mp4`);
+      
+      fs.writeFileSync(inputPath, buffer);
+      console.log(`[Transcode] Downloaded to ${inputPath}, size: ${buffer.length} bytes`);
+
+      // Transcode to H.264/AAC MP4
+      await new Promise<void>((resolve, reject) => {
+        ffmpeg(inputPath)
+          .setFfmpegPath(ffmpegStatic as string)
+          .videoCodec('libx264')
+          .audioCodec('aac')
+          .outputOptions([
+            '-preset fast',
+            '-crf 23',
+            '-movflags +faststart',
+            '-pix_fmt yuv420p',
+            '-max_muxing_queue_size 1024'
+          ])
+          .output(outputPath)
+          .on('start', (cmd) => {
+            console.log(`[Transcode] FFmpeg started: ${cmd.substring(0, 100)}...`);
+          })
+          .on('progress', (progress) => {
+            if (progress.percent) {
+              console.log(`[Transcode] Progress: ${Math.round(progress.percent)}%`);
+            }
+          })
+          .on('end', () => {
+            console.log(`[Transcode] Transcoding complete`);
+            resolve();
+          })
+          .on('error', (err) => {
+            console.error(`[Transcode] FFmpeg error:`, err);
+            reject(err);
+          })
+          .run();
+      });
+
+      // Read transcoded file
+      const transcodedBuffer = fs.readFileSync(outputPath);
+      console.log(`[Transcode] Transcoded file size: ${transcodedBuffer.length} bytes`);
+
+      // Upload transcoded video to new cloud location
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      const newObjectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+
+      const uploadResponse = await fetch(uploadURL, {
+        method: 'PUT',
+        body: transcodedBuffer,
+        headers: { 'Content-Type': 'video/mp4' },
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error(`Failed to upload transcoded video: ${uploadResponse.status}`);
+      }
+
+      console.log(`[Transcode] Uploaded transcoded video to ${newObjectPath}`);
+
+      // Get duration of transcoded video
+      let durationSeconds = 0;
+      await new Promise<void>((resolve) => {
+        ffmpeg.ffprobe(outputPath, (err, metadata) => {
+          if (!err && metadata?.format?.duration) {
+            durationSeconds = Math.round(metadata.format.duration);
+          }
+          resolve();
+        });
+      });
+
+      // Cleanup temp files
+      try {
+        fs.unlinkSync(inputPath);
+        fs.unlinkSync(outputPath);
+      } catch (e) {
+        console.warn('[Transcode] Cleanup warning:', e);
+      }
+
+      res.json({
+        success: true,
+        transcodedPath: newObjectPath,
+        durationSeconds,
+        message: 'Video transcoded successfully'
+      });
+
+    } catch (error) {
+      console.error("[Transcode] Error:", error);
+      res.status(500).json({ 
+        error: "Transcoding failed", 
+        message: error instanceof Error ? error.message : "Unknown error" 
+      });
+    }
+  });
+
   // Dashboard video upload endpoint - get presigned URL for owner uploads
   app.post("/api/projects/:projectId/request-upload-url", async (req, res) => {
     try {
