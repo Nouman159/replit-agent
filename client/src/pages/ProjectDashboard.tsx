@@ -1552,13 +1552,8 @@ export default function ProjectDashboard() {
 
             {/* Send Invites Section - Desktop: after deadline, Mobile: after video preview */}
             <div className="order-4 lg:order-none hidden lg:block">
-              <div className="relative p-6 rounded-2xl bg-[#C9A36A]/15 border-2 border-[#C9A36A] shadow-lg">
-                <div className="absolute -top-3 left-4">
-                  <span className="px-3 py-1.5 text-xs font-bold bg-foreground text-background rounded-full shadow-md">
-                    Step 1 of 3
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-6 mt-1">
+              <div className="p-6 rounded-2xl bg-[#C9A36A]/15 border-2 border-[#C9A36A] shadow-lg">
+                <div className="flex items-center justify-between gap-6">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-full bg-[#C9A36A]/20 flex items-center justify-center">
                       <UserPlus className="w-7 h-7 text-[#8B7355]" />
@@ -1782,13 +1777,8 @@ export default function ProjectDashboard() {
 
             {/* Send Invites Section - Mobile only (under video preview) */}
             <div className="order-4 lg:hidden">
-              <div className="relative p-5 rounded-2xl bg-[#C9A36A]/15 border-2 border-[#C9A36A] shadow-lg">
-                <div className="absolute -top-3 left-4">
-                  <span className="px-3 py-1.5 text-xs font-bold bg-foreground text-background rounded-full shadow-md">
-                    Step 1 of 3
-                  </span>
-                </div>
-                <div className="flex flex-col gap-4 mt-1">
+              <div className="p-5 rounded-2xl bg-[#C9A36A]/15 border-2 border-[#C9A36A] shadow-lg">
+                <div className="flex flex-col gap-4">
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-full bg-[#C9A36A]/20 flex items-center justify-center flex-shrink-0">
                       <UserPlus className="w-6 h-6 text-[#8B7355]" />
