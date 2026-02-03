@@ -82,23 +82,31 @@ export default function PackageSelection() {
     }
   }, [project, organization, projectId, setLocation]);
 
-  const scrollToPackage = useCallback((index: number) => {
+  const scrollToPackage = useCallback((index: number, instant = false) => {
     const container = scrollContainerRef.current;
     const card = cardRefs.current[index];
     if (container && card) {
       const containerRect = container.getBoundingClientRect();
       const cardRect = card.getBoundingClientRect();
       const scrollLeft = card.offsetLeft - (containerRect.width / 2) + (cardRect.width / 2);
-      container.scrollTo({ left: scrollLeft, behavior: 'smooth' });
+      container.scrollTo({ left: scrollLeft, behavior: instant ? 'auto' : 'smooth' });
     }
   }, []);
 
   useEffect(() => {
     if (hasInitialScrolled.current) return;
-    const timer = setTimeout(() => {
-      scrollToPackage(DEFAULT_CENTER_INDEX);
-      hasInitialScrolled.current = true;
-    }, 100);
+    
+    const attemptScroll = () => {
+      const card = cardRefs.current[DEFAULT_CENTER_INDEX];
+      if (card && scrollContainerRef.current) {
+        scrollToPackage(DEFAULT_CENTER_INDEX, true);
+        hasInitialScrolled.current = true;
+      } else {
+        requestAnimationFrame(attemptScroll);
+      }
+    };
+    
+    const timer = setTimeout(attemptScroll, 50);
     return () => clearTimeout(timer);
   }, [scrollToPackage]);
 
