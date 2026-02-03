@@ -2872,78 +2872,73 @@ export default function ProjectDashboard() {
           setAuthError("");
         }
       }}>
-        <DialogContent className="sm:max-w-md p-0 overflow-hidden">
+        <DialogContent className="sm:max-w-[400px]">
           {authStep === "info" ? (
-            <>
-              {/* Header with gradient background */}
-              <div className="bg-gradient-to-br from-[#C9A36A] to-[#8B7355] p-6 text-center">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                  <Gift className="w-8 h-8 text-white" />
+            <div className="space-y-6">
+              <div className="text-center space-y-2">
+                <div className="w-12 h-12 mx-auto rounded-full bg-[#C9A36A]/10 flex items-center justify-center">
+                  <User className="w-6 h-6 text-[#C9A36A]" />
                 </div>
-                <h2 className="text-xl font-bold text-white mb-1">Claim Your Project</h2>
-                <p className="text-white/80 text-sm">
-                  Save your project and download the final video
-                </p>
+                <DialogHeader className="space-y-1">
+                  <DialogTitle className="text-center text-xl">Create your account</DialogTitle>
+                  <DialogDescription className="text-center">
+                    Save your project and track contributions
+                  </DialogDescription>
+                </DialogHeader>
               </div>
               
-              {/* Form content */}
-              <div className="p-6 space-y-4">
-                <div className="space-y-3">
-                  <div>
-                    <Label htmlFor="auth-name" className="text-sm font-medium">Your name</Label>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="auth-name">Name</Label>
+                  <Input
+                    id="auth-name"
+                    placeholder="Your name"
+                    value={authName}
+                    onChange={(e) => setAuthName(e.target.value)}
+                    data-testid="input-auth-name"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="auth-email">Email</Label>
+                  <Input
+                    id="auth-email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    data-testid="input-auth-email"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="auth-password">Password</Label>
+                  <div className="relative">
                     <Input
-                      id="auth-name"
-                      placeholder="Enter your name"
-                      value={authName}
-                      onChange={(e) => setAuthName(e.target.value)}
-                      className="mt-1.5"
-                      data-testid="input-auth-name"
+                      id="auth-password"
+                      type={authShowPassword ? "text" : "password"}
+                      placeholder="At least 6 characters"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      className="pr-10"
+                      data-testid="input-auth-password"
                     />
-                  </div>
-                  <div>
-                    <Label htmlFor="auth-email" className="text-sm font-medium">Email address</Label>
-                    <Input
-                      id="auth-email"
-                      type="email"
-                      placeholder="you@example.com"
-                      value={authEmail}
-                      onChange={(e) => setAuthEmail(e.target.value)}
-                      className="mt-1.5"
-                      data-testid="input-auth-email"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="auth-password" className="text-sm font-medium">
-                      Password
-                    </Label>
-                    <div className="relative mt-1.5">
-                      <Input
-                        id="auth-password"
-                        type={authShowPassword ? "text" : "password"}
-                        placeholder="Min 6 characters"
-                        value={authPassword}
-                        onChange={(e) => setAuthPassword(e.target.value)}
-                        className="pr-10"
-                        data-testid="input-auth-password"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setAuthShowPassword(!authShowPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                        data-testid="button-auth-toggle-password"
-                      >
-                        {authShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAuthShowPassword(!authShowPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      data-testid="button-auth-toggle-password"
+                    >
+                      {authShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
-                {authError && (
-                  <div className="bg-destructive/10 border border-destructive/20 rounded-md p-3">
-                    <p className="text-destructive text-sm">{authError}</p>
-                  </div>
-                )}
-                <Button
-                  className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white h-11"
+              </div>
+              
+              {authError && (
+                <p className="text-destructive text-sm text-center">{authError}</p>
+              )}
+              
+              <Button
+                className="w-full"
                   disabled={authSubmitting || !authName.trim() || !authEmail.trim() || authPassword.length < 6}
                   onClick={async () => {
                     setAuthSubmitting(true);
@@ -3009,87 +3004,79 @@ export default function ProjectDashboard() {
                     "Continue"
                   )}
                 </Button>
-              </div>
-            </>
+            </div>
           ) : authStep === "verify" ? (
-            <>
-              {/* Header with gradient background */}
-              <div className="bg-gradient-to-br from-[#C9A36A] to-[#8B7355] p-6 text-center">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                  <Mail className="w-8 h-8 text-white" />
+            <div className="space-y-6">
+              <div className="text-center space-y-2">
+                <div className="w-12 h-12 mx-auto rounded-full bg-[#C9A36A]/10 flex items-center justify-center">
+                  <Mail className="w-6 h-6 text-[#C9A36A]" />
                 </div>
-                <h2 className="text-xl font-bold text-white mb-1">Check Your Email</h2>
-                <p className="text-white/80 text-sm">
-                  We sent a verification link
-                </p>
+                <DialogHeader className="space-y-1">
+                  <DialogTitle className="text-center text-xl">Check your email</DialogTitle>
+                  <DialogDescription className="text-center">
+                    We sent a verification link to<br />
+                    <span className="font-medium text-foreground">{authEmail}</span>
+                  </DialogDescription>
+                </DialogHeader>
               </div>
               
-              {/* Verify content */}
-              <div className="p-6 space-y-4">
-                <div className="text-center">
-                  <p className="text-sm text-muted-foreground">
-                    Click the link we sent to
-                  </p>
-                  <p className="font-medium text-foreground mt-1">{authEmail}</p>
-                </div>
-                {authError && (
-                  <div className="bg-destructive/10 border border-destructive/20 rounded-md p-3">
-                    <p className="text-destructive text-sm text-center">{authError}</p>
-                  </div>
-                )}
-                <div className="pt-2 space-y-3">
-                  <p className="text-xs text-muted-foreground text-center">
-                    Didn't receive the email? Check your spam folder.
-                  </p>
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    disabled={authSubmitting}
-                    onClick={async () => {
-                      setAuthSubmitting(true);
-                      setAuthError("");
-                      try {
-                        const response = await fetch("/api/auth/email-signup/resend", {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ email: authEmail.trim().toLowerCase() }),
-                        });
-                        const data = await response.json();
-                        if (!response.ok) {
-                          throw new Error(data.message || "Failed to resend email");
-                        }
-                        toast({ title: "Email sent!", description: "Check your inbox for the verification link" });
-                      } catch (err: any) {
-                        setAuthError(err.message || "Failed to resend email");
-                      } finally {
-                        setAuthSubmitting(false);
+              {authError && (
+                <p className="text-destructive text-sm text-center">{authError}</p>
+              )}
+              
+              <div className="space-y-3">
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  disabled={authSubmitting}
+                  onClick={async () => {
+                    setAuthSubmitting(true);
+                    setAuthError("");
+                    try {
+                      const response = await fetch("/api/auth/email-signup/resend", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email: authEmail.trim().toLowerCase() }),
+                      });
+                      const data = await response.json();
+                      if (!response.ok) {
+                        throw new Error(data.message || "Failed to resend email");
                       }
-                    }}
-                    data-testid="button-resend-email"
-                  >
-                    {authSubmitting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Sending...
-                      </>
-                    ) : (
-                      "Resend verification email"
-                    )}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="w-full text-muted-foreground"
-                    onClick={() => {
-                      setAuthStep("info");
-                      setAuthError("");
-                    }}
-                    data-testid="button-auth-back"
-                  >
-                    Back to signup
-                  </Button>
-                </div>
+                      toast({ title: "Email sent!", description: "Check your inbox for the verification link" });
+                    } catch (err: any) {
+                      setAuthError(err.message || "Failed to resend email");
+                    } finally {
+                      setAuthSubmitting(false);
+                    }
+                  }}
+                  data-testid="button-resend-email"
+                >
+                  {authSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    "Resend verification email"
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="w-full text-muted-foreground"
+                  onClick={() => {
+                    setAuthStep("info");
+                    setAuthError("");
+                  }}
+                  data-testid="button-auth-back"
+                >
+                  Use a different email
+                </Button>
               </div>
-            </>
+              
+              <p className="text-xs text-muted-foreground text-center">
+                Didn't receive it? Check your spam folder.
+              </p>
+            </div>
           ) : null}
         </DialogContent>
       </Dialog>
