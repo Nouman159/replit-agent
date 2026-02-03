@@ -339,23 +339,23 @@ export default function ProjectDashboard() {
     retry: 1,
   });
   
-  // Show toast if org queries fail
+  // Show toast if org queries fail - only for org projects
   useEffect(() => {
-    if (orgError) {
+    if (project?.organizationId && orgError) {
       toast({ 
         title: "Organization data unavailable", 
         description: "Some admin controls may be hidden",
         variant: "destructive" 
       });
     }
-    if (membersError) {
+    if (project?.organizationId && membersError) {
       toast({ 
         title: "Member data unavailable", 
         description: "Could not verify your admin status",
         variant: "destructive" 
       });
     }
-  }, [orgError, membersError]);
+  }, [project?.organizationId, orgError, membersError]);
 
   // Get current user to check if they're an org admin
   const { data: authData } = useQuery<{ user: { id: string } }>({
@@ -427,7 +427,8 @@ export default function ProjectDashboard() {
   const handleFinalizeOrgProject = async () => {
     setFinalizingOrg(true);
     try {
-      const result = await apiRequest("POST", `/api/projects/${id}/finalize-org-project`, {});
+      const response = await apiRequest("POST", `/api/projects/${id}/finalize-org-project`, {});
+      const result = await response.json() as { addressRequired?: boolean };
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
       setFinalizeOrgDialogOpen(false);
       
