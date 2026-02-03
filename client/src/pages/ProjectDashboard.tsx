@@ -1595,6 +1595,20 @@ export default function ProjectDashboard() {
               </div>
             </div>
 
+            {/* Video & Photo Collector - After invite, before why message */}
+            <div className="order-[4.5] lg:order-none">
+              <MediaCollector 
+                projectId={project.id}
+                projectToken={project.token}
+                theme={theme}
+                onUploadComplete={() => {
+                  queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                }}
+                isAuthenticated={isAuthenticated}
+                onAuthRequired={() => setShowSignupPrompt(true)}
+              />
+            </div>
+
             {/* Why Section - Message to contributors - Inline editable */}
             <div className={`w-full p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 border-border transition-colors order-5 lg:order-none`}>
               <div className="flex items-center gap-2 mb-2">
@@ -1654,21 +1668,7 @@ export default function ProjectDashboard() {
             </button>
 
 
-            {/* Video & Photo Collector */}
-            <div className="order-10 lg:order-none">
-              <MediaCollector 
-                projectId={project.id}
-                projectToken={project.token}
-                theme={theme}
-                onUploadComplete={() => {
-                  queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
-                }}
-                isAuthenticated={isAuthenticated}
-                onAuthRequired={() => setShowSignupPrompt(true)}
-              />
-            </div>
-
-            <div className="space-y-4 order-11 lg:order-none">
+            <div className="space-y-4 order-10 lg:order-none">
 
               {/* Contributors List */}
               <ContributorsList 
