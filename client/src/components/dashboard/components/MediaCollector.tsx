@@ -240,6 +240,10 @@ export function MediaCollector({
                 size="sm" 
                 className="flex-1"
                 onClick={() => {
+                  if (!isAuthenticated) {
+                    onAuthRequired();
+                    return;
+                  }
                   if (projectToken) {
                     setLocation(`/c/${projectToken}`);
                   }
