@@ -2176,6 +2176,27 @@ export async function registerRoutes(
         return res.status(403).json({ message: "Admin access required to mark as fulfilled" });
       }
       
+      // Verify project is finalized and has complete address
+      const isFinalized = project.status === "finalized" || 
+                          project.status === "completed" || 
+                          !!project.creditDeductedAt;
+      const hasCompleteAddress = project.recipientAddressStreet && 
+                                  project.recipientAddressCity && 
+                                  project.recipientAddressState && 
+                                  project.recipientAddressZip;
+      
+      if (!isFinalized) {
+        return res.status(400).json({ message: "Project must be finalized before marking as fulfilled" });
+      }
+      
+      if (!hasCompleteAddress) {
+        return res.status(400).json({ message: "Project must have a complete shipping address before marking as fulfilled" });
+      }
+      
+      if (project.fulfilledAt) {
+        return res.status(400).json({ message: "Project has already been fulfilled" });
+      }
+      
       const updatedProject = await storage.updateProject(id, {
         fulfilledAt: new Date(),
         fulfilledByProfileId: session.userId,

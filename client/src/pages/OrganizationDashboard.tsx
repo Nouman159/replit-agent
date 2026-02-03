@@ -84,6 +84,8 @@ interface Project {
   recipientAddressCountry: string | null;
   addressEnteredAt: string | null;
   creditDeductedAt: string | null;
+  fulfilledAt: string | null;
+  fulfilledByProfileId: string | null;
 }
 
 interface Member {
