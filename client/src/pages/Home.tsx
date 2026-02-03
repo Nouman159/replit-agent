@@ -200,7 +200,7 @@ export default function Home() {
                 <Link href="/create">
                   <Button 
                     size="lg" 
-                    className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-[#F7F3ED] dark:text-[#0B0B0B] h-14 px-10 text-base font-semibold rounded-full"
+                    className="bg-[#C9A36A] hover:bg-[#0B0B0B] text-white hover:text-white h-14 px-10 text-base font-semibold rounded-full transition-colors"
                     data-testid="button-get-started-hero"
                   >
                     Create Your Gift
