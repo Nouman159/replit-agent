@@ -823,12 +823,16 @@ export default function OrganizationDashboard() {
                           <Badge className={statusColors[project.status] || "bg-gray-100"}>
                             {project.status.replace(/_/g, " ")}
                           </Badge>
-                          {projectNeedsAddress(project) && (
+                          {projectNeedsAddress(project) ? (
                             <Badge variant="outline" className="border-orange-500 text-orange-600 text-xs">
                               <MapPin className="w-3 h-3 mr-1" />
                               Needs Address
                             </Badge>
-                          )}
+                          ) : (project.status === "finalized" || project.status === "completed" || project.creditDeductedAt) && project.recipientAddressStreet ? (
+                            <Badge variant="outline" className="border-purple-500 text-purple-600 text-xs">
+                              Awaiting Fulfillment
+                            </Badge>
+                          ) : null}
                         </div>
                         <div className="flex items-center gap-4 text-sm text-muted-foreground">
                           <span className="flex items-center gap-1">
