@@ -2889,15 +2889,11 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         const screenHeight = 1272;
         const screenX = 393;
         const screenY = 68;
-        // Video is 1080x1920 (9:16=0.5625). Scale to fill screen width, center vertically
-        // Fitting to width 935 → height = 935/0.5625 = 1662, too tall
-        // Fitting to height 1272 → width = 1272*0.5625 = 716
-        // Center horizontally: offsetX = 393 + (935 - 716) / 2 = 393 + 110 = 503
-        const scaledWidth = Math.round(screenHeight * (1080 / 1920));
-        const offsetX = screenX + Math.round((screenWidth - scaledWidth) / 2);
+        // Scale video to fit screen height, then pad with black to fill full screen width
+        // This creates black bars on sides to cover the underlying frame content
         const cardFilterGraph = [
-          `[0:v]scale=${scaledWidth}:${screenHeight}[vid]`,
-          `[1:v][vid]overlay=${offsetX}:${screenY}[outv]`
+          `[0:v]scale=${screenWidth}:${screenHeight}:force_original_aspect_ratio=decrease,pad=${screenWidth}:${screenHeight}:(ow-iw)/2:(oh-ih)/2:black[vid]`,
+          `[1:v][vid]overlay=${screenX}:${screenY}[outv]`
         ].join(';');
         
         const ffmpegCmd = ffmpeg(proPath)
