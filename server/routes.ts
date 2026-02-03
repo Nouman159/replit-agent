@@ -2825,11 +2825,28 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
       const bgMusicPath = path.join(process.cwd(), 'attached_assets', 'g6a8wy6nki4mnehyeskzhydpgkcw_1769039430344.mp3');
 
+      let srtPath: string | null = null;
+      try {
+        const subtitleResult = await generateSubtitlesForCompilation([localVideoPath], 0);
+        srtPath = subtitleResult.srtPath;
+      } catch (srtErr) {
+        console.log("Caption generation failed for preview, proceeding without captions:", srtErr);
+      }
+
       await new Promise<void>((resolve, reject) => {
-        const proFilterGraph = [
-          `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[outv]`,
-          '[1:a]volume=0.06[music]'
-        ].join(';');
+        let proFilterGraph: string;
+        if (srtPath && fs.existsSync(srtPath)) {
+          const escapedSrtPath = srtPath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
+          proFilterGraph = [
+            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,subtitles='${escapedSrtPath}':force_style='FontSize=24,PrimaryColour=&HFFFFFF,OutlineColour=&H000000,Outline=2,Alignment=2,MarginV=80'[outv]`,
+            '[1:a]volume=0.06[music]'
+          ].join(';');
+        } else {
+          proFilterGraph = [
+            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[outv]`,
+            '[1:a]volume=0.06[music]'
+          ].join(';');
+        }
         
         const ffmpegCmd = ffmpeg(localVideoPath)
           .inputOptions(['-t', '7'])
@@ -2852,6 +2869,10 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           .on('error', (err: Error) => reject(err));
         ffmpegCmd.run();
       });
+
+      if (srtPath && fs.existsSync(srtPath)) {
+        try { fs.unlinkSync(srtPath); } catch {}
+      }
 
       const videoCardFramePath = path.join(process.cwd(), 'attached_assets', 'video-card-frame.png');
 
