@@ -19,8 +19,8 @@ export async function getContributorPageOGMeta(token: string, baseUrl: string): 
     const recipientName = project.recipientFullName || "Someone Special";
     const occasion = project.occasionType || "Celebration";
     
-    // Format: "{Name}'s {Occasion} Video Gift"
-    const title = `${recipientName}'s ${occasion} Video Gift`;
+    // Format: "Add to {Name}'s {Occasion} Video Gift"
+    const title = `Add to ${recipientName}'s ${occasion} Video Gift`;
     const description = `Record a video message for ${recipientName}! Join others in creating a memorable video gift.`;
     
     let image = `${baseUrl}${DEFAULT_OG_IMAGE}`;
