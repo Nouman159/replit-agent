@@ -75,7 +75,6 @@ import {
   MediaCollector, 
   VideoPreviewPlayer, 
   ContributorsList, 
-  PackageOption,
   CoverPhotoDialog
 } from "@/components/dashboard/components";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
@@ -168,7 +167,6 @@ export default function ProjectDashboard() {
   const { user, isAuthenticated, isLoading: authStateLoading } = useAuth();
   const logout = useLogout();
   const [copied, setCopied] = useState(false);
-  const [selectedPackage, setSelectedPackage] = useState<"standard" | "pro" | "card">("standard");
   const [readyToFinalize, setReadyToFinalize] = useState(false);
   const [themeStyle, setThemeStyle] = useState<ThemeStyle>("classic");
   const [cardImage, setCardImage] = useState<string | null>(null);

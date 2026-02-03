@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -11,20 +11,23 @@ import {
   Check, 
   Sparkles, 
   Play, 
-  Download,
-  Music,
-  MessageSquare,
   Loader2,
   Gift
 } from "lucide-react";
 
 type PackageTier = "standard" | "pro" | "video_card";
 
+interface Organization {
+  id: number;
+  cardCreditsEnabled?: boolean;
+}
+
 interface Project {
   id: string;
   recipientFullName: string;
   occasionType: string;
   submissions?: any[];
+  organizationId?: number | null;
 }
 
 export default function PackageSelection() {
@@ -35,6 +38,17 @@ export default function PackageSelection() {
   const { data: project, isLoading } = useQuery<Project>({
     queryKey: ["/api/projects", projectId],
   });
+
+  const { data: organization } = useQuery<Organization>({
+    queryKey: ["/api/organizations", project?.organizationId],
+    enabled: !!project?.organizationId,
+  });
+
+  useEffect(() => {
+    if (project?.organizationId && organization?.cardCreditsEnabled) {
+      setLocation(`/project/${projectId}`);
+    }
+  }, [project, organization, projectId, setLocation]);
 
   const submissionCount = project?.submissions?.length || 0;
 
@@ -62,14 +76,15 @@ export default function PackageSelection() {
   return (
     <div className="min-h-screen bg-[#F7F3ED] dark:bg-background">
       <div className="max-w-4xl mx-auto px-4 py-8">
-        <button 
+        <Button 
+          variant="ghost"
           onClick={() => setLocation(`/project/${projectId}`)}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition-colors"
+          className="mb-6"
           data-testid="button-back-to-project"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 mr-2" />
           Back to project
-        </button>
+        </Button>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -177,7 +192,6 @@ export default function PackageSelection() {
             variant="outline"
             size="lg"
             onClick={() => setLocation(`/project/${projectId}`)}
-            className="h-14 px-8 rounded-xl"
             data-testid="button-cancel"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -186,7 +200,7 @@ export default function PackageSelection() {
           <Button
             size="lg"
             onClick={handleContinue}
-            className="h-14 px-8 rounded-xl bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+            className="bg-[#C9A36A] text-white"
             data-testid="button-continue-to-checkout"
           >
             Continue to Checkout
@@ -222,19 +236,15 @@ function PackageCard({
   testId: string;
 }) {
   return (
-    <motion.div
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.98 }}
+    <Card 
+      className={`relative cursor-pointer transition-all h-full ${
+        selected 
+          ? 'border-2 border-[#C9A36A] shadow-lg ring-2 ring-[#C9A36A]/20' 
+          : 'border-2 border-border'
+      } ${premium ? 'bg-gradient-to-br from-[#C9A36A]/5 to-[#C9A36A]/10' : ''}`}
+      onClick={onClick}
+      data-testid={testId}
     >
-      <Card 
-        className={`relative cursor-pointer transition-all h-full ${
-          selected 
-            ? 'border-2 border-[#C9A36A] shadow-lg ring-2 ring-[#C9A36A]/20' 
-            : 'border-2 border-border hover:border-[#C9A36A]/50'
-        } ${premium ? 'bg-gradient-to-br from-[#C9A36A]/5 to-[#C9A36A]/10' : ''}`}
-        onClick={onClick}
-        data-testid={testId}
-      >
         {popular && (
           <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#C9A36A] text-white">
             Most Popular
@@ -265,13 +275,13 @@ function PackageCard({
             ))}
           </ul>
 
-          <div className={`mt-4 h-10 rounded-lg flex items-center justify-center ${
+          <div className={`mt-4 py-2 rounded-lg flex items-center justify-center ${
             selected 
               ? 'bg-[#C9A36A] text-white' 
               : 'bg-muted text-muted-foreground'
           }`}>
             {selected ? (
-              <span className="flex items-center gap-2 font-medium">
+              <span className="flex items-center gap-2 font-medium text-sm">
                 <Check className="w-4 h-4" />
                 Selected
               </span>
@@ -281,6 +291,5 @@ function PackageCard({
           </div>
         </CardContent>
       </Card>
-    </motion.div>
   );
 }
