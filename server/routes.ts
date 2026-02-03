@@ -2897,10 +2897,11 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         const offsetX = cutoutX + Math.round((cutoutWidth - scaledWidth) / 2);
         const offsetY = cutoutY + Math.round((cutoutHeight - scaledHeight) / 2) + 20;
         // Place video IN FRONT of frame, on a white background, scaled to fit cutout
+        // Create white background, overlay frame (transparent areas become white), then overlay video
         const cardFilterGraph = [
-          `color=c=white:s=1920x1920:d=7[bg]`,
           `[0:v]scale=${scaledWidth}:${scaledHeight}[vid]`,
-          `[bg][1:v]overlay=0:0[frame_on_white]`,
+          `color=c=white:s=1920x1920:r=30,trim=duration=7[bg]`,
+          `[bg][1:v]overlay=0:0:format=auto[frame_on_white]`,
           `[frame_on_white][vid]overlay=${offsetX}:${offsetY}[outv]`
         ].join(';');
         
