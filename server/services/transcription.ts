@@ -131,9 +131,9 @@ function splitTextIntoSegments(
   
   if (words.length === 0 || !words[0]) return segments;
   
-  // Calculate words per segment based on speaking rate (~150 words/min = 2.5 words/sec)
-  const wordsPerSecond = 2.5;
-  const wordsPerSegment = Math.max(3, Math.ceil(wordsPerSecond * segmentDuration));
+  // Limit to ~6 words per segment for better readability on screen
+  const maxWordsPerSegment = 6;
+  const wordsPerSegment = Math.min(maxWordsPerSegment, Math.max(3, Math.ceil(2.5 * segmentDuration)));
   
   // Calculate how many segments we need
   const numSegments = Math.ceil(words.length / wordsPerSegment);
