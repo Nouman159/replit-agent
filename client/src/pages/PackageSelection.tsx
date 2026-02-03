@@ -90,7 +90,7 @@ export default function PackageSelection() {
             <p className="text-muted-foreground">Generating your previews...</p>
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-3 mb-10">
+          <div className="flex gap-4 md:gap-6 mb-10 overflow-x-auto pb-4 md:pb-0 md:overflow-visible md:grid md:grid-cols-3 snap-x snap-mandatory md:snap-none">
             <PackageCard
               videoUrl={previews?.standard}
               title="Standard"
@@ -99,6 +99,20 @@ export default function PackageSelection() {
               selected={selectedPackage === "standard"}
               onClick={() => setSelectedPackage("standard")}
               testId="card-package-standard"
+              videoFit="contain"
+            />
+
+            <PackageCard
+              videoUrl={previews?.video_card}
+              title="Video Card"
+              price={100}
+              subtitle="Physical keepsake"
+              selected={selectedPackage === "video_card"}
+              onClick={() => setSelectedPackage("video_card")}
+              mostPopular
+              testId="card-package-video-card"
+              videoFit="cover"
+              whiteBackground
             />
 
             <PackageCard
@@ -109,17 +123,7 @@ export default function PackageSelection() {
               selected={selectedPackage === "pro"}
               onClick={() => setSelectedPackage("pro")}
               testId="card-package-pro"
-            />
-
-            <PackageCard
-              videoUrl={previews?.video_card}
-              title="Video Card"
-              price={100}
-              subtitle="Physical keepsake"
-              selected={selectedPackage === "video_card"}
-              onClick={() => setSelectedPackage("video_card")}
-              recommended
-              testId="card-package-video-card"
+              videoFit="contain"
             />
           </div>
         )}
@@ -147,8 +151,10 @@ function PackageCard({
   subtitle,
   selected,
   onClick,
-  recommended,
+  mostPopular,
   testId,
+  videoFit = "cover",
+  whiteBackground = false,
 }: {
   videoUrl?: string;
   title: string;
@@ -156,8 +162,10 @@ function PackageCard({
   subtitle: string;
   selected: boolean;
   onClick: () => void;
-  recommended?: boolean;
+  mostPopular?: boolean;
   testId: string;
+  videoFit?: "cover" | "contain";
+  whiteBackground?: boolean;
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -178,20 +186,22 @@ function PackageCard({
   return (
     <div
       onClick={onClick}
-      className={`relative cursor-pointer rounded-2xl overflow-hidden transition-all bg-white dark:bg-card ${
+      className={`relative cursor-pointer rounded-2xl overflow-visible bg-white dark:bg-card flex-shrink-0 w-[280px] md:w-full snap-center hover-elevate active-elevate-2 ${
         selected
-          ? "ring-3 ring-[#C9A36A] shadow-lg"
+          ? "ring-4 ring-[#C9A36A] shadow-lg"
           : "ring-1 ring-border"
       }`}
       data-testid={testId}
     >
-      {recommended && (
-        <div className="absolute top-3 right-3 bg-[#C9A36A] text-white text-xs font-medium px-3 py-1 rounded-full z-10">
-          Recommended
+      {mostPopular && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-[#C9A36A] text-white text-xs font-medium px-3 py-1 rounded-full z-10">
+          Most Popular
         </div>
       )}
 
-      <div className="aspect-[3/4] bg-[#F7F3ED] dark:bg-muted/50 flex items-center justify-center overflow-hidden relative">
+      <div className={`aspect-square flex items-center justify-center overflow-hidden relative ${
+        whiteBackground ? "bg-white" : "bg-[#F7F3ED] dark:bg-muted/50"
+      }`}>
         {videoUrl ? (
           <>
             <video
@@ -199,7 +209,7 @@ function PackageCard({
               src={videoUrl}
               loop
               playsInline
-              className="w-full h-full object-cover"
+              className={`w-full h-full ${videoFit === "contain" ? "object-contain" : "object-cover"}`}
               onEnded={() => setIsPlaying(false)}
             />
             {!isPlaying && (
