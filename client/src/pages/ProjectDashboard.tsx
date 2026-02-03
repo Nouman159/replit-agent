@@ -1118,50 +1118,6 @@ export default function ProjectDashboard() {
         </div>
       </div>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
-        {/* Progress Indicator */}
-        {(() => {
-          const hasShared = project?.smsGroupMembers?.length > 0 || (project?.submissions?.length > 0 && project.submissions.some((s: any) => !s.manualContributorKey));
-          const hasVideos = project?.submissions?.length > 0;
-          const isFinalized = project?.status === "finalized" || project?.status === "paid";
-          const currentStep = isFinalized ? 3 : hasVideos ? 2 : hasShared ? 1 : 0;
-          
-          return (
-            <div className="mb-8">
-              <div className="flex items-center justify-between max-w-xl mx-auto">
-                {[
-                  { step: 1, label: "Share Link", icon: <UserPlus className="w-4 h-4" /> },
-                  { step: 2, label: "Collect Videos", icon: <Video className="w-4 h-4" /> },
-                  { step: 3, label: "Finalize", icon: <Package className="w-4 h-4" /> },
-                ].map((item, i) => (
-                  <div key={item.step} className="flex items-center flex-1">
-                    <div className={`flex flex-col items-center ${i > 0 ? 'flex-1' : ''}`}>
-                      {i > 0 && (
-                        <div className={`h-1 w-full mb-2 rounded-full ${currentStep >= item.step ? 'bg-[#C9A36A]' : 'bg-muted'}`} />
-                      )}
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${
-                        currentStep >= item.step 
-                          ? 'bg-[#C9A36A]/20 border-[#C9A36A] text-[#8B7355]' 
-                          : currentStep === item.step - 1 
-                            ? 'bg-[#C9A36A]/10 border-[#C9A36A] text-[#8B7355] ring-2 ring-[#C9A36A]/30 ring-offset-2' 
-                            : 'bg-muted border-muted text-muted-foreground'
-                      }`}>
-                        {currentStep > item.step ? <Check className="w-5 h-5" /> : item.icon}
-                      </div>
-                      <span className={`text-xs mt-1 font-medium ${
-                        currentStep >= item.step || currentStep === item.step - 1
-                          ? 'text-foreground' 
-                          : 'text-muted-foreground'
-                      }`}>
-                        {item.label}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
-        
         <div className="flex flex-col lg:grid lg:grid-cols-[1fr,400px] gap-6 lg:gap-12">
           
           {/* Left Column - Project Details (Desktop: standard order, Mobile: specific order) */}
