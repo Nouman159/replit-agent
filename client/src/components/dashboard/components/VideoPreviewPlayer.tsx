@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Play, Loader2 } from "lucide-react";
+import { Play, Loader2, Camera } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 
@@ -219,6 +219,16 @@ export function VideoPreviewPlayer({
               alt="Title card"
               className="absolute inset-0 w-full h-full object-cover"
             />
+            
+            {/* Edit Cover Photo Button */}
+            <button
+              onClick={onUploadImage}
+              className="absolute top-3 right-3 z-20 p-2 bg-black/50 hover:bg-black/70 rounded-full transition-colors group"
+              title="Change cover photo"
+              data-testid="button-edit-cover-photo"
+            >
+              <Camera className="w-4 h-4 text-white group-hover:scale-110 transition-transform" />
+            </button>
             
             <div className={`absolute inset-0 flex flex-col items-center justify-center`}>
               {videosWithUrls.length === 0 ? (
