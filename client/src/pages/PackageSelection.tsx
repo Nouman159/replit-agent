@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Check, ArrowRight, Loader2 } from "lucide-react";
+import { Check, ArrowRight, Loader2, Play } from "lucide-react";
 
 type PackageTier = "standard" | "pro" | "video_card";
 
@@ -159,6 +159,22 @@ function PackageCard({
   recommended?: boolean;
   testId: string;
 }) {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const handlePlayClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (videoRef.current) {
+      if (isPlaying) {
+        videoRef.current.pause();
+        setIsPlaying(false);
+      } else {
+        videoRef.current.play();
+        setIsPlaying(true);
+      }
+    }
+  };
+
   return (
     <div
       onClick={onClick}
@@ -175,16 +191,35 @@ function PackageCard({
         </div>
       )}
 
-      <div className="aspect-[3/4] bg-[#F7F3ED] dark:bg-muted/50 flex items-center justify-center overflow-hidden">
+      <div className="aspect-[3/4] bg-[#F7F3ED] dark:bg-muted/50 flex items-center justify-center overflow-hidden relative">
         {videoUrl ? (
-          <video
-            src={videoUrl}
-            autoPlay
-            loop
-            muted
-            playsInline
-            className="w-full h-full object-cover"
-          />
+          <>
+            <video
+              ref={videoRef}
+              src={videoUrl}
+              loop
+              playsInline
+              className="w-full h-full object-cover"
+              onEnded={() => setIsPlaying(false)}
+            />
+            {!isPlaying && (
+              <div
+                onClick={handlePlayClick}
+                className="absolute inset-0 flex items-center justify-center bg-black/20 cursor-pointer"
+                data-testid={`${testId}-play-button`}
+              >
+                <div className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
+                  <Play className="w-6 h-6 text-[#0B0B0B] ml-1" fill="currentColor" />
+                </div>
+              </div>
+            )}
+            {isPlaying && (
+              <div
+                onClick={handlePlayClick}
+                className="absolute inset-0 cursor-pointer"
+              />
+            )}
+          </>
         ) : (
           <div className="flex flex-col items-center justify-center text-muted-foreground">
             <Loader2 className="w-6 h-6 animate-spin mb-2" />
