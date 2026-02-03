@@ -185,7 +185,7 @@ export default function Home() {
               transition={{ duration: 0.5 }}
             >
               {/* Main headline - simple and emotional */}
-              <h1 className="text-[36px] sm:text-5xl lg:text-[3.25rem] xl:text-6xl font-bold tracking-tight mb-5 text-[#0B0B0B] dark:text-[#F7F3ED] leading-[1.1]">
+              <h1 className="sm:text-5xl lg:text-[3.25rem] xl:text-6xl font-bold tracking-tight mb-5 text-[#0B0B0B] dark:text-[#F7F3ED] text-[52px]">
                 The Group Video Gift<br />
                 <span className="text-[#C9A36A]">They'll Never Forget</span>
               </h1>
@@ -265,7 +265,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-      
       {/* Customer Reactions - Moved higher for emotional impact */}
       <CustomerReactionsSection />
       {/* How It Works */}
