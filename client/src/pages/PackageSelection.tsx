@@ -158,7 +158,7 @@ export default function PackageSelection() {
         <motion.div 
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-12"
+          className="text-center mb-8"
         >
           <h1 className="text-3xl sm:text-4xl font-bold text-[#0B0B0B] dark:text-foreground mb-3">
             Choose Your Package
@@ -174,11 +174,17 @@ export default function PackageSelection() {
             <p className="text-muted-foreground text-lg">Creating your personalized previews...</p>
           </div>
         ) : (
-          <div className="flex flex-col items-center">
+          <div className="flex flex-col items-center overflow-visible">
             <div 
               ref={scrollContainerRef}
               onScroll={handleScroll}
-              className="flex gap-6 md:gap-8 mb-12 overflow-x-auto pb-6 md:pb-0 md:overflow-visible md:justify-center snap-x snap-mandatory md:snap-none w-full px-4 md:px-0"
+              className="flex gap-4 md:gap-8 mb-12 overflow-x-auto overflow-y-visible pt-8 pb-6 md:pt-4 md:pb-0 md:overflow-visible md:justify-center w-full scroll-smooth scrollbar-none"
+              style={{ 
+                scrollSnapType: 'x mandatory',
+                WebkitOverflowScrolling: 'touch',
+                paddingLeft: 'calc(50% - 150px)',
+                paddingRight: 'calc(50% - 150px)'
+              }}
             >
               {packages.map((pkg, index) => {
                 const isSelected = selectedPackage === pkg.tier;
@@ -198,9 +204,10 @@ export default function PackageSelection() {
                     }}
                     transition={{ 
                       delay: index * 0.1,
-                      scale: { duration: 0.3, ease: "easeOut" }
+                      scale: { duration: 0.2, ease: [0.4, 0, 0.2, 1] }
                     }}
-                    className="flex-shrink-0 snap-center"
+                    className="flex-shrink-0"
+                    style={{ scrollSnapAlign: 'center' }}
                   >
                     <PackageCard
                       videoUrl={videoUrl}
