@@ -2882,18 +2882,28 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const videoCardFramePath = path.join(process.cwd(), 'attached_assets', 'video-card-frame.png');
 
       // Video Card preview uses Pro Edit as source (includes captions + background music)
-      // The frame is 1644x1644 (square). Screen fills the white rectangle area:
-      // Measured from reference: screen spans x=393 to x=1328 (width=935), y=68 to y=1340 (height=1272)
+      // Frame is 1920x1920 with transparent cutout. Video goes BEHIND frame, showing through cutout.
+      // Cutout area measured: x=460 to x=1540 (width=1080), y=80 to y=1600 (height=1520)
+      // Scale video 1% larger to cover edge imperfections
       await new Promise<void>((resolve, reject) => {
-        const screenWidth = 935;
-        const screenHeight = 1272;
-        const screenX = 393;
-        const screenY = 68;
-        // Scale video to fit screen height, then pad with black to fill full screen width
-        // This creates black bars on sides to cover the underlying frame content
+        const cutoutWidth = 1080;
+        const cutoutHeight = 1520;
+        const cutoutX = 460;
+        const cutoutY = 80;
+        // Add 1% extra size to cover edge imperfections (1520 * 1.01 ≈ 1535)
+        const extraScale = 1.01;
+        const scaledHeight = Math.round(cutoutHeight * extraScale);
+        // Video is 9:16, so width = height * (9/16) = 1535 * 0.5625 ≈ 863
+        const scaledWidth = Math.round(scaledHeight * (1080 / 1920));
+        // Center the slightly larger video in the cutout area
+        const offsetX = cutoutX + Math.round((cutoutWidth - scaledWidth) / 2);
+        const offsetY = cutoutY - Math.round((scaledHeight - cutoutHeight) / 2);
+        // Place video BEHIND frame: scale video, create 1920x1920 canvas, place video, then overlay frame on top
         const cardFilterGraph = [
-          `[0:v]scale=${screenWidth}:${screenHeight}:force_original_aspect_ratio=decrease,pad=${screenWidth}:${screenHeight}:(ow-iw)/2:(oh-ih)/2:black[vid]`,
-          `[1:v][vid]overlay=${screenX}:${screenY}[outv]`
+          `[0:v]scale=${scaledWidth}:${scaledHeight}[vid]`,
+          `color=black:s=1920x1920:d=7[bg]`,
+          `[bg][vid]overlay=${offsetX}:${offsetY}[withvid]`,
+          `[withvid][1:v]overlay=0:0[outv]`
         ].join(';');
         
         const ffmpegCmd = ffmpeg(proPath)
