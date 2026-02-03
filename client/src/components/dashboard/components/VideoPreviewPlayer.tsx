@@ -223,7 +223,7 @@ export function VideoPreviewPlayer({
             {/* Edit Cover Photo Button */}
             <button
               onClick={onUploadImage}
-              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 bg-black/50 hover:bg-black/70 rounded-full transition-colors flex items-center gap-1.5"
+              className="absolute bottom-3 left-3 z-20 px-3 py-1.5 bg-black/50 hover:bg-black/70 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap"
               data-testid="button-edit-cover-photo"
             >
               <Camera className="w-3.5 h-3.5 text-white" />
