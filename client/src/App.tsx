@@ -97,6 +97,7 @@ const CampaignLanding = lazy(() => import("@/pages/CampaignLanding"));
 const CheckoutSuccess = lazy(() => import("@/pages/CheckoutSuccess"));
 const EmbeddedCheckout = lazy(() => import("@/pages/EmbeddedCheckout"));
 const UpsellPage = lazy(() => import("@/pages/UpsellPage"));
+const PackageSelection = lazy(() => import("@/pages/PackageSelection"));
 const GiftReveal = lazy(() => import("@/pages/GiftReveal"));
 const OrganizationDashboard = lazy(() => import("@/pages/OrganizationDashboard"));
 const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
@@ -150,6 +151,7 @@ function Router() {
         <Route path="/lp/:slug" component={CampaignLanding} />
         <Route path="/checkout/success" component={CheckoutSuccess} />
         <Route path="/checkout/upsell/:projectId" component={UpsellPage} />
+        <Route path="/packages/:projectId" component={PackageSelection} />
         <Route path="/checkout/:projectId/:packageTier" component={EmbeddedCheckout} />
         <Route path="/gift/:token" component={GiftReveal} />
         <Route path="/org/:slug" component={OrganizationDashboard} />

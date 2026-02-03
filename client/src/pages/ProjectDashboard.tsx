@@ -1850,129 +1850,27 @@ export default function ProjectDashboard() {
                     </>
                   ) : (
                     <>
-                      {/* Standard Payment UI */}
-                      <div 
-                        className="flex items-center gap-3 mb-2 p-3 bg-[#C9A36A]/10 rounded-lg cursor-pointer hover:bg-[#C9A36A]/20 transition-colors"
-                        onClick={() => setReadyToFinalize(!readyToFinalize)}
-                      >
-                        <Checkbox 
-                          id="ready-to-finalize"
-                          checked={readyToFinalize}
-                          onCheckedChange={(checked) => setReadyToFinalize(checked === true)}
-                          className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A] h-5 w-5"
-                          data-testid="checkbox-ready-to-finalize"
-                        />
-                        <label 
-                          htmlFor="ready-to-finalize" 
-                          className="flex items-center gap-2 cursor-pointer flex-1"
-                        >
-                          <Package className="w-6 h-6 text-[#C9A36A]" />
-                          <div>
-                            <span className="font-semibold text-lg text-[#0B0B0B] dark:text-foreground">Ready to finalize your video?</span>
-                            <p className="text-sm text-muted-foreground">Check this box to see package options</p>
-                          </div>
-                        </label>
+                      {/* Simple Finalize & Checkout Button */}
+                      <div className="flex items-center gap-3 mb-4 p-3 bg-[#C9A36A]/10 rounded-lg">
+                        <Package className="w-6 h-6 text-[#C9A36A]" />
+                        <div>
+                          <span className="font-semibold text-lg text-[#0B0B0B] dark:text-foreground">Ready to finalize?</span>
+                          <p className="text-sm text-muted-foreground">Choose your package and create the final video</p>
+                        </div>
                       </div>
 
-                      {readyToFinalize && (
-                        <>
-                          <div className="space-y-3">
-                            <PackageOption 
-                              selected={selectedPackage === "standard"}
-                              onClick={() => setSelectedPackage("standard")}
-                              title="Standard"
-                              price="$20"
-                              description="Vertical montage compilation"
-                              testId="button-select-standard"
-                            />
-                            <PackageOption 
-                              selected={selectedPackage === "pro"}
-                              onClick={() => setSelectedPackage("pro")}
-                              title="Pro Edit"
-                              price="$35"
-                              description="Captions, music & transitions"
-                              popular
-                              testId="button-select-pro"
-                            />
-                            <PackageOption 
-                              selected={selectedPackage === "card"}
-                              onClick={() => setSelectedPackage("card")}
-                              title="Physical Video Card"
-                              price="$100"
-                              description="Premium linen card with 1080p screen"
-                              testId="button-select-card"
-                            />
-                          </div>
-
-                          <div className="pt-2 space-y-2 text-sm text-muted-foreground">
-                            {selectedPackage === "card" && (
-                              <>
-                                <p className="flex items-center gap-2">
-                                  <Check className="w-4 h-4 text-[#C9A36A]" />
-                                  Includes Pro Edit (captions & music)
-                                </p>
-                                <p className="flex items-center gap-2">
-                                  <Check className="w-4 h-4 text-[#C9A36A]" />
-                                  1080p embedded screen
-                                </p>
-                                <p className="flex items-center gap-2">
-                                  <Check className="w-4 h-4 text-[#C9A36A]" />
-                                  Free shipping included
-                                </p>
-                              </>
-                            )}
-                            {selectedPackage === "pro" && (
-                              <p className="flex items-center gap-2">
-                                <Check className="w-4 h-4 text-[#C9A36A]" />
-                                Professional captions & background music
-                              </p>
-                            )}
-                            {selectedPackage === "standard" && (
-                              <p className="flex items-center gap-2">
-                                <Check className="w-4 h-4 text-[#C9A36A]" />
-                                Digital download ready to share
-                              </p>
-                            )}
-                          </div>
-
-                          <Button 
-                            className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-10 text-sm"
-                            onClick={() => requireAuth(() => {
-                              // For org projects with requireAdminAddress, finalize and notify admin
-                              if (project?.organizationId && organization?.requireAdminAddress && canFinalizeOrgProject) {
-                                setFinalizeOrgDialogOpen(true);
-                              } else if (project?.organizationId && organization?.requireAdminAddress && !canFinalizeOrgProject) {
-                                // User doesn't have permission
-                                toast({ 
-                                  title: "Permission denied", 
-                                  description: "Only project owners or organization admins can finalize this project",
-                                  variant: "destructive"
-                                });
-                              } else {
-                                const packageTier = selectedPackage === "card" ? "video_card" : selectedPackage;
-                                setLocation(`/checkout/${id}/${packageTier}`);
-                              }
-                            })}
-                            disabled={finalizingOrg}
-                            data-testid="button-finalize-order"
-                          >
-                            {finalizingOrg ? (
-                              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-                            ) : project?.organizationId && organization?.requireAdminAddress ? (
-                              <Lock className="mr-2 h-3.5 w-3.5" />
-                            ) : (
-                              <CreditCard className="mr-2 h-3.5 w-3.5" />
-                            )}
-                            {project?.organizationId && organization?.requireAdminAddress ? "Finalize Project" : "Finalize & Pay"}
-                            <ArrowRight className="ml-2 h-3.5 w-3.5" />
-                          </Button>
-                          <p className="text-center text-xs text-muted-foreground">
-                            {project?.organizationId && organization?.requireAdminAddress 
-                              ? "An admin will be notified to enter shipping details"
-                              : "Secure checkout with Apple Pay, Google Pay & card"}
-                          </p>
-                        </>
-                      )}
+                      <Button 
+                        className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-12 text-base font-medium"
+                        onClick={() => requireAuth(() => setLocation(`/packages/${id}`))}
+                        data-testid="button-finalize-checkout"
+                      >
+                        <CreditCard className="mr-2 h-4 w-4" />
+                        Finalize & Checkout
+                        <ArrowRight className="ml-2 h-4 w-4" />
+                      </Button>
+                      <p className="text-center text-xs text-muted-foreground mt-2">
+                        Starting at $20 • Secure checkout with Apple Pay, Google Pay & card
+                      </p>
                     </>
                   )}
                 </CardContent>
