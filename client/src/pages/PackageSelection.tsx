@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Check, ArrowRight, Loader2, Play } from "lucide-react";
+import { Check, ArrowRight, Loader2, Play, Sparkles, Music, Video, CreditCard } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 type PackageTier = "standard" | "pro" | "video_card";
 
@@ -24,6 +25,26 @@ interface PackagePreviews {
   pro: string;
   video_card: string;
 }
+
+const packageFeatures: Record<PackageTier, string[]> = {
+  standard: [
+    "Combined video compilation",
+    "Digital download",
+    "Shareable link"
+  ],
+  pro: [
+    "Everything in Standard",
+    "Auto-generated captions",
+    "Background music",
+    "Professional editing"
+  ],
+  video_card: [
+    "Everything in Pro Edit",
+    "Physical video card",
+    "Built-in HD screen",
+    "Ships to recipient"
+  ]
+};
 
 export default function PackageSelection() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -52,7 +73,7 @@ export default function PackageSelection() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F3ED] dark:bg-background">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-[#F7F3ED] to-[#EDE8E0] dark:from-background dark:to-background">
         <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A]" />
       </div>
     );
@@ -60,7 +81,7 @@ export default function PackageSelection() {
 
   if (!project) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F3ED] dark:bg-background">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-[#F7F3ED] to-[#EDE8E0] dark:from-background dark:to-background">
         <p className="text-muted-foreground">Project not found</p>
       </div>
     );
@@ -72,73 +93,93 @@ export default function PackageSelection() {
 
   const submissionCount = project.submissions?.length ?? 0;
 
+  const packages: { tier: PackageTier; title: string; price: number; subtitle: string; icon: typeof Video }[] = [
+    { tier: "standard", title: "Standard", price: 20, subtitle: "Digital video", icon: Video },
+    { tier: "video_card", title: "Video Card", price: 100, subtitle: "Physical keepsake", icon: CreditCard },
+    { tier: "pro", title: "Pro Edit", price: 35, subtitle: "Captions & music", icon: Music },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#F7F3ED] dark:bg-background py-8 px-4">
-      <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-10">
-          <h1 className="text-2xl sm:text-3xl font-semibold text-[#0B0B0B] dark:text-foreground mb-2">
+    <div className="min-h-screen bg-gradient-to-b from-[#F7F3ED] to-[#EDE8E0] dark:from-background dark:to-background py-8 px-4">
+      <div className="max-w-6xl mx-auto">
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-12"
+        >
+          <h1 className="text-3xl sm:text-4xl font-bold text-[#0B0B0B] dark:text-foreground mb-3">
             Choose Your Package
           </h1>
-          <p className="text-muted-foreground">
-            {project.recipientFullName}'s gift
+          <p className="text-lg text-muted-foreground">
+            Create the perfect gift for {project.recipientFullName}
           </p>
-        </div>
+        </motion.div>
 
         {previewsLoading && submissionCount > 0 ? (
           <div className="flex flex-col items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-[#C9A36A] mb-4" />
-            <p className="text-muted-foreground">Generating your previews...</p>
+            <Loader2 className="w-10 h-10 animate-spin text-[#C9A36A] mb-4" />
+            <p className="text-muted-foreground text-lg">Creating your personalized previews...</p>
           </div>
         ) : (
-          <div className="flex gap-4 md:gap-6 mb-10 overflow-x-auto pb-4 md:pb-0 md:overflow-visible md:grid md:grid-cols-3 snap-x snap-mandatory md:snap-none">
-            <PackageCard
-              videoUrl={previews?.standard}
-              title="Standard"
-              price={20}
-              subtitle="Digital video"
-              selected={selectedPackage === "standard"}
-              onClick={() => setSelectedPackage("standard")}
-              testId="card-package-standard"
-              videoFit="contain"
-            />
+          <div className="flex flex-col items-center">
+            <div className="flex gap-6 md:gap-8 mb-12 overflow-x-auto pb-6 md:pb-0 md:overflow-visible md:justify-center snap-x snap-mandatory md:snap-none w-full px-4 md:px-0">
+              {packages.map((pkg, index) => {
+                const isSelected = selectedPackage === pkg.tier;
+                const videoUrl = pkg.tier === "standard" ? previews?.standard 
+                  : pkg.tier === "pro" ? previews?.pro 
+                  : previews?.video_card;
 
-            <PackageCard
-              videoUrl={previews?.video_card}
-              title="Video Card"
-              price={100}
-              subtitle="Physical keepsake"
-              selected={selectedPackage === "video_card"}
-              onClick={() => setSelectedPackage("video_card")}
-              mostPopular
-              testId="card-package-video-card"
-              videoFit="cover"
-              whiteBackground
-            />
+                return (
+                  <motion.div
+                    key={pkg.tier}
+                    initial={{ opacity: 0, y: 30 }}
+                    animate={{ 
+                      opacity: 1, 
+                      y: 0,
+                      scale: isSelected ? 1.05 : 0.95,
+                    }}
+                    transition={{ 
+                      delay: index * 0.1,
+                      scale: { duration: 0.3, ease: "easeOut" }
+                    }}
+                    className="flex-shrink-0 snap-center"
+                  >
+                    <PackageCard
+                      videoUrl={videoUrl}
+                      title={pkg.title}
+                      price={pkg.price}
+                      subtitle={pkg.subtitle}
+                      features={packageFeatures[pkg.tier]}
+                      selected={isSelected}
+                      onClick={() => setSelectedPackage(pkg.tier)}
+                      mostPopular={pkg.tier === "video_card"}
+                      testId={`card-package-${pkg.tier}`}
+                      videoFit={pkg.tier === "video_card" ? "cover" : "contain"}
+                      whiteBackground={pkg.tier === "video_card"}
+                      icon={pkg.icon}
+                    />
+                  </motion.div>
+                );
+              })}
+            </div>
 
-            <PackageCard
-              videoUrl={previews?.pro}
-              title="Pro Edit"
-              price={35}
-              subtitle="Captions & music"
-              selected={selectedPackage === "pro"}
-              onClick={() => setSelectedPackage("pro")}
-              testId="card-package-pro"
-              videoFit="contain"
-            />
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+            >
+              <Button
+                size="lg"
+                onClick={handleContinue}
+                className="bg-[#C9A36A] text-white shadow-lg"
+                data-testid="button-continue-to-checkout"
+              >
+                Continue with {packages.find(p => p.tier === selectedPackage)?.title}
+                <ArrowRight className="w-5 h-5 ml-2" />
+              </Button>
+            </motion.div>
           </div>
         )}
-
-        <div className="flex justify-center">
-          <Button
-            size="lg"
-            onClick={handleContinue}
-            className="bg-[#C9A36A] text-white px-12"
-            data-testid="button-continue-to-checkout"
-          >
-            Continue
-            <ArrowRight className="w-4 h-4 ml-2" />
-          </Button>
-        </div>
       </div>
     </div>
   );
@@ -149,23 +190,27 @@ function PackageCard({
   title,
   price,
   subtitle,
+  features,
   selected,
   onClick,
   mostPopular,
   testId,
   videoFit = "cover",
   whiteBackground = false,
+  icon: Icon,
 }: {
   videoUrl?: string;
   title: string;
   price: number;
   subtitle: string;
+  features: string[];
   selected: boolean;
   onClick: () => void;
   mostPopular?: boolean;
   testId: string;
   videoFit?: "cover" | "contain";
   whiteBackground?: boolean;
+  icon: typeof Video;
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -186,21 +231,29 @@ function PackageCard({
   return (
     <div
       onClick={onClick}
-      className={`relative cursor-pointer rounded-2xl overflow-visible bg-white dark:bg-card flex-shrink-0 w-[280px] md:w-full snap-center hover-elevate active-elevate-2 ${
+      className={`relative cursor-pointer rounded-3xl overflow-visible transition-all duration-300 w-[300px] md:w-[320px] ${
         selected
-          ? "ring-4 ring-[#C9A36A] shadow-lg"
-          : "ring-1 ring-border"
+          ? "bg-white dark:bg-card shadow-2xl shadow-[#C9A36A]/30"
+          : "bg-white/80 dark:bg-card/80 opacity-70"
       }`}
+      style={{
+        boxShadow: selected ? "0 25px 50px -12px rgba(201, 163, 106, 0.35)" : undefined
+      }}
       data-testid={testId}
     >
       {mostPopular && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-[#C9A36A] text-white text-xs font-medium px-3 py-1 rounded-full z-10">
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#C9A36A] to-[#D4B07A] text-white text-xs font-bold px-4 py-1.5 rounded-full z-10 flex items-center gap-1.5 shadow-lg">
+          <Sparkles className="w-3.5 h-3.5" />
           Most Popular
         </div>
       )}
 
-      <div className={`aspect-square flex items-center justify-center overflow-hidden relative ${
-        whiteBackground ? "bg-white" : "bg-[#F7F3ED] dark:bg-muted/50"
+      {selected && (
+        <div className="absolute -inset-[3px] rounded-3xl bg-gradient-to-b from-[#C9A36A] to-[#B8925D] -z-10" />
+      )}
+
+      <div className={`aspect-square rounded-t-3xl flex items-center justify-center overflow-hidden relative ${
+        whiteBackground ? "bg-white" : "bg-gradient-to-b from-[#F7F3ED] to-[#EDE8E0] dark:from-muted/50 dark:to-muted/30"
       }`}>
         {videoUrl ? (
           <>
@@ -212,17 +265,26 @@ function PackageCard({
               className={`w-full h-full ${videoFit === "contain" ? "object-contain" : "object-cover"}`}
               onEnded={() => setIsPlaying(false)}
             />
-            {!isPlaying && (
-              <div
-                onClick={handlePlayClick}
-                className="absolute inset-0 flex items-center justify-center bg-black/20 cursor-pointer"
-                data-testid={`${testId}-play-button`}
-              >
-                <div className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
-                  <Play className="w-6 h-6 text-[#0B0B0B] ml-1" fill="currentColor" />
-                </div>
-              </div>
-            )}
+            <AnimatePresence>
+              {!isPlaying && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={handlePlayClick}
+                  className="absolute inset-0 flex items-center justify-center bg-black/30 cursor-pointer"
+                  data-testid={`${testId}-play-button`}
+                >
+                  <motion.div 
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="w-16 h-16 rounded-full bg-white flex items-center justify-center shadow-xl"
+                  >
+                    <Play className="w-7 h-7 text-[#C9A36A] ml-1" fill="currentColor" />
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
             {isPlaying && (
               <div
                 onClick={handlePlayClick}
@@ -232,25 +294,61 @@ function PackageCard({
           </>
         ) : (
           <div className="flex flex-col items-center justify-center text-muted-foreground">
-            <Loader2 className="w-6 h-6 animate-spin mb-2" />
-            <span className="text-sm">Loading...</span>
+            <Loader2 className="w-8 h-8 animate-spin mb-3 text-[#C9A36A]" />
+            <span className="text-sm">Loading preview...</span>
           </div>
         )}
       </div>
 
-      <div className="p-5 text-center">
-        <h3 className="text-lg font-semibold text-[#0B0B0B] dark:text-foreground">
-          {title}
-        </h3>
-        <p className="text-sm text-muted-foreground mb-3">{subtitle}</p>
-        <div className="flex items-center justify-center gap-2">
-          <span className="text-2xl font-bold text-[#C9A36A]">${price}</span>
-          {selected && (
-            <div className="w-6 h-6 rounded-full bg-[#C9A36A] flex items-center justify-center">
-              <Check className="w-4 h-4 text-white" />
+      <div className="p-6">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+              selected ? "bg-[#C9A36A]/20" : "bg-muted/50"
+            }`}>
+              <Icon className={`w-5 h-5 ${selected ? "text-[#C9A36A]" : "text-muted-foreground"}`} />
             </div>
-          )}
+            <div>
+              <h3 className="text-lg font-bold text-[#0B0B0B] dark:text-foreground">
+                {title}
+              </h3>
+              <p className="text-xs text-muted-foreground">{subtitle}</p>
+            </div>
+          </div>
+          <div className="text-right">
+            <span className="text-2xl font-bold text-[#C9A36A]">${price}</span>
+          </div>
         </div>
+
+        <div className="border-t border-border/50 pt-4 mt-4">
+          <ul className="space-y-2">
+            {features.map((feature, index) => (
+              <li key={index} className="flex items-center gap-2 text-sm">
+                <div className={`w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 ${
+                  selected ? "bg-[#C9A36A]" : "bg-muted"
+                }`}>
+                  <Check className={`w-2.5 h-2.5 ${selected ? "text-white" : "text-muted-foreground"}`} />
+                </div>
+                <span className={selected ? "text-[#0B0B0B] dark:text-foreground" : "text-muted-foreground"}>
+                  {feature}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {selected && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="mt-4 pt-4 border-t border-[#C9A36A]/30"
+          >
+            <div className="flex items-center justify-center gap-2 text-[#C9A36A] font-semibold">
+              <Check className="w-5 h-5" />
+              Selected
+            </div>
+          </motion.div>
+        )}
       </div>
     </div>
   );
