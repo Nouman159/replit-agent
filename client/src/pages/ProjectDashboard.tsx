@@ -2880,9 +2880,9 @@ export default function ProjectDashboard() {
                   <User className="w-6 h-6 text-[#C9A36A]" />
                 </div>
                 <DialogHeader className="space-y-1">
-                  <DialogTitle className="text-center text-xl">Create your account</DialogTitle>
+                  <DialogTitle className="text-center text-xl">Claim Your Project</DialogTitle>
                   <DialogDescription className="text-center">
-                    Save your project and track contributions
+                    Create a free account to save your project, track who's contributed, and download the final video.
                   </DialogDescription>
                 </DialogHeader>
               </div>
