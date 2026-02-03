@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Check, ArrowRight, Loader2 } from "lucide-react";
 
-import packageStandard from "@/assets/images/package-standard.png";
-import packagePro from "@/assets/images/package-pro.png";
-import packageVideoCard from "@/assets/images/package-videocard.png";
+import packageStandardVideo from "@/assets/videos/package-standard-preview.mp4";
+import packageProVideo from "@/assets/videos/package-pro-preview.mp4";
+import packageVideoCardVideo from "@/assets/videos/package-videocard-preview.mp4";
 
 type PackageTier = "standard" | "pro" | "video_card";
 
@@ -77,7 +77,7 @@ export default function PackageSelection() {
 
         <div className="grid gap-6 md:grid-cols-3 mb-10">
           <PackageCard
-            image={packageStandard}
+            video={packageStandardVideo}
             title="Standard"
             price={20}
             subtitle="Digital video"
@@ -87,7 +87,7 @@ export default function PackageSelection() {
           />
 
           <PackageCard
-            image={packagePro}
+            video={packageProVideo}
             title="Pro Edit"
             price={35}
             subtitle="Captions & music"
@@ -97,7 +97,7 @@ export default function PackageSelection() {
           />
 
           <PackageCard
-            image={packageVideoCard}
+            video={packageVideoCardVideo}
             title="Video Card"
             price={100}
             subtitle="Physical keepsake"
@@ -125,7 +125,7 @@ export default function PackageSelection() {
 }
 
 function PackageCard({
-  image,
+  video,
   title,
   price,
   subtitle,
@@ -134,7 +134,7 @@ function PackageCard({
   recommended,
   testId,
 }: {
-  image: string;
+  video: string;
   title: string;
   price: number;
   subtitle: string;
@@ -159,11 +159,14 @@ function PackageCard({
         </div>
       )}
 
-      <div className="aspect-square bg-[#F7F3ED] dark:bg-muted/50 flex items-center justify-center p-6">
-        <img
-          src={image}
-          alt={title}
-          className="w-full h-full object-contain"
+      <div className="aspect-[3/4] bg-[#F7F3ED] dark:bg-muted/50 flex items-center justify-center overflow-hidden">
+        <video
+          src={video}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="w-full h-full object-cover"
         />
       </div>
 
