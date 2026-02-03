@@ -2826,15 +2826,17 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const bgMusicPath = path.join(process.cwd(), 'attached_assets', 'g6a8wy6nki4mnehyeskzhydpgkcw_1769039430344.mp3');
 
       await new Promise<void>((resolve, reject) => {
+        const proFilterGraph = [
+          `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,` +
+          `drawtext=text='Your captions will appear here':fontsize=42:fontcolor=white:x=(w-text_w)/2:y=h-180:shadowcolor=black@0.7:shadowx=2:shadowy=2[outv]`,
+          '[1:a]volume=0.06[music]'
+        ].join(';');
+        
         const ffmpegCmd = ffmpeg(localVideoPath)
           .inputOptions(['-t', '7'])
           .input(bgMusicPath)
           .inputOptions(['-stream_loop', '-1'])
-          .complexFilter([
-            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,` +
-            `drawtext=text='Your captions will appear here':fontsize=42:fontcolor=white:x=(w-text_w)/2:y=h-180:shadowcolor=black:shadowx=2:shadowy=2[outv]`,
-            '[1:a]volume=0.06[music]'
-          ])
+          .complexFilter(proFilterGraph)
           .outputOptions([
             '-map', '[outv]',
             '-map', '[music]',
@@ -2855,14 +2857,16 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const videoCardFramePath = path.join(process.cwd(), 'attached_assets', 'video-card-frame.png');
 
       await new Promise<void>((resolve, reject) => {
+        const cardFilterGraph = [
+          `[0:v]scale=540:960:force_original_aspect_ratio=decrease,pad=540:960:(ow-iw)/2:(oh-ih)/2:black[vid]`,
+          `[1:v]scale=${outWidth}:${outHeight}[frame]`,
+          `[frame][vid]overlay=(W-w)/2:(H-h)/2[outv]`
+        ].join(';');
+        
         const ffmpegCmd = ffmpeg(localVideoPath)
           .inputOptions(['-t', '7'])
           .input(videoCardFramePath)
-          .complexFilter([
-            `[0:v]scale=540:960:force_original_aspect_ratio=decrease,pad=540:960:(ow-iw)/2:(oh-ih)/2:black[vid]`,
-            `[1:v]scale=${outWidth}:${outHeight}[frame]`,
-            `[frame][vid]overlay=(W-w)/2:(H-h)/2[outv]`
-          ])
+          .complexFilter(cardFilterGraph)
           .outputOptions([
             '-map', '[outv]',
             '-map', '0:a?',
