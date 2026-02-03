@@ -2889,9 +2889,9 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         const cutoutHeight = 1520;
         const cutoutX = 460;
         const cutoutY = 80;
-        // Video is 9:16 (1080x1920). Scale to 70% of cutout height, then center
-        // Fitting to height 1520 * 0.70 = 1064: width = 1064 * (1080/1920) = 599
-        const scaledHeight = Math.round(cutoutHeight * 0.70);
+        // Video is 9:16 (1080x1920). Scale to 73% of cutout height, then center
+        // Fitting to height 1520 * 0.73 = 1110: width = 1110 * (1080/1920) = 624
+        const scaledHeight = Math.round(cutoutHeight * 0.73);
         const scaledWidth = Math.round(scaledHeight * (1080 / 1920));
         // Center video both horizontally and vertically within cutout
         const offsetX = cutoutX + Math.round((cutoutWidth - scaledWidth) / 2);
