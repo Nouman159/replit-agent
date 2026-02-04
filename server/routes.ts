@@ -2797,7 +2797,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       // Generate Standard preview first (fastest)
       await new Promise<void>((resolve, reject) => {
         const ffmpegCmd = ffmpeg(localVideoPath)
-          .inputOptions(['-t', '7'])
+          .inputOptions(['-t', '3.5'])
           .complexFilter([
             `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[outv]`
           ])
@@ -2859,7 +2859,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         const proFilterGraph = proFilterParts.join(';');
         
         const ffmpegCmd = ffmpeg(localVideoPath)
-          .inputOptions(['-t', '7'])
+          .inputOptions(['-t', '3.5'])
           .input(bgMusicPath)
           .inputOptions(['-stream_loop', '-1'])
           .complexFilter(proFilterGraph)
@@ -2871,7 +2871,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
             '-crf', '23',
             '-c:a', 'aac',
             '-b:a', '128k',
-            '-t', '7',
+            '-t', '3.5',
             '-y'
           ])
           .output(proPath)
@@ -2908,7 +2908,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         
         const cardFilterGraph = [
           `[0:v]scale=${scaledWidth}:${scaledHeight}[vid]`,
-          `color=c=white:s=1920x1920:r=30,trim=duration=7[bg]`,
+          `color=c=white:s=1920x1920:r=30,trim=duration=3.5[bg]`,
           `[bg][1:v]overlay=0:0:format=auto[frame_on_white]`,
           `[frame_on_white][vid]overlay=${offsetX}:${offsetY}[outv]`
         ].join(';');
@@ -2924,7 +2924,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
             '-crf', '23',
             '-c:a', 'aac',
             '-b:a', '128k',
-            '-t', '7',
+            '-t', '3.5',
             '-y'
           ])
           .output(videoCardPath)
@@ -2964,7 +2964,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   }
 
-  // Generate 7-second package preview clips (standard, pro, video_card)
+  // Generate 3.5-second package preview clips (standard, pro, video_card)
   // Returns immediately with status, generates in background
   app.get("/api/projects/:id/package-previews", async (req, res) => {
     try {
