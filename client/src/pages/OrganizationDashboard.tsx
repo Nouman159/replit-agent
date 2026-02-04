@@ -14,7 +14,7 @@ import {
   Mail, Trash2, Upload, ImageIcon, Package, CreditCard, AlertTriangle, Copy, Check, MapPin
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import { format, startOfDay } from "date-fns";
+import { format, startOfDay, parseISO } from "date-fns";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -758,7 +758,7 @@ export default function OrganizationDashboard() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-8">
+      <main className="max-w-6xl mx-auto px-4 py-8 pb-24">
         {/* Needs Attention Section - Finalized projects without shipping address */}
         {isAdmin && projectsNeedingAttention.length > 0 && (
           <div className="mb-8">
@@ -900,7 +900,7 @@ export default function OrganizationDashboard() {
                           <Calendar className="mr-2 h-4 w-4 shrink-0" />
                           <span className="truncate">
                             {newProject.deliveryDeadline 
-                              ? format(new Date(newProject.deliveryDeadline), "PPP")
+                              ? format(parseISO(newProject.deliveryDeadline), "PPP")
                               : "Pick a date"}
                           </span>
                         </Button>
@@ -908,7 +908,7 @@ export default function OrganizationDashboard() {
                       <PopoverContent className="w-auto p-0" align="start">
                         <CalendarComponent
                           mode="single"
-                          selected={newProject.deliveryDeadline ? new Date(newProject.deliveryDeadline) : undefined}
+                          selected={newProject.deliveryDeadline ? parseISO(newProject.deliveryDeadline) : undefined}
                           onSelect={(date) => setNewProject({ 
                             ...newProject, 
                             deliveryDeadline: date ? format(date, "yyyy-MM-dd") : "" 
@@ -1003,7 +1003,7 @@ export default function OrganizationDashboard() {
                           {project.deliveryDeadline && (
                             <span className="flex items-center gap-1">
                               <Calendar className="w-3 h-3" />
-                              {format(new Date(project.deliveryDeadline), "MMM d, yyyy")}
+                              {format(parseISO(project.deliveryDeadline), "MMM d, yyyy")}
                             </span>
                           )}
                         </div>
