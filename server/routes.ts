@@ -2818,12 +2818,13 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         ffmpegCmd.run();
       });
       
-      // Upload standard preview to object storage
+      // Upload standard preview to object storage and save to database
       const standardObjectUrl = await objectStorageService.uploadFromFile(standardPath, 'video/mp4');
       const status = previewGenerationStatus.get(projectId);
       if (status) {
         status.standardUrl = standardObjectUrl;
       }
+      await storage.updateProject(projectId, { standardPreviewUrl: standardObjectUrl });
       console.log(`[Preview] Standard preview uploaded to ${standardObjectUrl}`);
 
       // Generate Pro preview (with transcription - slower)
@@ -2883,12 +2884,13 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         try { fs.unlinkSync(srtPath); } catch {}
       }
       
-      // Upload pro preview to object storage
+      // Upload pro preview to object storage and save to database
       const proObjectUrl = await objectStorageService.uploadFromFile(proPath, 'video/mp4');
       const status2 = previewGenerationStatus.get(projectId);
       if (status2) {
         status2.proUrl = proObjectUrl;
       }
+      await storage.updateProject(projectId, { proPreviewUrl: proObjectUrl });
       console.log(`[Preview] Pro preview uploaded to ${proObjectUrl}`);
 
       // Generate Video Card preview (uses Pro as source)
@@ -2931,13 +2933,14 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         ffmpegCmd.run();
       });
       
-      // Upload video card preview to object storage
+      // Upload video card preview to object storage and save to database
       const videoCardObjectUrl = await objectStorageService.uploadFromFile(videoCardPath, 'video/mp4');
       const status3 = previewGenerationStatus.get(projectId);
       if (status3) {
         status3.videoCardUrl = videoCardObjectUrl;
         status3.status = 'complete';
       }
+      await storage.updateProject(projectId, { videoCardPreviewUrl: videoCardObjectUrl });
       console.log(`[Preview] Video Card preview uploaded to ${videoCardObjectUrl}`);
       console.log(`[Preview] All previews complete for ${projectId}`);
       
@@ -2980,10 +2983,21 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(400).json({ message: "No videos available for preview" });
       }
 
-      // Check if we have cached status with object storage URLs
+      // Check database first for persisted preview URLs
+      if (project.standardPreviewUrl && project.proPreviewUrl && project.videoCardPreviewUrl) {
+        console.log(`[Preview] Returning persisted previews from database for ${projectId}`);
+        return res.json({
+          status: 'complete',
+          standard: project.standardPreviewUrl,
+          pro: project.proPreviewUrl,
+          video_card: project.videoCardPreviewUrl,
+        });
+      }
+
+      // Check if we have cached status with object storage URLs (in-memory for current session)
       let genStatus = previewGenerationStatus.get(projectId);
       
-      // If complete with all URLs, return them
+      // If complete with all URLs in memory, return them
       if (genStatus?.status === 'complete' && genStatus.standardUrl && genStatus.proUrl && genStatus.videoCardUrl) {
         return res.json({
           status: 'complete',
@@ -2994,22 +3008,23 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       }
 
       // If generation is in progress, return current status with available URLs
+      // Also include any partial URLs from database
       if (genStatus?.status === 'generating') {
         return res.json({
           status: 'generating',
-          standard: genStatus.standardUrl,
-          pro: genStatus.proUrl,
-          video_card: genStatus.videoCardUrl,
+          standard: genStatus.standardUrl || project.standardPreviewUrl,
+          pro: genStatus.proUrl || project.proPreviewUrl,
+          video_card: genStatus.videoCardUrl || project.videoCardPreviewUrl,
         });
       }
 
-      // If error, return error status
+      // If error, return error status with any partial URLs from database
       if (genStatus?.status === 'error') {
         return res.json({
           status: 'error',
-          standard: genStatus.standardUrl,
-          pro: genStatus.proUrl,
-          video_card: genStatus.videoCardUrl,
+          standard: genStatus.standardUrl || project.standardPreviewUrl,
+          pro: genStatus.proUrl || project.proPreviewUrl,
+          video_card: genStatus.videoCardUrl || project.videoCardPreviewUrl,
           error: genStatus.error,
         });
       }
@@ -3017,9 +3032,9 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       // Start new background generation
       previewGenerationStatus.set(projectId, {
         status: 'generating',
-        standardUrl: null,
-        proUrl: null,
-        videoCardUrl: null,
+        standardUrl: project.standardPreviewUrl || null,
+        proUrl: project.proPreviewUrl || null,
+        videoCardUrl: project.videoCardPreviewUrl || null,
       });
 
       // Download video and start generation in background
@@ -3039,9 +3054,9 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
       return res.json({
         status: 'generating',
-        standard: null,
-        pro: null,
-        video_card: null,
+        standard: project.standardPreviewUrl || null,
+        pro: project.proPreviewUrl || null,
+        video_card: project.videoCardPreviewUrl || null,
       });
     } catch (err) {
       console.error("Package preview generation error:", err);

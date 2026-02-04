@@ -42,7 +42,7 @@ export interface IStorage {
   createProject(project: InsertProject, ownerId: string): Promise<Project>;
   createDraftProject(project: InsertProject): Promise<Project>;
   claimDraftProject(projectId: string, ownerId: string): Promise<Project | undefined>;
-  updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'lastCompiledAt' | 'compiledSubmissionCount' | 'expectedContributors' | 'recipientAddressStreet' | 'recipientAddressCity' | 'recipientAddressState' | 'recipientAddressZip' | 'recipientAddressCountry' | 'addressEnteredAt' | 'addressEnteredByProfileId' | 'creditDeductedAt'>>): Promise<Project | undefined>;
+  updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'lastCompiledAt' | 'compiledSubmissionCount' | 'expectedContributors' | 'recipientAddressStreet' | 'recipientAddressCity' | 'recipientAddressState' | 'recipientAddressZip' | 'recipientAddressCountry' | 'addressEnteredAt' | 'addressEnteredByProfileId' | 'creditDeductedAt' | 'standardPreviewUrl' | 'proPreviewUrl' | 'videoCardPreviewUrl'>>): Promise<Project | undefined>;
   getProject(id: string): Promise<Project | undefined>;
   getProjectsByOwnerId(ownerId: string): Promise<Project[]>;
   getProjectByToken(token: string): Promise<Project | undefined>;
@@ -338,7 +338,7 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(projects).where(eq(projects.ownerId, ownerId)).orderBy(desc(projects.createdAt));
   }
 
-  async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'lastCompiledAt' | 'compiledSubmissionCount' | 'expectedContributors' | 'recipientAddressStreet' | 'recipientAddressCity' | 'recipientAddressState' | 'recipientAddressZip' | 'recipientAddressCountry' | 'addressEnteredAt' | 'addressEnteredByProfileId' | 'creditDeductedAt' | 'fulfilledAt' | 'fulfilledByProfileId'>>): Promise<Project | undefined> {
+  async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'lastCompiledAt' | 'compiledSubmissionCount' | 'expectedContributors' | 'recipientAddressStreet' | 'recipientAddressCity' | 'recipientAddressState' | 'recipientAddressZip' | 'recipientAddressCountry' | 'addressEnteredAt' | 'addressEnteredByProfileId' | 'creditDeductedAt' | 'fulfilledAt' | 'fulfilledByProfileId' | 'standardPreviewUrl' | 'proPreviewUrl' | 'videoCardPreviewUrl'>>): Promise<Project | undefined> {
     const updateData: Record<string, any> = {};
     
     if (updates.recipientFullName !== undefined) {
@@ -406,6 +406,15 @@ export class DatabaseStorage implements IStorage {
     }
     if (updates.fulfilledByProfileId !== undefined) {
       updateData.fulfilledByProfileId = updates.fulfilledByProfileId;
+    }
+    if (updates.standardPreviewUrl !== undefined) {
+      updateData.standardPreviewUrl = updates.standardPreviewUrl;
+    }
+    if (updates.proPreviewUrl !== undefined) {
+      updateData.proPreviewUrl = updates.proPreviewUrl;
+    }
+    if (updates.videoCardPreviewUrl !== undefined) {
+      updateData.videoCardPreviewUrl = updates.videoCardPreviewUrl;
     }
     
     if (Object.keys(updateData).length === 0) {

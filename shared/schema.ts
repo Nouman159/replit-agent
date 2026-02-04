@@ -114,6 +114,9 @@ export const projects = pgTable("projects", {
   creditDeductedAt: timestamp("credit_deducted_at"),
   fulfilledAt: timestamp("fulfilled_at"),
   fulfilledByProfileId: uuid("fulfilled_by_profile_id").references(() => profiles.id),
+  standardPreviewUrl: text("standard_preview_url"),
+  proPreviewUrl: text("pro_preview_url"),
+  videoCardPreviewUrl: text("video_card_preview_url"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
