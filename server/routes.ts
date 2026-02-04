@@ -2753,178 +2753,189 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
-  // Track preview generation status in memory
+  // Track preview generation status in memory with object storage URLs
   const previewGenerationStatus: Map<string, { 
     status: 'idle' | 'generating' | 'complete' | 'error';
-    standard: boolean;
-    pro: boolean;
-    video_card: boolean;
+    standardUrl: string | null;
+    proUrl: string | null;
+    videoCardUrl: string | null;
     error?: string;
   }> = new Map();
 
-  // Background preview generation function
+  const objectStorageService = new ObjectStorageService();
+
+  // Background preview generation function - uploads to object storage
   async function generatePreviewsInBackground(projectId: string, localVideoPath: string) {
-    const projectUploadDir = path.join(uploadDir, projectId);
-    const previewDir = path.join(projectUploadDir, 'package-previews');
+    const tempDir = path.join(uploadDir, projectId, 'temp-previews');
     
-    if (!fs.existsSync(previewDir)) {
-      fs.mkdirSync(previewDir, { recursive: true });
+    if (!fs.existsSync(tempDir)) {
+      fs.mkdirSync(tempDir, { recursive: true });
     }
 
-    const standardPath = path.join(previewDir, 'standard-preview.mp4');
-    const proPath = path.join(previewDir, 'pro-preview.mp4');
-    const videoCardPath = path.join(previewDir, 'videocard-preview.mp4');
+    const standardPath = path.join(tempDir, 'standard-preview.mp4');
+    const proPath = path.join(tempDir, 'pro-preview.mp4');
+    const videoCardPath = path.join(tempDir, 'videocard-preview.mp4');
     
     const outWidth = 1080;
     const outHeight = 1920;
 
     try {
       // Generate Standard preview first (fastest)
-      if (!fs.existsSync(standardPath)) {
-        await new Promise<void>((resolve, reject) => {
-          const ffmpegCmd = ffmpeg(localVideoPath)
-            .inputOptions(['-t', '7'])
-            .complexFilter([
-              `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[outv]`
-            ])
-            .outputOptions([
-              '-map', '[outv]',
-              '-map', '0:a?',
-              '-c:v', 'libx264',
-              '-preset', 'fast',
-              '-crf', '23',
-              '-c:a', 'aac',
-              '-b:a', '128k',
-              '-shortest',
-              '-y'
-            ])
-            .output(standardPath)
-            .on('end', () => resolve())
-            .on('error', (err: Error) => reject(err));
-          ffmpegCmd.run();
-        });
-      }
+      await new Promise<void>((resolve, reject) => {
+        const ffmpegCmd = ffmpeg(localVideoPath)
+          .inputOptions(['-t', '7'])
+          .complexFilter([
+            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[outv]`
+          ])
+          .outputOptions([
+            '-map', '[outv]',
+            '-map', '0:a?',
+            '-c:v', 'libx264',
+            '-preset', 'fast',
+            '-crf', '23',
+            '-c:a', 'aac',
+            '-b:a', '128k',
+            '-shortest',
+            '-y'
+          ])
+          .output(standardPath)
+          .on('end', () => resolve())
+          .on('error', (err: Error) => reject(err));
+        ffmpegCmd.run();
+      });
       
+      // Upload standard preview to object storage
+      const standardObjectUrl = await objectStorageService.uploadFromFile(standardPath, 'video/mp4');
       const status = previewGenerationStatus.get(projectId);
       if (status) {
-        status.standard = true;
+        status.standardUrl = standardObjectUrl;
       }
-      console.log(`[Preview] Standard preview ready for ${projectId}`);
+      console.log(`[Preview] Standard preview uploaded to ${standardObjectUrl}`);
 
       // Generate Pro preview (with transcription - slower)
-      if (!fs.existsSync(proPath)) {
-        const bgMusicPath = path.join(process.cwd(), 'attached_assets', 'g6a8wy6nki4mnehyeskzhydpgkcw_1769039430344.mp3');
+      const bgMusicPath = path.join(process.cwd(), 'attached_assets', 'g6a8wy6nki4mnehyeskzhydpgkcw_1769039430344.mp3');
 
-        let srtPath: string | null = null;
-        try {
-          const subtitleResult = await generateSubtitlesForCompilation([localVideoPath], 0);
-          srtPath = subtitleResult.srtPath;
-        } catch (srtErr) {
-          console.log("[Preview] Caption generation failed, proceeding without captions:", srtErr);
-        }
+      let srtPath: string | null = null;
+      try {
+        const subtitleResult = await generateSubtitlesForCompilation([localVideoPath], 0);
+        srtPath = subtitleResult.srtPath;
+      } catch (srtErr) {
+        console.log("[Preview] Caption generation failed, proceeding without captions:", srtErr);
+      }
 
-        await new Promise<void>((resolve, reject) => {
-          let proFilterParts: string[] = [];
-          
-          if (srtPath && fs.existsSync(srtPath)) {
-            const escapedSrtPath = srtPath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
-            proFilterParts.push(
-              `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30,subtitles='${escapedSrtPath}':force_style='FontName=Arial,FontSize=8,PrimaryColour=&HFFFFFF&,BorderStyle=0,Outline=0,Shadow=0,Alignment=2,MarginV=80,MarginL=220,MarginR=220,WrapStyle=2'[outv]`
-            );
-          } else {
-            proFilterParts.push(
-              `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30[outv]`
-            );
-          }
-          
-          proFilterParts.push(`[0:a]aformat=sample_rates=44100:channel_layouts=stereo[src_audio]`);
-          proFilterParts.push(`[1:a]volume=0.06[musicv]`);
-          proFilterParts.push(`[src_audio][musicv]amix=inputs=2:duration=first[outa]`);
-          
-          const proFilterGraph = proFilterParts.join(';');
-          
-          const ffmpegCmd = ffmpeg(localVideoPath)
-            .inputOptions(['-t', '7'])
-            .input(bgMusicPath)
-            .inputOptions(['-stream_loop', '-1'])
-            .complexFilter(proFilterGraph)
-            .outputOptions([
-              '-map', '[outv]',
-              '-map', '[outa]',
-              '-c:v', 'libx264',
-              '-preset', 'fast',
-              '-crf', '23',
-              '-c:a', 'aac',
-              '-b:a', '128k',
-              '-t', '7',
-              '-y'
-            ])
-            .output(proPath)
-            .on('end', () => resolve())
-            .on('error', (err: Error) => reject(err));
-          ffmpegCmd.run();
-        });
-
+      await new Promise<void>((resolve, reject) => {
+        let proFilterParts: string[] = [];
+        
         if (srtPath && fs.existsSync(srtPath)) {
-          try { fs.unlinkSync(srtPath); } catch {}
+          const escapedSrtPath = srtPath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
+          proFilterParts.push(
+            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30,subtitles='${escapedSrtPath}':force_style='FontName=Arial,FontSize=8,PrimaryColour=&HFFFFFF&,BorderStyle=0,Outline=0,Shadow=0,Alignment=2,MarginV=80,MarginL=220,MarginR=220,WrapStyle=2'[outv]`
+          );
+        } else {
+          proFilterParts.push(
+            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30[outv]`
+          );
         }
+        
+        proFilterParts.push(`[0:a]aformat=sample_rates=44100:channel_layouts=stereo[src_audio]`);
+        proFilterParts.push(`[1:a]volume=0.06[musicv]`);
+        proFilterParts.push(`[src_audio][musicv]amix=inputs=2:duration=first[outa]`);
+        
+        const proFilterGraph = proFilterParts.join(';');
+        
+        const ffmpegCmd = ffmpeg(localVideoPath)
+          .inputOptions(['-t', '7'])
+          .input(bgMusicPath)
+          .inputOptions(['-stream_loop', '-1'])
+          .complexFilter(proFilterGraph)
+          .outputOptions([
+            '-map', '[outv]',
+            '-map', '[outa]',
+            '-c:v', 'libx264',
+            '-preset', 'fast',
+            '-crf', '23',
+            '-c:a', 'aac',
+            '-b:a', '128k',
+            '-t', '7',
+            '-y'
+          ])
+          .output(proPath)
+          .on('end', () => resolve())
+          .on('error', (err: Error) => reject(err));
+        ffmpegCmd.run();
+      });
+
+      if (srtPath && fs.existsSync(srtPath)) {
+        try { fs.unlinkSync(srtPath); } catch {}
       }
       
+      // Upload pro preview to object storage
+      const proObjectUrl = await objectStorageService.uploadFromFile(proPath, 'video/mp4');
       const status2 = previewGenerationStatus.get(projectId);
       if (status2) {
-        status2.pro = true;
+        status2.proUrl = proObjectUrl;
       }
-      console.log(`[Preview] Pro preview ready for ${projectId}`);
+      console.log(`[Preview] Pro preview uploaded to ${proObjectUrl}`);
 
       // Generate Video Card preview (uses Pro as source)
-      if (!fs.existsSync(videoCardPath)) {
-        const videoCardFramePath = path.join(process.cwd(), 'attached_assets', 'video-card-frame.png');
+      const videoCardFramePath = path.join(process.cwd(), 'attached_assets', 'video-card-frame.png');
 
-        await new Promise<void>((resolve, reject) => {
-          const cutoutWidth = 1080;
-          const cutoutHeight = 1520;
-          const cutoutX = 460;
-          const cutoutY = 80;
-          const scaledHeight = Math.round(cutoutHeight * 0.77);
-          const scaledWidth = Math.round(scaledHeight * (1080 / 1920));
-          const offsetX = cutoutX + Math.round((cutoutWidth - scaledWidth) / 2);
-          const offsetY = cutoutY + Math.round((cutoutHeight - scaledHeight) / 2) + 20;
-          
-          const cardFilterGraph = [
-            `[0:v]scale=${scaledWidth}:${scaledHeight}[vid]`,
-            `color=c=white:s=1920x1920:r=30,trim=duration=7[bg]`,
-            `[bg][1:v]overlay=0:0:format=auto[frame_on_white]`,
-            `[frame_on_white][vid]overlay=${offsetX}:${offsetY}[outv]`
-          ].join(';');
-          
-          const ffmpegCmd = ffmpeg(proPath)
-            .input(videoCardFramePath)
-            .complexFilter(cardFilterGraph)
-            .outputOptions([
-              '-map', '[outv]',
-              '-map', '0:a?',
-              '-c:v', 'libx264',
-              '-preset', 'fast',
-              '-crf', '23',
-              '-c:a', 'aac',
-              '-b:a', '128k',
-              '-t', '7',
-              '-y'
-            ])
-            .output(videoCardPath)
-            .on('end', () => resolve())
-            .on('error', (err: Error) => reject(err));
-          ffmpegCmd.run();
-        });
-      }
+      await new Promise<void>((resolve, reject) => {
+        const cutoutWidth = 1080;
+        const cutoutHeight = 1520;
+        const cutoutX = 460;
+        const cutoutY = 80;
+        const scaledHeight = Math.round(cutoutHeight * 0.77);
+        const scaledWidth = Math.round(scaledHeight * (1080 / 1920));
+        const offsetX = cutoutX + Math.round((cutoutWidth - scaledWidth) / 2);
+        const offsetY = cutoutY + Math.round((cutoutHeight - scaledHeight) / 2) + 20;
+        
+        const cardFilterGraph = [
+          `[0:v]scale=${scaledWidth}:${scaledHeight}[vid]`,
+          `color=c=white:s=1920x1920:r=30,trim=duration=7[bg]`,
+          `[bg][1:v]overlay=0:0:format=auto[frame_on_white]`,
+          `[frame_on_white][vid]overlay=${offsetX}:${offsetY}[outv]`
+        ].join(';');
+        
+        const ffmpegCmd = ffmpeg(proPath)
+          .input(videoCardFramePath)
+          .complexFilter(cardFilterGraph)
+          .outputOptions([
+            '-map', '[outv]',
+            '-map', '0:a?',
+            '-c:v', 'libx264',
+            '-preset', 'fast',
+            '-crf', '23',
+            '-c:a', 'aac',
+            '-b:a', '128k',
+            '-t', '7',
+            '-y'
+          ])
+          .output(videoCardPath)
+          .on('end', () => resolve())
+          .on('error', (err: Error) => reject(err));
+        ffmpegCmd.run();
+      });
       
+      // Upload video card preview to object storage
+      const videoCardObjectUrl = await objectStorageService.uploadFromFile(videoCardPath, 'video/mp4');
       const status3 = previewGenerationStatus.get(projectId);
       if (status3) {
-        status3.video_card = true;
+        status3.videoCardUrl = videoCardObjectUrl;
         status3.status = 'complete';
       }
-      console.log(`[Preview] Video Card preview ready for ${projectId}`);
+      console.log(`[Preview] Video Card preview uploaded to ${videoCardObjectUrl}`);
       console.log(`[Preview] All previews complete for ${projectId}`);
+      
+      // Clean up temp files
+      try {
+        if (fs.existsSync(standardPath)) fs.unlinkSync(standardPath);
+        if (fs.existsSync(proPath)) fs.unlinkSync(proPath);
+        if (fs.existsSync(videoCardPath)) fs.unlinkSync(videoCardPath);
+        if (fs.existsSync(tempDir)) fs.rmdirSync(tempDir);
+      } catch (cleanupErr) {
+        console.log('[Preview] Temp file cleanup warning:', cleanupErr);
+      }
 
     } catch (err) {
       console.error(`[Preview] Generation error for ${projectId}:`, err);
@@ -2955,62 +2966,47 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(400).json({ message: "No videos available for preview" });
       }
 
-      const projectUploadDir = path.join(uploadDir, projectId);
-      if (!fs.existsSync(projectUploadDir)) {
-        fs.mkdirSync(projectUploadDir, { recursive: true });
-      }
-
-      const previewDir = path.join(projectUploadDir, 'package-previews');
-      if (!fs.existsSync(previewDir)) {
-        fs.mkdirSync(previewDir, { recursive: true });
-      }
-
-      const standardPath = path.join(previewDir, 'standard-preview.mp4');
-      const proPath = path.join(previewDir, 'pro-preview.mp4');
-      const videoCardPath = path.join(previewDir, 'videocard-preview.mp4');
-
-      const standardUrl = `/uploads/${projectId}/package-previews/standard-preview.mp4`;
-      const proUrl = `/uploads/${projectId}/package-previews/pro-preview.mp4`;
-      const videoCardUrl = `/uploads/${projectId}/package-previews/videocard-preview.mp4`;
-
-      // Check what exists
-      const standardExists = fs.existsSync(standardPath) && fs.statSync(standardPath).size > 1000;
-      const proExists = fs.existsSync(proPath) && fs.statSync(proPath).size > 1000;
-      const videoCardExists = fs.existsSync(videoCardPath) && fs.statSync(videoCardPath).size > 1000;
-
-      // Return existing previews immediately
-      const result: any = {
-        status: 'complete',
-        standard: standardExists ? standardUrl : null,
-        pro: proExists ? proUrl : null,
-        video_card: videoCardExists ? videoCardUrl : null,
-      };
-
-      // If all exist, return complete
-      if (standardExists && proExists && videoCardExists) {
-        return res.json(result);
-      }
-
-      // Check if generation is already in progress
+      // Check if we have cached status with object storage URLs
       let genStatus = previewGenerationStatus.get(projectId);
-      if (genStatus?.status === 'generating') {
-        // Update result with current status
-        result.status = 'generating';
-        if (genStatus.standard) result.standard = standardUrl;
-        if (genStatus.pro) result.pro = proUrl;
-        if (genStatus.video_card) result.video_card = videoCardUrl;
-        return res.json(result);
+      
+      // If complete with all URLs, return them
+      if (genStatus?.status === 'complete' && genStatus.standardUrl && genStatus.proUrl && genStatus.videoCardUrl) {
+        return res.json({
+          status: 'complete',
+          standard: genStatus.standardUrl,
+          pro: genStatus.proUrl,
+          video_card: genStatus.videoCardUrl,
+        });
       }
 
-      // Start background generation
+      // If generation is in progress, return current status with available URLs
+      if (genStatus?.status === 'generating') {
+        return res.json({
+          status: 'generating',
+          standard: genStatus.standardUrl,
+          pro: genStatus.proUrl,
+          video_card: genStatus.videoCardUrl,
+        });
+      }
+
+      // If error, return error status
+      if (genStatus?.status === 'error') {
+        return res.json({
+          status: 'error',
+          standard: genStatus.standardUrl,
+          pro: genStatus.proUrl,
+          video_card: genStatus.videoCardUrl,
+          error: genStatus.error,
+        });
+      }
+
+      // Start new background generation
       previewGenerationStatus.set(projectId, {
         status: 'generating',
-        standard: standardExists,
-        pro: proExists,
-        video_card: videoCardExists,
+        standardUrl: null,
+        proUrl: null,
+        videoCardUrl: null,
       });
-
-      result.status = 'generating';
 
       // Download video and start generation in background
       const firstSub = validSubmissions[0];
@@ -3027,7 +3023,12 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           }
         });
 
-      return res.json(result);
+      return res.json({
+        status: 'generating',
+        standard: null,
+        pro: null,
+        video_card: null,
+      });
     } catch (err) {
       console.error("Package preview generation error:", err);
       res.status(500).json({ message: "Failed to generate package previews" });

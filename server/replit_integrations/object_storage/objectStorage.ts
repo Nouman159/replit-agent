@@ -284,6 +284,63 @@ export class ObjectStorageService {
     return `/objects/${entityId}`;
   }
 
+  // Uploads a file buffer directly to private object storage from the server.
+  // Returns the normalized object path (e.g., /objects/uploads/uuid)
+  async uploadBuffer(buffer: Buffer, contentType: string = 'video/mp4'): Promise<string> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir) {
+      throw new Error(
+        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
+          "tool and set PRIVATE_OBJECT_DIR env var."
+      );
+    }
+
+    const objectId = randomUUID();
+    const fullPath = `${privateObjectDir}/uploads/${objectId}`;
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+    
+    const bucket = objectStorageClient.bucket(bucketName);
+    const file = bucket.file(objectName);
+    
+    await file.save(buffer, {
+      contentType,
+      metadata: {
+        cacheControl: 'public, max-age=31536000',
+      },
+    });
+
+    return `/objects/uploads/${objectId}`;
+  }
+
+  // Uploads a file from local filesystem to private object storage.
+  // Returns the normalized object path (e.g., /objects/uploads/uuid)
+  async uploadFromFile(localPath: string, contentType: string = 'video/mp4'): Promise<string> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir) {
+      throw new Error(
+        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
+          "tool and set PRIVATE_OBJECT_DIR env var."
+      );
+    }
+
+    const objectId = randomUUID();
+    const fullPath = `${privateObjectDir}/uploads/${objectId}`;
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+    
+    const bucket = objectStorageClient.bucket(bucketName);
+    const file = bucket.file(objectName);
+    
+    await bucket.upload(localPath, {
+      destination: objectName,
+      contentType,
+      metadata: {
+        cacheControl: 'public, max-age=31536000',
+      },
+    });
+
+    return `/objects/uploads/${objectId}`;
+  }
+
   // Tries to set the ACL policy for the object entity and return the normalized path.
   async trySetObjectEntityAclPolicy(
     rawPath: string,
