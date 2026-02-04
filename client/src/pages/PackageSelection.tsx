@@ -21,9 +21,10 @@ interface Project {
 }
 
 interface PackagePreviews {
-  standard: string;
-  pro: string;
-  video_card: string;
+  status: 'generating' | 'complete' | 'error';
+  standard: string | null;
+  pro: string | null;
+  video_card: string | null;
 }
 
 const packageFeatures: Record<PackageTier, string[]> = {
@@ -74,6 +75,19 @@ export default function PackageSelection() {
   const { data: previews, isLoading: previewsLoading } = useQuery<PackagePreviews>({
     queryKey: ["/api/projects", projectId, "package-previews"],
     enabled: !!project && (project.submissions?.length ?? 0) > 0,
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (data?.status === 'generating') {
+        return 2000;
+      }
+      if (data?.status === 'complete' && (!data.standard || !data.pro || !data.video_card)) {
+        return 3000;
+      }
+      if (data?.status === 'error') {
+        return 5000;
+      }
+      return false;
+    },
   });
 
   useEffect(() => {
@@ -196,9 +210,9 @@ export default function PackageSelection() {
             >
               {packages.map((pkg, index) => {
                 const isSelected = selectedPackage === pkg.tier;
-                const videoUrl = pkg.tier === "standard" ? previews?.standard 
+                const videoUrl = (pkg.tier === "standard" ? previews?.standard 
                   : pkg.tier === "pro" ? previews?.pro 
-                  : previews?.video_card;
+                  : previews?.video_card) || undefined;
 
                 return (
                   <motion.div
@@ -286,7 +300,15 @@ function PackageCard({
   icon: typeof Video;
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [videoLoaded, setVideoLoaded] = useState(false);
+  const [videoError, setVideoError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    setVideoLoaded(false);
+    setVideoError(false);
+    setIsPlaying(false);
+  }, [videoUrl]);
 
   const handlePlayClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -299,6 +321,16 @@ function PackageCard({
         setIsPlaying(true);
       }
     }
+  };
+
+  const handleVideoLoad = () => {
+    setVideoLoaded(true);
+    setVideoError(false);
+  };
+
+  const handleVideoError = () => {
+    setVideoError(true);
+    setVideoLoaded(false);
   };
 
   return (
@@ -328,18 +360,27 @@ function PackageCard({
       <div className={`aspect-square rounded-t-3xl flex items-center justify-center overflow-hidden relative ${
         whiteBackground ? "bg-white" : "bg-gradient-to-b from-[#F7F3ED] to-[#EDE8E0] dark:from-muted/50 dark:to-muted/30"
       }`}>
-        {videoUrl ? (
+        {videoUrl && !videoError ? (
           <>
             <video
               ref={videoRef}
               src={videoUrl}
               loop
               playsInline
+              preload="auto"
               className={`w-full h-full ${videoFit === "contain" ? "object-contain" : "object-cover"}`}
               onEnded={() => setIsPlaying(false)}
+              onLoadedData={handleVideoLoad}
+              onError={handleVideoError}
             />
+            {!videoLoaded && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground bg-gradient-to-b from-[#F7F3ED] to-[#EDE8E0] dark:from-muted/50 dark:to-muted/30">
+                <Loader2 className="w-8 h-8 animate-spin mb-3 text-[#C9A36A]" />
+                <span className="text-sm">Loading video...</span>
+              </div>
+            )}
             <AnimatePresence>
-              {!isPlaying && (
+              {videoLoaded && !isPlaying && (
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -365,10 +406,16 @@ function PackageCard({
               />
             )}
           </>
+        ) : videoError ? (
+          <div className="flex flex-col items-center justify-center text-muted-foreground p-4 text-center">
+            <Video className="w-10 h-10 mb-3 text-[#C9A36A]" />
+            <span className="text-sm font-medium">Preview unavailable</span>
+            <span className="text-xs mt-1 opacity-70">Tap to select this package</span>
+          </div>
         ) : (
           <div className="flex flex-col items-center justify-center text-muted-foreground">
             <Loader2 className="w-8 h-8 animate-spin mb-3 text-[#C9A36A]" />
-            <span className="text-sm">Loading preview...</span>
+            <span className="text-sm">Generating preview...</span>
           </div>
         )}
       </div>
