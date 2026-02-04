@@ -74,7 +74,7 @@ export default function PackageSelection() {
 
   const { data: previews, isLoading: previewsLoading } = useQuery<PackagePreviews>({
     queryKey: ["/api/projects", projectId, "package-previews"],
-    enabled: !!project && (project.submissions?.length ?? 0) > 0,
+    enabled: !!project,
     refetchInterval: (query) => {
       const data = query.state.data;
       if (data?.status === 'generating') {
@@ -172,8 +172,6 @@ export default function PackageSelection() {
     setLocation(`/checkout/${projectId}/${selectedPackage}`);
   };
 
-  const submissionCount = project.submissions?.length ?? 0;
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#F7F3ED] to-[#EDE8E0] dark:from-background dark:to-background py-8 px-4">
       <div className="max-w-6xl mx-auto">
@@ -190,7 +188,7 @@ export default function PackageSelection() {
           </p>
         </motion.div>
 
-        {previewsLoading && submissionCount > 0 ? (
+        {previewsLoading ? (
           <div className="flex flex-col items-center justify-center py-20">
             <Loader2 className="w-10 h-10 animate-spin text-[#C9A36A] mb-4" />
             <p className="text-muted-foreground text-lg">Creating your personalized previews...</p>
