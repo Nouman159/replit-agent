@@ -2827,26 +2827,22 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       await storage.updateProject(projectId, { standardPreviewUrl: standardObjectUrl });
       console.log(`[Preview] Standard preview uploaded to ${standardObjectUrl}`);
 
-      // Generate Pro preview (with transcription - slower)
+      // Generate Pro preview (uses placeholder captions for speed - no Whisper API call)
       const bgMusicPath = path.join(process.cwd(), 'attached_assets', 'g6a8wy6nki4mnehyeskzhydpgkcw_1769039430344.mp3');
-
-      let srtPath: string | null = null;
-      try {
-        const subtitleResult = await generateSubtitlesForCompilation([localVideoPath], 0);
-        srtPath = subtitleResult.srtPath;
-      } catch (srtErr) {
-        console.log("[Preview] Caption generation failed, proceeding without captions:", srtErr);
-      }
+      const placeholderSrtPath = path.join(process.cwd(), 'attached_assets', 'preview-placeholder-captions.srt');
 
       await new Promise<void>((resolve, reject) => {
         let proFilterParts: string[] = [];
         
-        if (srtPath && fs.existsSync(srtPath)) {
-          const escapedSrtPath = srtPath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
+        // Use placeholder captions for preview (actual transcription happens during final compilation)
+        // Add fallback if placeholder SRT is missing
+        if (fs.existsSync(placeholderSrtPath)) {
+          const escapedSrtPath = placeholderSrtPath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
           proFilterParts.push(
             `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30,subtitles='${escapedSrtPath}':force_style='FontName=Arial,FontSize=8,PrimaryColour=&HFFFFFF&,BorderStyle=0,Outline=0,Shadow=0,Alignment=2,MarginV=80,MarginL=220,MarginR=220,WrapStyle=2'[outv]`
           );
         } else {
+          console.log('[Preview] Warning: Placeholder SRT not found, proceeding without captions');
           proFilterParts.push(
             `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30[outv]`
           );
@@ -2879,10 +2875,6 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
           .on('error', (err: Error) => reject(err));
         ffmpegCmd.run();
       });
-
-      if (srtPath && fs.existsSync(srtPath)) {
-        try { fs.unlinkSync(srtPath); } catch {}
-      }
       
       // Upload pro preview to object storage and save to database
       const proObjectUrl = await objectStorageService.uploadFromFile(proPath, 'video/mp4');
