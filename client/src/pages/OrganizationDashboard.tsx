@@ -472,12 +472,12 @@ export default function OrganizationDashboard() {
                     <Settings className="w-4 h-4" />
                   </Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
                   <DialogHeader>
                     <DialogTitle>Organization Settings</DialogTitle>
                     <DialogDescription>Update your organization branding and settings</DialogDescription>
                   </DialogHeader>
-                  <div className="space-y-4">
+                  <div className="space-y-6">
                     <div>
                       <Label>Organization Logo</Label>
                       <div className="flex items-center gap-4 mt-2">
@@ -591,32 +591,32 @@ export default function OrganizationDashboard() {
                     
                     <div className="space-y-3">
                       <Label className="text-sm font-medium">Contributor Page Colors</Label>
-                      <div className="grid grid-cols-3 gap-3">
-                        <div>
+                      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                        <div className="space-y-1">
                           <Label className="text-xs text-muted-foreground">Background</Label>
                           <Input 
                             type="color" 
                             value={settingsForm.backgroundColor} 
                             onChange={(e) => setSettingsForm(s => ({ ...s, backgroundColor: e.target.value }))}
-                            className="h-9" 
+                            className="h-14 w-full cursor-pointer" 
                           />
                         </div>
-                        <div>
+                        <div className="space-y-1">
                           <Label className="text-xs text-muted-foreground">Text</Label>
                           <Input 
                             type="color" 
                             value={settingsForm.textColor} 
                             onChange={(e) => setSettingsForm(s => ({ ...s, textColor: e.target.value }))}
-                            className="h-9" 
+                            className="h-14 w-full cursor-pointer" 
                           />
                         </div>
-                        <div>
+                        <div className="space-y-1">
                           <Label className="text-xs text-muted-foreground">Accent</Label>
                           <Input 
                             type="color" 
                             value={settingsForm.primaryColor} 
                             onChange={(e) => setSettingsForm(s => ({ ...s, primaryColor: e.target.value }))}
-                            className="h-9" 
+                            className="h-14 w-full cursor-pointer" 
                           />
                         </div>
                       </div>
@@ -655,35 +655,47 @@ export default function OrganizationDashboard() {
                         </Label>
                       </div>
                       
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
+                      <div className="space-y-3">
+                        <div className="flex items-start gap-3">
                           <Checkbox 
                             id="card-credits-enabled" 
                             checked={settingsForm.cardCreditsEnabled}
                             onCheckedChange={(checked) => setSettingsForm(s => ({ ...s, cardCreditsEnabled: !!checked }))}
+                            className="mt-0.5"
                           />
-                          <Label htmlFor="card-credits-enabled" className="text-sm cursor-pointer">
-                            Enable card credits tracking
-                          </Label>
+                          <div>
+                            <Label htmlFor="card-credits-enabled" className="text-sm cursor-pointer">
+                              Enable credit balance
+                            </Label>
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              1 credit = $1 (Video Card = 100 credits)
+                            </p>
+                          </div>
                         </div>
                         
                         {settingsForm.cardCreditsEnabled && (
-                          <div className="ml-6 space-y-2">
-                            <div className="flex items-center gap-2">
-                              <Label className="text-sm w-24">Total Credits:</Label>
+                          <div className="ml-7 space-y-3 p-3 bg-muted/30 rounded-lg">
+                            <div className="space-y-1.5">
+                              <Label className="text-sm">Total Credits ($)</Label>
                               <Input 
                                 type="number"
                                 min={0}
                                 value={settingsForm.cardCreditsTotal}
                                 onChange={(e) => setSettingsForm(s => ({ ...s, cardCreditsTotal: parseInt(e.target.value) || 0 }))}
-                                className="w-24"
+                                className="w-full"
                               />
                             </div>
-                            <div className="text-sm text-muted-foreground">
-                              Used: {settingsForm.cardCreditsUsed} / {settingsForm.cardCreditsTotal} 
-                              {settingsForm.cardCreditsTotal > 0 && (
-                                <span className="ml-2">({settingsForm.cardCreditsTotal - settingsForm.cardCreditsUsed} remaining)</span>
-                              )}
+                            <div className="flex flex-col gap-1 text-sm">
+                              <div className="flex justify-between">
+                                <span className="text-muted-foreground">Used:</span>
+                                <span className="font-medium">${settingsForm.cardCreditsUsed}</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-muted-foreground">Remaining:</span>
+                                <span className={`font-medium ${Math.max(0, settingsForm.cardCreditsTotal - settingsForm.cardCreditsUsed) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                  ${Math.max(0, settingsForm.cardCreditsTotal - settingsForm.cardCreditsUsed)}
+                                </span>
+                              </div>
                             </div>
                           </div>
                         )}

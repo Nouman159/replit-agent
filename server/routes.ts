@@ -4393,6 +4393,12 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(404).json({ message: "Organization not found" });
       }
       
+      // Only admins can finalize with credits
+      const membership = await storage.getOrganizationMember(project.organizationId, session.userId);
+      if (!membership || membership.role !== "admin") {
+        return res.status(403).json({ message: "Only organization admins can finalize projects with credits" });
+      }
+      
       // Check if organization has card credits enabled
       if (!org.cardCreditsEnabled) {
         return res.status(400).json({ message: "Card credits not enabled for this organization" });
@@ -4408,12 +4414,26 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         });
       }
       
+      // Get package tier from request body (default to video_card for org projects)
+      const requestedTier = req.body.packageTier || "video_card";
+      const validTiers = ["standard", "pro", "video_card"];
+      const packageTier = validTiers.includes(requestedTier) ? requestedTier : "video_card";
+      
+      // Credit costs match dollar amounts (1 credit = $1)
+      const creditCosts: Record<string, number> = {
+        standard: 20,
+        pro: 35,
+        video_card: 100
+      };
+      const creditCost = creditCosts[packageTier] || 100;
+      
       // Check if credits are available (preliminary check - transaction will enforce this)
       const remainingCredits = (org.cardCreditsTotal || 0) - (org.cardCreditsUsed || 0);
-      if (remainingCredits < 1) {
+      if (remainingCredits < creditCost) {
         return res.status(400).json({ 
-          message: "No card credits remaining",
-          remainingCredits: 0
+          message: `Insufficient credits. Need ${creditCost} credits, have ${remainingCredits} remaining.`,
+          remainingCredits,
+          required: creditCost
         });
       }
       
@@ -4422,15 +4442,15 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       let transactionSuccess = false;
       try {
         await db.transaction(async (tx) => {
-          // ATOMIC: Deduct 1 card credit only if cardCreditsUsed < cardCreditsTotal
+          // ATOMIC: Deduct credits based on package tier
           const creditResult = await tx.update(organizations)
             .set({ 
-              cardCreditsUsed: sql`${organizations.cardCreditsUsed} + 1`
+              cardCreditsUsed: sql`${organizations.cardCreditsUsed} + ${creditCost}`
             })
             .where(
               and(
                 eq(organizations.id, org.id),
-                sql`${organizations.cardCreditsUsed} < ${organizations.cardCreditsTotal}`
+                sql`${organizations.cardCreditsUsed} + ${creditCost} <= ${organizations.cardCreditsTotal}`
               )
             );
           
@@ -4445,7 +4465,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
             .set({ 
               status: "finalized",
               paymentStatus: "paid",
-              packageTier: "standard",
+              packageTier: packageTier as "standard" | "pro" | "video_card",
               paidAt: new Date(),
               creditDeductedAt: new Date()
             })
@@ -4462,7 +4482,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
             throw new Error("PROJECT_ALREADY_FINALIZED");
           }
           
-          console.log(`[Card Credits] Transaction: Deducted 1 credit from org ${org.id} and finalized project ${project.id}`);
+          console.log(`[Card Credits] Transaction: Deducted ${creditCost} credits from org ${org.id} for ${packageTier} package, finalized project ${project.id}`);
           transactionSuccess = true;
         });
       } catch (txErr: any) {
