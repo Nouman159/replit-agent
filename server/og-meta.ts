@@ -24,36 +24,40 @@ export async function getContributorPageOGMeta(token: string, baseUrl: string): 
     const description = `Record a video message for ${recipientName}! Join others in creating a memorable video gift.`;
     
     let image = `${baseUrl}${DEFAULT_OG_IMAGE}`;
-    let hasCustomCover = false;
+    let foundImage = false;
     
-    // Try to get the project's cover photo based on occasion type
-    try {
-      const coverPhoto = await storage.getDefaultCoverPhotoByOccasion(project.occasionType);
-      if (coverPhoto?.imageUrl) {
-        hasCustomCover = true;
-        if (coverPhoto.imageUrl.startsWith('http')) {
-          image = coverPhoto.imageUrl;
-        } else {
-          image = `${baseUrl}${coverPhoto.imageUrl.startsWith('/') ? '' : '/'}${coverPhoto.imageUrl}`;
-        }
-      }
-    } catch (e) {
-      console.error("Error fetching cover photo for OG image:", e);
-    }
-
-    // If no custom cover photo, try to use organization logo
-    if (!hasCustomCover && project.organizationId) {
+    // For organization projects, prioritize the organization logo
+    if (project.organizationId) {
       try {
         const organization = await storage.getOrganization(project.organizationId);
         if (organization?.logoUrl) {
+          // Use organization logo as the OG image
           if (organization.logoUrl.startsWith('http')) {
             image = organization.logoUrl;
           } else {
             image = `${baseUrl}${organization.logoUrl.startsWith('/') ? '' : '/'}${organization.logoUrl}`;
           }
+          foundImage = true;
         }
       } catch (e) {
         console.error("Error fetching organization logo for OG image:", e);
+      }
+    }
+    
+    // Fallback: Use the default cover photo for the occasion type
+    // (for non-org projects, or org projects without a logo)
+    if (!foundImage) {
+      try {
+        const coverPhoto = await storage.getDefaultCoverPhotoByOccasion(project.occasionType);
+        if (coverPhoto?.imageUrl) {
+          if (coverPhoto.imageUrl.startsWith('http')) {
+            image = coverPhoto.imageUrl;
+          } else {
+            image = `${baseUrl}${coverPhoto.imageUrl.startsWith('/') ? '' : '/'}${coverPhoto.imageUrl}`;
+          }
+        }
+      } catch (e) {
+        console.error("Error fetching cover photo for OG image:", e);
       }
     }
 
