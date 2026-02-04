@@ -32,10 +32,10 @@ export interface IStorage {
   markVerificationCodeUsed(id: string): Promise<void>;
   
   // Pending Email Signups
-  createPendingEmailSignup(data: { email: string; name: string; passwordHash: string; token: string; expiresAt: Date }): Promise<{ id: string; token: string }>;
-  getPendingEmailSignupByToken(token: string): Promise<{ id: string; email: string; name: string; passwordHash: string; expiresAt: Date; verifiedAt: Date | null } | undefined>;
-  getPendingEmailSignupByEmail(email: string): Promise<{ id: string; email: string; name: string; passwordHash: string; expiresAt: Date; verifiedAt: Date | null } | undefined>;
-  updatePendingEmailSignup(id: string, data: { token?: string; expiresAt?: Date }): Promise<void>;
+  createPendingEmailSignup(data: { email: string; name: string; passwordHash: string; token: string; expiresAt: Date; pendingProjectId?: string }): Promise<{ id: string; token: string }>;
+  getPendingEmailSignupByToken(token: string): Promise<{ id: string; email: string; name: string; passwordHash: string; pendingProjectId: string | null; expiresAt: Date; verifiedAt: Date | null } | undefined>;
+  getPendingEmailSignupByEmail(email: string): Promise<{ id: string; email: string; name: string; passwordHash: string; pendingProjectId: string | null; expiresAt: Date; verifiedAt: Date | null } | undefined>;
+  updatePendingEmailSignup(id: string, data: { token?: string; expiresAt?: Date; pendingProjectId?: string }): Promise<void>;
   markPendingEmailSignupVerified(id: string): Promise<void>;
   
   // Projects
@@ -245,17 +245,18 @@ export class DatabaseStorage implements IStorage {
     await db.update(verificationCodes).set({ usedAt: new Date() }).where(eq(verificationCodes.id, id));
   }
 
-  async createPendingEmailSignup(data: { email: string; name: string; passwordHash: string; token: string; expiresAt: Date }): Promise<{ id: string; token: string }> {
+  async createPendingEmailSignup(data: { email: string; name: string; passwordHash: string; token: string; expiresAt: Date; pendingProjectId?: string }): Promise<{ id: string; token: string }> {
     const [result] = await db.insert(pendingEmailSignups).values(data).returning({ id: pendingEmailSignups.id, token: pendingEmailSignups.token });
     return result;
   }
 
-  async getPendingEmailSignupByToken(token: string): Promise<{ id: string; email: string; name: string; passwordHash: string; expiresAt: Date; verifiedAt: Date | null } | undefined> {
+  async getPendingEmailSignupByToken(token: string): Promise<{ id: string; email: string; name: string; passwordHash: string; pendingProjectId: string | null; expiresAt: Date; verifiedAt: Date | null } | undefined> {
     const [result] = await db.select({
       id: pendingEmailSignups.id,
       email: pendingEmailSignups.email,
       name: pendingEmailSignups.name,
       passwordHash: pendingEmailSignups.passwordHash,
+      pendingProjectId: pendingEmailSignups.pendingProjectId,
       expiresAt: pendingEmailSignups.expiresAt,
       verifiedAt: pendingEmailSignups.verifiedAt,
     }).from(pendingEmailSignups)
@@ -268,12 +269,13 @@ export class DatabaseStorage implements IStorage {
     await db.update(pendingEmailSignups).set({ verifiedAt: new Date() }).where(eq(pendingEmailSignups.id, id));
   }
 
-  async getPendingEmailSignupByEmail(email: string): Promise<{ id: string; email: string; name: string; passwordHash: string; expiresAt: Date; verifiedAt: Date | null } | undefined> {
+  async getPendingEmailSignupByEmail(email: string): Promise<{ id: string; email: string; name: string; passwordHash: string; pendingProjectId: string | null; expiresAt: Date; verifiedAt: Date | null } | undefined> {
     const [result] = await db.select({
       id: pendingEmailSignups.id,
       email: pendingEmailSignups.email,
       name: pendingEmailSignups.name,
       passwordHash: pendingEmailSignups.passwordHash,
+      pendingProjectId: pendingEmailSignups.pendingProjectId,
       expiresAt: pendingEmailSignups.expiresAt,
       verifiedAt: pendingEmailSignups.verifiedAt,
     }).from(pendingEmailSignups)
@@ -283,7 +285,7 @@ export class DatabaseStorage implements IStorage {
     return result;
   }
 
-  async updatePendingEmailSignup(id: string, data: { token?: string; expiresAt?: Date }): Promise<void> {
+  async updatePendingEmailSignup(id: string, data: { token?: string; expiresAt?: Date; pendingProjectId?: string }): Promise<void> {
     await db.update(pendingEmailSignups).set(data).where(eq(pendingEmailSignups.id, id));
   }
 

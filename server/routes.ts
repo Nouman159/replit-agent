@@ -391,13 +391,22 @@ export async function registerRoutes(
       const passwordHash = await bcrypt.hash(password, 10);
       const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
       
+      // Capture any draft project from the session to associate with the pending signup
+      const session = req.session as AuthenticatedSession;
+      const pendingProjectId = session.draftProjectId || undefined;
+      
       await storage.createPendingEmailSignup({
         email: normalizedEmail,
         name: name.trim(),
         passwordHash,
         token,
         expiresAt,
+        pendingProjectId,
       });
+      
+      if (pendingProjectId) {
+        console.log(`[Auth] Stored pending project ${pendingProjectId} with email signup for ${normalizedEmail}`);
+      }
 
       // Send verification email with link
       const emailResult = await sendEmailVerificationLink({
@@ -643,17 +652,20 @@ export async function registerRoutes(
       const session = req.session as AuthenticatedSession;
       session.userId = profile!.id;
       
-      // Claim any draft project from this session
+      // Claim any draft project from session OR from the pending signup record
+      // This handles the case where user verifies email from a different browser/tab
       let claimedProjectId: string | null = null;
-      if (session.draftProjectId) {
-        const draftProject = await storage.getProject(session.draftProjectId);
+      const projectIdToClaim = session.draftProjectId || pendingSignup.pendingProjectId;
+      
+      if (projectIdToClaim) {
+        const draftProject = await storage.getProject(projectIdToClaim);
         if (draftProject && !draftProject.ownerId) {
-          await storage.claimDraftProject(session.draftProjectId, profile!.id);
-          claimedProjectId = session.draftProjectId;
-          console.log(`[Auth] Claimed draft project ${session.draftProjectId} for user ${profile!.id} via email verification`);
+          await storage.claimDraftProject(projectIdToClaim, profile!.id);
+          claimedProjectId = projectIdToClaim;
+          console.log(`[Auth] Claimed draft project ${projectIdToClaim} for user ${profile!.id} via email verification (source: ${session.draftProjectId ? 'session' : 'pending signup'})`);
           
           // Send welcome email with project link
-          const projectToken = await storage.getProjectToken(session.draftProjectId);
+          const projectToken = await storage.getProjectToken(projectIdToClaim);
           if (projectToken) {
             sendWelcomeEmail({
               toEmail: profile!.email!,
@@ -665,7 +677,9 @@ export async function registerRoutes(
             }).catch(err => console.error("[Email] Welcome email failed:", err));
           }
         }
-        delete session.draftProjectId;
+        if (session.draftProjectId) {
+          delete session.draftProjectId;
+        }
       }
       
       await new Promise<void>((resolve, reject) => {

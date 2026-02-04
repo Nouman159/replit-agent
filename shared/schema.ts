@@ -237,6 +237,7 @@ export const pendingEmailSignups = pgTable("pending_email_signups", {
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
   token: text("token").notNull().unique(),
+  pendingProjectId: uuid("pending_project_id"),
   expiresAt: timestamp("expires_at").notNull(),
   verifiedAt: timestamp("verified_at"),
   createdAt: timestamp("created_at").defaultNow(),
