@@ -2774,12 +2774,64 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     proUrl: string | null;
     videoCardUrl: string | null;
     error?: string;
+    startedAt?: number;
+    lastProgressAt?: number;
+    generationId?: string;
   }> = new Map();
 
   const objectStorageService = new ObjectStorageService();
+  
+  const PREVIEW_TIMEOUT_MS = 60000;
+  const STALE_GENERATION_MS = 120000;
+  
+  function generateGenerationId(): string {
+    return `gen_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+  }
+  
+  function isCurrentGeneration(projectId: string, genId: string): boolean {
+    const status = previewGenerationStatus.get(projectId);
+    return status?.generationId === genId;
+  }
+  
+  function runFfmpegWithTimeout(ffmpegCmd: any, timeoutMs: number, stepName: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      let finished = false;
+      const timeout = setTimeout(() => {
+        if (!finished) {
+          finished = true;
+          try { ffmpegCmd.kill('SIGKILL'); } catch (e) {}
+          reject(new Error(`${stepName} timed out after ${timeoutMs / 1000}s`));
+        }
+      }, timeoutMs);
+      
+      ffmpegCmd
+        .on('end', () => {
+          if (!finished) {
+            finished = true;
+            clearTimeout(timeout);
+            resolve();
+          }
+        })
+        .on('error', (err: Error) => {
+          if (!finished) {
+            finished = true;
+            clearTimeout(timeout);
+            reject(err);
+          }
+        });
+      
+      ffmpegCmd.run();
+    });
+  }
 
   // Background preview generation function - uploads to object storage
-  async function generatePreviewsInBackground(projectId: string, localVideoPath: string) {
+  async function generatePreviewsInBackground(projectId: string, localVideoPath: string, generationId: string) {
+    // Check if this generation is still current before starting
+    if (!isCurrentGeneration(projectId, generationId)) {
+      console.log(`[Preview] Generation ${generationId} for ${projectId} was superseded, aborting`);
+      return;
+    }
+    
     const tempDir = path.join(uploadDir, projectId, 'temp-previews');
     
     if (!fs.existsSync(tempDir)) {
@@ -2794,35 +2846,42 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     const outHeight = 1920;
 
     try {
+      console.log(`[Preview] Starting Standard preview generation for ${projectId}`);
       // Generate Standard preview first (fastest)
-      await new Promise<void>((resolve, reject) => {
-        const ffmpegCmd = ffmpeg(localVideoPath)
-          .inputOptions(['-t', '3.5'])
-          .complexFilter([
-            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[outv]`
-          ])
-          .outputOptions([
-            '-map', '[outv]',
-            '-map', '0:a?',
-            '-c:v', 'libx264',
-            '-preset', 'fast',
-            '-crf', '23',
-            '-c:a', 'aac',
-            '-b:a', '128k',
-            '-shortest',
-            '-y'
-          ])
-          .output(standardPath)
-          .on('end', () => resolve())
-          .on('error', (err: Error) => reject(err));
-        ffmpegCmd.run();
-      });
+      const standardFfmpegCmd = ffmpeg(localVideoPath)
+        .inputOptions(['-t', '3.5'])
+        .complexFilter([
+          `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[outv]`
+        ])
+        .outputOptions([
+          '-map', '[outv]',
+          '-map', '0:a?',
+          '-c:v', 'libx264',
+          '-preset', 'fast',
+          '-crf', '23',
+          '-c:a', 'aac',
+          '-b:a', '128k',
+          '-shortest',
+          '-y'
+        ])
+        .output(standardPath);
+      
+      await runFfmpegWithTimeout(standardFfmpegCmd, PREVIEW_TIMEOUT_MS, 'Standard preview');
+      
+      // Check if this generation is still current before updating
+      if (!isCurrentGeneration(projectId, generationId)) {
+        console.log(`[Preview] Generation ${generationId} for ${projectId} was superseded after standard, aborting`);
+        return;
+      }
+      
+      console.log(`[Preview] Standard preview generated, uploading...`);
       
       // Upload standard preview to object storage and save to database
       const standardObjectUrl = await objectStorageService.uploadFromFile(standardPath, 'video/mp4');
       const status = previewGenerationStatus.get(projectId);
-      if (status) {
+      if (status && status.generationId === generationId) {
         status.standardUrl = standardObjectUrl;
+        status.lastProgressAt = Date.now();
       }
       await storage.updateProject(projectId, { standardPreviewUrl: standardObjectUrl });
       console.log(`[Preview] Standard preview uploaded to ${standardObjectUrl}`);
@@ -2831,110 +2890,123 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const bgMusicPath = path.join(process.cwd(), 'attached_assets', 'g6a8wy6nki4mnehyeskzhydpgkcw_1769039430344.mp3');
       const placeholderSrtPath = path.join(process.cwd(), 'attached_assets', 'preview-placeholder-captions.srt');
 
-      await new Promise<void>((resolve, reject) => {
-        let proFilterParts: string[] = [];
-        
-        // Use placeholder captions for preview (actual transcription happens during final compilation)
-        // Add fallback if placeholder SRT is missing
-        if (fs.existsSync(placeholderSrtPath)) {
-          const escapedSrtPath = placeholderSrtPath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
-          proFilterParts.push(
-            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30,subtitles='${escapedSrtPath}':force_style='FontName=Arial,FontSize=8,PrimaryColour=&HFFFFFF&,BorderStyle=0,Outline=0,Shadow=0,Alignment=2,MarginV=80,MarginL=220,MarginR=220,WrapStyle=2'[outv]`
-          );
-        } else {
-          console.log('[Preview] Warning: Placeholder SRT not found, proceeding without captions');
-          proFilterParts.push(
-            `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30[outv]`
-          );
-        }
-        
-        proFilterParts.push(`[0:a]aformat=sample_rates=44100:channel_layouts=stereo[src_audio]`);
-        proFilterParts.push(`[1:a]volume=0.06[musicv]`);
-        proFilterParts.push(`[src_audio][musicv]amix=inputs=2:duration=first[outa]`);
-        
-        const proFilterGraph = proFilterParts.join(';');
-        
-        const ffmpegCmd = ffmpeg(localVideoPath)
-          .inputOptions(['-t', '3.5'])
-          .input(bgMusicPath)
-          .inputOptions(['-stream_loop', '-1'])
-          .complexFilter(proFilterGraph)
-          .outputOptions([
-            '-map', '[outv]',
-            '-map', '[outa]',
-            '-c:v', 'libx264',
-            '-preset', 'fast',
-            '-crf', '23',
-            '-c:a', 'aac',
-            '-b:a', '128k',
-            '-t', '3.5',
-            '-y'
-          ])
-          .output(proPath)
-          .on('end', () => resolve())
-          .on('error', (err: Error) => reject(err));
-        ffmpegCmd.run();
-      });
+      console.log(`[Preview] Starting Pro preview generation for ${projectId}`);
+      let proFilterParts: string[] = [];
+      
+      // Use placeholder captions for preview (actual transcription happens during final compilation)
+      if (fs.existsSync(placeholderSrtPath)) {
+        const escapedSrtPath = placeholderSrtPath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
+        proFilterParts.push(
+          `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30,subtitles='${escapedSrtPath}':force_style='FontName=Arial,FontSize=8,PrimaryColour=&HFFFFFF&,BorderStyle=0,Outline=0,Shadow=0,Alignment=2,MarginV=80,MarginL=220,MarginR=220,WrapStyle=2'[outv]`
+        );
+      } else {
+        console.log('[Preview] Warning: Placeholder SRT not found, proceeding without captions');
+        proFilterParts.push(
+          `[0:v]scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30[outv]`
+        );
+      }
+      
+      proFilterParts.push(`[0:a]aformat=sample_rates=44100:channel_layouts=stereo[src_audio]`);
+      proFilterParts.push(`[1:a]volume=0.06[musicv]`);
+      proFilterParts.push(`[src_audio][musicv]amix=inputs=2:duration=first[outa]`);
+      
+      const proFilterGraph = proFilterParts.join(';');
+      
+      const proFfmpegCmd = ffmpeg(localVideoPath)
+        .inputOptions(['-t', '3.5'])
+        .input(bgMusicPath)
+        .inputOptions(['-stream_loop', '-1'])
+        .complexFilter(proFilterGraph)
+        .outputOptions([
+          '-map', '[outv]',
+          '-map', '[outa]',
+          '-c:v', 'libx264',
+          '-preset', 'fast',
+          '-crf', '23',
+          '-c:a', 'aac',
+          '-b:a', '128k',
+          '-t', '3.5',
+          '-y'
+        ])
+        .output(proPath);
+      
+      await runFfmpegWithTimeout(proFfmpegCmd, PREVIEW_TIMEOUT_MS, 'Pro preview');
+      
+      // Check if this generation is still current before updating
+      if (!isCurrentGeneration(projectId, generationId)) {
+        console.log(`[Preview] Generation ${generationId} for ${projectId} was superseded after pro, aborting`);
+        return;
+      }
+      
+      console.log(`[Preview] Pro preview generated, uploading...`);
       
       // Upload pro preview to object storage and save to database
       const proObjectUrl = await objectStorageService.uploadFromFile(proPath, 'video/mp4');
       const status2 = previewGenerationStatus.get(projectId);
-      if (status2) {
+      if (status2 && status2.generationId === generationId) {
         status2.proUrl = proObjectUrl;
+        status2.lastProgressAt = Date.now();
       }
       await storage.updateProject(projectId, { proPreviewUrl: proObjectUrl });
       console.log(`[Preview] Pro preview uploaded to ${proObjectUrl}`);
 
       // Generate Video Card preview (uses Pro as source)
+      console.log(`[Preview] Starting Video Card preview generation for ${projectId}`);
       const videoCardFramePath = path.join(process.cwd(), 'attached_assets', 'video-card-frame.png');
 
-      await new Promise<void>((resolve, reject) => {
-        const cutoutWidth = 1080;
-        const cutoutHeight = 1520;
-        const cutoutX = 460;
-        const cutoutY = 80;
-        const scaledHeight = Math.round(cutoutHeight * 0.77);
-        const scaledWidth = Math.round(scaledHeight * (1080 / 1920));
-        const offsetX = cutoutX + Math.round((cutoutWidth - scaledWidth) / 2);
-        const offsetY = cutoutY + Math.round((cutoutHeight - scaledHeight) / 2) + 20;
-        
-        const cardFilterGraph = [
-          `[0:v]scale=${scaledWidth}:${scaledHeight}[vid]`,
-          `color=c=white:s=1920x1920:r=30,trim=duration=3.5[bg]`,
-          `[bg][1:v]overlay=0:0:format=auto[frame_on_white]`,
-          `[frame_on_white][vid]overlay=${offsetX}:${offsetY}[outv]`
-        ].join(';');
-        
-        const ffmpegCmd = ffmpeg(proPath)
-          .input(videoCardFramePath)
-          .complexFilter(cardFilterGraph)
-          .outputOptions([
-            '-map', '[outv]',
-            '-map', '0:a?',
-            '-c:v', 'libx264',
-            '-preset', 'fast',
-            '-crf', '23',
-            '-c:a', 'aac',
-            '-b:a', '128k',
-            '-t', '3.5',
-            '-y'
-          ])
-          .output(videoCardPath)
-          .on('end', () => resolve())
-          .on('error', (err: Error) => reject(err));
-        ffmpegCmd.run();
-      });
+      const cutoutWidth = 1080;
+      const cutoutHeight = 1520;
+      const cutoutX = 460;
+      const cutoutY = 80;
+      const scaledHeight = Math.round(cutoutHeight * 0.77);
+      const scaledWidth = Math.round(scaledHeight * (1080 / 1920));
+      const offsetX = cutoutX + Math.round((cutoutWidth - scaledWidth) / 2);
+      const offsetY = cutoutY + Math.round((cutoutHeight - scaledHeight) / 2) + 20;
+      
+      const cardFilterGraph = [
+        `[0:v]scale=${scaledWidth}:${scaledHeight}[vid]`,
+        `color=c=white:s=1920x1920:r=30,trim=duration=3.5[bg]`,
+        `[bg][1:v]overlay=0:0:format=auto[frame_on_white]`,
+        `[frame_on_white][vid]overlay=${offsetX}:${offsetY}[outv]`
+      ].join(';');
+      
+      const cardFfmpegCmd = ffmpeg(proPath)
+        .input(videoCardFramePath)
+        .complexFilter(cardFilterGraph)
+        .outputOptions([
+          '-map', '[outv]',
+          '-map', '0:a?',
+          '-c:v', 'libx264',
+          '-preset', 'fast',
+          '-crf', '23',
+          '-c:a', 'aac',
+          '-b:a', '128k',
+          '-t', '3.5',
+          '-y'
+        ])
+        .output(videoCardPath);
+      
+      await runFfmpegWithTimeout(cardFfmpegCmd, PREVIEW_TIMEOUT_MS, 'Video Card preview');
+      
+      // Check if this generation is still current before updating
+      if (!isCurrentGeneration(projectId, generationId)) {
+        console.log(`[Preview] Generation ${generationId} for ${projectId} was superseded after video card, aborting`);
+        return;
+      }
+      
+      console.log(`[Preview] Video Card preview generated, uploading...`);
       
       // Upload video card preview to object storage and save to database
       const videoCardObjectUrl = await objectStorageService.uploadFromFile(videoCardPath, 'video/mp4');
       const status3 = previewGenerationStatus.get(projectId);
-      if (status3) {
+      if (status3 && status3.generationId === generationId) {
         status3.videoCardUrl = videoCardObjectUrl;
         status3.status = 'complete';
+        status3.lastProgressAt = Date.now();
       }
       await storage.updateProject(projectId, { videoCardPreviewUrl: videoCardObjectUrl });
       console.log(`[Preview] Video Card preview uploaded to ${videoCardObjectUrl}`);
-      console.log(`[Preview] All previews complete for ${projectId}`);
+      console.log(`[Preview] All previews complete for ${projectId} (generation ${generationId})`);
       
       // Clean up temp files
       try {
@@ -2947,11 +3019,14 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       }
 
     } catch (err) {
-      console.error(`[Preview] Generation error for ${projectId}:`, err);
-      const status = previewGenerationStatus.get(projectId);
-      if (status) {
-        status.status = 'error';
-        status.error = err instanceof Error ? err.message : 'Unknown error';
+      console.error(`[Preview] Generation error for ${projectId} (generation ${generationId}):`, err);
+      // Only update status if this is still the current generation
+      if (isCurrentGeneration(projectId, generationId)) {
+        const status = previewGenerationStatus.get(projectId);
+        if (status) {
+          status.status = 'error';
+          status.error = err instanceof Error ? err.message : 'Unknown error';
+        }
       }
     }
   }
@@ -2999,15 +3074,26 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         });
       }
 
-      // If generation is in progress, return current status with available URLs
-      // Also include any partial URLs from database
+      // If generation is in progress, check for stale state
       if (genStatus?.status === 'generating') {
-        return res.json({
-          status: 'generating',
-          standard: genStatus.standardUrl || project.standardPreviewUrl,
-          pro: genStatus.proUrl || project.proPreviewUrl,
-          video_card: genStatus.videoCardUrl || project.videoCardPreviewUrl,
-        });
+        const now = Date.now();
+        const startedAt = genStatus.startedAt || 0;
+        const lastProgressAt = genStatus.lastProgressAt || startedAt;
+        
+        // If no progress in 2 minutes, reset and restart
+        if (now - lastProgressAt > STALE_GENERATION_MS) {
+          console.log(`[Preview] Generation stale for ${projectId}, restarting...`);
+          previewGenerationStatus.delete(projectId);
+          genStatus = undefined;
+        } else {
+          // Still generating, return current status
+          return res.json({
+            status: 'generating',
+            standard: genStatus.standardUrl || project.standardPreviewUrl,
+            pro: genStatus.proUrl || project.proPreviewUrl,
+            video_card: genStatus.videoCardUrl || project.videoCardPreviewUrl,
+          });
+        }
       }
 
       // If error, return error status with any partial URLs from database
@@ -3022,23 +3108,29 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       }
 
       // Start new background generation
+      const now = Date.now();
+      const genId = generateGenerationId();
+      console.log(`[Preview] Starting new preview generation for ${projectId} (generation ${genId})`);
       previewGenerationStatus.set(projectId, {
         status: 'generating',
         standardUrl: project.standardPreviewUrl || null,
         proUrl: project.proPreviewUrl || null,
         videoCardUrl: project.videoCardPreviewUrl || null,
+        startedAt: now,
+        lastProgressAt: now,
+        generationId: genId,
       });
 
       // Download video and start generation in background
       const firstSub = validSubmissions[0];
       getLocalVideoPath(firstSub.videoUrl!, projectId, 0)
         .then(localVideoPath => {
-          generatePreviewsInBackground(projectId, localVideoPath);
+          generatePreviewsInBackground(projectId, localVideoPath, genId);
         })
         .catch(err => {
-          console.error(`[Preview] Failed to download video for ${projectId}:`, err);
+          console.error(`[Preview] Failed to download video for ${projectId} (generation ${genId}):`, err);
           const status = previewGenerationStatus.get(projectId);
-          if (status) {
+          if (status && status.generationId === genId) {
             status.status = 'error';
             status.error = 'Failed to download video';
           }
