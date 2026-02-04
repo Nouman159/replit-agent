@@ -233,12 +233,7 @@ export function VideoPreviewPlayer({
             </button>
             
             <div className={`absolute inset-0 flex flex-col items-center justify-center`}>
-              {videosWithUrls.length === 0 ? (
-                <div className="text-center px-4 relative z-10 bg-black/40 py-6 px-6 rounded-xl backdrop-blur-sm">
-                  <p className="text-sm text-white/80 transition-all duration-300">No videos yet</p>
-                </div>
-              ) : (
-                canPlay && !isFading && (
+              {videosWithUrls.length > 0 && canPlay && !isFading && (
                   <Button 
                     size="icon"
                     variant="secondary"
@@ -252,7 +247,6 @@ export function VideoPreviewPlayer({
                       <Play className="w-5 h-5 ml-0.5" />
                     )}
                   </Button>
-                )
               )}
             </div>
 
