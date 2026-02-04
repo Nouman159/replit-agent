@@ -5,8 +5,8 @@ import { getUncachableStripeClient, getStripePublishableKey, getStripeSync } fro
 import { WebhookHandlers } from "./webhookHandlers";
 import { storage } from "../../storage";
 import { db } from "../../db";
-import { projects } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { projects, organizations } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
 import { shopifyService } from "../../shopify";
 import { notifyNewPayment } from "../../email";
 
@@ -692,6 +692,71 @@ export function registerStripeRoutes(app: Express) {
     }
   });
 
+  // Purchase organization credits
+  app.post("/api/organizations/:id/purchase-credits", async (req: Request, res: Response) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      const { id: organizationId } = req.params;
+      const { credits } = req.body;
+
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      if (!credits || typeof credits !== "number" || credits < 1) {
+        return res.status(400).json({ message: "Credits must be a positive number" });
+      }
+
+      // Verify user is an admin of the organization
+      const member = await storage.getOrganizationMember(organizationId, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Only organization admins can purchase credits" });
+      }
+
+      const org = await storage.getOrganization(organizationId);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+
+      const stripe = await getUncachableStripeClient();
+      const amountInCents = credits * 100; // 1 credit = $1
+
+      const baseUrl = process.env.PUBLIC_BASE_URL?.replace(/\/$/, '') 
+        || `${req.protocol}://${req.get("host")}`;
+
+      const checkoutSession = await stripe.checkout.sessions.create({
+        mode: "payment",
+        payment_method_types: ["card"],
+        line_items: [
+          {
+            price_data: {
+              currency: "usd",
+              product_data: {
+                name: `${credits} Organization Credits`,
+                description: `Credit balance for ${org.name}`,
+              },
+              unit_amount: amountInCents,
+            },
+            quantity: 1,
+          },
+        ],
+        metadata: {
+          type: "organization_credits",
+          organizationId,
+          credits: String(credits),
+        },
+        success_url: `${baseUrl}/org/${org.slug}?credits_purchased=${credits}`,
+        cancel_url: `${baseUrl}/org/${org.slug}`,
+      });
+
+      console.log(`[Stripe] Credit purchase session created for org ${organizationId}: ${credits} credits`);
+      res.json({ url: checkoutSession.url });
+    } catch (error) {
+      console.error("Error creating credit purchase session:", error);
+      res.status(500).json({ message: "Failed to create checkout session" });
+    }
+  });
+
   // Get card orders for a project
   app.get("/api/card-orders/project/:projectId", async (req: Request, res: Response) => {
     try {
@@ -771,8 +836,31 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
         const cardOrderId = session?.metadata?.cardOrderId;
         const orderType = session?.metadata?.type;
 
+        // Handle organization credit purchase
+        if (orderType === "organization_credits" && session?.payment_status === "paid") {
+          const organizationId = session?.metadata?.organizationId;
+          const creditsStr = session?.metadata?.credits;
+          const credits = creditsStr ? parseInt(creditsStr, 10) : 0;
+          const stripeSessionId = session?.id;
+
+          if (organizationId && credits > 0) {
+            // Atomic increment - prevents race conditions with concurrent purchases
+            const [updated] = await db
+              .update(organizations)
+              .set({
+                cardCreditsTotal: sql`COALESCE(${organizations.cardCreditsTotal}, 0) + ${credits}`,
+                updatedAt: new Date(),
+              })
+              .where(eq(organizations.id, organizationId))
+              .returning();
+
+            if (updated) {
+              console.log(`[Stripe] Added ${credits} credits to organization ${organizationId}. New total: ${updated.cardCreditsTotal}`);
+            }
+          }
+        }
         // Handle keepsake card order payment
-        if (orderType === "keepsake_card" && cardOrderId && session?.payment_status === "paid") {
+        else if (orderType === "keepsake_card" && cardOrderId && session?.payment_status === "paid") {
           await storage.updateCardOrder(cardOrderId, {
             status: "paid",
             stripePaymentIntentId: session.payment_intent as string,

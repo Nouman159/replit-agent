@@ -322,6 +322,25 @@ export default function OrganizationDashboard() {
   const coverInputRef = useRef<HTMLInputElement>(null);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   
+  // Buy credits state
+  const [showBuyCreditsDialog, setShowBuyCreditsDialog] = useState(false);
+  const [buyCreditsAmount, setBuyCreditsAmount] = useState(100);
+  
+  const purchaseCreditsMutation = useMutation({
+    mutationFn: async (credits: number) => {
+      const res = await apiRequest("POST", `/api/organizations/${org?.id}/purchase-credits`, { credits });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    },
+    onError: (error: Error) => {
+      toast({ title: "Failed to initiate purchase", description: error.message, variant: "destructive" });
+    }
+  });
+  
   // Initialize form when org loads or settings dialog opens
   const initializeSettingsForm = () => {
     if (org) {
@@ -675,17 +694,11 @@ export default function OrganizationDashboard() {
                         
                         {settingsForm.cardCreditsEnabled && (
                           <div className="ml-7 space-y-3 p-3 bg-muted/30 rounded-lg">
-                            <div className="space-y-1.5">
-                              <Label className="text-sm">Total Credits ($)</Label>
-                              <Input 
-                                type="number"
-                                min={0}
-                                value={settingsForm.cardCreditsTotal}
-                                onChange={(e) => setSettingsForm(s => ({ ...s, cardCreditsTotal: parseInt(e.target.value) || 0 }))}
-                                className="w-full"
-                              />
-                            </div>
-                            <div className="flex flex-col gap-1 text-sm">
+                            <div className="flex flex-col gap-2 text-sm">
+                              <div className="flex justify-between">
+                                <span className="text-muted-foreground">Total Credits:</span>
+                                <span className="font-medium">${settingsForm.cardCreditsTotal}</span>
+                              </div>
                               <div className="flex justify-between">
                                 <span className="text-muted-foreground">Used:</span>
                                 <span className="font-medium">${settingsForm.cardCreditsUsed}</span>
@@ -697,6 +710,20 @@ export default function OrganizationDashboard() {
                                 </span>
                               </div>
                             </div>
+                            <Button 
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="w-full"
+                              onClick={() => {
+                                setShowSettingsDialog(false);
+                                setShowBuyCreditsDialog(true);
+                              }}
+                              data-testid="button-buy-credits-settings"
+                            >
+                              <CreditCard className="w-4 h-4 mr-2" />
+                              Buy More Credits
+                            </Button>
                           </div>
                         )}
                       </div>
@@ -714,9 +741,7 @@ export default function OrganizationDashboard() {
                           useGradientBackground: settingsForm.useGradientBackground,
                           welcomeMessage: settingsForm.welcomeMessage,
                           requireAdminAddress: settingsForm.requireAdminAddress,
-                          cardCreditsEnabled: settingsForm.cardCreditsEnabled,
-                          cardCreditsTotal: settingsForm.cardCreditsTotal,
-                          cardCreditsUsed: settingsForm.cardCreditsUsed
+                          cardCreditsEnabled: settingsForm.cardCreditsEnabled
                         });
                       }}
                       disabled={updateOrgMutation.isPending}
@@ -1371,6 +1396,66 @@ export default function OrganizationDashboard() {
                 <Check className="w-4 h-4 mr-2" />
               )}
               Save Address
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Buy Credits Dialog */}
+      <Dialog open={showBuyCreditsDialog} onOpenChange={setShowBuyCreditsDialog}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Purchase Credits</DialogTitle>
+            <DialogDescription>
+              Add credits to your organization balance. 1 credit = $1.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Amount (credits)</Label>
+              <Input 
+                type="number"
+                min={20}
+                step={10}
+                value={buyCreditsAmount}
+                onChange={(e) => setBuyCreditsAmount(Math.max(20, parseInt(e.target.value) || 20))}
+                className="w-full"
+                data-testid="input-buy-credits-amount"
+              />
+              <p className="text-xs text-muted-foreground">Minimum 20 credits ($20)</p>
+            </div>
+            <div className="flex justify-between items-center p-3 bg-muted/50 rounded-lg">
+              <span className="text-sm text-muted-foreground">Total charge:</span>
+              <span className="text-lg font-bold">${buyCreditsAmount}</span>
+            </div>
+            <div className="text-xs text-muted-foreground">
+              <p>Credit pricing:</p>
+              <ul className="list-disc ml-4 mt-1 space-y-0.5">
+                <li>Standard Video = 20 credits</li>
+                <li>Pro Edit = 35 credits</li>
+                <li>Video Card = 100 credits</li>
+              </ul>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowBuyCreditsDialog(false)}
+              data-testid="button-cancel-buy-credits"
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => purchaseCreditsMutation.mutate(buyCreditsAmount)}
+              disabled={purchaseCreditsMutation.isPending || buyCreditsAmount < 20}
+              data-testid="button-confirm-buy-credits"
+            >
+              {purchaseCreditsMutation.isPending ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <CreditCard className="w-4 h-4 mr-2" />
+              )}
+              Pay ${buyCreditsAmount}
             </Button>
           </DialogFooter>
         </DialogContent>
