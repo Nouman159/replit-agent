@@ -491,7 +491,7 @@ export default function OrganizationDashboard() {
                     <Settings className="w-4 h-4" />
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+                <DialogContent className="sm:max-w-md max-sm:max-h-[85dvh] max-sm:overflow-y-auto max-sm:top-auto max-sm:bottom-[env(safe-area-inset-bottom,0px)] max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:pt-[max(1.5rem,env(safe-area-inset-top,0px))]">
                   <DialogHeader>
                     <DialogTitle>Organization Settings</DialogTitle>
                     <DialogDescription>Update your organization branding and settings</DialogDescription>
