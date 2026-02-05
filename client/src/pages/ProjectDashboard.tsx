@@ -41,6 +41,28 @@ function getOrdinalSuffix(n: number): string {
   const v = n % 100;
   return s[(v - 20) % 10] || s[v] || s[0];
 }
+
+// Helper function to get a matching cover image for an occasion type
+function getDefaultCoverForOccasion(occasionType: string): string | null {
+  const normalizedOccasion = occasionType.toLowerCase();
+  
+  // Direct matches
+  if (normalizedOccasion.includes("birthday")) return "/covers/birthday-1.png";
+  if (normalizedOccasion.includes("wedding")) return "/covers/wedding-1.png";
+  if (normalizedOccasion.includes("graduation")) return "/covers/graduation-1.png";
+  if (normalizedOccasion.includes("christmas") || normalizedOccasion.includes("holiday")) return "/covers/holiday-1.png";
+  if (normalizedOccasion.includes("anniversary")) return "/covers/elegant-1.png";
+  if (normalizedOccasion.includes("retirement")) return "/covers/celebration-1.png";
+  if (normalizedOccasion.includes("baby") || normalizedOccasion.includes("shower")) return "/covers/celebration-1.png";
+  if (normalizedOccasion.includes("farewell") || normalizedOccasion.includes("goodbye")) return "/covers/elegant-1.png";
+  if (normalizedOccasion.includes("valentine")) return "/covers/elegant-1.png";
+  if (normalizedOccasion.includes("thank")) return "/covers/celebration-1.png";
+  if (normalizedOccasion.includes("mother") || normalizedOccasion.includes("father")) return "/covers/elegant-1.png";
+  if (normalizedOccasion.includes("engagement")) return "/covers/elegant-1.png";
+  
+  // Default fallback
+  return "/covers/celebration-1.png";
+}
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
   DndContext,
@@ -990,6 +1012,15 @@ export default function ProjectDashboard() {
   const saveOccasion = async () => {
     await updateProject.mutateAsync({ occasionType: editOccasionValue });
     setEditOccasionOpen(false);
+    
+    // Auto-select a matching cover if no custom cover is set
+    if (!cardImage || cardImage === organization?.defaultCoverImageUrl) {
+      const matchingCover = getDefaultCoverForOccasion(editOccasionValue);
+      if (matchingCover) {
+        setCardImage(matchingCover);
+        toast({ title: "Cover photo updated!", description: `Selected a cover for ${editOccasionValue}` });
+      }
+    }
   };
 
   const saveDeadline = async () => {
