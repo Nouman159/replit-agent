@@ -90,12 +90,11 @@ function Calendar({
         DayContent: ({ date }) => {
           const emoji = getHolidayEmoji(date);
           return (
-            <div className="relative flex items-center justify-center w-full h-full">
-              <span>{date.getDate()}</span>
-              {emoji && (
-                <span className="absolute -top-0.5 -right-0.5 text-[8px] sm:text-[10px] leading-none">
-                  {emoji}
-                </span>
+            <div className="flex items-center justify-center w-full h-full">
+              {emoji ? (
+                <span className="text-sm sm:text-base">{emoji}</span>
+              ) : (
+                <span>{date.getDate()}</span>
               )}
             </div>
           );
