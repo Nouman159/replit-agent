@@ -1611,19 +1611,6 @@ export default function ContributorUpload() {
                     </>
                   )}
                 </Button>
-                <Button 
-                  variant="outline" 
-                  size="lg"
-                  className="h-14 px-6 rounded-xl border-2 border-[#C9A36A] text-[#C9A36A] hover:bg-[#C9A36A]/10"
-                  onClick={() => {
-                    resetVideoState();
-                    setStep("intro");
-                  }}
-                  data-testid="button-redo"
-                >
-                  <RotateCcw className="h-5 w-5 mr-2" />
-                  Redo
-                </Button>
               </div>
             </motion.div>
           )}
