@@ -503,6 +503,66 @@ export async function sendSubmissionNotificationReminder(params: {
   }
 }
 
+// Send daily digest of new submissions to pending contributors
+export async function sendSubmissionDigest(params: {
+  toEmail: string;
+  toName?: string;
+  recipientName: string;
+  newContributorNames: string[];
+  contributeUrl: string;
+  deadline?: string;
+  totalSubmissions: number;
+}) {
+  try {
+    const { client, fromEmail } = await getUncachableResendClient();
+    
+    const count = params.newContributorNames.length;
+    const contributorList = params.newContributorNames.slice(0, 5).join(', ');
+    const remaining = count - 5;
+    const contributorsText = count === 1 
+      ? `${contributorList} just recorded a video message`
+      : `${contributorList}${remaining > 0 ? ` and ${remaining} more` : ''} recorded video messages`;
+    
+    const deadlineFormatted = params.deadline ? formatDeadlineNicely(params.deadline) : null;
+    
+    const body = `
+      <p>Hi${params.toName ? ` ${params.toName}` : ''} — ${contributorsText} for ${params.recipientName}!</p>
+      
+      <p>${params.totalSubmissions} ${params.totalSubmissions === 1 ? 'person has' : 'people have'} contributed so far.</p>
+      
+      ${deadlineFormatted ? `<p><strong>Deadline:</strong> ${deadlineFormatted}</p>` : ''}
+      
+      <p><strong>Record your message here:</strong> <a href="${params.contributeUrl}">${params.contributeUrl}</a></p>
+      
+      <p style="color: #666666; font-size: 13px;">If the link doesn't work, copy/paste it into your browser.</p>
+    `;
+    
+    const subject = count === 1 
+      ? `${params.newContributorNames[0]} recorded a message for ${params.recipientName}`
+      : `${count} people recorded messages for ${params.recipientName}`;
+    
+    const result = await client.emails.send({
+      from: fromEmail,
+      to: params.toEmail,
+      subject,
+      html: createTransactionalEmail(body),
+      headers: getEmailHeaders()
+    });
+    
+    console.log(`[Email] Submission digest to ${params.toEmail} - Resend response:`, JSON.stringify(result));
+    
+    if (result.error) {
+      console.error('[Email] Resend error for submission digest to', params.toEmail, ':', result.error.message);
+      return false;
+    }
+    
+    return true;
+  } catch (error) {
+    console.error('Failed to send submission digest:', error);
+    return false;
+  }
+}
+
 // Send project closing alert - transactional format
 export async function sendClosingAlert(params: {
   toEmail: string;

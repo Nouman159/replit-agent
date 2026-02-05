@@ -2,14 +2,14 @@ import { db } from "./db";
 import {
   profiles, projects, projectTokens, invitees, promptQuestions, submissions, 
   messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes, pendingEmailSignups, campaigns, reactionVideos, defaultCoverPhotos, cardOrders,
-  organizations, organizationMembers, emailInvites, projectEmailSettings, passwordResetTokens,
+  organizations, organizationMembers, emailInvites, projectEmailSettings, passwordResetTokens, submissionNotificationQueue,
   type Profile, type Project, type ProjectToken, type Invitee, type PromptQuestion,
   type Submission, type AdminTask, type MessageLog, type SmsGroupMember, type SmsMessage,
   type VerificationCode, type Campaign, type ReactionVideo, type DefaultCoverPhoto, type CardOrder,
-  type Organization, type OrganizationMember, type EmailInvite, type ProjectEmailSettings,
+  type Organization, type OrganizationMember, type EmailInvite, type ProjectEmailSettings, type SubmissionNotificationQueue,
   type InsertProfile, type InsertProject, type InsertInvitee, type InsertSubmission,
   type InsertAdminTask, type InsertSmsGroupMember, type InsertCampaign, type InsertReactionVideo, type InsertDefaultCoverPhoto, type InsertCardOrder,
-  type InsertOrganization, type InsertOrganizationMember, type InsertEmailInvite, type InsertProjectEmailSettings
+  type InsertOrganization, type InsertOrganizationMember, type InsertEmailInvite, type InsertProjectEmailSettings, type InsertSubmissionNotificationQueue
 } from "@shared/schema";
 import { eq, desc, sql, asc, and, gt } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -27,6 +27,11 @@ export interface IStorage {
   removeProfileFromAllOrganizations(profileId: string): Promise<void>;
   deleteCardOrdersByProfileId(profileId: string): Promise<void>;
   deletePasswordResetTokensByProfileId(profileId: string): Promise<void>;
+  
+  // Submission Notification Queue
+  queueSubmissionNotification(projectId: string, submissionId: string, contributorName: string): Promise<SubmissionNotificationQueue>;
+  getUnprocessedNotifications(): Promise<{ projectId: string; contributorNames: string[]; createdAt: Date }[]>;
+  markNotificationsProcessed(projectId: string): Promise<void>;
   
   // Verification Codes
   createVerificationCode(phone: string, code: string, expiresAt: Date): Promise<VerificationCode>;
@@ -224,6 +229,41 @@ export class DatabaseStorage implements IStorage {
 
   async deletePasswordResetTokensByProfileId(profileId: string): Promise<void> {
     await db.delete(passwordResetTokens).where(eq(passwordResetTokens.profileId, profileId));
+  }
+
+  async queueSubmissionNotification(projectId: string, submissionId: string, contributorName: string): Promise<SubmissionNotificationQueue> {
+    const [notification] = await db.insert(submissionNotificationQueue).values({
+      projectId,
+      submissionId,
+      contributorName,
+    }).returning();
+    return notification;
+  }
+
+  async getUnprocessedNotifications(): Promise<{ projectId: string; contributorNames: string[]; createdAt: Date }[]> {
+    const notifications = await db.select()
+      .from(submissionNotificationQueue)
+      .where(sql`${submissionNotificationQueue.processedAt} IS NULL`)
+      .orderBy(asc(submissionNotificationQueue.createdAt));
+    
+    const grouped = notifications.reduce((acc, n) => {
+      if (!acc[n.projectId]) {
+        acc[n.projectId] = { projectId: n.projectId, contributorNames: [], createdAt: n.createdAt! };
+      }
+      acc[n.projectId].contributorNames.push(n.contributorName);
+      return acc;
+    }, {} as Record<string, { projectId: string; contributorNames: string[]; createdAt: Date }>);
+    
+    return Object.values(grouped);
+  }
+
+  async markNotificationsProcessed(projectId: string): Promise<void> {
+    await db.update(submissionNotificationQueue)
+      .set({ processedAt: new Date() })
+      .where(and(
+        eq(submissionNotificationQueue.projectId, projectId),
+        sql`${submissionNotificationQueue.processedAt} IS NULL`
+      ));
   }
 
   async createVerificationCode(phone: string, code: string, expiresAt: Date): Promise<VerificationCode> {

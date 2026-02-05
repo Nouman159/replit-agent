@@ -1,7 +1,7 @@
 import { db } from "../db";
-import { emailInvites, projects, projectEmailSettings, submissions, profiles } from "../../shared/schema";
-import { eq, and, sql } from "drizzle-orm";
-import { sendDeadlineReminder, sendClosingAlert, sendPostDeadlineReminder } from "../email";
+import { emailInvites, projects, projectEmailSettings, submissions, profiles, submissionNotificationQueue, projectTokens } from "../../shared/schema";
+import { eq, and, sql, inArray } from "drizzle-orm";
+import { sendDeadlineReminder, sendClosingAlert, sendPostDeadlineReminder, sendSubmissionDigest } from "../email";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -16,14 +16,21 @@ function getBaseUrl(): string {
   return 'https://103legacy.com';
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Concurrency guard for daily digest job
+let isDigestJobRunning = false;
+
 export function startEmailReminderJobs() {
   checkAndSendReminders();
   checkAndSendPostDeadlineReminders();
+  sendDailySubmissionDigests();
   
   setInterval(checkAndSendReminders, HOUR_MS);
   setInterval(checkAndSendPostDeadlineReminders, HOUR_MS);
+  setInterval(sendDailySubmissionDigests, DAY_MS);
   
-  console.log("[Email Reminders] Started email reminder jobs (running every hour)");
+  console.log("[Email Reminders] Started email reminder jobs (running every hour, digest daily)");
 }
 
 async function getSubmittedContributors(projectId: string): Promise<string[]> {
@@ -284,7 +291,143 @@ async function getProjectToken(projectId: string): Promise<string | null> {
   }
 }
 
-// Send submission notification reminders to pending contributors
+// Send daily digest of new submissions to pending contributors
+async function sendDailySubmissionDigests() {
+  // Concurrency guard - prevent overlapping job runs
+  if (isDigestJobRunning) {
+    console.log("[Email Digests] Job already running, skipping");
+    return;
+  }
+  isDigestJobRunning = true;
+  
+  try {
+    // Get all unprocessed notifications grouped by project
+    const notifications = await db.select()
+      .from(submissionNotificationQueue)
+      .where(sql`${submissionNotificationQueue.processedAt} IS NULL`)
+      .orderBy(submissionNotificationQueue.createdAt);
+    
+    if (notifications.length === 0) {
+      console.log("[Email Digests] No pending submission notifications to process");
+      isDigestJobRunning = false;
+      return;
+    }
+    
+    // Group by project, tracking notification IDs to avoid race conditions
+    const grouped = notifications.reduce((acc, n) => {
+      if (!acc[n.projectId]) {
+        acc[n.projectId] = { notificationIds: [], contributorNames: new Set<string>() };
+      }
+      acc[n.projectId].notificationIds.push(n.id);
+      acc[n.projectId].contributorNames.add(n.contributorName);
+      return acc;
+    }, {} as Record<string, { notificationIds: string[]; contributorNames: Set<string> }>);
+    
+    console.log(`[Email Digests] Processing ${notifications.length} notifications for ${Object.keys(grouped).length} projects`);
+    
+    for (const [projectId, { notificationIds, contributorNames }] of Object.entries(grouped)) {
+      const uniqueContributorNames = Array.from(contributorNames);
+      try {
+        // Get project details
+        const [project] = await db.select()
+          .from(projects)
+          .where(eq(projects.id, projectId));
+        
+        if (!project || project.compiledVideoUrl) {
+          // Project deleted or already compiled, mark specific IDs as processed using inArray
+          await db.update(submissionNotificationQueue)
+            .set({ processedAt: new Date() })
+            .where(inArray(submissionNotificationQueue.id, notificationIds));
+          continue;
+        }
+        
+        // Check if submission notifications are enabled
+        const [settings] = await db.select()
+          .from(projectEmailSettings)
+          .where(eq(projectEmailSettings.projectId, projectId));
+        
+        if (settings?.reminderEnabled === false || settings?.reminderOnSubmissionEnabled === false) {
+          // Notifications disabled, mark specific IDs as processed using inArray
+          await db.update(submissionNotificationQueue)
+            .set({ processedAt: new Date() })
+            .where(inArray(submissionNotificationQueue.id, notificationIds));
+          continue;
+        }
+        
+        // Get project token for contribute URL
+        const projectToken = await getProjectToken(projectId);
+        const baseUrl = getBaseUrl();
+        const contributeUrl = projectToken 
+          ? `${baseUrl}/c/${projectToken}`
+          : baseUrl;
+        
+        // Get deadline formatted
+        let deadlineFormatted: string | undefined;
+        if (project.deliveryDeadline) {
+          const deadline = new Date(project.deliveryDeadline);
+          deadlineFormatted = deadline.toLocaleDateString('en-US', { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+          });
+        }
+        
+        // Get total submission count
+        const submissionsList = await db.select({ id: submissions.id })
+          .from(submissions)
+          .where(eq(submissions.projectId, projectId));
+        const totalSubmissions = submissionsList.length;
+        
+        // Get all pending (not submitted, not unsubscribed) email invites
+        const pendingInvites = await db.select()
+          .from(emailInvites)
+          .where(and(
+            eq(emailInvites.projectId, projectId),
+            eq(emailInvites.hasSubmitted, false),
+            eq(emailInvites.unsubscribed, false)
+          ));
+        
+        for (const invite of pendingInvites) {
+          try {
+            const inviteContributeUrl = invite.inviteToken 
+              ? `${contributeUrl}?inv=${invite.inviteToken}`
+              : contributeUrl;
+            
+            await sendSubmissionDigest({
+              toEmail: invite.email,
+              toName: invite.name || undefined,
+              recipientName: project.recipientFullName,
+              newContributorNames: uniqueContributorNames,
+              contributeUrl: inviteContributeUrl,
+              deadline: deadlineFormatted,
+              totalSubmissions,
+            });
+            console.log(`[Email Digests] Sent digest to ${invite.email} (${uniqueContributorNames.length} new submissions)`);
+          } catch (err) {
+            console.error(`[Email Digests] Failed to send digest to ${invite.email}:`, err);
+          }
+        }
+        
+        // Mark only the specific notification IDs as processed to avoid race conditions using inArray
+        await db.update(submissionNotificationQueue)
+          .set({ processedAt: new Date() })
+          .where(inArray(submissionNotificationQueue.id, notificationIds));
+        
+        console.log(`[Email Digests] Marked ${notificationIds.length} notifications as processed for project ${projectId}`);
+      } catch (err) {
+        console.error(`[Email Digests] Error processing project ${projectId}:`, err);
+      }
+    }
+  } catch (error) {
+    console.error("[Email Digests] Error sending daily digests:", error);
+  } finally {
+    // Always release the concurrency guard
+    isDigestJobRunning = false;
+  }
+}
+
+// Send submission notification reminders to pending contributors (DEPRECATED - now queued for daily digest)
 export async function sendSubmissionNotificationReminders(projectId: string, newContributorName: string) {
   try {
     // Check if submission notifications are enabled for this project

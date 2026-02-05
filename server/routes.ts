@@ -17,7 +17,7 @@ import { generateImage, ai } from "./replit_integrations/image/client";
 import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_integrations/object_storage";
 import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
-import { startCleanupJobs, compilationQueue, startEmailReminderJobs, sendSubmissionNotificationReminders } from "./jobs";
+import { startCleanupJobs, compilationQueue, startEmailReminderJobs } from "./jobs";
 import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder, sendPasswordResetEmail, sendPasswordChangedEmail, sendEmailVerificationCode, sendEmailVerificationLink, sendAddressRequiredNotification } from "./email";
 import { generateSubtitlesForCompilation } from "./services/transcription";
 import multer from "multer";
@@ -1784,9 +1784,9 @@ export async function registerRoutes(
         }
       })();
 
-      // Send submission notification reminders to pending contributors (async, don't await)
-      sendSubmissionNotificationReminders(project.id, contributorName).catch(err => {
-        console.error("[Email Reminders] Failed to send submission notifications:", err);
+      // Queue submission notification for daily digest (async, don't await)
+      storage.queueSubmissionNotification(project.id, submission.id, contributorName).catch(err => {
+        console.error("[Email Reminders] Failed to queue submission notification:", err);
       });
 
       res.status(201).json({
@@ -1877,9 +1877,9 @@ export async function registerRoutes(
         displayOrder,
       });
 
-      // Send submission notification reminders to pending contributors (async, don't await)
-      sendSubmissionNotificationReminders(projectId, contributorName).catch(err => {
-        console.error("[Email Reminders] Failed to send submission notifications:", err);
+      // Queue submission notification for daily digest (async, don't await)
+      storage.queueSubmissionNotification(projectId, submission.id, contributorName).catch(err => {
+        console.error("[Email Reminders] Failed to queue submission notification:", err);
       });
 
       res.status(201).json(submission);
@@ -1931,9 +1931,9 @@ export async function registerRoutes(
         displayOrder,
       });
 
-      // Send submission notification reminders to pending contributors (async, don't await)
-      sendSubmissionNotificationReminders(projectId, contributorName).catch(err => {
-        console.error("[Email Reminders] Failed to send submission notifications:", err);
+      // Queue submission notification for daily digest (async, don't await)
+      storage.queueSubmissionNotification(projectId, submission.id, contributorName).catch(err => {
+        console.error("[Email Reminders] Failed to queue submission notification:", err);
       });
 
       res.status(201).json(submission);
@@ -1991,9 +1991,9 @@ export async function registerRoutes(
         await storage.markEmailInviteSubmitted(project.id, normalizedEmail);
       }
 
-      // Send submission notification reminders to pending contributors (async, don't await)
-      sendSubmissionNotificationReminders(project.id, contributorName).catch(err => {
-        console.error("[Email Reminders] Failed to send submission notifications:", err);
+      // Queue submission notification for daily digest (async, don't await)
+      storage.queueSubmissionNotification(project.id, submission.id, contributorName).catch(err => {
+        console.error("[Email Reminders] Failed to queue submission notification:", err);
       });
 
       // Return submission with galleryAccessToken (submission ID) for gallery access

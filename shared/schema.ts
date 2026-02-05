@@ -343,6 +343,16 @@ export const emailInvites = pgTable("email_invites", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Submission notification queue - for daily digest emails
+export const submissionNotificationQueue = pgTable("submission_notification_queue", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").references(() => projects.id).notNull(),
+  submissionId: uuid("submission_id").references(() => submissions.id).notNull(),
+  contributorName: text("contributor_name").notNull(),
+  processedAt: timestamp("processed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Project email settings (draft message, etc.)
 export const projectEmailSettings = pgTable("project_email_settings", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -443,6 +453,7 @@ export const insertOrganizationMemberSchema = createInsertSchema(organizationMem
 export const insertPageViewSchema = createInsertSchema(pageViews).omit({ id: true, createdAt: true });
 export const insertEmailInviteSchema = createInsertSchema(emailInvites).omit({ id: true, createdAt: true, sentAt: true, openedAt: true, clickedAt: true, lastReminderSentAt: true });
 export const insertProjectEmailSettingsSchema = createInsertSchema(projectEmailSettings).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertSubmissionNotificationQueueSchema = createInsertSchema(submissionNotificationQueue).omit({ id: true, createdAt: true, processedAt: true });
 
 // Types
 export type Profile = typeof profiles.$inferSelect;
@@ -466,6 +477,7 @@ export type OrganizationMember = typeof organizationMembers.$inferSelect;
 export type PageView = typeof pageViews.$inferSelect;
 export type EmailInvite = typeof emailInvites.$inferSelect;
 export type ProjectEmailSettings = typeof projectEmailSettings.$inferSelect;
+export type SubmissionNotificationQueue = typeof submissionNotificationQueue.$inferSelect;
 
 // Insert Types
 export type InsertProfile = z.infer<typeof insertProfileSchema>;
@@ -482,6 +494,7 @@ export type InsertOrganization = z.infer<typeof insertOrganizationSchema>;
 export type InsertOrganizationMember = z.infer<typeof insertOrganizationMemberSchema>;
 export type InsertEmailInvite = z.infer<typeof insertEmailInviteSchema>;
 export type InsertProjectEmailSettings = z.infer<typeof insertProjectEmailSettingsSchema>;
+export type InsertSubmissionNotificationQueue = z.infer<typeof insertSubmissionNotificationQueueSchema>;
 
 // Re-export chat models
 export * from "./models/chat";
