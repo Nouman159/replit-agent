@@ -1859,40 +1859,68 @@ export default function ProjectDashboard() {
             {submissionCount > 0 && (
               <Card className={`border-2 shadow-lg transition-all ${readyToFinalize ? 'border-[#C9A36A] bg-[#C9A36A]/5' : 'border-[#C9A36A] bg-gradient-to-br from-[#C9A36A]/10 to-[#C9A36A]/5'}`}>
                 <CardContent className="pt-6 space-y-4">
-                  {project?.organizationId ? (
+                  {/* Organization Credits UI - Simple finalize flow */}
+                  {project?.organizationId && organization?.cardCreditsEnabled && remainingCardCredits > 0 ? (
                     <>
-                      <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
-                        <p className="flex items-center gap-2">
-                          <Check className="w-4 h-4 text-[#C9A36A]" />
-                          Video Card with 1080p screen included
-                        </p>
-                        <p className="flex items-center gap-2 mt-1">
-                          <Check className="w-4 h-4 text-[#C9A36A]" />
-                          100 credits will be charged
-                        </p>
-                        <p className="text-xs mt-2">{remainingCardCredits} credits remaining</p>
+                      <div 
+                        className="flex items-center gap-3 mb-2 p-3 bg-[#C9A36A]/10 rounded-lg cursor-pointer hover:bg-[#C9A36A]/20 transition-colors"
+                        onClick={() => setReadyToFinalize(!readyToFinalize)}
+                      >
+                        <Checkbox 
+                          id="ready-to-finalize-org"
+                          checked={readyToFinalize}
+                          onCheckedChange={(checked) => setReadyToFinalize(checked === true)}
+                          className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A] h-5 w-5"
+                          data-testid="checkbox-ready-to-finalize-org"
+                        />
+                        <label 
+                          htmlFor="ready-to-finalize-org" 
+                          className="flex items-center gap-2 cursor-pointer flex-1"
+                        >
+                          <Package className="w-6 h-6 text-[#C9A36A]" />
+                          <div>
+                            <span className="font-semibold text-lg text-[#0B0B0B] dark:text-foreground">Ready to finalize your video?</span>
+                            <p className="text-sm text-muted-foreground">{remainingCardCredits} credits remaining</p>
+                          </div>
+                        </label>
                       </div>
 
-                      <Button 
-                        className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-12 text-base font-medium"
-                        onClick={() => setFinalizeOrgDialogOpen(true)}
-                        disabled={finalizingOrg}
-                        data-testid="button-finalize-checkout"
-                      >
-                        {finalizingOrg ? (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        ) : (
-                          <Check className="mr-2 h-4 w-4" />
-                        )}
-                        Finalize & Checkout
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                      </Button>
-                      <p className="text-center text-xs text-muted-foreground mt-2">
-                        No payment required - using organization credits
-                      </p>
+                      {readyToFinalize && (
+                        <>
+                          <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
+                            <p className="flex items-center gap-2">
+                              <Check className="w-4 h-4 text-[#C9A36A]" />
+                              Video Card with 1080p screen included
+                            </p>
+                            <p className="flex items-center gap-2 mt-1">
+                              <Check className="w-4 h-4 text-[#C9A36A]" />
+                              100 credits will be charged
+                            </p>
+                          </div>
+
+                          <Button 
+                            className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-10 text-sm"
+                            onClick={() => setFinalizeOrgDialogOpen(true)}
+                            disabled={finalizingOrg}
+                            data-testid="button-finalize-with-credits"
+                          >
+                            {finalizingOrg ? (
+                              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Check className="mr-2 h-3.5 w-3.5" />
+                            )}
+                            Finalize Video
+                            <ArrowRight className="ml-2 h-3.5 w-3.5" />
+                          </Button>
+                          <p className="text-center text-xs text-muted-foreground">
+                            No payment required - using organization credits
+                          </p>
+                        </>
+                      )}
                     </>
                   ) : (
                     <>
+                      {/* Simple Finalize & Checkout Button */}
                       <Button 
                         className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-12 text-base font-medium"
                         onClick={() => requireAuth(() => setLocation(`/packages/${id}`))}
