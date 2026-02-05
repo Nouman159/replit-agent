@@ -132,7 +132,7 @@ export function CoverPhotoDialog({
                 setSearchQuery(e.target.value);
                 setSelectedCategory(null);
               }}
-              className="pl-10 rounded-xl"
+              className="pl-10 rounded-xl text-white placeholder:text-muted-foreground"
               data-testid="input-cover-search"
             />
           </div>
