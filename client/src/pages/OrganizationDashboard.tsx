@@ -491,12 +491,12 @@ export default function OrganizationDashboard() {
                     <Settings className="w-4 h-4" />
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-2xl max-h-[85dvh] overflow-y-auto max-sm:top-auto max-sm:bottom-[env(safe-area-inset-bottom,0px)] max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:pt-[max(1.5rem,env(safe-area-inset-top,0px))]">
+                <DialogContent className="sm:max-w-2xl max-h-[85dvh] flex flex-col overflow-hidden max-sm:top-auto max-sm:bottom-[env(safe-area-inset-bottom,0px)] max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:pt-[max(1.5rem,env(safe-area-inset-top,0px))]">
                   <DialogHeader>
                     <DialogTitle>Organization Settings</DialogTitle>
                     <DialogDescription>Update your organization branding and settings</DialogDescription>
                   </DialogHeader>
-                  <div className="space-y-6">
+                  <div className="space-y-6 overflow-y-auto flex-1 pr-1">
                     <div>
                       <Label>Organization Logo</Label>
                       <div className="flex items-center gap-4 mt-2">
@@ -729,7 +729,7 @@ export default function OrganizationDashboard() {
                       </div>
                     </div>
                   </div>
-                  <DialogFooter>
+                  <DialogFooter className="border-t pt-4 flex-shrink-0">
                     <Button 
                       onClick={() => {
                         updateOrgMutation.mutate({

@@ -338,6 +338,9 @@ export default function ProjectDashboard() {
   const [savingAddress, setSavingAddress] = useState(false);
   const [finalizeOrgDialogOpen, setFinalizeOrgDialogOpen] = useState(false);
   const [finalizingOrg, setFinalizingOrg] = useState(false);
+  const [orgFinalizeStep, setOrgFinalizeStep] = useState<"confirm" | "address">("confirm");
+  const [orgFinalizeAddress, setOrgFinalizeAddress] = useState({ street: "", city: "", state: "", zip: "", country: "US" });
+  const [savingOrgAddress, setSavingOrgAddress] = useState(false);
 
   const { data: project, isLoading, error } = useQuery({
     queryKey: ["/api/projects", id],
@@ -536,7 +539,7 @@ export default function ProjectDashboard() {
     }
   };
 
-  // Finalize org project (locks submissions, notifies admin if address needed)
+  // Finalize org project (locks submissions, charges credits)
   const handleFinalizeOrgProject = async () => {
     setFinalizingOrg(true);
     try {
@@ -544,22 +547,52 @@ export default function ProjectDashboard() {
       const result = await response.json() as { addressRequired?: boolean };
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
       queryClient.invalidateQueries({ queryKey: ["/api/organizations"] });
-      setFinalizeOrgDialogOpen(false);
       
-      // Redirect to success page where they can see/download the video
+      if (result.addressRequired) {
+        toast({ 
+          title: "Credits charged successfully!",
+          description: "100 credits have been deducted. Now please enter the shipping address."
+        });
+        setOrgFinalizeStep("address");
+      } else {
+        setFinalizeOrgDialogOpen(false);
+        toast({ 
+          title: "Video finalized!",
+          description: "Your video compilation is being prepared. Redirecting..."
+        });
+        setTimeout(() => {
+          setLocation(`/checkout/success?project_id=${id}`);
+        }, 1000);
+      }
+    } catch (err: any) {
+      toast({ title: "Failed to finalize", description: err.message, variant: "destructive" });
+    } finally {
+      setFinalizingOrg(false);
+    }
+  };
+
+  // Save address after org finalization
+  const handleSaveOrgFinalizeAddress = async () => {
+    setSavingOrgAddress(true);
+    try {
+      await apiRequest("PATCH", `/api/projects/${id}/recipient-address`, orgFinalizeAddress);
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      setFinalizeOrgDialogOpen(false);
+      setOrgFinalizeStep("confirm");
+      setOrgFinalizeAddress({ street: "", city: "", state: "", zip: "", country: "US" });
+      
       toast({ 
         title: "Video finalized!",
         description: "Your video compilation is being prepared. Redirecting..."
       });
       
-      // Navigate to the checkout success page which shows the video
       setTimeout(() => {
         setLocation(`/checkout/success?project_id=${id}`);
       }, 1000);
     } catch (err: any) {
-      toast({ title: "Failed to finalize", description: err.message, variant: "destructive" });
+      toast({ title: "Failed to save address", description: err.message, variant: "destructive" });
     } finally {
-      setFinalizingOrg(false);
+      setSavingOrgAddress(false);
     }
   };
 
@@ -1857,70 +1890,40 @@ export default function ProjectDashboard() {
             {/* Package Selection - Right below preview */}
             <div className="order-4 lg:order-none">
             {submissionCount > 0 && (
-              <Card className={`border-2 shadow-lg transition-all ${readyToFinalize ? 'border-[#C9A36A] bg-[#C9A36A]/5' : 'border-[#C9A36A] bg-gradient-to-br from-[#C9A36A]/10 to-[#C9A36A]/5'}`}>
+              <Card className="border-2 shadow-lg transition-all border-[#C9A36A] bg-gradient-to-br from-[#C9A36A]/10 to-[#C9A36A]/5">
                 <CardContent className="pt-6 space-y-4">
-                  {/* Organization Credits UI - Simple finalize flow */}
+                  {/* Organization Credits UI - Single button opens confirmation */}
                   {project?.organizationId && organization?.cardCreditsEnabled && remainingCardCredits > 0 ? (
                     <>
-                      <div 
-                        className="flex items-center gap-3 mb-2 p-3 bg-[#C9A36A]/10 rounded-lg cursor-pointer hover:bg-[#C9A36A]/20 transition-colors"
-                        onClick={() => setReadyToFinalize(!readyToFinalize)}
-                      >
-                        <Checkbox 
-                          id="ready-to-finalize-org"
-                          checked={readyToFinalize}
-                          onCheckedChange={(checked) => setReadyToFinalize(checked === true)}
-                          className="border-[#C9A36A] data-[state=checked]:bg-[#C9A36A] data-[state=checked]:border-[#C9A36A] h-5 w-5"
-                          data-testid="checkbox-ready-to-finalize-org"
-                        />
-                        <label 
-                          htmlFor="ready-to-finalize-org" 
-                          className="flex items-center gap-2 cursor-pointer flex-1"
-                        >
-                          <Package className="w-6 h-6 text-[#C9A36A]" />
-                          <div>
-                            <span className="font-semibold text-lg text-[#0B0B0B] dark:text-foreground">Ready to finalize your video?</span>
-                            <p className="text-sm text-muted-foreground">{remainingCardCredits} credits remaining</p>
-                          </div>
-                        </label>
+                      <div className="p-3 bg-[#C9A36A]/10 rounded-lg">
+                        <div className="flex items-center gap-2 mb-1">
+                          <Package className="w-5 h-5 text-[#C9A36A]" />
+                          <span className="font-semibold text-[#0B0B0B] dark:text-foreground">Video Card Package</span>
+                        </div>
+                        <p className="text-sm text-muted-foreground ml-7">100 credits &middot; {remainingCardCredits} credits remaining</p>
                       </div>
 
-                      {readyToFinalize && (
-                        <>
-                          <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
-                            <p className="flex items-center gap-2">
-                              <Check className="w-4 h-4 text-[#C9A36A]" />
-                              Video Card with 1080p screen included
-                            </p>
-                            <p className="flex items-center gap-2 mt-1">
-                              <Check className="w-4 h-4 text-[#C9A36A]" />
-                              100 credits will be charged
-                            </p>
-                          </div>
-
-                          <Button 
-                            className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-10 text-sm"
-                            onClick={() => setFinalizeOrgDialogOpen(true)}
-                            disabled={finalizingOrg}
-                            data-testid="button-finalize-with-credits"
-                          >
-                            {finalizingOrg ? (
-                              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Check className="mr-2 h-3.5 w-3.5" />
-                            )}
-                            Finalize Video
-                            <ArrowRight className="ml-2 h-3.5 w-3.5" />
-                          </Button>
-                          <p className="text-center text-xs text-muted-foreground">
-                            No payment required - using organization credits
-                          </p>
-                        </>
-                      )}
+                      <Button 
+                        className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-12 text-base font-medium"
+                        onClick={() => setFinalizeOrgDialogOpen(true)}
+                        disabled={finalizingOrg}
+                        data-testid="button-finalize-checkout"
+                      >
+                        {finalizingOrg ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                          <CreditCard className="mr-2 h-4 w-4" />
+                        )}
+                        Finalize & Checkout
+                        <ArrowRight className="ml-2 h-4 w-4" />
+                      </Button>
+                      <p className="text-center text-xs text-muted-foreground">
+                        No payment required &middot; Using organization credits
+                      </p>
                     </>
                   ) : (
                     <>
-                      {/* Simple Finalize & Checkout Button */}
+                      {/* Non-org or no credits: Standard checkout */}
                       <Button 
                         className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-12 text-base font-medium"
                         onClick={() => requireAuth(() => setLocation(`/packages/${id}`))}
@@ -1931,7 +1934,7 @@ export default function ProjectDashboard() {
                         <ArrowRight className="ml-2 h-4 w-4" />
                       </Button>
                       <p className="text-center text-xs text-muted-foreground mt-2">
-                        Starting at $20 • Secure checkout with Apple Pay, Google Pay & card
+                        Starting at $20 &middot; Secure checkout with Apple Pay, Google Pay & card
                       </p>
                     </>
                   )}
@@ -2225,55 +2228,158 @@ export default function ProjectDashboard() {
         </DialogContent>
       </Dialog>
 
-      {/* Finalize Org Project Confirmation Dialog */}
-      <Dialog open={finalizeOrgDialogOpen} onOpenChange={setFinalizeOrgDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Finalize Video Gift</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to finalize this video gift?
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4 space-y-4">
-            <div className="p-4 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg">
-              <p className="text-sm text-amber-800 dark:text-amber-200">
-                <strong>Important:</strong> Once finalized, no more video submissions can be added to this project. This action cannot be undone.
-              </p>
-            </div>
-            <div className="p-4 bg-muted/50 rounded-lg space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Package</span>
-                <span className="font-medium">Video Card</span>
+      {/* Finalize Org Project Confirmation Dialog (2-step: confirm → address) */}
+      <Dialog open={finalizeOrgDialogOpen} onOpenChange={(open) => {
+        if (!open && orgFinalizeStep === "address") {
+          return;
+        }
+        setFinalizeOrgDialogOpen(open);
+        if (!open) {
+          setOrgFinalizeStep("confirm");
+          setOrgFinalizeAddress({ street: "", city: "", state: "", zip: "", country: "US" });
+        }
+      }}>
+        <DialogContent className="max-w-md">
+          {orgFinalizeStep === "confirm" ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Finalize Video Gift</DialogTitle>
+                <DialogDescription>
+                  Are you sure you want to finalize this video gift?
+                </DialogDescription>
+              </DialogHeader>
+              <div className="py-4 space-y-4">
+                <div className="p-4 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg">
+                  <p className="text-sm text-amber-800 dark:text-amber-200">
+                    <strong>Important:</strong> Once finalized, no more video submissions can be added to this project. This action cannot be undone.
+                  </p>
+                </div>
+                <div className="p-4 bg-muted/50 rounded-lg space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Package</span>
+                    <span className="font-medium">Video Card</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Credits to be charged</span>
+                    <span className="font-medium">100 credits</span>
+                  </div>
+                  <div className="flex justify-between text-sm border-t pt-2 mt-2">
+                    <span className="text-muted-foreground">Remaining after</span>
+                    <span className="font-medium">{Math.max(0, remainingCardCredits - 100)} credits</span>
+                  </div>
+                </div>
               </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Credits to be charged</span>
-                <span className="font-medium">100 credits</span>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setFinalizeOrgDialogOpen(false)} data-testid="button-cancel-finalize-org">
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={handleFinalizeOrgProject}
+                  disabled={finalizingOrg}
+                  data-testid="button-confirm-finalize-org"
+                >
+                  {finalizingOrg ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Charging credits...
+                    </>
+                  ) : (
+                    "Confirm & Finalize"
+                  )}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <>
+              <DialogHeader>
+                <DialogTitle>Shipping Address</DialogTitle>
+                <DialogDescription>
+                  Enter the shipping address for {project?.recipientFullName}'s video card
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="p-3 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg">
+                  <p className="text-sm text-green-700 dark:text-green-300 flex items-center gap-2">
+                    <Check className="w-4 h-4" />
+                    100 credits charged successfully
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="org-ship-street">Street Address</Label>
+                  <Input
+                    id="org-ship-street"
+                    value={orgFinalizeAddress.street}
+                    onChange={(e) => setOrgFinalizeAddress(a => ({ ...a, street: e.target.value }))}
+                    placeholder="123 Main Street"
+                    data-testid="input-org-ship-street"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="org-ship-city">City</Label>
+                    <Input
+                      id="org-ship-city"
+                      value={orgFinalizeAddress.city}
+                      onChange={(e) => setOrgFinalizeAddress(a => ({ ...a, city: e.target.value }))}
+                      placeholder="New York"
+                      data-testid="input-org-ship-city"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="org-ship-state">State</Label>
+                    <Input
+                      id="org-ship-state"
+                      value={orgFinalizeAddress.state}
+                      onChange={(e) => setOrgFinalizeAddress(a => ({ ...a, state: e.target.value }))}
+                      placeholder="NY"
+                      data-testid="input-org-ship-state"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="org-ship-zip">ZIP Code</Label>
+                    <Input
+                      id="org-ship-zip"
+                      value={orgFinalizeAddress.zip}
+                      onChange={(e) => setOrgFinalizeAddress(a => ({ ...a, zip: e.target.value }))}
+                      placeholder="10001"
+                      data-testid="input-org-ship-zip"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="org-ship-country">Country</Label>
+                    <Input
+                      id="org-ship-country"
+                      value={orgFinalizeAddress.country}
+                      onChange={(e) => setOrgFinalizeAddress(a => ({ ...a, country: e.target.value }))}
+                      placeholder="US"
+                      data-testid="input-org-ship-country"
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="flex justify-between text-sm border-t pt-2 mt-2">
-                <span className="text-muted-foreground">Remaining after</span>
-                <span className="font-medium">{Math.max(0, remainingCardCredits - 100)} credits</span>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setFinalizeOrgDialogOpen(false)} data-testid="button-cancel-finalize-org">
-              Cancel
-            </Button>
-            <Button 
-              onClick={handleFinalizeOrgProject}
-              disabled={finalizingOrg}
-              data-testid="button-confirm-finalize-org"
-            >
-              {finalizingOrg ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Finalizing...
-                </>
-              ) : (
-                "Confirm & Finalize"
-              )}
-            </Button>
-          </DialogFooter>
+              <DialogFooter>
+                <Button 
+                  onClick={handleSaveOrgFinalizeAddress}
+                  disabled={savingOrgAddress || !orgFinalizeAddress.street || !orgFinalizeAddress.city || !orgFinalizeAddress.state || !orgFinalizeAddress.zip}
+                  data-testid="button-submit-org-address"
+                >
+                  {savingOrgAddress ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Check className="mr-2 h-4 w-4" />
+                      Complete Order
+                    </>
+                  )}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
