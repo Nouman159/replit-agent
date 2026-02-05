@@ -71,9 +71,9 @@ export default function CreateProject() {
   // Get org slug from URL params
   const orgSlug = new URLSearchParams(window.location.search).get("org");
   
-  // Fetch organization details if org param is present
+  // Fetch organization details if org param is present (public endpoint, no membership required)
   const { data: organization } = useQuery<{ id: string; name: string; slug: string; logoUrl: string | null }>({
-    queryKey: ["/api/organizations", orgSlug],
+    queryKey: ["/api/organizations/public", orgSlug],
     enabled: !!orgSlug,
   });
 

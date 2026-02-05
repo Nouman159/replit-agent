@@ -4197,6 +4197,27 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
   
+  // Public endpoint: Get basic organization info by slug (no auth/membership required)
+  // Used by the /create?org=slug flow so non-members can create projects for an org
+  app.get("/api/organizations/public/:slug", async (req, res) => {
+    try {
+      const org = await storage.getOrganizationBySlug(req.params.slug);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      // Return only basic public info
+      res.json({
+        id: org.id,
+        name: org.name,
+        slug: org.slug,
+        logoUrl: org.logoUrl || null,
+      });
+    } catch (err) {
+      console.error("Get public organization error:", err);
+      res.status(500).json({ message: "Failed to get organization" });
+    }
+  });
+
   // Get organization by slug or ID
   app.get("/api/organizations/:slugOrId", async (req, res) => {
     try {
