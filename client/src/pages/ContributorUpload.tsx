@@ -4,6 +4,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Video, Upload, CheckCircle, AlertCircle, Play, Square, 
@@ -41,6 +42,7 @@ export default function ContributorUpload() {
   const [trimStartMs, setTrimStartMs] = useState<number | null>(null);
   const [contributorName, setContributorName] = useState("");
   const [contributorEmail, setContributorEmail] = useState("");
+  const [allowViewByOthers, setAllowViewByOthers] = useState(false);
   const [prefillApplied, setPrefillApplied] = useState(false);
 
   // Fetch invitee data by token to pre-fill form (only once on mount)
@@ -131,7 +133,7 @@ export default function ContributorUpload() {
   });
 
   const submitMutation = useMutation({
-    mutationFn: async (data: { contributorName: string; contributorEmail?: string; videoPath: string; videoUrl?: string; durationSeconds?: number; memberToken?: string; trimStartMs?: number; trimDurationMs?: number }) => {
+    mutationFn: async (data: { contributorName: string; contributorEmail?: string; videoPath: string; videoUrl?: string; durationSeconds?: number; memberToken?: string; trimStartMs?: number; trimDurationMs?: number; allowViewByOthers?: boolean }) => {
       const response = await apiRequest("POST", buildUrl("/api/public/submissions/:token", { token: token! }), data);
       return response.json();
     },
@@ -697,6 +699,7 @@ export default function ContributorUpload() {
         videoUrl: videoPath!,
         durationSeconds: Math.round(videoDuration),
         memberToken,
+        allowViewByOthers,
         ...(projectData?.useValentineTemplate && trimStartMs !== null ? {
           trimStartMs,
           trimDurationMs: 1500,
@@ -1511,6 +1514,20 @@ export default function ContributorUpload() {
                     <span className="text-[#C9A36A]">*</span>
                     Your email will not be used for marketing. We will only contact you if there is an issue with your submission.
                   </p>
+                </div>
+                <div className="flex items-center space-x-3 pt-2">
+                  <Checkbox 
+                    id="allowViewByOthers" 
+                    checked={allowViewByOthers}
+                    onCheckedChange={(checked) => setAllowViewByOthers(checked === true)}
+                    data-testid="checkbox-allow-view"
+                  />
+                  <label 
+                    htmlFor="allowViewByOthers" 
+                    className="text-sm text-muted-foreground cursor-pointer leading-tight"
+                  >
+                    Let other contributors see my video
+                  </label>
                 </div>
               </div>
 
