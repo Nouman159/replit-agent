@@ -67,6 +67,20 @@ export default function ContributorUpload() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadStatusMessage, setUploadStatusMessage] = useState("Uploading your video...");
   const [uploadedVideoPath, setUploadedVideoPath] = useState<string | null>(null);
+  const [backgroundUploadStarted, setBackgroundUploadStarted] = useState(false);
+  const [backgroundUploadComplete, setBackgroundUploadComplete] = useState(false);
+  const backgroundUploadRef = useRef<Promise<string | null> | null>(null);
+  
+  // Reset video and upload state for re-recording
+  const resetVideoState = useCallback(() => {
+    setVideoFile(null);
+    setVideoPreview(null);
+    setUploadedVideoPath(null);
+    setBackgroundUploadStarted(false);
+    setBackgroundUploadComplete(false);
+    backgroundUploadRef.current = null;
+    setUploadProgress(0);
+  }, []);
   const reviewVideoRef = useRef<HTMLVideoElement>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
@@ -539,14 +553,8 @@ export default function ContributorUpload() {
 
   const [isUploading, setIsUploading] = useState(false);
 
-  // Upload video to cloud storage (called from Save button in review step)
-  const uploadVideoToCloud = async () => {
-    if (!videoFile) return;
-    
-    setStep("uploading");
-    setUploadProgress(0);
-    setUploadStatusMessage("Uploading your video...");
-    
+  // Background upload function - uploads while user reviews video
+  const startBackgroundUpload = useCallback(async (file: File): Promise<string | null> => {
     try {
       // Step 1: Request presigned URL for cloud upload
       const urlResponse = await fetch("/api/videos/request-upload-url", {
@@ -554,9 +562,9 @@ export default function ContributorUpload() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectToken: token,
-          name: videoFile.name,
-          size: videoFile.size,
-          contentType: videoFile.type || "video/mp4",
+          name: file.name,
+          size: file.size,
+          contentType: file.type || "video/mp4",
         }),
       });
       
@@ -570,16 +578,15 @@ export default function ContributorUpload() {
       // Step 2: Upload directly to cloud storage
       const uploadResponse = await fetch(uploadURL, {
         method: "PUT",
-        body: videoFile,
-        headers: { "Content-Type": videoFile.type || "video/mp4" },
+        body: file,
+        headers: { "Content-Type": file.type || "video/mp4" },
       });
       
       if (!uploadResponse.ok) {
         throw new Error("Failed to upload video");
       }
       
-      setUploadProgress(50);
-      setUploadStatusMessage("Converting for all devices...");
+      setUploadProgress(60);
       
       // Step 3: Transcode video to H.264/MP4 for universal compatibility
       const transcodeResponse = await fetch("/api/videos/transcode", {
@@ -591,27 +598,84 @@ export default function ContributorUpload() {
         }),
       });
       
-      if (!transcodeResponse.ok) {
-        console.warn("Transcoding failed, using original video");
-        setUploadedVideoPath(objectPath);
-      } else {
+      let finalPath = objectPath;
+      if (transcodeResponse.ok) {
         const { transcodedPath } = await transcodeResponse.json();
-        setUploadedVideoPath(transcodedPath);
+        finalPath = transcodedPath;
+      } else {
+        console.warn("Transcoding failed, using original video");
       }
       
-      setUploadProgress(90);
-      setUploadStatusMessage("Almost done...");
-      
-      // Brief pause to show progress
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
       setUploadProgress(100);
-      setUploadStatusMessage("Video ready!");
+      setUploadedVideoPath(finalPath);
+      setBackgroundUploadComplete(true);
+      return finalPath;
+    } catch (err) {
+      console.error("Background upload error:", err);
+      return null;
+    }
+  }, [token]);
+
+  // Start background upload as soon as we have a video and enter review step
+  useEffect(() => {
+    if (step === "review" && videoFile && !backgroundUploadStarted) {
+      setBackgroundUploadStarted(true);
+      setUploadProgress(10);
+      backgroundUploadRef.current = startBackgroundUpload(videoFile);
+    }
+  }, [step, videoFile, backgroundUploadStarted, startBackgroundUpload]);
+
+  // Upload video to cloud storage (called from Save button in review step)
+  const uploadVideoToCloud = async () => {
+    if (!videoFile) return;
+    
+    // If background upload is complete, skip to details immediately
+    if (backgroundUploadComplete && uploadedVideoPath) {
+      setStep("details");
+      return;
+    }
+    
+    // If background upload started but not complete, show progress and wait
+    if (backgroundUploadStarted && backgroundUploadRef.current) {
+      setStep("uploading");
+      setUploadStatusMessage("Finishing upload...");
       
-      // Wait a moment to show 100%, then go to details
-      setTimeout(() => {
-        setStep("details");
-      }, 800);
+      try {
+        const path = await backgroundUploadRef.current;
+        if (path) {
+          setUploadProgress(100);
+          setUploadStatusMessage("Video ready!");
+          setTimeout(() => setStep("details"), 500);
+        } else {
+          throw new Error("Upload failed");
+        }
+      } catch (err) {
+        console.error("Upload error:", err);
+        toast({ 
+          title: "Upload failed", 
+          description: "Please try again",
+          variant: "destructive" 
+        });
+        setStep("review");
+        setBackgroundUploadStarted(false);
+      }
+      return;
+    }
+    
+    // Fallback: start fresh upload if background upload didn't start
+    setStep("uploading");
+    setUploadProgress(0);
+    setUploadStatusMessage("Uploading your video...");
+    
+    try {
+      const path = await startBackgroundUpload(videoFile);
+      if (path) {
+        setUploadProgress(100);
+        setUploadStatusMessage("Video ready!");
+        setTimeout(() => setStep("details"), 800);
+      } else {
+        throw new Error("Upload failed");
+      }
     } catch (err) {
       console.error("Upload error:", err);
       toast({ 
@@ -1293,8 +1357,7 @@ export default function ContributorUpload() {
                   uploadVideoToCloud();
                 }}
                 onCancel={() => {
-                  setVideoFile(null);
-                  setVideoPreview(null);
+                  resetVideoState();
                   setStep("intro");
                 }}
               />
@@ -1347,8 +1410,7 @@ export default function ContributorUpload() {
                   size="icon"
                   className="text-white hover:bg-white/20"
                   onClick={() => {
-                    setVideoFile(null);
-                    setVideoPreview(null);
+                    resetVideoState();
                     setStep("intro");
                   }}
                   data-testid="button-close-review"
@@ -1367,8 +1429,7 @@ export default function ContributorUpload() {
                     size="lg"
                     className="flex-1 h-14 rounded-xl border-white/30 text-white hover:bg-white/20"
                     onClick={() => {
-                      setVideoFile(null);
-                      setVideoPreview(null);
+                      resetVideoState();
                       setStep("record");
                     }}
                     data-testid="button-redo-review"
@@ -1555,8 +1616,7 @@ export default function ContributorUpload() {
                   size="lg"
                   className="h-14 px-6 rounded-xl border-2 border-[#C9A36A] text-[#C9A36A] hover:bg-[#C9A36A]/10"
                   onClick={() => {
-                    setVideoFile(null);
-                    setVideoPreview(null);
+                    resetVideoState();
                     setStep("intro");
                   }}
                   data-testid="button-redo"
