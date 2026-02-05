@@ -540,7 +540,7 @@ export default function ProjectDashboard() {
   const handleFinalizeOrgProject = async () => {
     setFinalizingOrg(true);
     try {
-      const response = await apiRequest("POST", `/api/projects/${id}/finalize-org-project`, {});
+      const response = await apiRequest("POST", `/api/projects/${id}/finalize-org-project`, { packageTier: "video_card" });
       const result = await response.json() as { addressRequired?: boolean };
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
       queryClient.invalidateQueries({ queryKey: ["/api/organizations"] });
@@ -1890,11 +1890,11 @@ export default function ProjectDashboard() {
                           <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
                             <p className="flex items-center gap-2">
                               <Check className="w-4 h-4 text-[#C9A36A]" />
-                              Digital download ready to share
+                              Video Card with 1080p screen included
                             </p>
                             <p className="flex items-center gap-2 mt-1">
                               <Check className="w-4 h-4 text-[#C9A36A]" />
-                              1 credit will be used
+                              100 credits will be charged
                             </p>
                           </div>
 
@@ -2240,12 +2240,23 @@ export default function ProjectDashboard() {
                 <strong>Important:</strong> Once finalized, no more video submissions can be added to this project. This action cannot be undone.
               </p>
             </div>
-            <div className="text-sm text-muted-foreground">
-              <p>1 credit will be used from your organization account.</p>
+            <div className="p-4 bg-muted/50 rounded-lg space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Package</span>
+                <span className="font-medium">Video Card</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Credits to be charged</span>
+                <span className="font-medium">100 credits</span>
+              </div>
+              <div className="flex justify-between text-sm border-t pt-2 mt-2">
+                <span className="text-muted-foreground">Remaining after</span>
+                <span className="font-medium">{Math.max(0, remainingCardCredits - 100)} credits</span>
+              </div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setFinalizeOrgDialogOpen(false)}>
+            <Button variant="outline" onClick={() => setFinalizeOrgDialogOpen(false)} data-testid="button-cancel-finalize-org">
               Cancel
             </Button>
             <Button 
@@ -2259,7 +2270,7 @@ export default function ProjectDashboard() {
                   Finalizing...
                 </>
               ) : (
-                "Finalize Project"
+                "Confirm & Finalize"
               )}
             </Button>
           </DialogFooter>
