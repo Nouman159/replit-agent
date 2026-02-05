@@ -1395,19 +1395,38 @@ export async function registerRoutes(
         return res.status(404).json({ message: "Account not found" });
       }
 
-      // Check if user is an admin (cannot delete admin accounts)
-      if (profile.role === 'admin' || profile.role === 'owner') {
-        return res.status(403).json({ message: "Admin accounts cannot be deleted through this endpoint" });
+      // Handle organization memberships - delete orgs where user is sole admin
+      const userOrgs = await storage.getUserOrganizations(userId);
+      for (const membership of userOrgs) {
+        if (membership.role === 'admin') {
+          // Check if there are other admins in this organization
+          const allMembers = await storage.getOrganizationMembers(membership.organizationId);
+          const otherAdmins = allMembers.filter(m => m.role === 'admin' && m.profileId !== userId);
+          
+          if (otherAdmins.length === 0) {
+            // User is the sole admin - delete the organization and its projects
+            const orgProjects = await storage.getOrganizationProjects(membership.organizationId);
+            for (const project of orgProjects) {
+              await storage.deleteProject(project.id);
+            }
+            // Remove all members first (due to foreign key constraints)
+            for (const member of allMembers) {
+              await storage.removeOrganizationMember(membership.organizationId, member.profileId);
+            }
+            // Delete the organization
+            await storage.deleteOrganization(membership.organizationId);
+          }
+        }
       }
 
-      // Delete all projects owned by this user
+      // Delete all projects owned by this user (that aren't part of deleted orgs)
       const projects = await storage.getProjectsByOwnerId(userId);
       for (const project of projects) {
         // Delete the project (this cascades to submissions, invitees, etc.)
         await storage.deleteProject(project.id);
       }
 
-      // Remove from any organizations (as a member)
+      // Remove from any remaining organizations (as a member)
       await storage.removeProfileFromAllOrganizations(userId);
 
       // Delete any card orders associated with this user
