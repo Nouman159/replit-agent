@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Play, Loader2, Camera } from "lucide-react";
+import { Play, Loader2, Pencil } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 
@@ -225,11 +225,10 @@ export function VideoPreviewPlayer({
             {/* Edit Cover Photo Button */}
             <button
               onClick={onOpenCoverDialog || onUploadImage}
-              className="absolute bottom-3 left-3 z-20 px-3 py-1.5 bg-black/50 hover:bg-black/70 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap"
+              className="absolute bottom-3 right-3 z-20 p-2.5 bg-black/50 hover:bg-black/70 rounded-full transition-colors"
               data-testid="button-edit-cover-photo"
             >
-              <Camera className="w-3.5 h-3.5 text-white" />
-              <span className="text-xs text-white font-medium">Change Cover Photo</span>
+              <Pencil className="w-5 h-5 text-white" />
             </button>
             
             <div className={`absolute inset-0 flex flex-col items-center justify-center`}>
