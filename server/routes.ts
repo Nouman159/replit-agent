@@ -1645,6 +1645,31 @@ export async function registerRoutes(
     }
   });
 
+  // Giphy search endpoint - proxy to avoid exposing API key in client
+  app.get("/api/giphy/search", async (req, res) => {
+    try {
+      const query = (req.query.q as string) || "celebration";
+      const limit = Math.min(parseInt(req.query.limit as string) || 20, 50);
+      
+      // Use Giphy public beta key - for production, store in env
+      const GIPHY_API_KEY = process.env.GIPHY_API_KEY || "dc6zaTOxFJmzC";
+      
+      const response = await fetch(
+        `https://api.giphy.com/v1/gifs/search?api_key=${GIPHY_API_KEY}&q=${encodeURIComponent(query)}&limit=${limit}&rating=g`
+      );
+      
+      if (!response.ok) {
+        throw new Error(`Giphy API error: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      res.json(data);
+    } catch (err) {
+      console.error("Giphy search error:", err);
+      res.status(500).json({ message: "Failed to search GIFs", data: [] });
+    }
+  });
+
   // Video upload endpoint
   app.post("/api/public/upload/:token", upload.single("video"), async (req, res) => {
     try {
