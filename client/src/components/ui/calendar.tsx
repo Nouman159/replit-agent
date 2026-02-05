@@ -5,6 +5,35 @@ import { DayPicker } from "react-day-picker"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 
+function getHolidayEmoji(date: Date): string | null {
+  const month = date.getMonth();
+  const day = date.getDate();
+  const dayOfWeek = date.getDay();
+  const year = date.getFullYear();
+  
+  // Valentine's Day - Feb 14
+  if (month === 1 && day === 14) return "💖";
+  
+  // Christmas - Dec 25
+  if (month === 11 && day === 25) return "🎄";
+  
+  // Mother's Day - 2nd Sunday of May
+  if (month === 4 && dayOfWeek === 0) {
+    const firstDayOfMonth = new Date(year, 4, 1).getDay();
+    const secondSunday = firstDayOfMonth === 0 ? 8 : 15 - firstDayOfMonth;
+    if (day === secondSunday) return "❤️";
+  }
+  
+  // Father's Day - 3rd Sunday of June
+  if (month === 5 && dayOfWeek === 0) {
+    const firstDayOfMonth = new Date(year, 5, 1).getDay();
+    const thirdSunday = firstDayOfMonth === 0 ? 15 : 22 - firstDayOfMonth;
+    if (day === thirdSunday) return "💙";
+  }
+  
+  return null;
+}
+
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 
 function Calendar({
@@ -58,6 +87,19 @@ function Calendar({
         IconRight: ({ className, ...props }) => (
           <ChevronRight className={cn("h-4 w-4", className)} {...props} />
         ),
+        DayContent: ({ date }) => {
+          const emoji = getHolidayEmoji(date);
+          return (
+            <div className="relative flex items-center justify-center w-full h-full">
+              <span>{date.getDate()}</span>
+              {emoji && (
+                <span className="absolute -top-0.5 -right-0.5 text-[8px] sm:text-[10px] leading-none">
+                  {emoji}
+                </span>
+              )}
+            </div>
+          );
+        },
       }}
       {...props}
     />
