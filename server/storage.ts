@@ -2,7 +2,7 @@ import { db } from "./db";
 import {
   profiles, projects, projectTokens, invitees, promptQuestions, submissions, 
   messageLog, adminTasks, projectAssets, smsGroupMembers, smsMessages, verificationCodes, pendingEmailSignups, campaigns, reactionVideos, defaultCoverPhotos, cardOrders,
-  organizations, organizationMembers, emailInvites, projectEmailSettings,
+  organizations, organizationMembers, emailInvites, projectEmailSettings, passwordResetTokens,
   type Profile, type Project, type ProjectToken, type Invitee, type PromptQuestion,
   type Submission, type AdminTask, type MessageLog, type SmsGroupMember, type SmsMessage,
   type VerificationCode, type Campaign, type ReactionVideo, type DefaultCoverPhoto, type CardOrder,
@@ -23,6 +23,10 @@ export interface IStorage {
   getProfile(id: string): Promise<Profile | undefined>;
   updateProfileStripeCustomer(id: string, stripeCustomerId: string): Promise<void>;
   updateProfile(id: string, updates: Partial<Profile>): Promise<Profile | undefined>;
+  deleteProfile(id: string): Promise<void>;
+  removeProfileFromAllOrganizations(profileId: string): Promise<void>;
+  deleteCardOrdersByProfileId(profileId: string): Promise<void>;
+  deletePasswordResetTokensByProfileId(profileId: string): Promise<void>;
   
   // Verification Codes
   createVerificationCode(phone: string, code: string, expiresAt: Date): Promise<VerificationCode>;
@@ -70,6 +74,7 @@ export interface IStorage {
   updateSubmissionTrim(submissionId: string, trimStartMs: number, trimDurationMs: number): Promise<Submission | undefined>;
   updateSubmissionSlowMotion(submissionId: string, slowMotion: boolean): Promise<Submission | undefined>;
   deleteSubmission(submissionId: string): Promise<void>;
+  deleteInvitee(inviteeId: string): Promise<void>;
   
   // Admin
   getAdminTasks(): Promise<AdminTask[]>;
@@ -203,6 +208,22 @@ export class DatabaseStorage implements IStorage {
   async updateProfile(id: string, updates: Partial<Profile>): Promise<Profile | undefined> {
     const [updated] = await db.update(profiles).set(updates).where(eq(profiles.id, id)).returning();
     return updated;
+  }
+
+  async deleteProfile(id: string): Promise<void> {
+    await db.delete(profiles).where(eq(profiles.id, id));
+  }
+
+  async removeProfileFromAllOrganizations(profileId: string): Promise<void> {
+    await db.delete(organizationMembers).where(eq(organizationMembers.profileId, profileId));
+  }
+
+  async deleteCardOrdersByProfileId(profileId: string): Promise<void> {
+    await db.delete(cardOrders).where(eq(cardOrders.profileId, profileId));
+  }
+
+  async deletePasswordResetTokensByProfileId(profileId: string): Promise<void> {
+    await db.delete(passwordResetTokens).where(eq(passwordResetTokens.profileId, profileId));
   }
 
   async createVerificationCode(phone: string, code: string, expiresAt: Date): Promise<VerificationCode> {
@@ -582,6 +603,10 @@ export class DatabaseStorage implements IStorage {
 
   async deleteSubmission(submissionId: string): Promise<void> {
     await db.delete(submissions).where(eq(submissions.id, submissionId));
+  }
+
+  async deleteInvitee(inviteeId: string): Promise<void> {
+    await db.delete(invitees).where(eq(invitees.id, inviteeId));
   }
 
   async getAdminTasks(): Promise<AdminTask[]> {

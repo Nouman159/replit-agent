@@ -1381,6 +1381,58 @@ export async function registerRoutes(
     }
   });
 
+  // Delete account (permanently delete user profile and associated data)
+  app.delete("/api/auth/account", async (req, res) => {
+    try {
+      const userId = (req.session as AuthenticatedSession)?.userId;
+      if (!userId) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+
+      // Get the profile to check if it exists
+      const profile = await storage.getProfileById(userId);
+      if (!profile) {
+        return res.status(404).json({ message: "Account not found" });
+      }
+
+      // Check if user is an admin (cannot delete admin accounts)
+      if (profile.role === 'admin' || profile.role === 'owner') {
+        return res.status(403).json({ message: "Admin accounts cannot be deleted through this endpoint" });
+      }
+
+      // Delete all projects owned by this user
+      const projects = await storage.getProjectsByOwnerId(userId);
+      for (const project of projects) {
+        // Delete the project (this cascades to submissions, invitees, etc.)
+        await storage.deleteProject(project.id);
+      }
+
+      // Remove from any organizations (as a member)
+      await storage.removeProfileFromAllOrganizations(userId);
+
+      // Delete any card orders associated with this user
+      await storage.deleteCardOrdersByProfileId(userId);
+
+      // Delete any password reset tokens
+      await storage.deletePasswordResetTokensByProfileId(userId);
+
+      // Delete the profile
+      await storage.deleteProfile(userId);
+
+      // Destroy the session
+      req.session.destroy((err) => {
+        if (err) {
+          console.error("Session destroy error after account deletion:", err);
+        }
+      });
+
+      res.json({ success: true, message: "Account deleted successfully" });
+    } catch (error) {
+      console.error("Delete account error:", error);
+      res.status(500).json({ message: "Failed to delete account" });
+    }
+  });
+
   // === Public ===
   app.get(api.public.getProjectByToken.path, async (req, res) => {
     const token = req.params.token;
