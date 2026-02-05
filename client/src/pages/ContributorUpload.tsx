@@ -18,8 +18,6 @@ import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { VideoTrimmer } from "@/components/VideoTrimmer";
 import { RecordingFrameOverlay } from "@/components/RecordingFrameOverlay";
-import { loadFaceMeshModel, extractFaceRegions, applyBeautyFilter, drawFaceDebug } from "@/lib/faceMesh";
-import type { FaceLandmarksDetector } from '@tensorflow-models/face-landmarks-detection';
 
 type Step = "intro" | "record" | "review" | "uploading" | "trim" | "details" | "success";
 
@@ -88,18 +86,10 @@ export default function ContributorUpload() {
   const [countdownValue, setCountdownValue] = useState<number | "Go!" | null>(null);
   const [isCountingDown, setIsCountingDown] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const canvasStreamRef = useRef<MediaStream | null>(null);
-  const animationFrameRef = useRef<number | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
-  const [beautyFilterEnabled, setBeautyFilterEnabled] = useState(false);
-  const [isLoadingFaceModel, setIsLoadingFaceModel] = useState(false);
-  const [faceModelLoaded, setFaceModelLoaded] = useState(false);
-  const faceDetectorRef = useRef<FaceLandmarksDetector | null>(null);
-  const tempCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Initialize camera when entering record step
   useEffect(() => {
@@ -247,161 +237,6 @@ export default function ContributorUpload() {
     return 'video/webm'; // fallback
   };
 
-  // Load face mesh model when beauty filter is enabled
-  useEffect(() => {
-    if (beautyFilterEnabled && !faceModelLoaded && !isLoadingFaceModel) {
-      setIsLoadingFaceModel(true);
-      loadFaceMeshModel().then((detector) => {
-        if (detector) {
-          faceDetectorRef.current = detector;
-          setFaceModelLoaded(true);
-        }
-        setIsLoadingFaceModel(false);
-      });
-    }
-  }, [beautyFilterEnabled, faceModelLoaded, isLoadingFaceModel]);
-
-  // Start canvas rendering for beauty filter
-  const startCanvasRendering = useCallback(() => {
-    if (!videoRef.current || !canvasRef.current || !streamRef.current) return;
-    
-    const video = videoRef.current;
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    
-    // Create temp canvas for face mesh processing
-    if (!tempCanvasRef.current) {
-      tempCanvasRef.current = document.createElement('canvas');
-    }
-    const tempCanvas = tempCanvasRef.current;
-    const tempCtx = tempCanvas.getContext('2d');
-    
-    const initializeCanvas = () => {
-      const width = video.videoWidth || 1280;
-      const height = video.videoHeight || 720;
-      canvas.width = width;
-      canvas.height = height;
-      tempCanvas.width = width;
-      tempCanvas.height = height;
-      
-      let cachedRegions: ReturnType<typeof extractFaceRegions> = null;
-      let isDetecting = false;
-      let lastDetectionTime = 0;
-      
-      // Async face detection that runs off the render loop
-      const runFaceDetection = () => {
-        if (isDetecting) return;
-        if (!faceDetectorRef.current) {
-          console.log('No face detector available');
-          return;
-        }
-        if (!beautyFilterEnabled) return;
-        
-        const now = Date.now();
-        if (now - lastDetectionTime < 100) return;
-        
-        console.log('Running face detection...');
-        isDetecting = true;
-        lastDetectionTime = now;
-        
-        // Fire-and-forget detection - updates cachedRegions when ready
-        // Use flipHorizontal: true since our video preview is mirrored
-        faceDetectorRef.current.estimateFaces(video, { flipHorizontal: true })
-          .then((faces) => {
-            // Log detection result (every ~2 seconds)
-            if (Math.random() < 0.1) {
-              console.log('Face detection result:', faces.length, 'faces found');
-            }
-            if (faces.length > 0 && faces[0].keypoints) {
-              cachedRegions = extractFaceRegions(faces[0].keypoints);
-              console.log('Face regions extracted, keypoints:', faces[0].keypoints.length);
-            }
-          })
-          .catch((err) => {
-            console.warn('Face detection error:', err);
-          })
-          .finally(() => {
-            isDetecting = false;
-          });
-      };
-      
-      // Synchronous render frame - never blocks on detection
-      const renderFrame = () => {
-        if (!videoRef.current || !ctx || !tempCtx) return;
-        
-        // Schedule next frame immediately
-        animationFrameRef.current = requestAnimationFrame(renderFrame);
-        
-        // Draw base video frame to main canvas
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        
-        // Apply simple beauty filter effect (no face detection needed)
-        if (beautyFilterEnabled) {
-          // Draw original to temp canvas
-          tempCtx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
-          tempCtx.drawImage(canvas, 0, 0);
-          
-          // Layer 1: Soft blur overlay for skin smoothing
-          ctx.filter = 'blur(3px)';
-          ctx.globalAlpha = 0.35;
-          ctx.drawImage(tempCanvas, 0, 0);
-          
-          // Layer 2: Brightness/warmth boost
-          ctx.filter = 'brightness(1.08) saturate(1.1) contrast(0.96)';
-          ctx.globalAlpha = 0.2;
-          ctx.drawImage(tempCanvas, 0, 0);
-          
-          // Reset
-          ctx.filter = 'none';
-          ctx.globalAlpha = 1;
-        }
-      };
-      
-      renderFrame();
-      
-      // Create canvas stream and combine with cloned audio track
-      const canvasStream = canvas.captureStream(30);
-      const audioTracks = streamRef.current?.getAudioTracks();
-      if (audioTracks && audioTracks.length > 0) {
-        const clonedAudioTrack = audioTracks[0].clone();
-        canvasStream.addTrack(clonedAudioTrack);
-      }
-      canvasStreamRef.current = canvasStream;
-    };
-    
-    // Wait for video metadata if not ready
-    if (video.videoWidth > 0 && video.videoHeight > 0) {
-      initializeCanvas();
-    } else {
-      video.addEventListener('loadedmetadata', initializeCanvas, { once: true });
-    }
-  }, [beautyFilterEnabled]);
-
-  // Stop canvas rendering
-  const stopCanvasRendering = useCallback(() => {
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-      animationFrameRef.current = null;
-    }
-    if (canvasStreamRef.current) {
-      canvasStreamRef.current.getTracks().forEach(track => track.stop());
-      canvasStreamRef.current = null;
-    }
-  }, []);
-
-  // Start/stop canvas rendering when beauty filter is toggled (for live preview)
-  useEffect(() => {
-    console.log('Canvas effect check:', { beautyFilterEnabled, faceModelLoaded, step, cameraReady, isRecording });
-    if (beautyFilterEnabled && faceModelLoaded && step === "record" && cameraReady && !isRecording) {
-      console.log('Starting canvas rendering for beauty filter preview');
-      startCanvasRendering();
-    } else if (!beautyFilterEnabled && !isRecording) {
-      stopCanvasRendering();
-    }
-  }, [beautyFilterEnabled, faceModelLoaded, step, cameraReady, isRecording, startCanvasRendering, stopCanvasRendering]);
-
   // Actually start the recording after countdown
   const actuallyStartRecording = () => {
     if (!streamRef.current) return;
@@ -418,25 +253,15 @@ export default function ContributorUpload() {
       return;
     }
     
-    // Start canvas rendering for filtered video
-    if (beautyFilterEnabled && canvasRef.current) {
-      startCanvasRendering();
-    }
-    
     const mimeType = getSupportedMimeType();
     const options: MediaRecorderOptions = {};
     if (MediaRecorder.isTypeSupported(mimeType)) {
       options.mimeType = mimeType;
     }
     
-    // Use canvas stream if beauty filter is enabled, otherwise use direct stream
-    const recordingStream = (beautyFilterEnabled && canvasStreamRef.current) 
-      ? canvasStreamRef.current 
-      : streamRef.current;
-    
     let mediaRecorder: MediaRecorder;
     try {
-      mediaRecorder = new MediaRecorder(recordingStream, options);
+      mediaRecorder = new MediaRecorder(streamRef.current, options);
     } catch (err) {
       console.error("MediaRecorder initialization failed:", err);
       toast({
@@ -546,7 +371,6 @@ export default function ContributorUpload() {
     if (mediaRecorderRef.current) {
       mediaRecorderRef.current.stop();
       setIsRecording(false);
-      stopCanvasRendering();
       if (timerRef.current) clearInterval(timerRef.current);
     }
   };
@@ -1138,27 +962,20 @@ export default function ContributorUpload() {
               exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 bg-black flex flex-col"
             >
-              {/* Full screen video - hidden when beauty filter shows canvas */}
+              {/* Full screen video */}
               <video 
                 ref={videoRef} 
                 autoPlay 
                 muted 
                 playsInline
-                className={`absolute inset-0 w-full h-full object-cover ${beautyFilterEnabled && faceModelLoaded ? 'invisible' : ''}`}
-                style={{ transform: "scaleX(-1)" }}
-              />
-              
-              {/* Canvas for filtered preview and recording */}
-              <canvas 
-                ref={canvasRef} 
-                className={`absolute inset-0 w-full h-full object-cover ${beautyFilterEnabled && faceModelLoaded ? '' : 'invisible'}`}
+                className="absolute inset-0 w-full h-full object-cover"
                 style={{ transform: "scaleX(-1)" }}
               />
               
               {/* Recording frame overlay - transparent center with dark surround and corner brackets */}
               <RecordingFrameOverlay className="z-[5]" />
               
-              {/* Top overlay with back button, timer, and beauty filter toggle */}
+              {/* Top overlay with back button and timer */}
               <div className="relative z-10 flex items-center justify-between px-4 pt-4">
                 <Button
                   variant="ghost"
@@ -1169,7 +986,6 @@ export default function ContributorUpload() {
                       streamRef.current.getTracks().forEach(track => track.stop());
                       streamRef.current = null;
                     }
-                    stopCanvasRendering();
                     setIsRecording(false);
                     setIsCountingDown(false);
                     setCountdownValue(null);
@@ -1196,33 +1012,7 @@ export default function ContributorUpload() {
                   )}
                 </div>
                 
-                {/* Beauty filter toggle */}
-                <div className="relative">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={`text-white hover:bg-white/20 ${beautyFilterEnabled ? 'bg-pink-500/30 ring-2 ring-pink-400' : ''}`}
-                    onClick={() => setBeautyFilterEnabled(!beautyFilterEnabled)}
-                    disabled={isRecording || isLoadingFaceModel}
-                    data-testid="button-beauty-filter"
-                  >
-                    {isLoadingFaceModel ? (
-                      <Loader2 className="w-5 h-5 text-white animate-spin" />
-                    ) : (
-                      <Sparkles className={`w-5 h-5 ${beautyFilterEnabled ? 'text-pink-400' : 'text-white'}`} />
-                    )}
-                  </Button>
-                  {beautyFilterEnabled && !isLoadingFaceModel && (
-                    <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs text-pink-400 whitespace-nowrap">
-                      Beauty On
-                    </span>
-                  )}
-                  {isLoadingFaceModel && (
-                    <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs text-white/70 whitespace-nowrap">
-                      Loading...
-                    </span>
-                  )}
-                </div>
+                <div className="w-10" />
               </div>
               
               {/* Prompt text - at top below timer */}
@@ -1373,13 +1163,14 @@ export default function ContributorUpload() {
               exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 bg-black flex flex-col"
             >
-              {/* Full screen video preview */}
+              {/* Full screen video preview - mirrored to match recording view */}
               <video 
                 ref={reviewVideoRef}
                 src={videoPreview}
                 playsInline
                 loop
                 className="absolute inset-0 w-full h-full object-contain"
+                style={{ transform: "scaleX(-1)" }}
                 onClick={() => {
                   if (reviewVideoRef.current) {
                     if (isReviewPlaying) {
