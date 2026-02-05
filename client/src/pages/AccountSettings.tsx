@@ -686,12 +686,8 @@ export default function AccountSettings() {
           </Card>
 
           {/* Delete Account */}
-          <Card className="border-destructive/20">
+          <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-lg text-destructive flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5" />
-                Danger Zone
-              </CardTitle>
               <CardDescription>
                 Permanently delete your account and all associated data
               </CardDescription>
@@ -703,7 +699,7 @@ export default function AccountSettings() {
               }}>
                 <DialogTrigger asChild>
                   <Button
-                    variant="destructive"
+                    variant="secondary"
                     className="w-full"
                     data-testid="button-delete-account"
                   >
