@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useState, useMemo } from "react";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Upload, Check, ExternalLink, Loader2, Cake, Heart, GraduationCap, PartyPopper, Image } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Upload, Check, Loader2, Search, Image } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
 interface CoverPhotoDialogProps {
@@ -18,7 +19,28 @@ interface DefaultCoverPhoto {
   id: string;
   occasionType: string;
   imageUrl: string;
+  category?: string;
+  contentType?: "poster" | "gif" | "photo";
 }
+
+const CATEGORY_BUBBLES = [
+  "Trending",
+  "Birthday",
+  "Elegant",
+  "Minimal",
+  "Celebration",
+  "Wedding",
+  "Graduation",
+  "Holiday",
+];
+
+const CONTENT_TABS = [
+  { id: "posters", label: "Posters" },
+  { id: "gifs", label: "GIFs" },
+  { id: "photos", label: "Photos" },
+] as const;
+
+type ContentTab = typeof CONTENT_TABS[number]["id"];
 
 export function CoverPhotoDialog({
   open,
@@ -29,11 +51,51 @@ export function CoverPhotoDialog({
   occasionType,
 }: CoverPhotoDialogProps) {
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<ContentTab>("posters");
 
   const { data: defaultCovers, isLoading } = useQuery<DefaultCoverPhoto[]>({
     queryKey: ["/api/admin/default-cover-photos"],
     enabled: open,
   });
+
+  const filteredCovers = useMemo(() => {
+    if (!defaultCovers) return [];
+    
+    let filtered = defaultCovers;
+    
+    if (activeTab === "posters") {
+      filtered = filtered.filter(cover => 
+        !cover.contentType || cover.contentType === "poster"
+      );
+    } else if (activeTab === "gifs") {
+      filtered = filtered.filter(cover => 
+        cover.contentType === "gif" || cover.imageUrl.toLowerCase().endsWith(".gif")
+      );
+    } else if (activeTab === "photos") {
+      filtered = filtered.filter(cover => 
+        cover.contentType === "photo"
+      );
+    }
+    
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(cover => 
+        cover.occasionType.toLowerCase().includes(query) ||
+        (cover.category && cover.category.toLowerCase().includes(query))
+      );
+    }
+    
+    if (selectedCategory) {
+      filtered = filtered.filter(cover => 
+        cover.occasionType.toLowerCase().includes(selectedCategory.toLowerCase()) ||
+        (cover.category && cover.category.toLowerCase() === selectedCategory.toLowerCase())
+      );
+    }
+    
+    return filtered;
+  }, [defaultCovers, searchQuery, selectedCategory, activeTab]);
 
   const handleTemplateSelect = (template: DefaultCoverPhoto) => {
     setSelectedTemplateId(template.id);
@@ -46,126 +108,130 @@ export function CoverPhotoDialog({
     onOpenChange(false);
   };
 
-  const openCanva = () => {
-    const canvaUrl = "https://www.canva.com/create/videos/";
-    window.open(canvaUrl, "_blank", "noopener,noreferrer");
+  const handleCategoryClick = (category: string) => {
+    if (selectedCategory === category) {
+      setSelectedCategory(null);
+    } else {
+      setSelectedCategory(category);
+      setSearchQuery("");
+    }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[85vh] overflow-hidden">
-        <DialogHeader>
-          <DialogTitle>Choose Your Cover Photo</DialogTitle>
-        </DialogHeader>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4 overflow-y-auto max-h-[60vh] pr-2">
-          <div className="space-y-4">
-            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
-              Templates
-            </h3>
-            
-            {isLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : defaultCovers && defaultCovers.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3">
-                {defaultCovers.map((cover) => (
-                  <button
-                    key={cover.id}
-                    onClick={() => handleTemplateSelect(cover)}
-                    className={`relative aspect-[9/16] rounded-lg overflow-hidden border-2 transition-colors ${
-                      selectedTemplateId === cover.id
-                        ? "border-[#C9A36A] ring-2 ring-[#C9A36A]/30"
-                        : "border-border hover:border-[#C9A36A]/50"
-                    }`}
-                    data-testid={`template-${cover.occasionType.toLowerCase().replace(/\s+/g, '-')}`}
-                  >
-                    <img
-                      src={cover.imageUrl}
-                      alt={cover.occasionType}
-                      className="w-full h-full object-cover"
-                    />
-                    {selectedTemplateId === cover.id && (
-                      <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#C9A36A] flex items-center justify-center">
-                        <Check className="w-4 h-4 text-white" />
-                      </div>
-                    )}
-                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-2">
-                      <span className="text-xs text-white font-medium">{cover.occasionType}</span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="flex items-center justify-center py-12">
-                <div className="text-center">
-                  <Image className="w-12 h-12 mx-auto mb-3 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">
-                    No templates available yet
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Upload your own or design in Canva
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="pt-2">
-              <Button
-                variant="outline"
-                className="w-full gap-2"
-                onClick={openCanva}
-                data-testid="button-open-canva"
+      <DialogContent className="max-w-lg w-full h-[85vh] sm:h-[80vh] p-0 gap-0 flex flex-col dark bg-background border-border overflow-hidden">
+        <div className="w-8 h-1 bg-muted-foreground/40 rounded-full mx-auto mt-2 mb-3" />
+        
+        <div className="px-4 pb-3 space-y-3 flex-shrink-0">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Find an image..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setSelectedCategory(null);
+              }}
+              className="pl-10 rounded-xl"
+              data-testid="input-cover-search"
+            />
+          </div>
+          
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide -mx-4 px-4">
+            {CATEGORY_BUBBLES.map((category) => (
+              <Badge
+                key={category}
+                variant={selectedCategory === category ? "default" : "secondary"}
+                className={`px-4 py-1.5 cursor-pointer whitespace-nowrap flex-shrink-0 ${
+                  selectedCategory === category
+                    ? "bg-foreground text-background"
+                    : ""
+                }`}
+                onClick={() => handleCategoryClick(category)}
+                data-testid={`category-${category.toLowerCase()}`}
               >
-                <ExternalLink className="w-4 h-4" />
-                Design in Canva
-              </Button>
-              <p className="text-xs text-muted-foreground text-center mt-2">
-                Create a custom design and upload it
+                {category}
+              </Badge>
+            ))}
+          </div>
+          
+          <div className="flex justify-center gap-8 border-b border-border pb-2">
+            {CONTENT_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`text-sm font-medium pb-2 transition-colors relative ${
+                  activeTab === tab.id
+                    ? "text-foreground"
+                    : "text-muted-foreground"
+                }`}
+                data-testid={`tab-${tab.id}`}
+              >
+                {tab.label}
+                {activeTab === tab.id && (
+                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-foreground rounded-full" />
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+        
+        <div className="flex-1 overflow-y-auto px-4 pb-20">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : filteredCovers && filteredCovers.length > 0 ? (
+            <div className="grid grid-cols-2 gap-2">
+              {filteredCovers.map((cover) => (
+                <button
+                  key={cover.id}
+                  onClick={() => handleTemplateSelect(cover)}
+                  className={`relative aspect-square rounded-xl overflow-hidden transition-all hover-elevate active-elevate-2 ${
+                    selectedTemplateId === cover.id
+                      ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                      : ""
+                  }`}
+                  data-testid={`template-${cover.occasionType.toLowerCase().replace(/\s+/g, '-')}`}
+                >
+                  <img
+                    src={cover.imageUrl}
+                    alt={cover.occasionType}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                  {selectedTemplateId === cover.id && (
+                    <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-foreground flex items-center justify-center">
+                      <Check className="w-4 h-4 text-background" />
+                    </div>
+                  )}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <Image className="w-16 h-16 mb-4 text-muted-foreground" />
+              <p className="text-muted-foreground font-medium">No images found</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {searchQuery || selectedCategory 
+                  ? "Try a different search or category"
+                  : "Upload your own image below"
+                }
               </p>
             </div>
-          </div>
-
-          <div className="space-y-4">
-            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
-              Upload Your Own
-            </h3>
-            
-            <Card
-              className="border-2 border-dashed border-border hover:border-[#C9A36A]/50 transition-colors cursor-pointer aspect-[9/16] flex flex-col items-center justify-center"
-              onClick={handleUploadClick}
-              data-testid="button-upload-cover"
-            >
-              <div className="text-center p-6">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-muted/50 flex items-center justify-center">
-                  <Upload className="w-8 h-8 text-muted-foreground" />
-                </div>
-                <p className="text-sm font-medium text-foreground mb-1">
-                  Upload an image
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  JPG, PNG or GIF
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Recommended: 1080 x 1920px
-                </p>
-              </div>
-            </Card>
-
-            {currentImage && (
-              <div className="space-y-2">
-                <p className="text-xs text-muted-foreground">Current cover:</p>
-                <div className="aspect-[9/16] rounded-lg overflow-hidden border-2 border-[#C9A36A]">
-                  <img
-                    src={currentImage}
-                    alt="Current cover"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
+          )}
+        </div>
+        
+        <div className="absolute bottom-0 left-0 right-0 flex justify-center pb-6 pt-4 bg-gradient-to-t from-background via-background to-transparent pointer-events-none">
+          <Button
+            onClick={handleUploadClick}
+            variant="secondary"
+            className="rounded-full px-6 shadow-lg pointer-events-auto bg-foreground text-background"
+            data-testid="button-upload-cover"
+          >
+            <Upload className="w-5 h-5 mr-2" />
+            Upload image
+          </Button>
         </div>
       </DialogContent>
     </Dialog>
