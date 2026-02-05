@@ -42,6 +42,30 @@ function getOrdinalSuffix(n: number): string {
   return s[(v - 20) % 10] || s[v] || s[0];
 }
 
+// List of all bundled cover paths (used to check if a cover was auto-selected vs custom)
+const BUNDLED_COVER_PATHS = [
+  "/covers/birthday-1.png",
+  "/covers/birthday-2.png",
+  "/covers/wedding-1.png",
+  "/covers/wedding-2.png",
+  "/covers/graduation-1.png",
+  "/covers/graduation-2.png",
+  "/covers/holiday-1.png",
+  "/covers/holiday-2.png",
+  "/covers/celebration-1.png",
+  "/covers/elegant-1.png",
+];
+
+// Check if a cover image is a bundled/default cover (auto-selected) vs custom uploaded
+function isBundledCover(imageUrl: string | null): boolean {
+  if (!imageUrl) return false;
+  // Check bundled covers
+  if (BUNDLED_COVER_PATHS.some(path => imageUrl.includes(path))) return true;
+  // Check admin-uploaded default covers (from /api/default-cover-photos)
+  if (imageUrl.includes("/public-objects/uploads/")) return true;
+  return false;
+}
+
 // Helper function to get a matching cover image for an occasion type
 function getDefaultCoverForOccasion(occasionType: string): string | null {
   const normalizedOccasion = occasionType.toLowerCase();
@@ -1013,8 +1037,9 @@ export default function ProjectDashboard() {
     await updateProject.mutateAsync({ occasionType: editOccasionValue });
     setEditOccasionOpen(false);
     
-    // Auto-select a matching cover if no custom cover is set
-    if (!cardImage || cardImage === organization?.defaultCoverImageUrl) {
+    // Auto-select a matching cover if no custom cover is set (or current is a bundled cover)
+    const isAutoSelectableCover = !cardImage || cardImage === organization?.defaultCoverImageUrl || isBundledCover(cardImage);
+    if (isAutoSelectableCover) {
       const matchingCover = getDefaultCoverForOccasion(editOccasionValue);
       if (matchingCover) {
         setCardImage(matchingCover);
