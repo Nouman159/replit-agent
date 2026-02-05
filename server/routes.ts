@@ -1528,19 +1528,21 @@ export async function registerRoutes(
     });
 
     // Build video gallery with public-safe info - only if viewer has submitted
-    const videoGallery = hasSubmitted ? submissions.map(s => ({
-      id: s.id,
-      contributorName: s.contributorName,
-      videoUrl: s.videoUrl,
-      thumbnailUrl: s.thumbnailUrl,
-      durationSeconds: s.durationSeconds,
-      createdAt: s.createdAt,
-    })).sort((a, b) => {
-      // Sort by most recent first
-      if (!a.createdAt) return 1;
-      if (!b.createdAt) return -1;
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    }) : [];
+    // Only include submissions where the contributor opted in to sharing (allowViewByOthers)
+    const videoGallery = hasSubmitted ? submissions
+      .filter(s => s.allowViewByOthers === true)
+      .map(s => ({
+        id: s.id,
+        contributorName: s.contributorName,
+        videoUrl: s.videoUrl,
+        thumbnailUrl: s.thumbnailUrl,
+        durationSeconds: s.durationSeconds,
+        createdAt: s.createdAt,
+      })).sort((a, b) => {
+        if (!a.createdAt) return 1;
+        if (!b.createdAt) return -1;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }) : [];
 
     // Fetch organization branding if project belongs to an org
     let organization: { 
