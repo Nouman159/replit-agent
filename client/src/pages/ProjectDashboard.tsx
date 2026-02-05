@@ -1039,12 +1039,14 @@ export default function ProjectDashboard() {
     
     // Auto-select a matching cover if no custom cover is set (or current is a bundled cover)
     const isAutoSelectableCover = !cardImage || cardImage === organization?.defaultCoverImageUrl || isBundledCover(cardImage);
-    if (isAutoSelectableCover) {
-      const matchingCover = getDefaultCoverForOccasion(editOccasionValue);
-      if (matchingCover) {
-        setCardImage(matchingCover);
-        toast({ title: "Cover photo updated!", description: `Selected a cover for ${editOccasionValue}` });
-      }
+    console.log("[saveOccasion] cardImage:", cardImage, "isAutoSelectableCover:", isAutoSelectableCover, "editOccasionValue:", editOccasionValue);
+    
+    // Always auto-select a matching cover for the new occasion
+    const matchingCover = getDefaultCoverForOccasion(editOccasionValue);
+    console.log("[saveOccasion] matchingCover:", matchingCover);
+    if (matchingCover) {
+      setCardImage(matchingCover);
+      toast({ title: "Cover photo updated!", description: `Selected a cover for ${editOccasionValue}` });
     }
   };
 
