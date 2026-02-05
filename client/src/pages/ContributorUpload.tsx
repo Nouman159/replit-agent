@@ -1625,18 +1625,6 @@ export default function ContributorUpload() {
                   Redo
                 </Button>
               </div>
-
-              {/* Video gallery tease */}
-              <div className="bg-gradient-to-r from-[#C9A36A]/10 to-[#C9A36A]/5 rounded-xl p-4 border border-[#C9A36A]/20">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#C9A36A]/20 flex items-center justify-center flex-shrink-0">
-                    <Users className="w-5 h-5 text-[#C9A36A]" />
-                  </div>
-                  <p className="text-sm text-foreground">
-                    <span className="font-medium">Want to see what others recorded?</span> Complete the form to view others submissions!
-                  </p>
-                </div>
-              </div>
             </motion.div>
           )}
 
