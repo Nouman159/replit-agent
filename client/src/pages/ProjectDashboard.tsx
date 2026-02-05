@@ -845,7 +845,7 @@ export default function ProjectDashboard() {
     const deadline = project?.deliveryDeadline 
       ? parseLocalDate(project.deliveryDeadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) 
       : '[Deadline]';
-    const defaultMessage = `We are creating a ${project?.occasionType || 'Special Occasion'} Gift for ${project?.recipientFullName}. It will be a compiled video of their favorite people answering a prompt or sharing their wishes using this one click link. Record your videos by ${deadline}!\n\n${shareLink}\n\nThanks`;
+    const defaultMessage = `${shareLink}\n\nWe are creating a ${project?.occasionType || 'Special Occasion'} Gift for ${project?.recipientFullName}. It will be a compiled video of their favorite people answering a prompt or sharing their wishes using this one click link. Record your videos by ${deadline}!\n\nThanks`;
     setInviteMessage(defaultMessage);
     setInviteOpen(true);
     if (project?.message && !customInviteMessage) {
@@ -1849,14 +1849,6 @@ export default function ProjectDashboard() {
                   ) : (
                     <>
                       {/* Simple Finalize & Checkout Button */}
-                      <div className="flex items-center gap-3 mb-4 p-3 bg-[#C9A36A]/10 rounded-lg">
-                        <Package className="w-6 h-6 text-[#C9A36A]" />
-                        <div>
-                          <span className="font-semibold text-lg text-[#0B0B0B] dark:text-foreground">Ready to finalize?</span>
-                          <p className="text-sm text-muted-foreground">Choose your package and create the final video</p>
-                        </div>
-                      </div>
-
                       <Button 
                         className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white rounded-lg h-12 text-base font-medium"
                         onClick={() => requireAuth(() => setLocation(`/packages/${id}`))}
