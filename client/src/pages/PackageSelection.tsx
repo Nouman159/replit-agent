@@ -55,6 +55,13 @@ const packages: { tier: PackageTier; title: string; price: number; subtitle: str
 
 const DEFAULT_CENTER_INDEX = packages.findIndex(p => p.tier === "video_card");
 
+// Default preview videos for each package tier (used when no project-specific preview exists)
+const defaultPreviewVideos: Record<PackageTier, string | null> = {
+  standard: null,
+  pro: null,
+  video_card: "/previews/video-card-default.mp4",
+};
+
 export default function PackageSelection() {
   const { projectId } = useParams<{ projectId: string }>();
   const [, setLocation] = useLocation();
@@ -208,9 +215,10 @@ export default function PackageSelection() {
             >
               {packages.map((pkg, index) => {
                 const isSelected = selectedPackage === pkg.tier;
-                const videoUrl = (pkg.tier === "standard" ? previews?.standard 
+                const projectPreview = pkg.tier === "standard" ? previews?.standard 
                   : pkg.tier === "pro" ? previews?.pro 
-                  : previews?.video_card) || undefined;
+                  : previews?.video_card;
+                const videoUrl = projectPreview || defaultPreviewVideos[pkg.tier] || undefined;
 
                 return (
                   <motion.div
