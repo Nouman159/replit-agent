@@ -50,17 +50,38 @@ const BUNDLED_COVERS: DefaultCoverPhoto[] = [
   { id: "holiday-2", occasionType: "Holiday", imageUrl: "/covers/holiday-2.png", category: "Holiday", contentType: "poster" },
   { id: "celebration-1", occasionType: "Celebration", imageUrl: "/covers/celebration-1.png", category: "Celebration", contentType: "poster" },
   { id: "elegant-1", occasionType: "Elegant", imageUrl: "/covers/elegant-1.png", category: "Elegant", contentType: "poster" },
+  { id: "mothers-day-1", occasionType: "Mother's Day", imageUrl: "/covers/mothers-day-1.png", category: "Mother's Day", contentType: "poster" },
+  { id: "fathers-day-1", occasionType: "Father's Day", imageUrl: "/covers/fathers-day-1.png", category: "Father's Day", contentType: "poster" },
+  { id: "baby-shower-1", occasionType: "Baby Shower", imageUrl: "/covers/baby-shower-1.png", category: "Baby Shower", contentType: "poster" },
+  { id: "anniversary-1", occasionType: "Anniversary", imageUrl: "/covers/anniversary-1.png", category: "Anniversary", contentType: "poster" },
+  { id: "retirement-1", occasionType: "Retirement", imageUrl: "/covers/retirement-1.png", category: "Retirement", contentType: "poster" },
+  { id: "engagement-1", occasionType: "Engagement", imageUrl: "/covers/engagement-1.png", category: "Engagement", contentType: "poster" },
+  { id: "valentines-1", occasionType: "Valentine's Day", imageUrl: "/covers/valentines-1.png", category: "Valentine's", contentType: "poster" },
+  { id: "get-well-1", occasionType: "Get Well Soon", imageUrl: "/covers/get-well-1.png", category: "Get Well", contentType: "poster" },
+  { id: "farewell-1", occasionType: "Farewell", imageUrl: "/covers/farewell-1.png", category: "Farewell", contentType: "poster" },
+  { id: "work-anniversary-1", occasionType: "Work Anniversary", imageUrl: "/covers/work-anniversary-1.png", category: "Work", contentType: "poster" },
+  { id: "thank-you-1", occasionType: "Thank You", imageUrl: "/covers/thank-you-1.png", category: "Thank You", contentType: "poster" },
 ];
 
 const CATEGORY_BUBBLES = [
-  "Trending",
+  "All",
   "Birthday",
-  "Elegant",
-  "Minimal",
-  "Celebration",
   "Wedding",
+  "Mother's Day",
+  "Father's Day",
+  "Baby Shower",
+  "Anniversary",
+  "Valentine's",
   "Graduation",
+  "Retirement",
+  "Engagement",
+  "Farewell",
+  "Thank You",
+  "Get Well",
   "Holiday",
+  "Work",
+  "Celebration",
+  "Elegant",
 ];
 
 const CONTENT_TABS = [
@@ -125,7 +146,7 @@ export function CoverPhotoDialog({
       );
     }
     
-    if (selectedCategory && selectedCategory !== "Trending") {
+    if (selectedCategory && selectedCategory !== "All" && selectedCategory !== "Trending") {
       filtered = filtered.filter(cover => 
         cover.occasionType.toLowerCase().includes(selectedCategory.toLowerCase()) ||
         (cover.category && cover.category.toLowerCase() === selectedCategory.toLowerCase())
