@@ -58,7 +58,7 @@ const DEFAULT_CENTER_INDEX = packages.findIndex(p => p.tier === "video_card");
 // Default preview videos for each package tier (used when no project-specific preview exists)
 const defaultPreviewVideos: Record<PackageTier, string | null> = {
   standard: null,
-  pro: null,
+  pro: "/previews/pro-edit-default.mp4",
   video_card: "/previews/video-card-default.mp4",
 };
 
