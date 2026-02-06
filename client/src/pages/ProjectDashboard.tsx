@@ -312,7 +312,7 @@ export default function ProjectDashboard() {
   });
 
   // Fetch organization details for address requirement settings
-  const { data: organization, error: orgError } = useQuery<{
+  const { data: organization, error: orgError, isLoading: isOrgLoading } = useQuery<{
     id: string;
     name: string;
     requireAdminAddress: boolean;
@@ -367,57 +367,68 @@ export default function ProjectDashboard() {
   }, [project?.organizationId, orgError, membersError]);
 
   const coverImageLoaded = React.useRef(false);
+  const orgLogoApplied = React.useRef(false);
   useEffect(() => {
-    if (!project || coverImageLoaded.current) return;
+    if (!project) return;
 
     const hasCustomCover = project.coverImageUrl && !isBundledCover(project.coverImageUrl);
-    const hasOrgCover = organization && (organization.defaultCoverImageUrl || organization.logoUrl);
+    const isOrgProject = !!project.organizationId;
 
-    if (hasCustomCover) {
+    if (hasCustomCover && !coverImageLoaded.current) {
       coverImageLoaded.current = true;
       setCardImage(project.coverImageUrl!);
       return;
     }
 
-    if (hasOrgCover) {
-      coverImageLoaded.current = true;
-      if (organization!.defaultCoverImageUrl) {
-        setCardImage(organization!.defaultCoverImageUrl);
-      } else if (organization!.logoUrl) {
-        const canvas = document.createElement('canvas');
-        canvas.width = 1080;
-        canvas.height = 1920;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          const img = document.createElement('img');
-          img.crossOrigin = 'anonymous';
-          img.onload = () => {
-            const maxLogoWidth = 400;
-            const maxLogoHeight = 300;
-            let logoWidth = img.width;
-            let logoHeight = img.height;
-            if (logoWidth > maxLogoWidth) {
-              const ratio = maxLogoWidth / logoWidth;
-              logoWidth = maxLogoWidth;
-              logoHeight = logoHeight * ratio;
-            }
-            if (logoHeight > maxLogoHeight) {
-              const ratio = maxLogoHeight / logoHeight;
-              logoHeight = maxLogoHeight;
-              logoWidth = logoWidth * ratio;
-            }
-            const x = (canvas.width - logoWidth) / 2;
-            const y = (canvas.height - logoHeight) / 2;
-            ctx.drawImage(img, x, y, logoWidth, logoHeight);
-            setCardImage(canvas.toDataURL('image/png'));
-          };
-          img.src = organization!.logoUrl;
+    if (isOrgProject && organization && !orgLogoApplied.current) {
+      const hasOrgCover = organization.defaultCoverImageUrl || organization.logoUrl;
+      if (hasOrgCover) {
+        orgLogoApplied.current = true;
+        coverImageLoaded.current = true;
+        if (organization.defaultCoverImageUrl) {
+          setCardImage(organization.defaultCoverImageUrl);
+        } else if (organization.logoUrl) {
+          const canvas = document.createElement('canvas');
+          canvas.width = 1080;
+          canvas.height = 1920;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            const img = document.createElement('img');
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+              const maxLogoWidth = 400;
+              const maxLogoHeight = 300;
+              let logoWidth = img.width;
+              let logoHeight = img.height;
+              if (logoWidth > maxLogoWidth) {
+                const ratio = maxLogoWidth / logoWidth;
+                logoWidth = maxLogoWidth;
+                logoHeight = logoHeight * ratio;
+              }
+              if (logoHeight > maxLogoHeight) {
+                const ratio = maxLogoHeight / logoHeight;
+                logoHeight = maxLogoHeight;
+                logoWidth = logoWidth * ratio;
+              }
+              const x = (canvas.width - logoWidth) / 2;
+              const y = (canvas.height - logoHeight) / 2;
+              ctx.drawImage(img, x, y, logoWidth, logoHeight);
+              setCardImage(canvas.toDataURL('image/png'));
+            };
+            img.src = organization.logoUrl;
+          }
         }
+        return;
       }
+    }
+
+    if (isOrgProject && !organization && !orgError && isOrgLoading) {
       return;
     }
+
+    if (coverImageLoaded.current) return;
 
     if (project.coverImageUrl) {
       coverImageLoaded.current = true;
@@ -432,7 +443,7 @@ export default function ProjectDashboard() {
         setCardImage(occasionCover);
       }
     }
-  }, [project, organization]);
+  }, [project, organization, isOrgLoading, orgError]);
 
   // Get current user to check if they're an org admin
   const { data: authData } = useQuery<{ user: { id: string } }>({
@@ -1846,6 +1857,8 @@ export default function ProjectDashboard() {
                   compiledVideoUrl={project.compiledVideoUrl}
                   compiledSubmissionCount={project.compiledSubmissionCount}
                   projectId={id}
+                  isOrgProject={!!project.organizationId}
+                  isOrgCoverLoading={!!project.organizationId && isOrgLoading && !orgError}
                 />
               </GiftWrapAnimation>
               <input

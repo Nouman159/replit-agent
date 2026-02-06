@@ -412,6 +412,8 @@ export default function PublicProjectDashboard() {
                   compiledVideoUrl={project.compiledVideoUrl}
                   compiledSubmissionCount={project.compiledSubmissionCount}
                   projectId={project.id}
+                  isOrgProject={!!project.organizationId}
+                  isOrgCoverLoading={!!project.organizationId && !orgCoverImage && !!(projectData?.organization?.logoUrl || projectData?.organization?.defaultCoverImageUrl)}
                 />
               </GiftWrapAnimation>
             </div>

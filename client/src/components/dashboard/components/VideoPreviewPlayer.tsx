@@ -58,6 +58,8 @@ interface VideoPreviewPlayerProps {
   compiledVideoUrl?: string | null;
   compiledSubmissionCount?: number | null;
   projectId?: string;
+  isOrgProject?: boolean;
+  isOrgCoverLoading?: boolean;
 }
 
 export function VideoPreviewPlayer({
@@ -72,6 +74,8 @@ export function VideoPreviewPlayer({
   compiledVideoUrl,
   compiledSubmissionCount,
   projectId,
+  isOrgProject,
+  isOrgCoverLoading,
 }: VideoPreviewPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
@@ -85,7 +89,7 @@ export function VideoPreviewPlayer({
 
   const { data: defaultCoverPhoto } = useQuery<{ imageUrl: string } | null>({
     queryKey: [`/api/default-cover-photos/${encodeURIComponent(occasionType || '')}`],
-    enabled: !!occasionType && !cardImage,
+    enabled: !!occasionType && !cardImage && !isOrgCoverLoading,
   });
 
   const videosWithUrls = submissions.filter(s => s.videoUrl);
