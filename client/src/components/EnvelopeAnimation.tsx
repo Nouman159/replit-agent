@@ -11,7 +11,7 @@ interface EnvelopeAnimationProps {
 }
 
 export function EnvelopeAnimation({ recipientName, occasionType, coverPhotoUrl, compiledVideoUrl, onComplete }: EnvelopeAnimationProps) {
-  const [phase, setPhase] = useState<"envelope" | "flip" | "open" | "card" | "fullscreen" | "video" | "done">("envelope");
+  const [phase, setPhase] = useState<"envelope" | "flip" | "open" | "card" | "video" | "done">("envelope");
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -19,7 +19,6 @@ export function EnvelopeAnimation({ recipientName, occasionType, coverPhotoUrl, 
       { delay: 400, phase: "flip" as const },
       { delay: 1000, phase: "open" as const },
       { delay: 1800, phase: "card" as const },
-      { delay: 3200, phase: "fullscreen" as const },
     ];
 
     const timeouts = timeline.map(({ delay, phase }) =>
@@ -30,13 +29,21 @@ export function EnvelopeAnimation({ recipientName, occasionType, coverPhotoUrl, 
   }, []);
 
   useEffect(() => {
-    if (phase === "fullscreen") {
-      const timer = setTimeout(() => {
-        setPhase("video");
-      }, 800);
-      return () => clearTimeout(timer);
+    if (phase === "card") {
+      if (compiledVideoUrl) {
+        const timer = setTimeout(() => {
+          setPhase("video");
+        }, 1200);
+        return () => clearTimeout(timer);
+      } else {
+        const timer = setTimeout(() => {
+          setPhase("done");
+          onComplete();
+        }, 2500);
+        return () => clearTimeout(timer);
+      }
     }
-  }, [phase]);
+  }, [phase, compiledVideoUrl, onComplete]);
 
   useEffect(() => {
     if (phase === "video" && videoRef.current && compiledVideoUrl) {
@@ -53,17 +60,11 @@ export function EnvelopeAnimation({ recipientName, occasionType, coverPhotoUrl, 
             onComplete();
           }, 1000);
         });
-    } else if (phase === "video" && !compiledVideoUrl) {
-      setTimeout(() => {
-        setPhase("done");
-        onComplete();
-      }, 2000);
     }
   }, [phase, compiledVideoUrl, onComplete]);
 
-  const isCardOut = phase === "card" || phase === "fullscreen" || phase === "video" || phase === "done";
-  const isFullscreen = phase === "fullscreen" || phase === "video" || phase === "done";
-  const isVideoPlaying = phase === "video" || phase === "done";
+  const isCardOut = phase === "card" || phase === "video" || phase === "done";
+  const isVideoPhase = phase === "video" || phase === "done";
 
   return (
     <div 
@@ -72,25 +73,12 @@ export function EnvelopeAnimation({ recipientName, occasionType, coverPhotoUrl, 
         background: "linear-gradient(135deg, #F7F3ED 0%, #E8DFD3 50%, #F7F3ED 100%)"
       }}
     >
-      <motion.div
-        className="fixed inset-0"
-        initial={{ opacity: 1 }}
-        animate={{
-          opacity: isFullscreen ? 0 : 1,
-          background: "linear-gradient(135deg, #F7F3ED 0%, #E8DFD3 50%, #F7F3ED 100%)",
-        }}
-        transition={{ duration: 0.6 }}
-        style={{ pointerEvents: "none" }}
-      />
-
       <div className="relative" style={{ perspective: "1000px" }}>
         <motion.div
           className="relative"
           initial={{ y: 0 }}
           animate={{
             y: isCardOut ? 120 : 0,
-            scale: isFullscreen ? 0.5 : 1,
-            opacity: isFullscreen ? 0 : 1,
           }}
           transition={{ duration: 0.6, ease: "easeInOut" }}
         >
@@ -189,114 +177,103 @@ export function EnvelopeAnimation({ recipientName, occasionType, coverPhotoUrl, 
           className="absolute top-1/2 left-1/2"
           initial={{ y: 80, x: "-50%", opacity: 0 }}
           animate={{
-            y: isCardOut ? -160 : 80,
+            y: isCardOut ? -200 : 80,
             x: "-50%",
             opacity: isCardOut ? 1 : 0,
           }}
           transition={{ duration: 0.6, ease: "easeOut" }}
-          style={{ zIndex: isFullscreen ? 100 : 1 }}
+          style={{ zIndex: 10 }}
         >
-          <motion.div
-            className="rounded-xl shadow-2xl overflow-hidden"
-            initial={{ width: 260 }}
-            animate={{
-              width: isFullscreen ? Math.min(window.innerWidth - 32, 500) : 260,
-              scale: isFullscreen ? 1 : 1,
-            }}
-            transition={{ duration: 0.7, ease: "easeInOut" }}
-            layout
+          <div
+            className="rounded-xl shadow-2xl overflow-hidden bg-white"
+            style={{ width: 280 }}
           >
-            {coverPhotoUrl ? (
-              <div className="relative">
-                <motion.div
-                  animate={{ opacity: isVideoPlaying ? 0 : 1 }}
-                  transition={{ duration: 0.5 }}
-                >
-                  <img
-                    src={coverPhotoUrl}
-                    alt={`Gift for ${recipientName}`}
-                    className="w-full aspect-[4/3] object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                  <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-                    <p className="text-xs opacity-80 mb-0.5">A special gift for</p>
-                    <h2 className="text-lg sm:text-xl font-serif font-bold leading-tight">
-                      {recipientName}
-                    </h2>
-                    <p className="text-xs text-[#C9A36A] font-medium mt-0.5">
-                      {occasionType}
-                    </p>
-                  </div>
-                  {isFullscreen && !isVideoPlaying && compiledVideoUrl && (
+            <div className="p-4 text-center bg-white">
+              <p className="text-xs text-[#8B7355] mb-0.5">A special gift for</p>
+              <h2 className="text-lg font-serif font-bold text-[#0B0B0B] leading-tight">
+                {recipientName}
+              </h2>
+              <p className="text-xs text-[#C9A36A] font-medium mt-0.5">
+                {occasionType}
+              </p>
+            </div>
+
+            <div className="relative aspect-[4/3]">
+              {coverPhotoUrl ? (
+                <>
+                  <motion.div
+                    className="absolute inset-0"
+                    animate={{ opacity: isVideoPhase ? 0 : 1 }}
+                    transition={{ duration: 0.8 }}
+                  >
+                    <img
+                      src={coverPhotoUrl}
+                      alt={`Gift for ${recipientName}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </motion.div>
+                  {compiledVideoUrl && (
+                    <motion.div
+                      className="absolute inset-0"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: isVideoPhase ? 1 : 0 }}
+                      transition={{ duration: 0.8 }}
+                    >
+                      <video
+                        ref={videoRef}
+                        src={compiledVideoUrl}
+                        className="w-full h-full object-cover"
+                        playsInline
+                        preload="auto"
+                        data-testid="video-envelope-preview"
+                      />
+                    </motion.div>
+                  )}
+                  {isCardOut && !isVideoPhase && compiledVideoUrl && (
                     <motion.div
                       className="absolute inset-0 flex items-center justify-center"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: 0.3 }}
                     >
-                      <div className="w-14 h-14 rounded-full bg-white/30 backdrop-blur-sm flex items-center justify-center">
-                        <Play className="w-7 h-7 text-white fill-white ml-1" />
+                      <div className="w-12 h-12 rounded-full bg-black/30 backdrop-blur-sm flex items-center justify-center">
+                        <Play className="w-6 h-6 text-white fill-white ml-0.5" />
                       </div>
                     </motion.div>
                   )}
-                </motion.div>
-
-                {compiledVideoUrl && (
+                </>
+              ) : (
+                <>
                   <motion.div
-                    className="absolute inset-0"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: isVideoPlaying ? 1 : 0 }}
-                    transition={{ duration: 0.5 }}
+                    className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#F5F0E8] to-[#E8DFD3]"
+                    animate={{ opacity: isVideoPhase ? 0 : 1 }}
+                    transition={{ duration: 0.8 }}
                   >
-                    <video
-                      ref={videoRef}
-                      src={compiledVideoUrl}
-                      className="w-full aspect-[4/3] object-cover"
-                      playsInline
-                      preload="auto"
-                      data-testid="video-envelope-preview"
-                    />
+                    <div className="text-center">
+                      <Heart className="w-10 h-10 text-[#C9A36A] fill-[#C9A36A] mx-auto" />
+                    </div>
                   </motion.div>
-                )}
-              </div>
-            ) : (
-              <div className="relative bg-white">
-                <motion.div
-                  animate={{ opacity: isVideoPlaying ? 0 : 1 }}
-                  transition={{ duration: 0.5 }}
-                  className="p-6 text-center"
-                >
-                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A]/10 flex items-center justify-center">
-                    <Heart className="w-8 h-8 text-[#C9A36A] fill-[#C9A36A]" />
-                  </div>
-                  <p className="text-sm text-[#8B7355] mb-1">A special gift for</p>
-                  <h2 className="text-2xl font-serif font-bold text-[#0B0B0B] mb-2">
-                    {recipientName}
-                  </h2>
-                  <p className="text-sm text-[#C9A36A] font-medium">
-                    {occasionType}
-                  </p>
-                </motion.div>
-                {compiledVideoUrl && (
-                  <motion.div
-                    className="absolute inset-0"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: isVideoPlaying ? 1 : 0 }}
-                    transition={{ duration: 0.5 }}
-                  >
-                    <video
-                      ref={videoRef}
-                      src={compiledVideoUrl}
-                      className="w-full h-full object-cover"
-                      playsInline
-                      preload="auto"
-                      data-testid="video-envelope-preview"
-                    />
-                  </motion.div>
-                )}
-              </div>
-            )}
-          </motion.div>
+                  {compiledVideoUrl && (
+                    <motion.div
+                      className="absolute inset-0"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: isVideoPhase ? 1 : 0 }}
+                      transition={{ duration: 0.8 }}
+                    >
+                      <video
+                        ref={videoRef}
+                        src={compiledVideoUrl}
+                        className="w-full h-full object-cover"
+                        playsInline
+                        preload="auto"
+                        data-testid="video-envelope-preview-fallback"
+                      />
+                    </motion.div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
         </motion.div>
       </div>
 
