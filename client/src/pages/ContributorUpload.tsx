@@ -19,6 +19,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { VideoTrimmer } from "@/components/VideoTrimmer";
 import { RecordingFrameOverlay } from "@/components/RecordingFrameOverlay";
 import { loadFaceMeshModel, extractFaceRegions, applyBeautyFilter, drawFaceDebug } from "@/lib/faceMesh";
+import { uploadWithProgress, formatFileSize } from "@/lib/videoCompressor";
 import type { FaceLandmarksDetector } from '@tensorflow-models/face-landmarks-detection';
 
 type Step = "intro" | "record" | "review" | "uploading" | "trim" | "details" | "success";
@@ -556,7 +557,9 @@ export default function ContributorUpload() {
   // Background upload function - uploads while user reviews video
   const startBackgroundUpload = useCallback(async (file: File): Promise<string | null> => {
     try {
-      // Step 1: Request presigned URL for cloud upload
+      setUploadStatusMessage(`Uploading video (${formatFileSize(file.size)})...`);
+      setUploadProgress(5);
+      
       const urlResponse = await fetch("/api/videos/request-upload-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -573,22 +576,22 @@ export default function ContributorUpload() {
       }
       
       const { uploadURL, objectPath } = await urlResponse.json();
-      setUploadProgress(30);
+      setUploadProgress(10);
       
-      // Step 2: Upload directly to cloud storage
-      const uploadResponse = await fetch(uploadURL, {
-        method: "PUT",
-        body: file,
-        headers: { "Content-Type": file.type || "video/mp4" },
+      await uploadWithProgress({
+        url: uploadURL,
+        file,
+        contentType: file.type || "video/mp4",
+        onProgress: (loaded, total) => {
+          const pct = 10 + Math.round((loaded / total) * 70);
+          setUploadProgress(pct);
+          setUploadStatusMessage(`Uploading... ${formatFileSize(loaded)} / ${formatFileSize(total)}`);
+        },
       });
       
-      if (!uploadResponse.ok) {
-        throw new Error("Failed to upload video");
-      }
+      setUploadProgress(80);
+      setUploadStatusMessage("Processing video...");
       
-      setUploadProgress(60);
-      
-      // Step 3: Transcode video to H.264/MP4 for universal compatibility
       const transcodeResponse = await fetch("/api/videos/transcode", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -600,13 +603,14 @@ export default function ContributorUpload() {
       
       let finalPath = objectPath;
       if (transcodeResponse.ok) {
-        const { transcodedPath } = await transcodeResponse.json();
-        finalPath = transcodedPath;
+        const data = await transcodeResponse.json();
+        finalPath = data.transcodedPath || objectPath;
       } else {
         console.warn("Transcoding failed, using original video");
       }
       
       setUploadProgress(100);
+      setUploadStatusMessage("Video ready!");
       setUploadedVideoPath(finalPath);
       setBackgroundUploadComplete(true);
       return finalPath;
@@ -698,9 +702,10 @@ export default function ContributorUpload() {
     try {
       let videoPath = uploadedVideoPath;
       
-      // If video wasn't already uploaded (device upload flow), upload and transcode it now
       if (!videoPath) {
-        // Step 1: Request presigned URL for cloud upload
+        setUploadStatusMessage(`Uploading video (${formatFileSize(videoFile.size)})...`);
+        setUploadProgress(5);
+        
         const urlResponse = await fetch("/api/videos/request-upload-url", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -717,23 +722,22 @@ export default function ContributorUpload() {
         }
         
         const { uploadURL, objectPath } = await urlResponse.json();
-        setUploadProgress(30);
+        setUploadProgress(10);
         
-        // Step 2: Upload directly to cloud storage
-        const uploadResponse = await fetch(uploadURL, {
-          method: "PUT",
-          body: videoFile,
-          headers: { "Content-Type": videoFile.type || "video/mp4" },
+        await uploadWithProgress({
+          url: uploadURL,
+          file: videoFile,
+          contentType: videoFile.type || "video/mp4",
+          onProgress: (loaded, total) => {
+            const pct = 10 + Math.round((loaded / total) * 65);
+            setUploadProgress(pct);
+            setUploadStatusMessage(`Uploading... ${formatFileSize(loaded)} / ${formatFileSize(total)}`);
+          },
         });
         
-        if (!uploadResponse.ok) {
-          throw new Error("Failed to upload video");
-        }
+        setUploadProgress(75);
+        setUploadStatusMessage("Processing video...");
         
-        setUploadProgress(50);
-        setUploadStatusMessage("Converting for all devices...");
-        
-        // Step 3: Transcode video to H.264/MP4 for universal compatibility
         const transcodeResponse = await fetch("/api/videos/transcode", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -747,8 +751,8 @@ export default function ContributorUpload() {
           console.warn("Transcoding failed, using original video");
           videoPath = objectPath;
         } else {
-          const { transcodedPath } = await transcodeResponse.json();
-          videoPath = transcodedPath;
+          const data = await transcodeResponse.json();
+          videoPath = data.transcodedPath || objectPath;
         }
         
         setUploadProgress(90);
