@@ -207,19 +207,19 @@ export default function CreateProject() {
         order: i + 1
       }));
       
-      const defaultCover = getDefaultCoverForOccasion(values.occasionType);
-      
       const projectData: any = {
         ...values,
         ownerEmail: values.ownerEmail || "",
         message: values.message || "",
         promptQuestions,
-        coverImageUrl: defaultCover,
       };
       
       // Include organization ID if creating from an org link
+      // Org projects get their cover from the org logo/default cover instead of occasion
       if (organization?.id) {
         projectData.organizationId = organization.id;
+      } else {
+        projectData.coverImageUrl = getDefaultCoverForOccasion(values.occasionType);
       }
       
       const project = await createProject.mutateAsync(projectData);
