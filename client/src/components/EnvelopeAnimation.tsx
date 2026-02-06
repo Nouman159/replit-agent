@@ -1,22 +1,25 @@
 import { motion } from "framer-motion";
-import { useState, useEffect } from "react";
-import { Heart } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Heart, Play } from "lucide-react";
 
 interface EnvelopeAnimationProps {
   recipientName: string;
   occasionType: string;
+  coverPhotoUrl?: string;
+  compiledVideoUrl?: string;
   onComplete: () => void;
 }
 
-export function EnvelopeAnimation({ recipientName, occasionType, onComplete }: EnvelopeAnimationProps) {
-  const [phase, setPhase] = useState<"envelope" | "flip" | "open" | "card" | "done">("envelope");
+export function EnvelopeAnimation({ recipientName, occasionType, coverPhotoUrl, compiledVideoUrl, onComplete }: EnvelopeAnimationProps) {
+  const [phase, setPhase] = useState<"envelope" | "flip" | "open" | "card" | "fullscreen" | "video" | "done">("envelope");
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const timeline = [
       { delay: 400, phase: "flip" as const },
       { delay: 1000, phase: "open" as const },
       { delay: 1800, phase: "card" as const },
-      { delay: 3000, phase: "done" as const },
+      { delay: 3200, phase: "fullscreen" as const },
     ];
 
     const timeouts = timeline.map(({ delay, phase }) =>
@@ -27,10 +30,40 @@ export function EnvelopeAnimation({ recipientName, occasionType, onComplete }: E
   }, []);
 
   useEffect(() => {
-    if (phase === "done") {
-      onComplete();
+    if (phase === "fullscreen") {
+      const timer = setTimeout(() => {
+        setPhase("video");
+      }, 800);
+      return () => clearTimeout(timer);
     }
-  }, [phase, onComplete]);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase === "video" && videoRef.current && compiledVideoUrl) {
+      videoRef.current.play()
+        .then(() => {
+          videoRef.current!.onended = () => {
+            setPhase("done");
+            onComplete();
+          };
+        })
+        .catch(() => {
+          setTimeout(() => {
+            setPhase("done");
+            onComplete();
+          }, 1000);
+        });
+    } else if (phase === "video" && !compiledVideoUrl) {
+      setTimeout(() => {
+        setPhase("done");
+        onComplete();
+      }, 2000);
+    }
+  }, [phase, compiledVideoUrl, onComplete]);
+
+  const isCardOut = phase === "card" || phase === "fullscreen" || phase === "video" || phase === "done";
+  const isFullscreen = phase === "fullscreen" || phase === "video" || phase === "done";
+  const isVideoPlaying = phase === "video" || phase === "done";
 
   return (
     <div 
@@ -39,14 +72,25 @@ export function EnvelopeAnimation({ recipientName, occasionType, onComplete }: E
         background: "linear-gradient(135deg, #F7F3ED 0%, #E8DFD3 50%, #F7F3ED 100%)"
       }}
     >
+      <motion.div
+        className="fixed inset-0"
+        initial={{ opacity: 1 }}
+        animate={{
+          opacity: isFullscreen ? 0 : 1,
+          background: "linear-gradient(135deg, #F7F3ED 0%, #E8DFD3 50%, #F7F3ED 100%)",
+        }}
+        transition={{ duration: 0.6 }}
+        style={{ pointerEvents: "none" }}
+      />
+
       <div className="relative" style={{ perspective: "1000px" }}>
         <motion.div
           className="relative"
           initial={{ y: 0 }}
           animate={{
-            y: phase === "open" || phase === "card" || phase === "done" ? 120 : 0,
-            scale: phase === "done" ? 0.8 : 1,
-            opacity: phase === "done" ? 0 : 1,
+            y: isCardOut ? 120 : 0,
+            scale: isFullscreen ? 0.5 : 1,
+            opacity: isFullscreen ? 0 : 1,
           }}
           transition={{ duration: 0.6, ease: "easeInOut" }}
         >
@@ -54,7 +98,7 @@ export function EnvelopeAnimation({ recipientName, occasionType, onComplete }: E
             className="relative"
             initial={{ rotateY: 0 }}
             animate={{
-              rotateY: phase === "flip" || phase === "open" || phase === "card" || phase === "done" ? 180 : 0,
+              rotateY: phase !== "envelope" ? 180 : 0,
             }}
             transition={{ duration: 0.5, ease: "easeInOut" }}
             style={{ transformStyle: "preserve-3d" }}
@@ -90,7 +134,7 @@ export function EnvelopeAnimation({ recipientName, occasionType, onComplete }: E
                   className="absolute top-0 left-0 right-0 origin-top"
                   initial={{ rotateX: 0 }}
                   animate={{
-                    rotateX: phase === "open" || phase === "card" || phase === "done" ? -180 : 0,
+                    rotateX: phase === "open" || isCardOut ? -180 : 0,
                   }}
                   transition={{ duration: 0.5, ease: "easeOut", delay: 0.2 }}
                   style={{ transformStyle: "preserve-3d" }}
@@ -142,39 +186,126 @@ export function EnvelopeAnimation({ recipientName, occasionType, onComplete }: E
         </motion.div>
 
         <motion.div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2"
-          initial={{ y: 80, opacity: 0 }}
+          className="absolute top-1/2 left-1/2"
+          initial={{ y: 80, x: "-50%", opacity: 0 }}
           animate={{
-            y: phase === "card" || phase === "done" ? -140 : 80,
-            opacity: phase === "card" || phase === "done" ? 1 : 0,
+            y: isCardOut ? -160 : 80,
+            x: "-50%",
+            opacity: isCardOut ? 1 : 0,
           }}
           transition={{ duration: 0.6, ease: "easeOut" }}
+          style={{ zIndex: isFullscreen ? 100 : 1 }}
         >
           <motion.div
-            className="w-[260px] sm:w-[300px] bg-white rounded-xl shadow-2xl p-6 text-center"
-            initial={{ scale: 0.9 }}
+            className="rounded-xl shadow-2xl overflow-hidden"
+            initial={{ width: 260 }}
             animate={{
-              scale: phase === "done" ? 1.1 : 1,
+              width: isFullscreen ? Math.min(window.innerWidth - 32, 500) : 260,
+              scale: isFullscreen ? 1 : 1,
             }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.7, ease: "easeInOut" }}
+            layout
           >
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A]/10 flex items-center justify-center">
-              <Heart className="w-8 h-8 text-[#C9A36A] fill-[#C9A36A]" />
-            </div>
-            <p className="text-sm text-[#8B7355] mb-1">A special gift for</p>
-            <h2 className="text-2xl font-serif font-bold text-[#0B0B0B] mb-2">
-              {recipientName}
-            </h2>
-            <p className="text-sm text-[#C9A36A] font-medium">
-              {occasionType}
-            </p>
+            {coverPhotoUrl ? (
+              <div className="relative">
+                <motion.div
+                  animate={{ opacity: isVideoPlaying ? 0 : 1 }}
+                  transition={{ duration: 0.5 }}
+                >
+                  <img
+                    src={coverPhotoUrl}
+                    alt={`Gift for ${recipientName}`}
+                    className="w-full aspect-[4/3] object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                  <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
+                    <p className="text-xs opacity-80 mb-0.5">A special gift for</p>
+                    <h2 className="text-lg sm:text-xl font-serif font-bold leading-tight">
+                      {recipientName}
+                    </h2>
+                    <p className="text-xs text-[#C9A36A] font-medium mt-0.5">
+                      {occasionType}
+                    </p>
+                  </div>
+                  {isFullscreen && !isVideoPlaying && compiledVideoUrl && (
+                    <motion.div
+                      className="absolute inset-0 flex items-center justify-center"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: 0.3 }}
+                    >
+                      <div className="w-14 h-14 rounded-full bg-white/30 backdrop-blur-sm flex items-center justify-center">
+                        <Play className="w-7 h-7 text-white fill-white ml-1" />
+                      </div>
+                    </motion.div>
+                  )}
+                </motion.div>
+
+                {compiledVideoUrl && (
+                  <motion.div
+                    className="absolute inset-0"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: isVideoPlaying ? 1 : 0 }}
+                    transition={{ duration: 0.5 }}
+                  >
+                    <video
+                      ref={videoRef}
+                      src={compiledVideoUrl}
+                      className="w-full aspect-[4/3] object-cover"
+                      playsInline
+                      preload="auto"
+                      data-testid="video-envelope-preview"
+                    />
+                  </motion.div>
+                )}
+              </div>
+            ) : (
+              <div className="relative bg-white">
+                <motion.div
+                  animate={{ opacity: isVideoPlaying ? 0 : 1 }}
+                  transition={{ duration: 0.5 }}
+                  className="p-6 text-center"
+                >
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#C9A36A]/10 flex items-center justify-center">
+                    <Heart className="w-8 h-8 text-[#C9A36A] fill-[#C9A36A]" />
+                  </div>
+                  <p className="text-sm text-[#8B7355] mb-1">A special gift for</p>
+                  <h2 className="text-2xl font-serif font-bold text-[#0B0B0B] mb-2">
+                    {recipientName}
+                  </h2>
+                  <p className="text-sm text-[#C9A36A] font-medium">
+                    {occasionType}
+                  </p>
+                </motion.div>
+                {compiledVideoUrl && (
+                  <motion.div
+                    className="absolute inset-0"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: isVideoPlaying ? 1 : 0 }}
+                    transition={{ duration: 0.5 }}
+                  >
+                    <video
+                      ref={videoRef}
+                      src={compiledVideoUrl}
+                      className="w-full h-full object-cover"
+                      playsInline
+                      preload="auto"
+                      data-testid="video-envelope-preview"
+                    />
+                  </motion.div>
+                )}
+              </div>
+            )}
           </motion.div>
         </motion.div>
       </div>
 
       <button
-        onClick={onComplete}
-        className="absolute bottom-8 text-sm text-[#8B7355]/60 hover:text-[#8B7355] transition-colors"
+        onClick={() => {
+          setPhase("done");
+          onComplete();
+        }}
+        className="absolute bottom-8 text-sm text-[#8B7355]/60 hover:text-[#8B7355] transition-colors z-[200]"
         data-testid="button-skip-animation"
       >
         Skip
