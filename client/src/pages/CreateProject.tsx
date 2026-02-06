@@ -441,16 +441,21 @@ export default function CreateProject() {
                         <FormItem>
                           <FormControl>
                             <Input
-                              type="number"
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
                               placeholder={occasionType === "Birthday" ? "Age" : "Years"}
                               className="h-14 text-lg text-center border-2 rounded-xl"
                               autoFocus
-                              min={1}
-                              max={150}
-                              value={field.value || ""}
+                              value={field.value != null ? String(field.value) : ""}
                               onChange={(e) => {
-                                const value = e.target.value;
-                                field.onChange(value ? parseInt(value, 10) : undefined);
+                                const raw = e.target.value.replace(/[^0-9]/g, "");
+                                if (raw === "") {
+                                  field.onChange(undefined);
+                                } else {
+                                  const num = parseInt(raw, 10);
+                                  if (num <= 150) field.onChange(num);
+                                }
                               }}
                               data-testid="input-birthday-age"
                             />
