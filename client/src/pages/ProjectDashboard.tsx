@@ -962,11 +962,16 @@ export default function ProjectDashboard() {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = (event) => {
+      reader.onload = async (event) => {
         const dataUrl = event.target?.result as string;
         setCardImage(dataUrl);
-        updateProject.mutate({ coverImageUrl: dataUrl });
-        toast({ title: "Image uploaded!", description: "Your card image has been set" });
+        try {
+          await updateProject.mutateAsync({ coverImageUrl: dataUrl });
+          toast({ title: "Image saved!", description: "Your card image has been set" });
+        } catch (err) {
+          console.error("[CoverPhoto] Failed to save uploaded image:", err);
+          toast({ title: "Image not saved", description: "Try again", variant: "destructive" });
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -2010,10 +2015,15 @@ export default function ProjectDashboard() {
       <CoverPhotoDialog
         open={coverPhotoDialogOpen}
         onOpenChange={setCoverPhotoDialogOpen}
-        onSelectTemplate={(imageUrl) => {
+        onSelectTemplate={async (imageUrl) => {
           setCardImage(imageUrl);
-          updateProject.mutate({ coverImageUrl: imageUrl });
-          toast({ title: "Cover photo updated!", description: "Your cover photo has been changed" });
+          try {
+            await updateProject.mutateAsync({ coverImageUrl: imageUrl });
+            toast({ title: "Cover photo saved!", description: "Your cover photo has been changed" });
+          } catch (err) {
+            console.error("[CoverPhoto] Failed to save cover image:", err);
+            toast({ title: "Cover photo not saved", description: "The image is shown but couldn't be saved. Try again.", variant: "destructive" });
+          }
         }}
         onUploadImage={() => cardImageInputRef.current?.click()}
         currentImage={cardImage}

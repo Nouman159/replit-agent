@@ -187,10 +187,10 @@ export function CoverPhotoDialog({
     }
   }, [activeTab, open, debouncedSearchQuery, debouncedCategory, fetchGiphy]);
 
-  const handleTemplateSelect = (imageUrl: string, id: string) => {
+  const handleTemplateSelect = async (imageUrl: string, id: string) => {
     setSelectedTemplateId(id);
-    onSelectTemplate(imageUrl);
     onOpenChange(false);
+    await onSelectTemplate(imageUrl);
   };
 
   const handleUploadClick = () => {

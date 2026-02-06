@@ -2188,6 +2188,7 @@ export async function registerRoutes(
         useValentineTemplate?: boolean;
         promptQuestions?: Array<{ id: string; question: string; order: number }>;
         coverImageUrl?: string | null;
+        expectedContributors?: number | null;
       };
 
       // Basic validation
