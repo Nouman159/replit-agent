@@ -2195,23 +2195,33 @@ export default function ProjectDashboard() {
               </div>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRecipientAddressOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              onClick={handleSaveRecipientAddress}
-              disabled={savingAddress || !recipientAddress.street || !recipientAddress.city || !recipientAddress.state || !recipientAddress.zip}
-              data-testid="button-save-recipient-address"
+          <DialogFooter className="flex flex-col gap-2 sm:flex-col">
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={() => setRecipientAddressOpen(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleSaveRecipientAddress}
+                disabled={savingAddress || !recipientAddress.street || !recipientAddress.city || !recipientAddress.state || !recipientAddress.zip}
+                data-testid="button-save-recipient-address"
+              >
+                {savingAddress ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  "Save Address"
+                )}
+              </Button>
+            </div>
+            <Button
+              variant="ghost"
+              className="w-full"
+              onClick={() => setRecipientAddressOpen(false)}
+              data-testid="button-skip-recipient-address"
             >
-              {savingAddress ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                "Save Address"
-              )}
+              I don't have the shipping address yet
             </Button>
           </DialogFooter>
         </DialogContent>
