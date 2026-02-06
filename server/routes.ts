@@ -4477,6 +4477,38 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
   });
   
   // Purchase credits for organization (super admin gets free credits)
+  app.post("/api/organizations/:id/set-credits", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      const profile = await storage.getProfileById(session.userId);
+      const superAdminEmails = ["info@103legacy.com", "support@103legacy.com"];
+      const superAdminProfileIds = ["0e170f8c-61d9-414a-8c07-851f3a881605", "7caf9df4-8560-453c-8808-11e13f241555"];
+      const profileEmail = (profile?.email || "").toLowerCase().trim();
+      const isSuperAdmin = superAdminEmails.includes(profileEmail) || superAdminProfileIds.includes(session.userId);
+      if (!isSuperAdmin) {
+        return res.status(403).json({ message: "Super admin access required" });
+      }
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      const { credits } = req.body;
+      if (typeof credits !== "number" || credits < 0) {
+        return res.status(400).json({ message: "Invalid credits amount" });
+      }
+      await db.update(organizations)
+        .set({ cardCreditsTotal: credits, cardCreditsEnabled: true, updatedAt: new Date() })
+        .where(eq(organizations.id, org.id));
+      return res.json({ success: true, message: `Credits set to ${credits} for ${org.name}` });
+    } catch (error) {
+      console.error("Set credits error:", error);
+      res.status(500).json({ message: "Failed to set credits" });
+    }
+  });
+
   app.post("/api/organizations/:id/purchase-credits", async (req, res) => {
     try {
       const session = req.session as AuthenticatedSession;
