@@ -43,67 +43,6 @@ function getOrdinalSuffix(n: number): string {
   return s[(v - 20) % 10] || s[v] || s[0];
 }
 
-// List of all bundled cover paths (used to check if a cover was auto-selected vs custom)
-const BUNDLED_COVER_PATHS = [
-  "/covers/birthday-1.png",
-  "/covers/birthday-2.png",
-  "/covers/wedding-1.png",
-  "/covers/wedding-2.png",
-  "/covers/graduation-1.png",
-  "/covers/graduation-2.png",
-  "/covers/holiday-1.png",
-  "/covers/holiday-2.png",
-  "/covers/celebration-1.png",
-  "/covers/elegant-1.png",
-  "/covers/mothers-day-1.png",
-  "/covers/fathers-day-1.png",
-  "/covers/baby-shower-1.png",
-  "/covers/anniversary-1.png",
-  "/covers/retirement-1.png",
-  "/covers/engagement-1.png",
-  "/covers/valentines-1.png",
-  "/covers/get-well-1.png",
-  "/covers/farewell-1.png",
-  "/covers/work-anniversary-1.png",
-  "/covers/thank-you-1.png",
-];
-
-// Check if a cover image is a bundled/default cover (auto-selected) vs custom uploaded
-function isBundledCover(imageUrl: string | null): boolean {
-  if (!imageUrl) return false;
-  // Check bundled covers
-  if (BUNDLED_COVER_PATHS.some(path => imageUrl.includes(path))) return true;
-  // Check admin-uploaded default covers (from /api/default-cover-photos)
-  if (imageUrl.includes("/public-objects/uploads/")) return true;
-  return false;
-}
-
-// Helper function to get a matching cover image for an occasion type
-function getDefaultCoverForOccasion(occasionType: string): string | null {
-  const normalizedOccasion = occasionType.toLowerCase();
-  
-  // Direct matches - specific occasions first
-  if (normalizedOccasion.includes("mother")) return "/covers/mothers-day-1.png";
-  if (normalizedOccasion.includes("father")) return "/covers/fathers-day-1.png";
-  if (normalizedOccasion.includes("baby") || normalizedOccasion.includes("shower")) return "/covers/baby-shower-1.png";
-  if (normalizedOccasion.includes("valentine")) return "/covers/valentines-1.png";
-  if (normalizedOccasion.includes("engagement")) return "/covers/engagement-1.png";
-  if (normalizedOccasion.includes("retirement")) return "/covers/retirement-1.png";
-  if (normalizedOccasion.includes("farewell") || normalizedOccasion.includes("goodbye")) return "/covers/farewell-1.png";
-  if (normalizedOccasion.includes("get well") || normalizedOccasion.includes("getwell")) return "/covers/get-well-1.png";
-  if (normalizedOccasion.includes("work anniversary")) return "/covers/work-anniversary-1.png";
-  if (normalizedOccasion.includes("thank")) return "/covers/thank-you-1.png";
-  if (normalizedOccasion.includes("anniversary")) return "/covers/anniversary-1.png";
-  
-  // General occasion types
-  if (normalizedOccasion.includes("birthday")) return "/covers/birthday-1.png";
-  if (normalizedOccasion.includes("wedding")) return "/covers/wedding-1.png";
-  if (normalizedOccasion.includes("graduation")) return "/covers/graduation-1.png";
-  if (normalizedOccasion.includes("christmas") || normalizedOccasion.includes("holiday")) return "/covers/holiday-1.png";
-  
-  // Default fallback
-  return "/covers/celebration-1.png";
-}
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
   DndContext,
@@ -131,6 +70,8 @@ import {
   OCCASION_OPTIONS, 
   PREDEFINED_PROMPTS, 
   getDefaultWhyMessage, 
+  isBundledCover,
+  getDefaultCoverForOccasion,
   THEME_STYLES,
   type ThemeStyle 
 } from "@/components/dashboard";
@@ -483,6 +424,15 @@ export default function ProjectDashboard() {
       }
     }
   }, [organization, cardImage]);
+
+  useEffect(() => {
+    if (!cardImage && !coverImageLoaded.current && project?.occasionType && !organization) {
+      const occasionCover = getDefaultCoverForOccasion(project.occasionType);
+      if (occasionCover) {
+        setCardImage(occasionCover);
+      }
+    }
+  }, [project?.occasionType, cardImage, organization]);
 
   // Get current user to check if they're an org admin
   const { data: authData } = useQuery<{ user: { id: string } }>({

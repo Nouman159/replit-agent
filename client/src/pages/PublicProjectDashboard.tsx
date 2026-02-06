@@ -15,7 +15,8 @@ import { VideoThumbnail } from "@/components/VideoThumbnail";
 import { 
   THEME_STYLES,
   type ThemeStyle,
-  VideoPreviewPlayer
+  VideoPreviewPlayer,
+  getDefaultCoverForOccasion
 } from "@/components/dashboard";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 import { GiftWrapAnimation } from "@/components/GiftWrapAnimation";
@@ -398,7 +399,7 @@ export default function PublicProjectDashboard() {
                   })) || []}
                   recipientName={project.recipientFullName}
                   occasionType={project.occasionType}
-                  cardImage={project.coverImageUrl || orgCoverImage || null}
+                  cardImage={project.coverImageUrl || orgCoverImage || getDefaultCoverForOccasion(project.occasionType) || null}
                   onUploadImage={() => {}}
                   theme={theme}
                   useValentineTemplate={project.useValentineTemplate || false}

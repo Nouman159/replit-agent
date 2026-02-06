@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Loader2, Calendar as CalendarIcon, ArrowRight, ArrowLeft, Heart, Check, Gift, Cake, MessageSquare, Plus, X } from "lucide-react";
-import { PREDEFINED_PROMPTS } from "@/components/dashboard/DashboardContext";
+import { PREDEFINED_PROMPTS, getDefaultCoverForOccasion } from "@/components/dashboard/DashboardContext";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -207,11 +207,14 @@ export default function CreateProject() {
         order: i + 1
       }));
       
+      const defaultCover = getDefaultCoverForOccasion(values.occasionType);
+      
       const projectData: any = {
         ...values,
         ownerEmail: values.ownerEmail || "",
         message: values.message || "",
         promptQuestions,
+        coverImageUrl: defaultCover,
       };
       
       // Include organization ID if creating from an org link
