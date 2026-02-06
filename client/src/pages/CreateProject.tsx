@@ -543,7 +543,7 @@ export default function CreateProject() {
                         </div>
                       )}
                       <p className="text-sm text-muted-foreground mb-2">Step 4 of 4</p>
-                      <h1 className="text-3xl sm:text-4xl font-bold">Choose Prompts</h1>
+                      <h1 className="text-3xl sm:text-4xl font-bold">Choose Prompt(s)</h1>
                       <p className="text-muted-foreground mt-2">
                         Each contributor will choose one to answer
                       </p>
