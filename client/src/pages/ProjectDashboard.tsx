@@ -79,7 +79,9 @@ import {
   MediaCollector, 
   VideoPreviewPlayer, 
   ContributorsList, 
-  CoverPhotoDialog
+  CoverPhotoDialog,
+  LogoResizeDialog,
+  detectImageTransparency,
 } from "@/components/dashboard/components";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 import valentinePreviewVideo from "@assets/Vid_2_1768253191183.mp4";
@@ -176,6 +178,8 @@ export default function ProjectDashboard() {
   const [cardImage, setCardImage] = useState<string | null>(null);
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
   const [coverPhotoDialogOpen, setCoverPhotoDialogOpen] = useState(false);
+  const [logoResizeOpen, setLogoResizeOpen] = useState(false);
+  const [logoResizeFile, setLogoResizeFile] = useState<File | null>(null);
   const cardImageInputRef = React.useRef<HTMLInputElement>(null);
   
   // Auto-save status
@@ -920,23 +924,44 @@ export default function ProjectDashboard() {
     }
   });
 
-  const handleCardImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCardImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = async (event) => {
-        const dataUrl = event.target?.result as string;
-        setCardImage(dataUrl);
-        try {
-          await updateProject.mutateAsync({ coverImageUrl: dataUrl });
-          toast({ title: "Image saved!", description: "Your card image has been set" });
-        } catch (err) {
-          console.error("[CoverPhoto] Failed to save uploaded image:", err);
-          toast({ title: "Image not saved", description: "Try again", variant: "destructive" });
-        }
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    const isTransparent = await detectImageTransparency(file);
+    if (isTransparent) {
+      setLogoResizeFile(file);
+      setLogoResizeOpen(true);
+      if (cardImageInputRef.current) cardImageInputRef.current.value = "";
+      return;
     }
+
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const dataUrl = event.target?.result as string;
+      setCardImage(dataUrl);
+      try {
+        await updateProject.mutateAsync({ coverImageUrl: dataUrl });
+        toast({ title: "Image saved!", description: "Your card image has been set" });
+      } catch (err) {
+        console.error("[CoverPhoto] Failed to save uploaded image:", err);
+        toast({ title: "Image not saved", description: "Try again", variant: "destructive" });
+      }
+    };
+    reader.readAsDataURL(file);
+    if (cardImageInputRef.current) cardImageInputRef.current.value = "";
+  };
+
+  const handleLogoResizeConfirm = async (compositeDataUrl: string) => {
+    setCardImage(compositeDataUrl);
+    try {
+      await updateProject.mutateAsync({ coverImageUrl: compositeDataUrl });
+      toast({ title: "Cover photo saved!", description: "Your logo has been set as the cover" });
+    } catch (err) {
+      console.error("[CoverPhoto] Failed to save resized logo:", err);
+      toast({ title: "Image not saved", description: "Try again", variant: "destructive" });
+    }
+    setLogoResizeFile(null);
   };
 
   // Video management state
@@ -1994,6 +2019,36 @@ export default function ProjectDashboard() {
         currentImage={cardImage}
         occasionType={project?.occasionType || null}
       />
+
+      {/* Logo Resize Dialog */}
+      {logoResizeFile && (
+        <LogoResizeDialog
+          open={logoResizeOpen}
+          onOpenChange={(open) => {
+            setLogoResizeOpen(open);
+            if (!open) setLogoResizeFile(null);
+          }}
+          imageFile={logoResizeFile}
+          onConfirm={handleLogoResizeConfirm}
+          onSkip={async () => {
+            if (!logoResizeFile) return;
+            const reader = new FileReader();
+            reader.onload = async (event) => {
+              const dataUrl = event.target?.result as string;
+              setCardImage(dataUrl);
+              try {
+                await updateProject.mutateAsync({ coverImageUrl: dataUrl });
+                toast({ title: "Image saved!", description: "Your card image has been set" });
+              } catch (err) {
+                console.error("[CoverPhoto] Failed to save uploaded image:", err);
+                toast({ title: "Image not saved", description: "Try again", variant: "destructive" });
+              }
+            };
+            reader.readAsDataURL(logoResizeFile);
+            setLogoResizeFile(null);
+          }}
+        />
+      )}
 
       {/* Keepsake Card Order Dialog */}
       <Dialog open={cardOrderDialogOpen} onOpenChange={setCardOrderDialogOpen}>
