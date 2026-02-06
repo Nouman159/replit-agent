@@ -1409,6 +1409,7 @@ export default function OrganizationDashboard() {
       {(() => {
         const superAdminEmails = ["info@103legacy.com", "support@103legacy.com"];
         const isSuperAdmin = currentUser?.email ? superAdminEmails.includes(currentUser.email.toLowerCase()) : false;
+        console.log("[Credits UI] email:", currentUser?.email, "isSuperAdmin:", isSuperAdmin);
         return (
       <Dialog open={showBuyCreditsDialog} onOpenChange={setShowBuyCreditsDialog}>
         <DialogContent className="max-w-sm">

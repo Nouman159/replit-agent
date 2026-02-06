@@ -4501,7 +4501,10 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       
       const profile = await storage.getProfileById(session.userId);
       const superAdminEmails = ["info@103legacy.com", "support@103legacy.com"];
-      const isSuperAdmin = profile?.email ? superAdminEmails.includes(profile.email.toLowerCase()) : false;
+      const superAdminProfileIds = ["0e170f8c-61d9-414a-8c07-851f3a881605", "7caf9df4-8560-453c-8808-11e13f241555"];
+      const profileEmail = (profile?.email || "").toLowerCase().trim();
+      const isSuperAdmin = superAdminEmails.includes(profileEmail) || superAdminProfileIds.includes(session.userId);
+      console.log("[Credits] userId:", session.userId, "email:", JSON.stringify(profile?.email), "normalized:", JSON.stringify(profileEmail), "isSuperAdmin:", isSuperAdmin);
       
       if (isSuperAdmin) {
         const newTotal = (org.cardCreditsTotal || 0) + credits;
