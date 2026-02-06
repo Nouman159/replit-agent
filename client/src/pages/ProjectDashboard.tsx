@@ -1521,6 +1521,7 @@ export default function ProjectDashboard() {
                                       className="w-full h-full object-cover"
                                       muted
                                       playsInline
+                                      preload="metadata"
                                       onMouseEnter={(e) => {
                                         if (!reorderMode) {
                                           e.currentTarget.play().catch(() => {});

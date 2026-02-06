@@ -19,7 +19,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { VideoTrimmer } from "@/components/VideoTrimmer";
 import { RecordingFrameOverlay } from "@/components/RecordingFrameOverlay";
 import { loadFaceMeshModel, extractFaceRegions, applyBeautyFilter, drawFaceDebug } from "@/lib/faceMesh";
-import { uploadWithProgress, formatFileSize } from "@/lib/videoCompressor";
+import { uploadWithProgress, formatFileSize, compressVideo, isCompressionSupported } from "@/lib/videoCompressor";
 import type { FaceLandmarksDetector } from '@tensorflow-models/face-landmarks-detection';
 
 type Step = "intro" | "record" | "review" | "uploading" | "trim" | "details" | "success";
@@ -554,20 +554,53 @@ export default function ContributorUpload() {
 
   const [isUploading, setIsUploading] = useState(false);
 
-  // Background upload function - uploads while user reviews video
   const startBackgroundUpload = useCallback(async (file: File): Promise<string | null> => {
     try {
-      setUploadStatusMessage(`Uploading video (${formatFileSize(file.size)})...`);
-      setUploadProgress(5);
+      let fileToUpload: File | Blob = file;
+      let uploadContentType = file.type || "video/mp4";
+      let uploadFileName = file.name;
+
+      if (isCompressionSupported() && file.size > 5 * 1024 * 1024) {
+        setUploadStatusMessage("Optimizing video for faster upload...");
+        setUploadProgress(2);
+        
+        try {
+          const compressed = await compressVideo({
+            file,
+            maxWidth: 1280,
+            maxHeight: 720,
+            onProgress: (progress, stage) => {
+              const pct = Math.round(progress * 0.3);
+              setUploadProgress(pct);
+              setUploadStatusMessage(stage);
+            },
+          });
+
+          fileToUpload = compressed.blob;
+          uploadContentType = compressed.blob.type || "video/webm";
+          uploadFileName = file.name.replace(/\.[^.]+$/, ".webm");
+
+          const savedPct = Math.round((1 - compressed.compressedSize / compressed.originalSize) * 100);
+          if (savedPct > 5) {
+            setUploadStatusMessage(`Optimized! ${formatFileSize(compressed.compressedSize)} (saved ${savedPct}%)`);
+          }
+        } catch (compressErr) {
+          console.warn("Client compression failed, uploading original:", compressErr);
+          fileToUpload = file;
+        }
+      }
+
+      setUploadStatusMessage(`Uploading video (${formatFileSize(fileToUpload.size)})...`);
+      setUploadProgress(32);
       
       const urlResponse = await fetch("/api/videos/request-upload-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectToken: token,
-          name: file.name,
-          size: file.size,
-          contentType: file.type || "video/mp4",
+          name: uploadFileName,
+          size: fileToUpload.size,
+          contentType: uploadContentType,
         }),
       });
       
@@ -576,20 +609,20 @@ export default function ContributorUpload() {
       }
       
       const { uploadURL, objectPath } = await urlResponse.json();
-      setUploadProgress(10);
+      setUploadProgress(35);
       
       await uploadWithProgress({
         url: uploadURL,
-        file,
-        contentType: file.type || "video/mp4",
+        file: fileToUpload,
+        contentType: uploadContentType,
         onProgress: (loaded, total) => {
-          const pct = 10 + Math.round((loaded / total) * 70);
+          const pct = 35 + Math.round((loaded / total) * 45);
           setUploadProgress(pct);
           setUploadStatusMessage(`Uploading... ${formatFileSize(loaded)} / ${formatFileSize(total)}`);
         },
       });
       
-      setUploadProgress(80);
+      setUploadProgress(82);
       setUploadStatusMessage("Processing video...");
       
       const transcodeResponse = await fetch("/api/videos/transcode", {
@@ -606,7 +639,7 @@ export default function ContributorUpload() {
         const data = await transcodeResponse.json();
         finalPath = data.transcodedPath || objectPath;
       } else {
-        console.warn("Transcoding failed, using original video");
+        console.warn("Transcoding failed, using uploaded video");
       }
       
       setUploadProgress(100);
@@ -703,60 +736,10 @@ export default function ContributorUpload() {
       let videoPath = uploadedVideoPath;
       
       if (!videoPath) {
-        setUploadStatusMessage(`Uploading video (${formatFileSize(videoFile.size)})...`);
-        setUploadProgress(5);
-        
-        const urlResponse = await fetch("/api/videos/request-upload-url", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            projectToken: token,
-            name: videoFile.name,
-            size: videoFile.size,
-            contentType: videoFile.type || "video/mp4",
-          }),
-        });
-        
-        if (!urlResponse.ok) {
-          throw new Error("Failed to get upload URL");
+        videoPath = await startBackgroundUpload(videoFile);
+        if (!videoPath) {
+          throw new Error("Upload failed");
         }
-        
-        const { uploadURL, objectPath } = await urlResponse.json();
-        setUploadProgress(10);
-        
-        await uploadWithProgress({
-          url: uploadURL,
-          file: videoFile,
-          contentType: videoFile.type || "video/mp4",
-          onProgress: (loaded, total) => {
-            const pct = 10 + Math.round((loaded / total) * 65);
-            setUploadProgress(pct);
-            setUploadStatusMessage(`Uploading... ${formatFileSize(loaded)} / ${formatFileSize(total)}`);
-          },
-        });
-        
-        setUploadProgress(75);
-        setUploadStatusMessage("Processing video...");
-        
-        const transcodeResponse = await fetch("/api/videos/transcode", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            objectPath,
-            projectToken: token,
-          }),
-        });
-        
-        if (!transcodeResponse.ok) {
-          console.warn("Transcoding failed, using original video");
-          videoPath = objectPath;
-        } else {
-          const data = await transcodeResponse.json();
-          videoPath = data.transcodedPath || objectPath;
-        }
-        
-        setUploadProgress(90);
-        setUploadStatusMessage("Almost done...");
       }
       
       // Submit metadata with cloud object path

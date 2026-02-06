@@ -370,6 +370,8 @@ export default function PublicProjectDashboard() {
               className="w-full rounded-lg"
               controls
               autoPlay
+              playsInline
+              preload="metadata"
               data-testid="video-player-modal"
             />
             <div className="mt-3 text-center">

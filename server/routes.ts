@@ -4051,6 +4051,9 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
   // Transcode video to H.264/MP4 for universal browser compatibility
   app.post("/api/videos/transcode", async (req, res) => {
+    let inputPath = '';
+    let outputPath = '';
+    
     try {
       const { objectPath, projectToken } = req.body;
 
@@ -4058,7 +4061,6 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(400).json({ error: "objectPath and projectToken required" });
       }
 
-      // Verify the project exists
       const project = await storage.getProjectByToken(projectToken);
       if (!project) {
         return res.status(404).json({ error: "Project not found" });
@@ -4066,7 +4068,6 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
       console.log(`[Transcode] Starting transcoding for ${objectPath}`);
 
-      // Create temp directory for processing
       const projectDir = path.join(uploadDir, project.id);
       if (!fs.existsSync(projectDir)) {
         fs.mkdirSync(projectDir, { recursive: true });
@@ -4076,32 +4077,54 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         fs.mkdirSync(tempDir, { recursive: true });
       }
 
-      // Download original video from cloud storage
       const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
       const [buffer] = await objectFile.download();
       
-      const inputPath = path.join(tempDir, `input_${Date.now()}.original`);
-      const outputPath = path.join(tempDir, `output_${Date.now()}.mp4`);
+      const ts = Date.now();
+      inputPath = path.join(tempDir, `input_${ts}.original`);
+      outputPath = path.join(tempDir, `output_${ts}.mp4`);
       
       fs.writeFileSync(inputPath, buffer);
-      console.log(`[Transcode] Downloaded to ${inputPath}, size: ${buffer.length} bytes`);
+      console.log(`[Transcode] Downloaded ${inputPath}, size: ${buffer.length} bytes`);
 
-      // Transcode to H.264/AAC MP4
+      let hasAudio = true;
+      await new Promise<void>((resolve) => {
+        ffmpeg.ffprobe(inputPath, (err, metadata) => {
+          if (!err && metadata?.streams) {
+            hasAudio = metadata.streams.some((s: any) => s.codec_type === 'audio');
+          }
+          resolve();
+        });
+      });
+
+      const TRANSCODE_TIMEOUT = 120000;
       await new Promise<void>((resolve, reject) => {
-        ffmpeg(inputPath)
+        const timer = setTimeout(() => {
+          reject(new Error("Transcoding timed out after 120s"));
+        }, TRANSCODE_TIMEOUT);
+
+        const command = ffmpeg(inputPath)
           .setFfmpegPath(ffmpegStatic as string)
           .videoCodec('libx264')
-          .audioCodec('aac')
           .outputOptions([
             '-preset fast',
             '-crf 23',
             '-movflags +faststart',
             '-pix_fmt yuv420p',
-            '-max_muxing_queue_size 1024'
-          ])
+            '-max_muxing_queue_size 1024',
+            '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+          ]);
+
+        if (hasAudio) {
+          command.audioCodec('aac').outputOptions(['-b:a', '128k']);
+        } else {
+          command.noAudio();
+        }
+
+        command
           .output(outputPath)
           .on('start', (cmd) => {
-            console.log(`[Transcode] FFmpeg started: ${cmd.substring(0, 100)}...`);
+            console.log(`[Transcode] FFmpeg started: ${cmd.substring(0, 150)}...`);
           })
           .on('progress', (progress) => {
             if (progress.percent) {
@@ -4109,21 +4132,25 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
             }
           })
           .on('end', () => {
+            clearTimeout(timer);
             console.log(`[Transcode] Transcoding complete`);
             resolve();
           })
           .on('error', (err) => {
+            clearTimeout(timer);
             console.error(`[Transcode] FFmpeg error:`, err);
             reject(err);
           })
           .run();
       });
 
-      // Read transcoded file
+      if (!fs.existsSync(outputPath) || fs.statSync(outputPath).size === 0) {
+        throw new Error("Transcoded file is empty or missing");
+      }
+
       const transcodedBuffer = fs.readFileSync(outputPath);
       console.log(`[Transcode] Transcoded file size: ${transcodedBuffer.length} bytes`);
 
-      // Upload transcoded video to new cloud location
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
       const newObjectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
 
@@ -4139,7 +4166,6 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
       console.log(`[Transcode] Uploaded transcoded video to ${newObjectPath}`);
 
-      // Get duration of transcoded video
       let durationSeconds = 0;
       await new Promise<void>((resolve) => {
         ffmpeg.ffprobe(outputPath, (err, metadata) => {
@@ -4150,10 +4176,9 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         });
       });
 
-      // Cleanup temp files
       try {
-        fs.unlinkSync(inputPath);
-        fs.unlinkSync(outputPath);
+        if (inputPath && fs.existsSync(inputPath)) fs.unlinkSync(inputPath);
+        if (outputPath && fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
       } catch (e) {
         console.warn('[Transcode] Cleanup warning:', e);
       }
@@ -4167,6 +4192,11 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
     } catch (error) {
       console.error("[Transcode] Error:", error);
+      try {
+        if (inputPath && fs.existsSync(inputPath)) fs.unlinkSync(inputPath);
+        if (outputPath && fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
+      } catch (e) { /* ignore cleanup errors */ }
+      
       res.status(500).json({ 
         error: "Transcoding failed", 
         message: error instanceof Error ? error.message : "Unknown error" 
