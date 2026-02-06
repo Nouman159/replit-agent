@@ -1384,6 +1384,7 @@ export default function ContributorUpload() {
                 playsInline
                 loop
                 className="absolute inset-0 w-full h-full object-contain"
+                style={{ transform: 'scaleX(-1)' }}
                 onClick={() => {
                   if (reviewVideoRef.current) {
                     if (isReviewPlaying) {
