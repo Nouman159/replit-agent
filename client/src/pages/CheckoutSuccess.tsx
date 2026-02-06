@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { copyToClipboard } from "@/lib/clipboard";
 import { useLocation, Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -144,7 +145,7 @@ export default function CheckoutSuccess() {
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await copyToClipboard(shareUrl);
       setCopied(true);
       toast({
         title: "Link copied!",
@@ -298,7 +299,7 @@ export default function CheckoutSuccess() {
                       <Button
                         onClick={() => {
                           const giftUrl = `${window.location.origin}/gift/${projectToken}`;
-                          navigator.clipboard.writeText(giftUrl);
+                          copyToClipboard(giftUrl);
                           toast({
                             title: "Gift link copied!",
                             description: "Share this magical link with the recipient.",

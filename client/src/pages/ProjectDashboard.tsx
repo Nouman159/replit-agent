@@ -22,6 +22,7 @@ import {
   Eye, EyeOff, Lock, MapPin, Gift
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
+import { copyToClipboard } from "@/lib/clipboard";
 import { format, startOfDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
@@ -888,7 +889,7 @@ export default function ProjectDashboard() {
       setShowSignupPrompt(true);
       return;
     }
-    await navigator.clipboard.writeText(shareLink);
+    await copyToClipboard(shareLink);
     setCopied(true);
     toast({ title: "Link copied!" });
     setTimeout(() => setCopied(false), 2000);
@@ -903,7 +904,7 @@ export default function ProjectDashboard() {
       ? `${shareLink}\n\n${project.message}`
       : `${shareLink}\n\nYou're invited to record a video for ${project?.recipientFullName}!`;
     
-    await navigator.clipboard.writeText(message);
+    await copyToClipboard(message);
     setCopied(true);
     toast({ title: "Message & link copied!", description: "Paste this into your group chat" });
     setTimeout(() => setCopied(false), 2000);
@@ -914,7 +915,7 @@ export default function ProjectDashboard() {
       setShowSignupPrompt(true);
       return;
     }
-    await navigator.clipboard.writeText(shareLink);
+    await copyToClipboard(shareLink);
     setCopied(true);
     toast({ title: "Link copied!", description: "Share this link with contributors" });
     setTimeout(() => setCopied(false), 2000);
@@ -2782,7 +2783,7 @@ export default function ProjectDashboard() {
                   variant="outline"
                   className="w-full sm:w-auto"
                   onClick={async () => {
-                    await navigator.clipboard.writeText(inviteMessage);
+                    await copyToClipboard(inviteMessage);
                     toast({ title: "Message copied!", description: "Paste it in your group chat or text" });
                   }}
                   data-testid="button-copy-invite"

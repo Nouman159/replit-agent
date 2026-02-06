@@ -1,4 +1,5 @@
 import { useParams } from "wouter";
+import { copyToClipboard } from "@/lib/clipboard";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -103,12 +104,12 @@ export default function GiftReveal() {
         });
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
-          await navigator.clipboard.writeText(shareUrl);
+          await copyToClipboard(shareUrl);
           toast({ title: "Link copied!" });
         }
       }
     } else {
-      await navigator.clipboard.writeText(shareUrl);
+      await copyToClipboard(shareUrl);
       toast({ title: "Link copied!" });
     }
   };

@@ -1,4 +1,5 @@
 import { useParams, useLocation, Link } from "wouter";
+import { copyToClipboard } from "@/lib/clipboard";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -825,7 +826,7 @@ export default function OrganizationDashboard() {
                 variant="outline"
                 onClick={() => {
                   const link = `${window.location.origin}/create?org=${org.slug}`;
-                  navigator.clipboard.writeText(link);
+                  copyToClipboard(link);
                   setLinkCopied(true);
                   toast({ title: "Link copied!", description: "Share this with your team to create projects" });
                   setTimeout(() => setLinkCopied(false), 2000);
