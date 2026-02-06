@@ -117,6 +117,7 @@ export const projects = pgTable("projects", {
   standardPreviewUrl: text("standard_preview_url"),
   proPreviewUrl: text("pro_preview_url"),
   videoCardPreviewUrl: text("video_card_preview_url"),
+  coverImageUrl: text("cover_image_url"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
