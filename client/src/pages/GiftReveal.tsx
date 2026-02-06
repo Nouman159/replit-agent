@@ -13,7 +13,6 @@ interface GiftData {
   recipientName: string;
   occasionType: string;
   compiledVideoUrl: string | null;
-  coverImageUrl: string | null;
   ownerName: string;
 }
 
@@ -162,8 +161,6 @@ export default function GiftReveal() {
           <EnvelopeAnimation
             recipientName={giftData.recipientName}
             occasionType={giftData.occasionType}
-            coverPhotoUrl={giftData.coverImageUrl || undefined}
-            compiledVideoUrl={giftData.compiledVideoUrl || undefined}
             onComplete={handleAnimationComplete}
           />
         )}

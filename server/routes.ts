@@ -1640,7 +1640,6 @@ export async function registerRoutes(
         recipientName: project.recipientFullName,
         occasionType: project.occasionType,
         compiledVideoUrl: project.compiledVideoUrl,
-        coverImageUrl: project.coverImageUrl || null,
         ownerName,
       });
     } catch (err) {
