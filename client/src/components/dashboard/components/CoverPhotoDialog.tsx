@@ -211,11 +211,11 @@ export function CoverPhotoDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg w-full h-[85vh] sm:h-[80vh] p-0 gap-0 flex flex-col dark bg-background border-border overflow-hidden">
+      <DialogContent className="max-w-lg w-full h-[85vh] sm:h-[80vh] p-0 gap-0 flex flex-col dark bg-background border-border overflow-hidden mt-12 sm:mt-0">
         <VisuallyHidden>
           <DialogTitle>Choose Cover Photo</DialogTitle>
         </VisuallyHidden>
-        <div className="w-8 h-1 bg-muted-foreground/40 rounded-full mx-auto mt-2 mb-3" />
+        <div className="w-8 h-1 bg-muted-foreground/40 rounded-full mx-auto mt-4 sm:mt-2 mb-3" />
         
         <div className="px-4 pb-3 space-y-3 flex-shrink-0">
           <div className="relative">
