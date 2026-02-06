@@ -118,6 +118,8 @@ export const projects = pgTable("projects", {
   proPreviewUrl: text("pro_preview_url"),
   videoCardPreviewUrl: text("video_card_preview_url"),
   coverImageUrl: text("cover_image_url"),
+  shopifyOrderId: text("shopify_order_id"),
+  shopifyOrderNumber: text("shopify_order_number"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

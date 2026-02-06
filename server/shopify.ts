@@ -1,6 +1,6 @@
 import type { CardOrder } from "@shared/schema";
 
-interface ShopifyDraftOrderLineItem {
+interface ShopifyLineItem {
   title: string;
   price: string;
   quantity: number;
@@ -18,20 +18,24 @@ interface ShopifyShippingAddress {
   country: string;
 }
 
-interface ShopifyDraftOrderInput {
-  line_items: ShopifyDraftOrderLineItem[];
-  shipping_address: ShopifyShippingAddress;
+interface ShopifyOrderInput {
+  line_items: ShopifyLineItem[];
+  shipping_address?: ShopifyShippingAddress;
   note?: string;
-  tags?: string[];
+  tags?: string;
   email?: string;
+  financial_status?: string;
+  send_receipt?: boolean;
+  send_fulfillment_receipt?: boolean;
+  inventory_behaviour?: string;
 }
 
-interface ShopifyDraftOrderResponse {
-  draft_order: {
+interface ShopifyOrderResponse {
+  order: {
     id: number;
-    order_id?: number;
     name: string;
-    status: string;
+    order_number: number;
+    financial_status: string;
     total_price: string;
   };
 }
@@ -43,7 +47,9 @@ class ShopifyService {
   private apiVersion = "2024-01";
 
   constructor() {
-    this.shopDomain = process.env.SHOPIFY_SHOP_DOMAIN;
+    let domain = process.env.SHOPIFY_SHOP_DOMAIN || "";
+    domain = domain.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+    this.shopDomain = domain || undefined;
     this.accessToken = process.env.SHOPIFY_ACCESS_TOKEN;
     this.variantId = process.env.SHOPIFY_KEEPSAKE_VARIANT_ID;
   }
@@ -87,7 +93,7 @@ class ShopifyService {
     const firstName = nameParts[0] || "";
     const lastName = nameParts.slice(1).join(" ") || "";
 
-    const lineItems: ShopifyDraftOrderLineItem[] = [];
+    const lineItems: ShopifyLineItem[] = [];
     const priceInCents = cardOrder.priceInCents ?? 10000;
 
     if (this.variantId) {
@@ -105,9 +111,21 @@ class ShopifyService {
       });
     }
 
-    const draftOrderInput: ShopifyDraftOrderInput = {
+    const hasAddress = cardOrder.shippingAddress1 && cardOrder.shippingAddress1 !== "Address pending";
+
+    const orderInput: ShopifyOrderInput = {
       line_items: lineItems,
-      shipping_address: {
+      note: projectName ? `103Legacy Project: ${projectName}` : undefined,
+      tags: "103Legacy, keepsake-card",
+      email: customerEmail,
+      financial_status: "paid",
+      send_receipt: false,
+      send_fulfillment_receipt: false,
+      inventory_behaviour: "bypass",
+    };
+
+    if (hasAddress) {
+      orderInput.shipping_address = {
         first_name: firstName,
         last_name: lastName,
         address1: cardOrder.shippingAddress1,
@@ -116,33 +134,18 @@ class ShopifyService {
         province: cardOrder.shippingState,
         zip: cardOrder.shippingZip,
         country: cardOrder.shippingCountry || "US",
-      },
-      note: projectName ? `103Legacy Project: ${projectName}` : undefined,
-      tags: ["103Legacy", "keepsake-card"],
-      email: customerEmail,
-    };
+      };
+    }
 
-    const response = await this.request<ShopifyDraftOrderResponse>(
-      "/draft_orders.json",
+    const response = await this.request<ShopifyOrderResponse>(
+      "/orders.json",
       "POST",
-      { draft_order: draftOrderInput }
+      { order: orderInput }
     );
 
     return {
-      orderId: response.draft_order.id.toString(),
-      orderNumber: response.draft_order.name,
-    };
-  }
-
-  async completeDraftOrder(draftOrderId: string): Promise<{ orderId: string; orderNumber: string }> {
-    const response = await this.request<ShopifyDraftOrderResponse>(
-      `/draft_orders/${draftOrderId}/complete.json`,
-      "PUT"
-    );
-
-    return {
-      orderId: response.draft_order.order_id?.toString() || response.draft_order.id.toString(),
-      orderNumber: response.draft_order.name,
+      orderId: response.order.id.toString(),
+      orderNumber: response.order.name,
     };
   }
 }

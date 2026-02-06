@@ -158,6 +158,52 @@ export function registerStripeRoutes(app: Express) {
               })
               .where(eq(projects.id, projectId));
 
+            if (shopifyService.isConfigured() && !project.shopifyOrderId) {
+              try {
+                const ownerProfile = project.ownerId ? await storage.getProfile(project.ownerId) : null;
+                const customerEmail = ownerProfile?.email || undefined;
+                const projectName = `${project.occasionType} for ${project.recipientFullName}`;
+
+                const cardOrderLike = project.recipientAddressStreet ? {
+                  shippingName: project.recipientFullName,
+                  shippingAddress1: project.recipientAddressStreet,
+                  shippingAddress2: null,
+                  shippingCity: project.recipientAddressCity || "",
+                  shippingState: project.recipientAddressState || "",
+                  shippingZip: project.recipientAddressZip || "",
+                  shippingCountry: project.recipientAddressCountry || "US",
+                  priceInCents: 10000,
+                } : {
+                  shippingName: project.recipientFullName,
+                  shippingAddress1: "Address pending",
+                  shippingAddress2: null,
+                  shippingCity: "Pending",
+                  shippingState: "Pending",
+                  shippingZip: "00000",
+                  shippingCountry: "US",
+                  priceInCents: 10000,
+                };
+
+                const shopifyResult = await shopifyService.createDraftOrderFromCardOrder(
+                  cardOrderLike as any,
+                  projectName,
+                  customerEmail
+                );
+
+                await db
+                  .update(projects)
+                  .set({
+                    shopifyOrderId: shopifyResult.orderId,
+                    shopifyOrderNumber: shopifyResult.orderNumber,
+                  })
+                  .where(eq(projects.id, projectId));
+
+                console.log(`[Shopify] Order created: ${shopifyResult.orderNumber} for org-quota video_card project ${projectId}`);
+              } catch (shopifyError) {
+                console.error(`[Shopify] Failed to create order for org-quota video_card project ${projectId}:`, shopifyError);
+              }
+            }
+
             return res.json({
               usedQuota: true,
               message: "Video card package covered by organization prepaid quota",
@@ -872,7 +918,7 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
           if (shopifyService.isConfigured()) {
             try {
               const cardOrder = await storage.getCardOrder(cardOrderId);
-              if (cardOrder) {
+              if (cardOrder && !cardOrder.shopifyOrderId) {
                 const project = cardOrder.projectId 
                   ? await storage.getProject(cardOrder.projectId)
                   : null;
@@ -893,7 +939,7 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
                   shopifyOrderNumber: shopifyResult.orderNumber,
                 });
 
-                console.log(`[Shopify] Draft order created: ${shopifyResult.orderNumber} for card order ${cardOrderId}`);
+                console.log(`[Shopify] Order created: ${shopifyResult.orderNumber} for card order ${cardOrderId}`);
               }
             } catch (shopifyError) {
               console.error(`[Shopify] Failed to create order for ${cardOrderId}:`, shopifyError);
@@ -925,6 +971,53 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
               tier: packageTier || "standard",
               ownerEmail: ownerProfile?.email
             }).catch(err => console.error("Failed to send payment notification:", err));
+
+            if (packageTier === "video_card" && shopifyService.isConfigured() && !project.shopifyOrderId) {
+              try {
+                const customerEmail = session?.customer_details?.email || ownerProfile?.email || undefined;
+                const projectName = `${project.occasionType} for ${project.recipientFullName}`;
+
+                const shippingAddress = project.recipientAddressStreet ? {
+                  shippingName: project.recipientFullName,
+                  shippingAddress1: project.recipientAddressStreet,
+                  shippingAddress2: null,
+                  shippingCity: project.recipientAddressCity || "",
+                  shippingState: project.recipientAddressState || "",
+                  shippingZip: project.recipientAddressZip || "",
+                  shippingCountry: project.recipientAddressCountry || "US",
+                  priceInCents: session.amount_total || 10000,
+                } : null;
+
+                const cardOrderLike = shippingAddress || {
+                  shippingName: project.recipientFullName,
+                  shippingAddress1: "Address pending",
+                  shippingAddress2: null,
+                  shippingCity: "Pending",
+                  shippingState: "Pending",
+                  shippingZip: "00000",
+                  shippingCountry: "US",
+                  priceInCents: session.amount_total || 10000,
+                };
+
+                const shopifyResult = await shopifyService.createDraftOrderFromCardOrder(
+                  cardOrderLike as any,
+                  projectName,
+                  customerEmail
+                );
+
+                await db
+                  .update(projects)
+                  .set({
+                    shopifyOrderId: shopifyResult.orderId,
+                    shopifyOrderNumber: shopifyResult.orderNumber,
+                  })
+                  .where(eq(projects.id, projectId));
+
+                console.log(`[Shopify] Order created: ${shopifyResult.orderNumber} for video_card project ${projectId}`);
+              } catch (shopifyError) {
+                console.error(`[Shopify] Failed to create order for video_card project ${projectId}:`, shopifyError);
+              }
+            }
           }
         }
         break;
@@ -974,6 +1067,54 @@ export async function handleStripeWebhook(rawBody: Buffer, signature: string): P
               tier: packageTier || "standard",
               ownerEmail: ownerProfile?.email
             }).catch(err => console.error("Failed to send payment notification:", err));
+
+            const freshProject = await storage.getProject(projectId);
+            if (packageTier === "video_card" && shopifyService.isConfigured() && !freshProject?.shopifyOrderId) {
+              try {
+                const customerEmail = ownerProfile?.email || undefined;
+                const projectName = `${project.occasionType} for ${project.recipientFullName}`;
+
+                const shippingAddress = project.recipientAddressStreet ? {
+                  shippingName: project.recipientFullName,
+                  shippingAddress1: project.recipientAddressStreet,
+                  shippingAddress2: null,
+                  shippingCity: project.recipientAddressCity || "",
+                  shippingState: project.recipientAddressState || "",
+                  shippingZip: project.recipientAddressZip || "",
+                  shippingCountry: project.recipientAddressCountry || "US",
+                  priceInCents: paymentIntent.amount || 10000,
+                } : null;
+
+                const cardOrderLike = shippingAddress || {
+                  shippingName: project.recipientFullName,
+                  shippingAddress1: "Address pending",
+                  shippingAddress2: null,
+                  shippingCity: "Pending",
+                  shippingState: "Pending",
+                  shippingZip: "00000",
+                  shippingCountry: "US",
+                  priceInCents: paymentIntent.amount || 10000,
+                };
+
+                const shopifyResult = await shopifyService.createDraftOrderFromCardOrder(
+                  cardOrderLike as any,
+                  projectName,
+                  customerEmail
+                );
+
+                await db
+                  .update(projects)
+                  .set({
+                    shopifyOrderId: shopifyResult.orderId,
+                    shopifyOrderNumber: shopifyResult.orderNumber,
+                  })
+                  .where(eq(projects.id, projectId));
+
+                console.log(`[Shopify] Order created: ${shopifyResult.orderNumber} for video_card project ${projectId}`);
+              } catch (shopifyError) {
+                console.error(`[Shopify] Failed to create order for video_card project ${projectId}:`, shopifyError);
+              }
+            }
           }
         }
         break;

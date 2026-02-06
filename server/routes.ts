@@ -18,6 +18,7 @@ import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_inte
 import { sendSMS, sendMMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue, startEmailReminderJobs } from "./jobs";
+import { shopifyService } from "./shopify";
 import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder, sendPasswordResetEmail, sendPasswordChangedEmail, sendEmailVerificationCode, sendEmailVerificationLink, sendAddressRequiredNotification } from "./email";
 import { generateSubtitlesForCompilation } from "./services/transcription";
 import multer from "multer";
@@ -3762,6 +3763,92 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     } catch (err) {
       console.error("Admin orders error:", err);
       res.status(500).json({ message: "Failed to fetch orders" });
+    }
+  });
+
+  app.post("/api/admin/shopify/retry/:projectId", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const profile = await storage.getProfileById(session.userId);
+      if (!profile || (profile.role !== "admin" && profile.role !== "va")) {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { projectId } = req.params;
+      const project = await storage.getProject(projectId);
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      if (project.packageTier !== "video_card") {
+        return res.status(400).json({ message: "Only video_card projects can have Shopify orders" });
+      }
+
+      if (project.shopifyOrderId) {
+        return res.json({
+          success: true,
+          shopifyOrderId: project.shopifyOrderId,
+          shopifyOrderNumber: project.shopifyOrderNumber,
+          message: "Shopify order already exists for this project",
+        });
+      }
+
+      if (!shopifyService.isConfigured()) {
+        return res.status(500).json({ message: "Shopify is not configured" });
+      }
+
+      const ownerProfile = project.ownerId ? await storage.getProfile(project.ownerId) : null;
+      const customerEmail = ownerProfile?.email || undefined;
+      const projectName = `${project.occasionType} for ${project.recipientFullName}`;
+
+      const cardOrderLike = project.recipientAddressStreet ? {
+        shippingName: project.recipientFullName,
+        shippingAddress1: project.recipientAddressStreet,
+        shippingAddress2: null,
+        shippingCity: project.recipientAddressCity || "",
+        shippingState: project.recipientAddressState || "",
+        shippingZip: project.recipientAddressZip || "",
+        shippingCountry: project.recipientAddressCountry || "US",
+        priceInCents: 10000,
+      } : {
+        shippingName: project.recipientFullName,
+        shippingAddress1: "Address pending",
+        shippingAddress2: null,
+        shippingCity: "Pending",
+        shippingState: "Pending",
+        shippingZip: "00000",
+        shippingCountry: "US",
+        priceInCents: 10000,
+      };
+
+      const shopifyResult = await shopifyService.createDraftOrderFromCardOrder(
+        cardOrderLike as any,
+        projectName,
+        customerEmail
+      );
+
+      await db
+        .update(projects)
+        .set({
+          shopifyOrderId: shopifyResult.orderId,
+          shopifyOrderNumber: shopifyResult.orderNumber,
+        })
+        .where(eq(projects.id, projectId));
+
+      console.log(`[Shopify] Admin retry: Order created: ${shopifyResult.orderNumber} for project ${projectId}`);
+
+      res.json({
+        success: true,
+        shopifyOrderId: shopifyResult.orderId,
+        shopifyOrderNumber: shopifyResult.orderNumber,
+      });
+    } catch (err: any) {
+      console.error("Admin Shopify retry error:", err);
+      res.status(500).json({ message: "Failed to create Shopify order", details: err?.message });
     }
   });
 
