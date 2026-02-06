@@ -2348,7 +2348,7 @@ export default function ProjectDashboard() {
                   </div>
                 </div>
               </div>
-              <DialogFooter>
+              <DialogFooter className="flex flex-col gap-2 sm:flex-col">
                 <Button 
                   onClick={handleSaveOrgFinalizeAddress}
                   disabled={savingOrgAddress || !orgFinalizeAddress.street || !orgFinalizeAddress.city || !orgFinalizeAddress.state || !orgFinalizeAddress.zip}
@@ -2365,6 +2365,25 @@ export default function ProjectDashboard() {
                       Complete Order
                     </>
                   )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setFinalizeOrgDialogOpen(false);
+                    setOrgFinalizeStep("confirm");
+                    setOrgFinalizeAddress({ street: "", city: "", state: "", zip: "", country: "US" });
+                    toast({
+                      title: "Video finalized!",
+                      description: "Your video compilation is being prepared. Redirecting..."
+                    });
+                    setTimeout(() => {
+                      setLocation(`/checkout/success?project_id=${id}`);
+                    }, 1000);
+                  }}
+                  disabled={savingOrgAddress}
+                  data-testid="button-skip-shipping"
+                >
+                  I don't have the shipping address yet
                 </Button>
               </DialogFooter>
             </>
