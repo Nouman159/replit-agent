@@ -339,7 +339,7 @@ export default function PublicProjectDashboard() {
                   })) || []}
                   recipientName={project.recipientFullName}
                   occasionType={project.occasionType}
-                  cardImage={null}
+                  cardImage={project.coverImageUrl || null}
                   onUploadImage={() => {}}
                   theme={theme}
                   useValentineTemplate={project.useValentineTemplate || false}
