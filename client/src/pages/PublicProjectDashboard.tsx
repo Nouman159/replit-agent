@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { VideoThumbnail } from "@/components/VideoThumbnail";
 import { 
@@ -41,6 +41,7 @@ interface ProjectData {
     status: string;
     compiledVideoUrl: string | null;
     compiledSubmissionCount: number | null;
+    coverImageUrl: string | null;
   };
   hasSubmitted: boolean;
   submissionCount: number;
@@ -51,6 +52,15 @@ interface ProjectData {
     hasSubmitted: boolean;
     type: string;
   }>;
+  organization?: {
+    id: string;
+    name: string;
+    logoUrl: string | null;
+    defaultCoverImageUrl: string | null;
+    primaryColor: string | null;
+    secondaryColor: string | null;
+    welcomeMessage: string | null;
+  } | null;
 }
 
 export default function PublicProjectDashboard() {
@@ -97,6 +107,55 @@ export default function PublicProjectDashboard() {
     }
     return projectData.videoGallery[0];
   }, [projectData, submissionToken, hasSubmitted]);
+
+  const [orgCoverImage, setOrgCoverImage] = useState<string | null>(null);
+  const coverImageLoaded = useRef(false);
+
+  useEffect(() => {
+    const org = projectData?.organization;
+    const coverUrl = projectData?.project?.coverImageUrl;
+    if (coverUrl || coverImageLoaded.current) {
+      return;
+    }
+    if (!org) return;
+    coverImageLoaded.current = true;
+
+    if (org.defaultCoverImageUrl) {
+      setOrgCoverImage(org.defaultCoverImageUrl);
+    } else if (org.logoUrl) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const img = document.createElement('img');
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const maxLogoWidth = 400;
+          const maxLogoHeight = 300;
+          let logoWidth = img.width;
+          let logoHeight = img.height;
+          if (logoWidth > maxLogoWidth) {
+            const ratio = maxLogoWidth / logoWidth;
+            logoWidth = maxLogoWidth;
+            logoHeight = logoHeight * ratio;
+          }
+          if (logoHeight > maxLogoHeight) {
+            const ratio = maxLogoHeight / logoHeight;
+            logoHeight = maxLogoHeight;
+            logoWidth = logoWidth * ratio;
+          }
+          const x = (canvas.width - logoWidth) / 2;
+          const y = (canvas.height - logoHeight) / 2;
+          ctx.drawImage(img, x, y, logoWidth, logoHeight);
+          setOrgCoverImage(canvas.toDataURL('image/png'));
+        };
+        img.src = org.logoUrl;
+      }
+    }
+  }, [projectData?.organization, projectData?.project?.coverImageUrl]);
 
   if (isLoading) {
     return (
@@ -339,7 +398,7 @@ export default function PublicProjectDashboard() {
                   })) || []}
                   recipientName={project.recipientFullName}
                   occasionType={project.occasionType}
-                  cardImage={project.coverImageUrl || null}
+                  cardImage={project.coverImageUrl || orgCoverImage || null}
                   onUploadImage={() => {}}
                   theme={theme}
                   useValentineTemplate={project.useValentineTemplate || false}

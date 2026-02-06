@@ -1550,6 +1550,7 @@ export async function registerRoutes(
       id: string; 
       name: string; 
       logoUrl: string | null; 
+      defaultCoverImageUrl: string | null;
       primaryColor: string | null; 
       secondaryColor: string | null; 
       welcomeMessage: string | null;
@@ -1562,6 +1563,7 @@ export async function registerRoutes(
           id: org.id,
           name: org.name,
           logoUrl: org.logoUrl,
+          defaultCoverImageUrl: org.defaultCoverImageUrl,
           primaryColor: org.primaryColor,
           secondaryColor: org.secondaryColor,
           welcomeMessage: org.welcomeMessage
