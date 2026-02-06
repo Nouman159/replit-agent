@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { profiles, defaultCoverPhotos } from "@shared/schema";
+import { profiles, defaultCoverPhotos, organizations } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
 const ADMIN_PHONE = "+15551234567";
@@ -62,6 +62,17 @@ export async function seedProductionData(): Promise<void> {
       } else {
         console.log(`[Seed] Cover photo for ${photo.occasionType} already exists`);
       }
+    }
+
+    // One-time: Set Rate org credits to 10000
+    const [rateOrg] = await db.select().from(organizations).where(eq(organizations.slug, "rate")).limit(1);
+    if (rateOrg && rateOrg.cardCreditsTotal !== 10000) {
+      await db.update(organizations)
+        .set({ cardCreditsTotal: 10000, cardCreditsEnabled: true, updatedAt: new Date() })
+        .where(eq(organizations.id, rateOrg.id));
+      console.log("[Seed] Rate org credits set to 10000");
+    } else if (rateOrg) {
+      console.log("[Seed] Rate org credits already at 10000");
     }
 
     console.log("[Seed] Production data seeding complete");
