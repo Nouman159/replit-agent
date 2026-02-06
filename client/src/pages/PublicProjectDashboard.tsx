@@ -16,7 +16,8 @@ import {
   THEME_STYLES,
   type ThemeStyle,
   VideoPreviewPlayer,
-  getDefaultCoverForOccasion
+  getDefaultCoverForOccasion,
+  isBundledCover
 } from "@/components/dashboard";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 import { GiftWrapAnimation } from "@/components/GiftWrapAnimation";
@@ -115,10 +116,11 @@ export default function PublicProjectDashboard() {
   useEffect(() => {
     const org = projectData?.organization;
     const coverUrl = projectData?.project?.coverImageUrl;
-    if (coverUrl || coverImageLoaded.current) {
-      return;
-    }
+    if (coverImageLoaded.current) return;
     if (!org) return;
+    const hasCustomCover = coverUrl && !isBundledCover(coverUrl);
+    if (hasCustomCover) return;
+
     coverImageLoaded.current = true;
 
     if (org.defaultCoverImageUrl) {
@@ -399,7 +401,11 @@ export default function PublicProjectDashboard() {
                   })) || []}
                   recipientName={project.recipientFullName}
                   occasionType={project.occasionType}
-                  cardImage={project.coverImageUrl || orgCoverImage || getDefaultCoverForOccasion(project.occasionType) || null}
+                  cardImage={
+                    orgCoverImage
+                      ? orgCoverImage
+                      : project.coverImageUrl || getDefaultCoverForOccasion(project.occasionType) || null
+                  }
                   onUploadImage={() => {}}
                   theme={theme}
                   useValentineTemplate={project.useValentineTemplate || false}
