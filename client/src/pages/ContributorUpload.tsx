@@ -956,12 +956,31 @@ export default function ContributorUpload() {
                 </motion.div>
               )}
               
+              {/* Cover Image / GIF */}
+              {project.coverImageUrl && (
+                <motion.div
+                  className="flex justify-center"
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.1 }}
+                >
+                  <div className="w-full rounded-xl overflow-hidden">
+                    <img
+                      src={project.coverImageUrl}
+                      alt={`${project.recipientFullName}'s ${project.occasionType}`}
+                      className="w-full h-auto object-cover"
+                      data-testid="img-cover-image"
+                    />
+                  </div>
+                </motion.div>
+              )}
+
               {/* Hero Section */}
               <motion.div 
                 className="text-center space-y-3 pt-2"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 }}
+                transition={{ delay: project.coverImageUrl ? 0.15 : 0.1 }}
               >
                 <h1 
                   className="text-xl font-bold" 
