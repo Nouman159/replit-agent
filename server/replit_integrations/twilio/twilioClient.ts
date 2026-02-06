@@ -122,6 +122,32 @@ export async function sendSMS(to: string, body: string): Promise<{ success: bool
   }
 }
 
+export async function sendMMS(to: string, body: string, mediaUrl: string): Promise<{ success: boolean; messageId?: string; error?: string }> {
+  try {
+    const client = await getTwilioClient();
+    const fromNumber = await getTwilioFromPhoneNumber();
+    
+    if (!fromNumber) {
+      throw new Error('Twilio phone number not configured');
+    }
+    
+    console.log(`[MMS] Sending from: ${fromNumber} to: ${to} with media: ${mediaUrl}`);
+    
+    const message = await client.messages.create({
+      body,
+      from: fromNumber,
+      to,
+      mediaUrl: [mediaUrl]
+    });
+    
+    console.log(`[MMS] Sent successfully - SID: ${message.sid}, Status: ${message.status}`);
+    return { success: true, messageId: message.sid };
+  } catch (error: any) {
+    console.error(`[MMS] Failed to send to ${to}:`, error.message);
+    return { success: false, error: error.message };
+  }
+}
+
 export async function verifyTwilioWebhook(
   signature: string | undefined, 
   url: string, 

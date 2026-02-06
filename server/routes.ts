@@ -15,7 +15,7 @@ import { db } from "./db";
 import { registerImageRoutes } from "./replit_integrations/image";
 import { generateImage, ai } from "./replit_integrations/image/client";
 import { registerObjectStorageRoutes, ObjectStorageService } from "./replit_integrations/object_storage";
-import { sendSMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
+import { sendSMS, sendMMS, verifyTwilioWebhook } from "./replit_integrations/twilio/twilioClient";
 import { registerStripeRoutes } from "./replit_integrations/stripe/routes";
 import { startCleanupJobs, compilationQueue, startEmailReminderJobs } from "./jobs";
 import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder, sendPasswordResetEmail, sendPasswordChangedEmail, sendEmailVerificationCode, sendEmailVerificationLink, sendAddressRequiredNotification } from "./email";
@@ -2187,6 +2187,7 @@ export async function registerRoutes(
         partyMode?: boolean;
         useValentineTemplate?: boolean;
         promptQuestions?: Array<{ id: string; question: string; order: number }>;
+        coverImageUrl?: string | null;
       };
 
       // Basic validation
@@ -3802,12 +3803,20 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const projectToken = await storage.getProjectToken(projectId);
       const origin = `https://${req.get('host')}`;
       
+      const groupCoverUrl = project.coverImageUrl;
+      const groupHasExternalCover = groupCoverUrl && groupCoverUrl.startsWith('http');
+      
       for (const member of addedMembers) {
         const personalizedLink = `${origin}/c/${projectToken}?m=${member.memberToken}`;
         const welcomeMessage = `Hi ${member.name}! You're part of a group creating a video gift for ${project.recipientFullName}'s ${project.occasionType || "special occasion"}. Record your video here: ${personalizedLink}`;
         
         const formattedPhone = member.phone.startsWith('1') ? `+${member.phone}` : `+1${member.phone}`;
-        const smsResult = await sendSMS(formattedPhone, welcomeMessage);
+        let smsResult;
+        if (groupHasExternalCover) {
+          smsResult = await sendMMS(formattedPhone, welcomeMessage, groupCoverUrl);
+        } else {
+          smsResult = await sendSMS(formattedPhone, welcomeMessage);
+        }
         if (!smsResult.success) {
           console.error(`[SMS Group] Failed to send welcome to ${member.phone}:`, smsResult.error);
         }
@@ -3877,9 +3886,19 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       // Compose opt-in message with personalized link
       const optInMessage = `Hi ${name}! You're invited to record a video message for ${project.recipientFullName}'s ${project.occasionType || "special occasion"} gift. Record your video here: ${personalizedLink}`;
       
-      // Send SMS via Twilio
+      // Send SMS/MMS via Twilio - use MMS if project has an external cover image (GIF/photo URL)
       const formattedPhone = cleanPhone.startsWith('1') ? `+${cleanPhone}` : `+1${cleanPhone}`;
-      const smsResult = await sendSMS(formattedPhone, optInMessage);
+      const coverUrl = project.coverImageUrl;
+      const isExternalUrl = coverUrl && coverUrl.startsWith('http');
+      
+      let smsResult;
+      if (isExternalUrl) {
+        console.log(`[SMS Invite] Sending MMS with cover image to ${cleanPhone}`);
+        smsResult = await sendMMS(formattedPhone, optInMessage, coverUrl);
+      } else {
+        smsResult = await sendSMS(formattedPhone, optInMessage);
+      }
+      
       if (!smsResult.success) {
         console.error(`[SMS Invite] Failed to send to ${cleanPhone}:`, smsResult.error);
       } else {

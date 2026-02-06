@@ -424,9 +424,19 @@ export default function ProjectDashboard() {
     }
   }, [project?.organizationId, orgError, membersError]);
 
-  // Auto-apply organization default cover for org projects (with logo fallback)
+  // Load saved cover image from project data (always prioritize persisted cover)
+  const coverImageLoaded = React.useRef(false);
   useEffect(() => {
-    if (organization && !cardImage) {
+    if (project?.coverImageUrl && !coverImageLoaded.current) {
+      coverImageLoaded.current = true;
+      setCardImage(project.coverImageUrl);
+    }
+  }, [project?.coverImageUrl]);
+
+  // Auto-apply organization default cover for org projects (with logo fallback)
+  // Only when no persisted cover exists
+  useEffect(() => {
+    if (organization && !cardImage && !project?.coverImageUrl && !coverImageLoaded.current) {
       if (organization.defaultCoverImageUrl) {
         setCardImage(organization.defaultCoverImageUrl);
       } else if (organization.logoUrl) {
@@ -597,7 +607,7 @@ export default function ProjectDashboard() {
   };
 
   const updateProject = useMutation({
-    mutationFn: async (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string; allowGifts?: boolean; partyMode?: boolean; useValentineTemplate?: boolean; expectedContributors?: number | null }) => {
+    mutationFn: async (updates: { recipientFullName?: string; occasionType?: string; deliveryDeadline?: string; message?: string; allowGifts?: boolean; partyMode?: boolean; useValentineTemplate?: boolean; expectedContributors?: number | null; coverImageUrl?: string | null }) => {
       return apiRequest("PATCH", `/api/projects/${id}`, updates);
     },
     onMutate: () => {
@@ -953,7 +963,9 @@ export default function ProjectDashboard() {
     if (file) {
       const reader = new FileReader();
       reader.onload = (event) => {
-        setCardImage(event.target?.result as string);
+        const dataUrl = event.target?.result as string;
+        setCardImage(dataUrl);
+        updateProject.mutate({ coverImageUrl: dataUrl });
         toast({ title: "Image uploaded!", description: "Your card image has been set" });
       };
       reader.readAsDataURL(file);
@@ -1092,6 +1104,7 @@ export default function ProjectDashboard() {
       const matchingCover = getDefaultCoverForOccasion(editOccasionValue);
       if (matchingCover) {
         setCardImage(matchingCover);
+        updateProject.mutate({ coverImageUrl: matchingCover });
         toast({ title: "Cover updated!", description: `Matched cover for ${editOccasionValue}` });
       }
     }
@@ -1999,6 +2012,7 @@ export default function ProjectDashboard() {
         onOpenChange={setCoverPhotoDialogOpen}
         onSelectTemplate={(imageUrl) => {
           setCardImage(imageUrl);
+          updateProject.mutate({ coverImageUrl: imageUrl });
           toast({ title: "Cover photo updated!", description: "Your cover photo has been changed" });
         }}
         onUploadImage={() => cardImageInputRef.current?.click()}

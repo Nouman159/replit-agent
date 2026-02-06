@@ -399,7 +399,7 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(projects).where(eq(projects.ownerId, ownerId)).orderBy(desc(projects.createdAt));
   }
 
-  async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'lastCompiledAt' | 'compiledSubmissionCount' | 'expectedContributors' | 'recipientAddressStreet' | 'recipientAddressCity' | 'recipientAddressState' | 'recipientAddressZip' | 'recipientAddressCountry' | 'addressEnteredAt' | 'addressEnteredByProfileId' | 'creditDeductedAt' | 'fulfilledAt' | 'fulfilledByProfileId' | 'standardPreviewUrl' | 'proPreviewUrl' | 'videoCardPreviewUrl'>>): Promise<Project | undefined> {
+  async updateProject(id: string, updates: Partial<Pick<Project, 'recipientFullName' | 'occasionType' | 'deliveryDeadline' | 'message' | 'promptQuestions' | 'useValentineTemplate' | 'allowGifts' | 'partyMode' | 'compiledVideoUrl' | 'lastCompiledAt' | 'compiledSubmissionCount' | 'expectedContributors' | 'recipientAddressStreet' | 'recipientAddressCity' | 'recipientAddressState' | 'recipientAddressZip' | 'recipientAddressCountry' | 'addressEnteredAt' | 'addressEnteredByProfileId' | 'creditDeductedAt' | 'fulfilledAt' | 'fulfilledByProfileId' | 'standardPreviewUrl' | 'proPreviewUrl' | 'videoCardPreviewUrl' | 'coverImageUrl'>>): Promise<Project | undefined> {
     const updateData: Record<string, any> = {};
     
     if (updates.recipientFullName !== undefined) {
@@ -476,6 +476,9 @@ export class DatabaseStorage implements IStorage {
     }
     if (updates.videoCardPreviewUrl !== undefined) {
       updateData.videoCardPreviewUrl = updates.videoCardPreviewUrl;
+    }
+    if (updates.coverImageUrl !== undefined) {
+      updateData.coverImageUrl = updates.coverImageUrl;
     }
     
     if (Object.keys(updateData).length === 0) {
