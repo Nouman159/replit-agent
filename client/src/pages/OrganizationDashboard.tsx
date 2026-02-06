@@ -148,7 +148,7 @@ export default function OrganizationDashboard() {
   });
 
   // Get current user info for role checking
-  const { data: authData } = useQuery<{ user: { id: string; fullName: string | null } }>({
+  const { data: authData } = useQuery<{ user: { id: string; fullName: string | null; email: string } }>({
     queryKey: ["/api/auth/me"],
   });
   const currentUser = authData?.user;
@@ -332,7 +332,11 @@ export default function OrganizationDashboard() {
       return res.json();
     },
     onSuccess: (data) => {
-      if (data.url) {
+      if (data.granted) {
+        toast({ title: "Credits granted", description: data.message });
+        setShowBuyCreditsDialog(false);
+        queryClient.invalidateQueries({ queryKey: ["/api/organizations", slug] });
+      } else if (data.url) {
         window.location.href = data.url;
       }
     },
@@ -1402,12 +1406,17 @@ export default function OrganizationDashboard() {
       </Dialog>
 
       {/* Buy Credits Dialog */}
+      {(() => {
+        const isSuperAdmin = currentUser?.email === "info@103legacy.com";
+        return (
       <Dialog open={showBuyCreditsDialog} onOpenChange={setShowBuyCreditsDialog}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Purchase Credits</DialogTitle>
+            <DialogTitle>{isSuperAdmin ? "Grant Credits" : "Purchase Credits"}</DialogTitle>
             <DialogDescription>
-              Add credits to your organization balance. 1 credit = $1.
+              {isSuperAdmin 
+                ? "Grant free credits to this organization."
+                : "Add credits to your organization balance. 1 credit = $1."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -1424,10 +1433,18 @@ export default function OrganizationDashboard() {
               />
               <p className="text-xs text-muted-foreground">Minimum 20 credits ($20)</p>
             </div>
+            {!isSuperAdmin && (
             <div className="flex justify-between items-center p-3 bg-muted/50 rounded-lg">
               <span className="text-sm text-muted-foreground">Total charge:</span>
               <span className="text-lg font-bold">${buyCreditsAmount}</span>
             </div>
+            )}
+            {isSuperAdmin && (
+            <div className="flex justify-between items-center p-3 bg-green-50 dark:bg-green-950/30 rounded-lg border border-green-200 dark:border-green-800">
+              <span className="text-sm text-green-700 dark:text-green-400">Free grant (no charge)</span>
+              <span className="text-lg font-bold text-green-600">{buyCreditsAmount} credits</span>
+            </div>
+            )}
             <div className="text-xs text-muted-foreground">
               <p>Credit pricing:</p>
               <ul className="list-disc ml-4 mt-1 space-y-0.5">
@@ -1455,11 +1472,13 @@ export default function OrganizationDashboard() {
               ) : (
                 <CreditCard className="w-4 h-4 mr-2" />
               )}
-              Pay ${buyCreditsAmount}
+              {isSuperAdmin ? `Grant ${buyCreditsAmount} Credits` : `Pay $${buyCreditsAmount}`}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+        );
+      })()}
     </div>
   );
 }

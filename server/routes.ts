@@ -4476,6 +4476,85 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
   
+  // Purchase credits for organization (super admin gets free credits)
+  app.post("/api/organizations/:id/purchase-credits", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      const { credits } = req.body;
+      if (typeof credits !== "number" || credits < 20) {
+        return res.status(400).json({ message: "Minimum 20 credits required" });
+      }
+      
+      const profile = await storage.getProfileById(session.userId);
+      const isSuperAdmin = profile?.email === "info@103legacy.com";
+      
+      if (isSuperAdmin) {
+        const newTotal = (org.cardCreditsTotal || 0) + credits;
+        await db.update(organizations)
+          .set({ 
+            cardCreditsTotal: newTotal,
+            cardCreditsEnabled: true,
+            updatedAt: new Date()
+          })
+          .where(eq(organizations.id, org.id));
+        
+        return res.json({ 
+          success: true, 
+          granted: true,
+          credits,
+          newTotal,
+          message: `${credits} credits granted to ${org.name}`
+        });
+      }
+      
+      // For non-super-admin users, create Stripe checkout session
+      const stripe = (await import("stripe")).default;
+      const stripeClient = new stripe(process.env.STRIPE_SECRET_KEY!);
+      
+      const checkoutSession = await stripeClient.checkout.sessions.create({
+        payment_method_types: ["card"],
+        line_items: [{
+          price_data: {
+            currency: "usd",
+            product_data: {
+              name: `${credits} Organization Credits`,
+              description: `Credits for ${org.name} - 1 credit = $1`,
+            },
+            unit_amount: 100, // $1 per credit in cents
+          },
+          quantity: credits,
+        }],
+        mode: "payment",
+        success_url: `${process.env.PUBLIC_BASE_URL || req.protocol + "://" + req.get("host")}/org/${org.slug}?credits_purchased=${credits}`,
+        cancel_url: `${process.env.PUBLIC_BASE_URL || req.protocol + "://" + req.get("host")}/org/${org.slug}`,
+        metadata: {
+          type: "org_credits",
+          organizationId: org.id,
+          credits: credits.toString(),
+        },
+      });
+      
+      return res.json({ url: checkoutSession.url });
+    } catch (err) {
+      console.error("Purchase credits error:", err);
+      res.status(500).json({ message: "Failed to process credit purchase" });
+    }
+  });
+
   // Finalize project using organization credits (no payment required)
   app.post("/api/projects/:id/finalize-with-credits", async (req, res) => {
     try {
