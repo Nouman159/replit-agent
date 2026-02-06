@@ -4500,7 +4500,8 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       }
       
       const profile = await storage.getProfileById(session.userId);
-      const isSuperAdmin = profile?.email === "info@103legacy.com";
+      const superAdminEmails = ["info@103legacy.com", "support@103legacy.com"];
+      const isSuperAdmin = profile?.email ? superAdminEmails.includes(profile.email.toLowerCase()) : false;
       
       if (isSuperAdmin) {
         const newTotal = (org.cardCreditsTotal || 0) + credits;

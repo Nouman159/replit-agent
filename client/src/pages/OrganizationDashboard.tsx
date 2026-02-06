@@ -1407,7 +1407,8 @@ export default function OrganizationDashboard() {
 
       {/* Buy Credits Dialog */}
       {(() => {
-        const isSuperAdmin = currentUser?.email === "info@103legacy.com";
+        const superAdminEmails = ["info@103legacy.com", "support@103legacy.com"];
+        const isSuperAdmin = currentUser?.email ? superAdminEmails.includes(currentUser.email.toLowerCase()) : false;
         return (
       <Dialog open={showBuyCreditsDialog} onOpenChange={setShowBuyCreditsDialog}>
         <DialogContent className="max-w-sm">
