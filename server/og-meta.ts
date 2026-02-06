@@ -25,13 +25,22 @@ export async function getContributorPageOGMeta(token: string, baseUrl: string): 
     
     let image = `${baseUrl}${DEFAULT_OG_IMAGE}`;
     let foundImage = false;
-    
-    // For organization projects, prioritize the organization logo
-    if (project.organizationId) {
+
+    // 1. Top priority: the project's own cover image (user-selected GIF or uploaded image)
+    if (project.coverImageUrl) {
+      if (project.coverImageUrl.startsWith('http')) {
+        image = project.coverImageUrl;
+      } else {
+        image = `${baseUrl}${project.coverImageUrl.startsWith('/') ? '' : '/'}${project.coverImageUrl}`;
+      }
+      foundImage = true;
+    }
+
+    // 2. For organization projects, use the organization logo
+    if (!foundImage && project.organizationId) {
       try {
         const organization = await storage.getOrganization(project.organizationId);
         if (organization?.logoUrl) {
-          // Use organization logo as the OG image
           if (organization.logoUrl.startsWith('http')) {
             image = organization.logoUrl;
           } else {
@@ -44,8 +53,7 @@ export async function getContributorPageOGMeta(token: string, baseUrl: string): 
       }
     }
     
-    // Fallback: Use the default cover photo for the occasion type
-    // (for non-org projects, or org projects without a logo)
+    // 3. Fallback: Use the default cover photo for the occasion type
     if (!foundImage) {
       try {
         const coverPhoto = await storage.getDefaultCoverPhotoByOccasion(project.occasionType);

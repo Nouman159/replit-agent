@@ -900,8 +900,8 @@ export default function ProjectDashboard() {
       return;
     }
     const message = project?.message 
-      ? `${project.message}\n\nRecord your video here: ${shareLink}`
-      : `You're invited to record a video for ${project?.recipientFullName}!\n\nRecord your video here: ${shareLink}`;
+      ? `${shareLink}\n\n${project.message}`
+      : `${shareLink}\n\nYou're invited to record a video for ${project?.recipientFullName}!`;
     
     await navigator.clipboard.writeText(message);
     setCopied(true);
