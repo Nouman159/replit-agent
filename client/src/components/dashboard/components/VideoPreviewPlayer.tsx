@@ -60,6 +60,7 @@ interface VideoPreviewPlayerProps {
   projectId?: string;
   isOrgProject?: boolean;
   isOrgCoverLoading?: boolean;
+  showEditButton?: boolean;
 }
 
 export function VideoPreviewPlayer({
@@ -76,6 +77,7 @@ export function VideoPreviewPlayer({
   projectId,
   isOrgProject,
   isOrgCoverLoading,
+  showEditButton = true,
 }: VideoPreviewPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
@@ -225,6 +227,16 @@ export function VideoPreviewPlayer({
               alt="Title card"
               className="absolute inset-0 w-full h-full object-cover"
             />
+            
+            {showEditButton && (
+              <button
+                onClick={onOpenCoverDialog || onUploadImage}
+                className="absolute bottom-3 right-3 z-20 p-2.5 bg-black/50 hover:bg-black/70 rounded-full transition-colors"
+                data-testid="button-edit-cover-photo"
+              >
+                <Pencil className="w-5 h-5 text-white" />
+              </button>
+            )}
             
             <div className={`absolute inset-0 flex flex-col items-center justify-center`}>
               {videosWithUrls.length > 0 && canPlay && !isFading && (

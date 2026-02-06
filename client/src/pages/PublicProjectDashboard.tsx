@@ -414,6 +414,7 @@ export default function PublicProjectDashboard() {
                   projectId={project.id}
                   isOrgProject={!!project.organizationId}
                   isOrgCoverLoading={!!project.organizationId && !orgCoverImage && !!(projectData?.organization?.logoUrl || projectData?.organization?.defaultCoverImageUrl)}
+                  showEditButton={false}
                 />
               </GiftWrapAnimation>
             </div>
