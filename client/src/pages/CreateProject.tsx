@@ -114,11 +114,61 @@ export default function CreateProject() {
   const occasionsWithYears = ["Birthday", "Anniversary", "Work Anniversary"];
   const needsYearsInput = occasionsWithYears.includes(occasionType || "");
 
+  const occasionPromptDefaults: Record<string, string[]> = {
+    "Birthday": [
+      "Share your favorite memory with them",
+      "Share why you love them",
+    ],
+    "Anniversary": [
+      "Share your favorite memory with them",
+      "Share why you love them",
+    ],
+    "Work Anniversary": [
+      "Share what you admire about them",
+      "Share how they have impacted you",
+    ],
+    "Wedding": [
+      "Wish them congratulations",
+      "Share a story that shows your relationship",
+    ],
+    "Baby Shower": [
+      "Wish them congratulations",
+      "Share why you love them",
+    ],
+    "Graduation": [
+      "Wish them congratulations",
+      "Share how they have impacted you",
+    ],
+    "Retirement": [
+      "Share how they have impacted you",
+      "Share your favorite memory with them",
+    ],
+    "Valentines": [
+      "Share why you love them",
+      "Share your favorite memory with them",
+    ],
+    "Mother's Day": [
+      "Share why you love them",
+      "Share your favorite memory with them",
+    ],
+    "Thank You": [
+      "Share how they have impacted you",
+      "Share what you admire about them",
+    ],
+    "Get Well Soon": [
+      "Share why you love them",
+      "Share your favorite memory with them",
+    ],
+    "Farewell": [
+      "Share how they have impacted you",
+      "Share your favorite memory with them",
+    ],
+  };
+
   const nextStep = () => {
     if (step === "recipient" && canProceedFromRecipient) {
       setStep("occasion");
     } else if (step === "occasion" && canProceedFromOccasion) {
-      // If occasion needs years input, go to birthday age step first
       if (needsYearsInput) {
         setStep("birthday-age");
       } else {
@@ -127,6 +177,10 @@ export default function CreateProject() {
     } else if (step === "birthday-age" && canProceedFromBirthdayAge) {
       setStep("deadline");
     } else if (step === "deadline" && canProceedFromDeadline) {
+      if (selectedPrompts.length === 0 && occasionType) {
+        const defaults = occasionPromptDefaults[occasionType] || [];
+        setSelectedPrompts(defaults);
+      }
       setStep("prompts");
     }
   };
