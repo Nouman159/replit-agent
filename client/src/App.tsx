@@ -94,6 +94,7 @@ const MyProjects = lazy(() => import("@/pages/MyProjects"));
 const VocalRecorder = lazy(() => import("@/pages/VocalRecorder"));
 const NotFound = lazy(() => import("@/pages/not-found"));
 const CampaignLanding = lazy(() => import("@/pages/CampaignLanding"));
+const LandingVisual = lazy(() => import("@/pages/LandingVisual"));
 const CheckoutSuccess = lazy(() => import("@/pages/CheckoutSuccess"));
 const EmbeddedCheckout = lazy(() => import("@/pages/EmbeddedCheckout"));
 const UpsellPage = lazy(() => import("@/pages/UpsellPage"));
@@ -149,6 +150,7 @@ function Router() {
         <Route path="/projects" component={Projects} />
         <Route path="/my-projects" component={MyProjects} />
         <Route path="/lp/:slug" component={CampaignLanding} />
+        <Route path="/landing" component={LandingVisual} />
         <Route path="/checkout/success" component={CheckoutSuccess} />
         <Route path="/checkout/upsell/:projectId" component={UpsellPage} />
         <Route path="/packages/:projectId" component={PackageSelection} />
