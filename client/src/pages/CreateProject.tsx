@@ -87,22 +87,6 @@ export default function CreateProject() {
   const [customPromptInput, setCustomPromptInput] = useState("");
   const [videoCardChoice, setVideoCardChoice] = useState<VideoCardChoice>("none");
   const [adjustedDeadline, setAdjustedDeadline] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (videoCardChoice === "we-handle" && deliveryDeadline) {
-      const deadline = parseLocalDate(deliveryDeadline);
-      const adjusted = new Date(deadline);
-      adjusted.setDate(adjusted.getDate() - 10);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      if (adjusted <= today) {
-        setVideoCardChoice("none");
-        setAdjustedDeadline(null);
-      } else {
-        setAdjustedDeadline(format(adjusted, "yyyy-MM-dd"));
-      }
-    }
-  }, [deliveryDeadline, videoCardChoice]);
   
   // Get org slug from URL params
   const orgSlug = new URLSearchParams(window.location.search).get("org");
@@ -139,6 +123,22 @@ export default function CreateProject() {
   const occasionType = form.watch("occasionType");
   const birthdayAge = form.watch("birthdayAge");
   const deliveryDeadline = form.watch("deliveryDeadline");
+
+  useEffect(() => {
+    if (videoCardChoice === "we-handle" && deliveryDeadline) {
+      const deadline = parseLocalDate(deliveryDeadline);
+      const adjusted = new Date(deadline);
+      adjusted.setDate(adjusted.getDate() - 10);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (adjusted <= today) {
+        setVideoCardChoice("none");
+        setAdjustedDeadline(null);
+      } else {
+        setAdjustedDeadline(format(adjusted, "yyyy-MM-dd"));
+      }
+    }
+  }, [deliveryDeadline, videoCardChoice]);
 
   const canProceedFromRecipient = recipientName && recipientName.trim().length >= 2;
   const canProceedFromOccasion = occasionType && occasionType.length > 0;
