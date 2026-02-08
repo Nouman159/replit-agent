@@ -34,6 +34,7 @@ The application uses a modern web stack with React 18 (TypeScript, Vite) for the
 - **Automatic Email Reminders**: Configurable email reminder system with master toggle and individual controls for deadline-based reminders (72h, 48h, 24h, 3h before deadline) and on-submission notifications. Reminder emails include contributor lists, deadline info, and contribute links.
 - **Valentine's Day Template**: A specialized template for Valentine's Day projects featuring music-synced video compilation, 1-second highlight trimming, and optional slow-motion effects.
 - **Keepsake Card Orders**: Physical video cards with built-in 1080p screens, orderable as an add-on for $100 with Stripe checkout and shipping address collection.
+- **Video Card Upsell Step**: During project creation (after deadline selection), a smart upsell step recommends Video Card options based on timeline: <3 days = unavailable, 3-7 days = ship now + self-load only, 1-3 weeks = both options, 3+ weeks = "we handle everything" recommended. The "we-handle" option auto-adjusts contributor deadline 10 days earlier. Choice stored in `videoCardInterest` column on projects table.
 
 ## Custom Domain Configuration
 

@@ -9,7 +9,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { Loader2, Calendar as CalendarIcon, ArrowRight, ArrowLeft, Heart, Check, Gift, Cake, MessageSquare, Plus, X } from "lucide-react";
+import { Loader2, Calendar as CalendarIcon, ArrowRight, ArrowLeft, Heart, Check, Gift, Cake, MessageSquare, Plus, X, Monitor, Package, Truck, Clock, AlertCircle } from "lucide-react";
+import videoCardImage from "@assets/video-card-frame.png";
 import { PREDEFINED_PROMPTS, getDefaultCoverForOccasion } from "@/components/dashboard/DashboardContext";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
@@ -58,7 +59,24 @@ const formSchema = insertProjectSchema.extend({
   message: z.string().optional(),
 });
 
-type Step = "recipient" | "occasion" | "birthday-age" | "deadline" | "prompts";
+type Step = "recipient" | "occasion" | "birthday-age" | "deadline" | "video-card" | "prompts";
+
+type VideoCardChoice = "none" | "ship-now" | "we-handle";
+
+type TimelineTier = "unavailable" | "ship-now-only" | "both" | "we-handle-recommended";
+
+function getTimelineTier(deadlineStr: string): { tier: TimelineTier; daysOut: number } {
+  const deadline = parseLocalDate(deadlineStr);
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const diffMs = deadline.getTime() - now.getTime();
+  const daysOut = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+  if (daysOut < 3) return { tier: "unavailable", daysOut };
+  if (daysOut <= 7) return { tier: "ship-now-only", daysOut };
+  if (daysOut <= 21) return { tier: "both", daysOut };
+  return { tier: "we-handle-recommended", daysOut };
+}
 
 export default function CreateProject() {
   const [, setLocation] = useLocation();
@@ -67,6 +85,24 @@ export default function CreateProject() {
   const [step, setStep] = useState<Step>("recipient");
   const [selectedPrompts, setSelectedPrompts] = useState<string[]>([]);
   const [customPromptInput, setCustomPromptInput] = useState("");
+  const [videoCardChoice, setVideoCardChoice] = useState<VideoCardChoice>("none");
+  const [adjustedDeadline, setAdjustedDeadline] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (videoCardChoice === "we-handle" && deliveryDeadline) {
+      const deadline = parseLocalDate(deliveryDeadline);
+      const adjusted = new Date(deadline);
+      adjusted.setDate(adjusted.getDate() - 10);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (adjusted <= today) {
+        setVideoCardChoice("none");
+        setAdjustedDeadline(null);
+      } else {
+        setAdjustedDeadline(format(adjusted, "yyyy-MM-dd"));
+      }
+    }
+  }, [deliveryDeadline, videoCardChoice]);
   
   // Get org slug from URL params
   const orgSlug = new URLSearchParams(window.location.search).get("org");
@@ -165,6 +201,8 @@ export default function CreateProject() {
     ],
   };
 
+  const timelineInfo = deliveryDeadline ? getTimelineTier(deliveryDeadline) : null;
+
   const nextStep = () => {
     if (step === "recipient" && canProceedFromRecipient) {
       setStep("occasion");
@@ -177,6 +215,8 @@ export default function CreateProject() {
     } else if (step === "birthday-age" && canProceedFromBirthdayAge) {
       setStep("deadline");
     } else if (step === "deadline" && canProceedFromDeadline) {
+      setStep("video-card");
+    } else if (step === "video-card") {
       if (selectedPrompts.length === 0 && occasionType) {
         const defaults = occasionPromptDefaults[occasionType] || [];
         setSelectedPrompts(defaults);
@@ -189,14 +229,26 @@ export default function CreateProject() {
     if (step === "occasion") setStep("recipient");
     if (step === "birthday-age") setStep("occasion");
     if (step === "deadline") {
-      // Go back to birthday age if occasion needs years
       if (needsYearsInput) {
         setStep("birthday-age");
       } else {
         setStep("occasion");
       }
     }
-    if (step === "prompts") setStep("deadline");
+    if (step === "video-card") setStep("deadline");
+    if (step === "prompts") setStep("video-card");
+  };
+
+  const handleVideoCardSelect = (choice: VideoCardChoice) => {
+    setVideoCardChoice(choice);
+    if (choice === "we-handle" && deliveryDeadline) {
+      const deadline = parseLocalDate(deliveryDeadline);
+      const adjusted = new Date(deadline);
+      adjusted.setDate(adjusted.getDate() - 10);
+      setAdjustedDeadline(format(adjusted, "yyyy-MM-dd"));
+    } else {
+      setAdjustedDeadline(null);
+    }
   };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
@@ -213,9 +265,14 @@ export default function CreateProject() {
         message: values.message || "",
         promptQuestions,
       };
+
+      if (videoCardChoice !== "none") {
+        projectData.videoCardInterest = videoCardChoice;
+      }
+      if (videoCardChoice === "we-handle" && adjustedDeadline) {
+        projectData.deliveryDeadline = adjustedDeadline;
+      }
       
-      // Include organization ID if creating from an org link
-      // Org projects get their cover from the org logo/default cover instead of occasion
       if (organization?.id) {
         projectData.organizationId = organization.id;
       } else {
@@ -237,15 +294,16 @@ export default function CreateProject() {
     }
   }
 
-  // Step numbers: recipient=1, occasion=2, birthday-age=2.5 (shows as 2), deadline=3, prompts=4
   const getStepNumber = () => {
     if (step === "recipient") return 1;
     if (step === "occasion") return 2;
-    if (step === "birthday-age") return 2; // Sub-step of occasion
+    if (step === "birthday-age") return 2;
     if (step === "deadline") return 3;
-    return 4;
+    if (step === "video-card") return 4;
+    return 5;
   };
   const stepNumber = getStepNumber();
+  const totalSteps = 5;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -256,11 +314,11 @@ export default function CreateProject() {
           </Link>
           
           <div className="flex items-center gap-2">
-            {[1, 2, 3].map((num) => (
+            {[1, 2, 3, 4].map((num) => (
               <div 
                 key={num}
                 className={`w-2 h-2 rounded-full transition-colors ${
-                  num <= stepNumber ? "gold-bg" : "bg-muted"
+                  num <= Math.min(stepNumber, 4) ? "gold-bg" : "bg-muted"
                 }`}
               />
             ))}
@@ -293,7 +351,7 @@ export default function CreateProject() {
                           <Heart className="w-8 h-8 text-white" />
                         </div>
                       )}
-                      <p className="text-sm text-muted-foreground mb-2">Step 1 of 4</p>
+                      <p className="text-sm text-muted-foreground mb-2">Step 1 of {totalSteps}</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">Who is this for?</h1>
                       <p className="text-muted-foreground mt-2">The person who will receive this video gift</p>
                     </div>
@@ -347,7 +405,7 @@ export default function CreateProject() {
                           <Gift className="w-8 h-8 text-white" />
                         </div>
                       )}
-                      <p className="text-sm text-muted-foreground mb-2">Step 2 of 4</p>
+                      <p className="text-sm text-muted-foreground mb-2">Step 2 of {totalSteps}</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">What's the occasion?</h1>
                       <p className="text-muted-foreground mt-2">
                         Video gift for {recipientName}
@@ -424,7 +482,7 @@ export default function CreateProject() {
                           <Cake className="w-8 h-8 text-white" />
                         </div>
                       )}
-                      <p className="text-sm text-muted-foreground mb-2">Step 2 of 4</p>
+                      <p className="text-sm text-muted-foreground mb-2">Step 2 of {totalSteps}</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">
                         {occasionType === "Birthday" 
                           ? `How old is ${recipientName} turning?`
@@ -509,7 +567,7 @@ export default function CreateProject() {
                           <CalendarIcon className="w-8 h-8 text-white" />
                         </div>
                       )}
-                      <p className="text-sm text-muted-foreground mb-2">Step 3 of 4</p>
+                      <p className="text-sm text-muted-foreground mb-2">Step 3 of {totalSteps}</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">When do you need it?</h1>
                       <p className="text-muted-foreground mt-2">
                         {recipientName}'s {needsYearsInput && birthdayAge 
@@ -588,6 +646,211 @@ export default function CreateProject() {
                   </motion.div>
                 )}
 
+                {step === "video-card" && (
+                  <motion.div
+                    key="video-card"
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    className="space-y-6"
+                  >
+                    <div className="text-center">
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
+                        <Package className="w-8 h-8 text-white" />
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-2">Step 4 of {totalSteps}</p>
+                      <h1 className="text-3xl sm:text-4xl font-bold">Make it physical</h1>
+                      <p className="text-muted-foreground mt-2">
+                        Add a keepsake Video Card for {recipientName}?
+                      </p>
+                    </div>
+
+                    {timelineInfo?.tier === "unavailable" ? (
+                      <div className="space-y-4">
+                        <div className="flex items-start gap-3 p-4 rounded-xl bg-muted/50 border border-border">
+                          <AlertCircle className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
+                          <div>
+                            <p className="text-sm font-medium">Video Card not available for this timeline</p>
+                            <p className="text-sm text-muted-foreground mt-1">
+                              Video Cards need at least 3 days for shipping. Your deadline is {timelineInfo.daysOut === 0 ? "today" : timelineInfo.daysOut === 1 ? "tomorrow" : `in ${timelineInfo.daysOut} days`}.
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="w-full p-4 rounded-xl border-2 border-[#C9A36A] bg-[#C9A36A]/10 text-left"
+                          onClick={() => {
+                            handleVideoCardSelect("none");
+                            nextStep();
+                          }}
+                          data-testid="button-skip-video-card"
+                        >
+                          <div className="flex items-center gap-3">
+                            <Monitor className="w-6 h-6 text-[#C9A36A]" />
+                            <div>
+                              <p className="font-semibold">Continue with digital video</p>
+                              <p className="text-sm text-muted-foreground">Your compilation will be ready to share digitally</p>
+                            </div>
+                          </div>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="relative overflow-hidden rounded-xl border-2 border-border p-4">
+                          <div className="flex gap-4 items-center">
+                            <div className="w-24 h-24 shrink-0 rounded-lg overflow-hidden bg-muted">
+                              <img 
+                                src={videoCardImage} 
+                                alt="Video Card" 
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-lg">Video Card</p>
+                              <p className="text-sm text-muted-foreground">Physical card with a built-in HD screen that plays your video</p>
+                              <p className="text-lg font-bold mt-1 text-[#C9A36A]">$100</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {timelineInfo?.tier === "ship-now-only" && (
+                          <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-[#C9A36A]/10">
+                            <Clock className="w-4 h-4 text-[#C9A36A] shrink-0 mt-0.5" />
+                            <p className="text-sm text-[#C9A36A]">
+                              Tight timeline! We recommend ordering now and loading the video yourself when it's ready.
+                            </p>
+                          </div>
+                        )}
+
+                        {timelineInfo?.tier === "we-handle-recommended" && (
+                          <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-[#C9A36A]/10">
+                            <Check className="w-4 h-4 text-[#C9A36A] shrink-0 mt-0.5" />
+                            <p className="text-sm text-[#C9A36A]">
+                              Plenty of time! We can load the video and ship it directly to {recipientName}.
+                            </p>
+                          </div>
+                        )}
+
+                        {(timelineInfo?.tier === "ship-now-only" || timelineInfo?.tier === "both") && (
+                          <button
+                            type="button"
+                            onClick={() => handleVideoCardSelect("ship-now")}
+                            className={`w-full p-4 rounded-xl border-2 text-left transition-all ${
+                              videoCardChoice === "ship-now"
+                                ? "border-[#C9A36A] bg-[#C9A36A]/10"
+                                : "border-border"
+                            }`}
+                            data-testid="button-ship-now"
+                          >
+                            <div className="flex items-start gap-3">
+                              <div className={`w-5 h-5 shrink-0 mt-0.5 rounded-full border-2 flex items-center justify-center transition-colors ${
+                                videoCardChoice === "ship-now" ? "bg-[#C9A36A] border-[#C9A36A]" : "border-[#C9A36A]"
+                              }`}>
+                                {videoCardChoice === "ship-now" && <Check className="w-3 h-3 text-white" />}
+                              </div>
+                              <div>
+                                <p className="font-semibold flex items-center gap-2">
+                                  <Truck className="w-4 h-4" />
+                                  Order card now, I'll load the video
+                                </p>
+                                <p className="text-sm text-muted-foreground mt-1">
+                                  Card ships to you right away. When your video compilation is ready, you'll load it onto the card yourself.
+                                </p>
+                              </div>
+                            </div>
+                          </button>
+                        )}
+
+                        {(timelineInfo?.tier === "both" || timelineInfo?.tier === "we-handle-recommended") && (
+                          <button
+                            type="button"
+                            onClick={() => handleVideoCardSelect("we-handle")}
+                            className={`w-full p-4 rounded-xl border-2 text-left transition-all ${
+                              videoCardChoice === "we-handle"
+                                ? "border-[#C9A36A] bg-[#C9A36A]/10"
+                                : "border-border"
+                            }`}
+                            data-testid="button-we-handle"
+                          >
+                            <div className="flex items-start gap-3">
+                              <div className={`w-5 h-5 shrink-0 mt-0.5 rounded-full border-2 flex items-center justify-center transition-colors ${
+                                videoCardChoice === "we-handle" ? "bg-[#C9A36A] border-[#C9A36A]" : "border-[#C9A36A]"
+                              }`}>
+                                {videoCardChoice === "we-handle" && <Check className="w-3 h-3 text-white" />}
+                              </div>
+                              <div>
+                                <p className="font-semibold flex items-center gap-2">
+                                  <Gift className="w-4 h-4" />
+                                  We handle everything
+                                  {timelineInfo?.tier === "we-handle-recommended" && (
+                                    <span className="text-xs px-2 py-0.5 rounded-full gold-bg text-white font-medium">Recommended</span>
+                                  )}
+                                </p>
+                                <p className="text-sm text-muted-foreground mt-1">
+                                  We'll compile the video, load it onto the card, and ship it directly to {recipientName}.
+                                </p>
+                                {videoCardChoice === "we-handle" && adjustedDeadline && (
+                                  <div className="mt-2 flex items-start gap-2 p-2 rounded-lg bg-muted/50">
+                                    <Clock className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                                    <p className="text-xs text-muted-foreground">
+                                      Contributors will need to submit by <span className="font-semibold text-foreground">{format(parseLocalDate(adjustedDeadline), "MMMM d")}</span> so we have time to compile, load, and ship the card.
+                                    </p>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => handleVideoCardSelect("none")}
+                          className={`w-full p-3 rounded-xl border-2 text-left transition-all ${
+                            videoCardChoice === "none"
+                              ? "border-[#C9A36A] bg-[#C9A36A]/10"
+                              : "border-border"
+                          }`}
+                          data-testid="button-no-video-card"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center transition-colors ${
+                              videoCardChoice === "none" ? "bg-[#C9A36A] border-[#C9A36A]" : "border-[#C9A36A]"
+                            }`}>
+                              {videoCardChoice === "none" && <Check className="w-3 h-3 text-white" />}
+                            </div>
+                            <div>
+                              <p className="font-medium text-sm">No thanks, just the digital video</p>
+                            </div>
+                          </div>
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="flex gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="lg"
+                        className="h-14 px-6 rounded-xl"
+                        onClick={prevStep}
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="lg"
+                        className="flex-1 h-14 btn-primary-solid rounded-xl"
+                        onClick={nextStep}
+                        data-testid="button-next-video-card"
+                      >
+                        Continue
+                        <ArrowRight className="ml-2 w-4 h-4" />
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+
                 {step === "prompts" && (
                   <motion.div
                     key="prompts"
@@ -604,7 +867,7 @@ export default function CreateProject() {
                           <MessageSquare className="w-8 h-8 text-white" />
                         </div>
                       )}
-                      <p className="text-sm text-muted-foreground mb-2">Step 4 of 4</p>
+                      <p className="text-sm text-muted-foreground mb-2">Step {totalSteps} of {totalSteps}</p>
                       <h1 className="text-3xl sm:text-4xl font-bold">Choose Prompt(s)</h1>
                       <p className="text-muted-foreground mt-2">
                         Each contributor will choose one to answer
