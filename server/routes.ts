@@ -1510,6 +1510,7 @@ export async function registerRoutes(
             hasSubmitted: true,
             submittedAt: submission?.createdAt || null,
             thumbnailUrl: submission?.thumbnailUrl || null,
+            videoUrl: submission?.videoUrl || null,
           };
         }),
       // Direct submissions (not linked to SMS invitees)
@@ -1522,6 +1523,7 @@ export async function registerRoutes(
           hasSubmitted: true,
           submittedAt: s.createdAt,
           thumbnailUrl: s.thumbnailUrl || null,
+          videoUrl: s.videoUrl || null,
         }))
     ].sort((a, b) => {
       // Sort by most recent submission first

@@ -20,6 +20,7 @@ import { VideoTrimmer } from "@/components/VideoTrimmer";
 import { RecordingFrameOverlay } from "@/components/RecordingFrameOverlay";
 import { loadFaceMeshModel, extractFaceRegions, applyBeautyFilter, drawFaceDebug } from "@/lib/faceMesh";
 import { uploadWithProgress, formatFileSize, compressVideo, isCompressionSupported } from "@/lib/videoCompressor";
+import { useVideoThumbnails, type ThumbnailItem } from "@/hooks/useVideoThumbnail";
 import type { FaceLandmarksDetector } from '@tensorflow-models/face-landmarks-detection';
 
 type Step = "intro" | "record" | "review" | "uploading" | "trim" | "details" | "success";
@@ -827,6 +828,26 @@ export default function ContributorUpload() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+  type RawContributor = { id: string; hasSubmitted: boolean; name: string; submittedAt?: string | null; thumbnailUrl?: string | null; videoUrl?: string | null };
+  const rawContributors: RawContributor[] = (projectData as any)?.contributors || [];
+  const submittedContributors = useMemo(() =>
+    rawContributors
+      .filter((c) => c.hasSubmitted)
+      .map((c) => ({
+        key: c.id,
+        firstName: c.name.split(" ")[0],
+        submittedAt: c.submittedAt,
+        thumbnailUrl: c.thumbnailUrl || null,
+        videoUrl: c.videoUrl || null,
+      })),
+    [rawContributors]
+  );
+  const thumbnailItems: ThumbnailItem[] = useMemo(() =>
+    submittedContributors.map((c) => ({ key: c.key, thumbnailUrl: c.thumbnailUrl, videoUrl: c.videoUrl })),
+    [submittedContributors]
+  );
+  const thumbnailMap = useVideoThumbnails(thumbnailItems);
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -866,16 +887,6 @@ export default function ContributorUpload() {
   }
 
   const { project, questions, submissionCount = 0, ownerName, contributors = [], organization } = projectData;
-  
-  // Get submitted contributors with their data (sorted by most recent first from API)
-  type Contributor = { hasSubmitted: boolean; name: string; submittedAt?: string | null; thumbnailUrl?: string | null };
-  const submittedContributors = contributors
-    .filter((c: Contributor) => c.hasSubmitted)
-    .map((c: Contributor) => ({ 
-      firstName: c.name.split(" ")[0],
-      submittedAt: c.submittedAt,
-      thumbnailUrl: c.thumbnailUrl || null,
-    }));
   
   // Format relative time (e.g., "today", "2 days ago")
   const formatRelativeTime = (dateStr: string | null | undefined) => {
@@ -1133,25 +1144,28 @@ export default function ContributorUpload() {
                 ) : (
                   <>
                     <div className="flex -space-x-1.5 flex-shrink-0">
-                      {submittedContributors.slice(0, 4).map((c: typeof submittedContributors[0], i: number) => (
-                        <div
-                          key={i}
-                          className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold border-[1.5px] overflow-hidden"
-                          style={{ 
-                            zIndex: 4 - i,
-                            backgroundColor: organization ? accentColor : '#C9A36A',
-                            color: '#fff',
-                            borderColor: organization ? (organization.backgroundColor || '#FFFFFF') : 'var(--background)'
-                          }}
-                          title={c.firstName}
-                        >
-                          {c.thumbnailUrl ? (
-                            <img src={c.thumbnailUrl} alt={c.firstName} className="w-full h-full object-cover" />
-                          ) : (
-                            c.firstName?.charAt(0)?.toUpperCase() || '?'
-                          )}
-                        </div>
-                      ))}
+                      {submittedContributors.slice(0, 4).map((c: typeof submittedContributors[0], i: number) => {
+                        const thumb = thumbnailMap.get(c.key) || null;
+                        return (
+                          <div
+                            key={i}
+                            className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold border-[1.5px] overflow-hidden"
+                            style={{ 
+                              zIndex: 4 - i,
+                              backgroundColor: organization ? accentColor : '#C9A36A',
+                              color: '#fff',
+                              borderColor: organization ? (organization.backgroundColor || '#FFFFFF') : 'var(--background)'
+                            }}
+                            title={c.firstName}
+                          >
+                            {thumb ? (
+                              <img src={thumb} alt={c.firstName} className="w-full h-full object-cover" />
+                            ) : (
+                              c.firstName?.charAt(0)?.toUpperCase() || '?'
+                            )}
+                          </div>
+                        );
+                      })}
                       {submittedContributors.length > 4 && (
                         <div
                           className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold border-[1.5px]"
