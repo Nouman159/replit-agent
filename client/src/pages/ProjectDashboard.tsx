@@ -86,7 +86,6 @@ import {
 } from "@/components/dashboard/components";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 import valentinePreviewVideo from "@assets/Vid_2_1768253191183.mp4";
-import SwipeStack from "@/components/SwipeStack";
 
 interface SortableVideoCardProps {
   sub: any;
@@ -1782,22 +1781,37 @@ export default function ProjectDashboard() {
               />
             </div>
 
-            {/* Submissions - Swipe Stack */}
+            {/* Submissions List */}
             <div className="order-12 lg:order-none">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
+                  Arrange Videos
+                </h3>
+              </div>
+              
               {project.submissions?.length > 0 ? (
-                <SwipeStack
-                  submissions={project.submissions}
-                  theme={theme}
-                  onDelete={(id) => setDeleteClipId(id)}
-                  onReorder={async (newOrder) => {
-                    try {
-                      await apiRequest("PATCH", `/api/projects/${id}/submissions/order`, { order: newOrder });
-                      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
-                    } catch (err) {
-                      toast({ title: "Failed to reorder", variant: "destructive" });
-                    }
-                  }}
-                />
+                <DndContext 
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleDragEnd}
+                >
+                  <SortableContext 
+                    items={submissionIds}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <div className="space-y-3">
+                      {project.submissions.map((sub: any, index: number) => (
+                        <SortableVideoCard
+                          key={sub.id}
+                          sub={sub}
+                          index={index}
+                          theme={theme}
+                          onDelete={(id) => setDeleteClipId(id)}
+                        />
+                      ))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
               ) : (
                 <div className="text-center py-10 px-6 rounded-2xl bg-muted/30 border-2 border-border transition-colors duration-300">
                   <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-muted/50 flex items-center justify-center">
