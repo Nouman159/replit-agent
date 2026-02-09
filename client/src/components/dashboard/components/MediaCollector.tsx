@@ -26,6 +26,7 @@ interface MediaCollectorProps {
   onAuthRequired: () => void;
   shareLink?: string;
   onShareLink?: () => void;
+  submissions?: Array<{ id: number; contributorName: string }>;
 }
 
 export function MediaCollector({
@@ -37,6 +38,7 @@ export function MediaCollector({
   onAuthRequired,
   shareLink,
   onShareLink,
+  submissions = [],
 }: MediaCollectorProps) {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
@@ -391,6 +393,53 @@ export function MediaCollector({
           </div>
         </div>
       )}
+
+      {/* Contributor status strip */}
+      <div className="mt-4 flex items-center gap-3 p-3 rounded-xl bg-muted/40 border border-border/50" data-testid="contributor-status-strip">
+        {submissions.length === 0 ? (
+          <>
+            <div className="w-8 h-8 rounded-full bg-[#C9A36A]/15 flex items-center justify-center flex-shrink-0">
+              <Video className="w-4 h-4 text-[#C9A36A]" />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Be the first to record a video!
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="flex -space-x-2 flex-shrink-0">
+              {submissions.slice(0, 4).map((sub, i) => (
+                <div
+                  key={sub.id}
+                  className="w-8 h-8 rounded-full bg-[#C9A36A] flex items-center justify-center text-white text-xs font-semibold border-2 border-background"
+                  style={{ zIndex: 4 - i }}
+                  title={sub.contributorName}
+                  data-testid={`avatar-contributor-${sub.id}`}
+                >
+                  {sub.contributorName?.charAt(0)?.toUpperCase() || '?'}
+                </div>
+              ))}
+              {submissions.length > 4 && (
+                <div
+                  className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs font-semibold text-muted-foreground border-2 border-background"
+                  style={{ zIndex: 0 }}
+                >
+                  +{submissions.length - 4}
+                </div>
+              )}
+            </div>
+            <p className="text-sm text-foreground">
+              {submissions.length === 1 ? (
+                <><span className="font-medium">{submissions[0].contributorName}</span> has recorded</>
+              ) : submissions.length === 2 ? (
+                <><span className="font-medium">{submissions[0].contributorName}</span> & <span className="font-medium">{submissions[1].contributorName}</span> have recorded</>
+              ) : (
+                <><span className="font-medium">{submissions[0].contributorName}</span> & {submissions.length - 1} others have recorded</>
+              )}
+            </p>
+          </>
+        )}
+      </div>
     </div>
   );
 }
