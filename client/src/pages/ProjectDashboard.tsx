@@ -2793,19 +2793,6 @@ export default function ProjectDashboard() {
                 <button
                   onClick={() => {
                     const encoded = encodeURIComponent(inviteMessage);
-                    window.open(`https://wa.me/?text=${encoded}`, '_blank');
-                  }}
-                  className="flex flex-col items-center gap-1.5"
-                  data-testid="button-share-whatsapp"
-                >
-                  <div className="w-12 h-12 rounded-full bg-[#25D366] flex items-center justify-center">
-                    <SiWhatsapp className="w-5 h-5 text-white" />
-                  </div>
-                  <span className="text-[11px] text-muted-foreground">WhatsApp</span>
-                </button>
-                <button
-                  onClick={() => {
-                    const encoded = encodeURIComponent(inviteMessage);
                     window.open(`sms:?&body=${encoded}`, '_self');
                   }}
                   className="flex flex-col items-center gap-1.5"
@@ -2815,6 +2802,19 @@ export default function ProjectDashboard() {
                     <MessageSquare className="w-5 h-5 text-white" />
                   </div>
                   <span className="text-[11px] text-muted-foreground">Text</span>
+                </button>
+                <button
+                  onClick={() => {
+                    const encoded = encodeURIComponent(inviteMessage);
+                    window.open(`https://wa.me/?text=${encoded}`, '_blank');
+                  }}
+                  className="flex flex-col items-center gap-1.5"
+                  data-testid="button-share-whatsapp"
+                >
+                  <div className="w-12 h-12 rounded-full bg-[#25D366] flex items-center justify-center">
+                    <SiWhatsapp className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-[11px] text-muted-foreground">WhatsApp</span>
                 </button>
                 <button
                   onClick={async () => {
