@@ -910,6 +910,7 @@ export default function ContributorUpload() {
     const name = project.recipientName || "them";
     return prompt
       .replace(/\bthem\b/gi, name)
+      .replace(/\bthey have\b/gi, `${name} has`)
       .replace(/\bthey\b/gi, name)
       .replace(/\btheir\b/gi, `${name}'s`);
   };
