@@ -1109,11 +1109,7 @@ export default function ContributorUpload() {
 
               {/* Contributor status strip */}
               <motion.div
-                className="flex items-center gap-3 p-3 rounded-xl border"
-                style={organization ? {
-                  backgroundColor: `${textColor}06`,
-                  borderColor: `${textColor}12`
-                } : undefined}
+                className="flex items-center gap-2 px-1 pt-1"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 }}
@@ -1122,25 +1118,25 @@ export default function ContributorUpload() {
                 {submittedContributors.length === 0 ? (
                   <>
                     <div 
-                      className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
+                      className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0"
                       style={organization ? { backgroundColor: `${accentColor}20` } : { backgroundColor: 'rgba(201, 163, 106, 0.15)' }}
                     >
                       <Video 
-                        className="w-4 h-4"
+                        className="w-3 h-3"
                         style={organization ? { color: accentColor } : { color: '#C9A36A' }}
                       />
                     </div>
-                    <p className="text-sm" style={organization ? { color: `${textColor}80` } : undefined}>
+                    <p className="text-xs" style={organization ? { color: `${textColor}80` } : { color: 'var(--muted-foreground)' }}>
                       Be the first to record a video!
                     </p>
                   </>
                 ) : (
                   <>
-                    <div className="flex -space-x-2 flex-shrink-0">
+                    <div className="flex -space-x-1.5 flex-shrink-0">
                       {submittedContributors.slice(0, 4).map((c: typeof submittedContributors[0], i: number) => (
                         <div
                           key={i}
-                          className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold border-2 overflow-hidden"
+                          className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold border-[1.5px] overflow-hidden"
                           style={{ 
                             zIndex: 4 - i,
                             backgroundColor: organization ? accentColor : '#C9A36A',
@@ -1158,7 +1154,7 @@ export default function ContributorUpload() {
                       ))}
                       {submittedContributors.length > 4 && (
                         <div
-                          className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold border-2"
+                          className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold border-[1.5px]"
                           style={{ 
                             zIndex: 0,
                             backgroundColor: organization ? `${textColor}15` : 'hsl(var(--muted))',
@@ -1170,7 +1166,7 @@ export default function ContributorUpload() {
                         </div>
                       )}
                     </div>
-                    <p className="text-sm" style={organization ? { color: textColor } : undefined}>
+                    <p className="text-xs" style={organization ? { color: `${textColor}90` } : { color: 'var(--muted-foreground)' }}>
                       {submittedContributors.length === 1 ? (
                         <><span className="font-medium">{submittedContributors[0].firstName}</span> has recorded</>
                       ) : submittedContributors.length === 2 ? (
