@@ -564,7 +564,10 @@ export default function ContributorUpload() {
       let uploadContentType = file.type || "video/mp4";
       let uploadFileName = file.name;
 
-      if (isCompressionSupported() && file.size > 5 * 1024 * 1024) {
+      const isAlreadyMP4 = file.type === "video/mp4" || file.name.toLowerCase().endsWith(".mp4");
+      const compressionThreshold = isAlreadyMP4 ? 100 * 1024 * 1024 : 20 * 1024 * 1024;
+      
+      if (isCompressionSupported() && !isAlreadyMP4 && file.size > compressionThreshold) {
         setUploadStatusMessage("Optimizing video for faster upload...");
         setUploadProgress(2);
         
@@ -626,24 +629,32 @@ export default function ContributorUpload() {
         },
       });
       
-      setUploadProgress(82);
-      setUploadStatusMessage("Processing video...");
-      
-      const transcodeResponse = await fetch("/api/videos/transcode", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          objectPath,
-          projectToken: token,
-        }),
-      });
+      setUploadProgress(85);
       
       let finalPath = objectPath;
-      if (transcodeResponse.ok) {
-        const data = await transcodeResponse.json();
-        finalPath = data.transcodedPath || objectPath;
-      } else {
-        console.warn("Transcoding failed, using uploaded video");
+      const isMP4 = uploadContentType === "video/mp4" || uploadFileName.toLowerCase().endsWith(".mp4");
+      
+      if (!isMP4) {
+        setUploadStatusMessage("Processing video...");
+        try {
+          const transcodeResponse = await fetch("/api/videos/transcode", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              objectPath,
+              projectToken: token,
+            }),
+          });
+          
+          if (transcodeResponse.ok) {
+            const data = await transcodeResponse.json();
+            finalPath = data.transcodedPath || objectPath;
+          } else {
+            console.warn("Transcoding failed, using uploaded video directly");
+          }
+        } catch (transcodeErr) {
+          console.warn("Transcoding error, using uploaded video directly:", transcodeErr);
+        }
       }
       
       setUploadProgress(100);
@@ -657,9 +668,9 @@ export default function ContributorUpload() {
     }
   }, [token]);
 
-  // Start background upload as soon as we have a video and enter review step
+  // Start background upload as soon as we have a video (review step for recordings, details step for file drops)
   useEffect(() => {
-    if (step === "review" && videoFile && !backgroundUploadStarted) {
+    if ((step === "review" || step === "details") && videoFile && !backgroundUploadStarted) {
       setBackgroundUploadStarted(true);
       setUploadProgress(10);
       backgroundUploadRef.current = startBackgroundUpload(videoFile);
@@ -733,25 +744,34 @@ export default function ContributorUpload() {
     if (!contributorName.trim() || !videoFile) return;
     
     setIsUploading(true);
-    setUploadProgress(0);
-    setUploadStatusMessage("Uploading your video...");
     
     try {
       let videoPath = uploadedVideoPath;
       
-      if (!videoPath) {
-        videoPath = await startBackgroundUpload(videoFile);
-        if (!videoPath) {
-          throw new Error("Upload failed");
-        }
+      if (!videoPath && backgroundUploadStarted && backgroundUploadRef.current) {
+        setUploadStatusMessage("Finishing upload...");
+        videoPath = await Promise.race([
+          backgroundUploadRef.current,
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 180000)),
+        ]);
       }
       
-      // Submit metadata with cloud object path
+      if (!videoPath) {
+        setUploadProgress(0);
+        setUploadStatusMessage("Uploading your video...");
+        videoPath = await startBackgroundUpload(videoFile);
+      }
+      
+      if (!videoPath) {
+        throw new Error("Upload failed");
+      }
+      
+      setUploadStatusMessage("Submitting...");
       submitMutation.mutate({
         contributorName: contributorName.trim(),
         contributorEmail: contributorEmail.trim() || undefined,
-        videoPath: videoPath!,
-        videoUrl: videoPath!,
+        videoPath: videoPath,
+        videoUrl: videoPath,
         durationSeconds: Math.round(videoDuration),
         memberToken,
         allowViewByOthers,

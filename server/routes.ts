@@ -1856,6 +1856,106 @@ export async function registerRoutes(
     }
   });
 
+  // JSON-based submission endpoint (video already uploaded to cloud storage)
+  app.post("/api/public/submissions/:token", async (req, res) => {
+    try {
+      const token = req.params.token;
+      const project = await storage.getProjectByToken(token);
+      
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      const body = req.body;
+      const contributorName = typeof body.contributorName === 'string' ? body.contributorName.trim() : '';
+      const contributorEmail = typeof body.contributorEmail === 'string' ? body.contributorEmail.trim() : undefined;
+      const videoPath = typeof body.videoPath === 'string' ? body.videoPath : '';
+      const videoUrl = typeof body.videoUrl === 'string' ? body.videoUrl : videoPath;
+      const durationSeconds = typeof body.durationSeconds === 'number' && body.durationSeconds > 0 ? Math.round(body.durationSeconds) : undefined;
+      const memberToken = typeof body.memberToken === 'string' ? body.memberToken : undefined;
+      const trimStartMs = typeof body.trimStartMs === 'number' ? Math.round(body.trimStartMs) : undefined;
+      const trimDurationMs = typeof body.trimDurationMs === 'number' ? Math.round(body.trimDurationMs) : undefined;
+      const allowViewByOthers = typeof body.allowViewByOthers === 'boolean' ? body.allowViewByOthers : true;
+      
+      if (!contributorName) {
+        return res.status(400).json({ message: "Contributor name is required" });
+      }
+      
+      if (!videoPath) {
+        return res.status(400).json({ message: "Video path is required" });
+      }
+
+      const displayOrder = await storage.getNextDisplayOrder(project.id);
+
+      let smsMemberId: string | undefined;
+      if (memberToken) {
+        const smsMember = await storage.getSmsGroupMemberByToken(memberToken);
+        if (smsMember && smsMember.projectId === project.id) {
+          smsMemberId = smsMember.id;
+          await storage.markSmsGroupMemberSubmitted(smsMember.id);
+        }
+      }
+
+      const submission = await storage.createSubmission({
+        contributorName,
+        contributorEmail: contributorEmail || undefined,
+        projectId: project.id,
+        videoPath,
+        videoUrl,
+        durationSeconds,
+        displayOrder,
+        smsMemberId,
+        trimStartMs,
+        trimDurationMs,
+        allowViewByOthers,
+      });
+      
+      console.log(`[Submission] New submission for ${project.recipientFullName} from ${contributorName} (cloud path: ${videoPath})`);
+      
+      const normalizedEmail = contributorEmail?.toLowerCase().trim();
+      if (normalizedEmail) {
+        await storage.markEmailInviteSubmitted(project.id, normalizedEmail);
+      }
+      
+      (async () => {
+        try {
+          const settings = await storage.getProjectEmailSettings(project.id);
+          if (!settings || settings.submissionNotifyEnabled !== false) {
+            const emailInvites = await storage.getEmailInvites(project.id);
+            const submissionCount = await storage.getSubmissions(project.id);
+            
+            for (const invite of emailInvites) {
+              if (invite.email && !invite.unsubscribed && invite.email.toLowerCase() !== normalizedEmail) {
+                await sendSubmissionNotification({
+                  toEmail: invite.email,
+                  toName: invite.name || undefined,
+                  recipientName: project.recipientFullName,
+                  contributorName,
+                  submissionCount: submissionCount.length,
+                  projectDashboardUrl: `${process.env.PUBLIC_BASE_URL || 'https://103legacy.com'}/dashboard/projects/${project.id}`,
+                });
+              }
+            }
+          }
+        } catch (err) {
+          console.error("[Email] Failed to send submission notifications:", err);
+        }
+      })();
+
+      storage.queueSubmissionNotification(project.id, submission.id, contributorName).catch(err => {
+        console.error("[Email Reminders] Failed to queue submission notification:", err);
+      });
+
+      res.status(201).json({
+        ...submission,
+        galleryAccessToken: submission.id
+      });
+    } catch (err) {
+      console.error("Submission error:", err);
+      res.status(500).json({ message: "Submission failed" });
+    }
+  });
+
   // Serve uploaded files
   const express = await import("express");
   app.use("/uploads", express.default.static(uploadDir));
@@ -4090,14 +4190,34 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       console.log(`[Transcode] Downloaded ${inputPath}, size: ${buffer.length} bytes`);
 
       let hasAudio = true;
+      let videoCodec = '';
+      let durationSeconds = 0;
       await new Promise<void>((resolve) => {
         ffmpeg.ffprobe(inputPath, (err, metadata) => {
           if (!err && metadata?.streams) {
             hasAudio = metadata.streams.some((s: any) => s.codec_type === 'audio');
+            const videoStream = metadata.streams.find((s: any) => s.codec_type === 'video');
+            if (videoStream) videoCodec = (videoStream as any).codec_name || '';
+          }
+          if (!err && metadata?.format?.duration) {
+            durationSeconds = Math.round(metadata.format.duration);
           }
           resolve();
         });
       });
+
+      if (videoCodec === 'h264') {
+        console.log(`[Transcode] Video is already H.264, skipping transcoding`);
+        try {
+          if (inputPath && fs.existsSync(inputPath)) fs.unlinkSync(inputPath);
+        } catch (e) { /* ignore */ }
+        return res.json({
+          success: true,
+          transcodedPath: objectPath,
+          durationSeconds,
+          message: 'Video already H.264, no transcoding needed'
+        });
+      }
 
       const TRANSCODE_TIMEOUT = 120000;
       await new Promise<void>((resolve, reject) => {
@@ -4168,11 +4288,11 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
 
       console.log(`[Transcode] Uploaded transcoded video to ${newObjectPath}`);
 
-      let durationSeconds = 0;
+      let transcodedDuration = 0;
       await new Promise<void>((resolve) => {
         ffmpeg.ffprobe(outputPath, (err, metadata) => {
           if (!err && metadata?.format?.duration) {
-            durationSeconds = Math.round(metadata.format.duration);
+            transcodedDuration = Math.round(metadata.format.duration);
           }
           resolve();
         });
@@ -4188,7 +4308,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       res.json({
         success: true,
         transcodedPath: newObjectPath,
-        durationSeconds,
+        durationSeconds: transcodedDuration,
         message: 'Video transcoded successfully'
       });
 
