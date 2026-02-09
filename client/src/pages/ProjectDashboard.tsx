@@ -19,7 +19,7 @@ import {
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
   MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown,
   Phone, Send, UserPlus, Upload, Image, X, RefreshCw, Plus, Music, Sparkles, User, LogOut, GripVertical, Trash2, Timer,
-  Eye, EyeOff, Lock, MapPin, Gift
+  Eye, EyeOff, Lock, MapPin, Gift, Settings2
 } from "lucide-react";
 import { buildUrl } from "@shared/routes";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -212,13 +212,11 @@ export default function ProjectDashboard() {
   const [editRecipientOpen, setEditRecipientOpen] = useState(false);
   const [editOccasionOpen, setEditOccasionOpen] = useState(false);
   const [editDeadlineOpen, setEditDeadlineOpen] = useState(false);
-  const [editMessageOpen, setEditMessageOpen] = useState(false);
   const [editPromptsOpen, setEditPromptsOpen] = useState(false);
   const [editRecipientValue, setEditRecipientValue] = useState("");
   const [editOccasionValue, setEditOccasionValue] = useState("");
   const [editDeadlineValue, setEditDeadlineValue] = useState<Date | undefined>(undefined);
   const [editMessageValue, setEditMessageValue] = useState("");
-  const [whyMessageValue, setWhyMessageValue] = useState<string | null>(null);
   const [expectedContributorsValue, setExpectedContributorsValue] = useState<string>("");
   
   // New dialog states
@@ -1724,41 +1722,21 @@ export default function ProjectDashboard() {
               />
             </div>
 
-            {/* Why Section - Message to contributors - Inline editable */}
-            <div className={`w-full p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border-2 border-border transition-colors order-7 lg:order-none`}>
-              <div className="flex items-center gap-2 mb-2">
-                <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Why we're making this video</span>
-              </div>
-              <Textarea
-                value={whyMessageValue ?? (project.message || getDefaultWhyMessage(project.recipientFullName, project.occasionType))}
-                onChange={(e) => {
-                  setWhyMessageValue(e.target.value);
-                }}
-                onBlur={() => {
-                  if (whyMessageValue !== null && whyMessageValue !== project.message) {
-                    updateProject.mutate({ message: whyMessageValue });
-                  }
-                }}
-                placeholder="Share why you're creating this video gift..."
-                className="min-h-[80px] text-sm resize-none border-0 bg-transparent p-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-                data-testid="textarea-why-message"
-              />
-              <p className="text-xs text-muted-foreground mt-1">This message will be shown to contributors. Click outside to save.</p>
-            </div>
-
-            {/* Prompt Questions Section - Clickable */}
+            {/* Customize Prompts - Combined prompts & why message */}
             <button
               onClick={() => {
                 const currentPrompts = project.promptQuestions?.map((p: any) => p.question) || [];
                 setSelectedPrompts(currentPrompts);
+                setEditMessageValue(project.message || getDefaultWhyMessage(project.recipientFullName, project.occasionType));
                 setEditPromptsOpen(true);
               }}
-              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border border-border transition-colors cursor-pointer hover:shadow-md order-8 lg:order-none`}
-              data-testid="button-edit-prompts"
+              className={`w-full text-left p-3 rounded-lg ${theme.cardBgLight} dark:bg-muted/20 border border-border transition-colors cursor-pointer hover:shadow-md order-7 lg:order-none`}
+              data-testid="button-customize-prompts"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Choose Prompt(s)</span>
+                  <Settings2 className={`w-4 h-4 ${theme.textSecondary}`} />
+                  <span className={`text-xs font-medium ${theme.textSecondary} uppercase tracking-wide`}>Customize Prompts</span>
                   {project.promptQuestions && project.promptQuestions.length > 0 && (
                     <Badge variant="secondary" className="text-xs h-5">{project.promptQuestions.length} selected</Badge>
                   )}
@@ -1779,6 +1757,11 @@ export default function ProjectDashboard() {
                     <Badge variant="outline" className="text-xs">+{project.promptQuestions.length - 3} more</Badge>
                   )}
                 </div>
+              )}
+              {project.message && (
+                <p className="text-xs text-muted-foreground mt-2 truncate">
+                  {project.message.length > 60 ? project.message.slice(0, 60) + "..." : project.message}
+                </p>
               )}
             </button>
 
@@ -2559,49 +2542,6 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {/* Edit Message Dialog */}
-      <Dialog open={editMessageOpen} onOpenChange={setEditMessageOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Why are we making this video?</DialogTitle>
-            <DialogDescription>This message will be shown to contributors.</DialogDescription>
-          </DialogHeader>
-          <div className="py-4">
-            <Label htmlFor="message">Share the reason with contributors</Label>
-            <Textarea
-              id="message"
-              value={editMessageValue}
-              onChange={(e) => {
-                setEditMessageValue(e.target.value);
-                debouncedSave({ message: e.target.value });
-              }}
-              placeholder="e.g., We're celebrating Mom's 60th birthday and want to surprise her with video messages from family and friends!"
-              className="mt-2 min-h-[100px]"
-              data-testid="input-edit-message"
-            />
-            <div className="flex items-center justify-between mt-2">
-              <p className="text-xs text-muted-foreground">Changes save automatically</p>
-              <button
-                type="button"
-                className="text-xs text-[#C9A36A] hover:underline"
-                onClick={() => {
-                  const defaultMsg = getDefaultWhyMessage(project?.recipientFullName || 'the recipient', project?.occasionType || 'special occasion');
-                  setEditMessageValue(defaultMsg);
-                  debouncedSave({ message: defaultMsg });
-                }}
-                data-testid="button-use-default-message"
-              >
-                Use default message
-              </button>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditMessageOpen(false)}>
-              Done
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
       {/* Delete Clip Confirmation Dialog */}
       <Dialog open={!!deleteClipId} onOpenChange={(open) => !open && setDeleteClipId(null)}>
         <DialogContent className="sm:max-w-md">
@@ -2632,111 +2572,139 @@ export default function ProjectDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {/* Edit Prompts Dialog - Multi-select */}
+      {/* Customize Prompts Dialog - Combined prompts & why message */}
       <Dialog open={editPromptsOpen} onOpenChange={setEditPromptsOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Select Prompt Questions</DialogTitle>
-            <DialogDescription>Choose questions to guide contributors on what to say.</DialogDescription>
+            <DialogTitle>Customize Prompts</DialogTitle>
+            <DialogDescription>Choose what contributors will be asked, and optionally update the message explaining why you're making this video.</DialogDescription>
           </DialogHeader>
-          <div className="py-4">
-            <p className="text-sm text-muted-foreground mb-4">You can select multiple options.</p>
-            <div className="space-y-2">
-              {PREDEFINED_PROMPTS.map((prompt) => (
-                <div 
-                  key={prompt}
-                  className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all ${
-                    selectedPrompts.includes(prompt) 
-                      ? 'border-[#C9A36A] bg-[#C9A36A]/10' 
-                      : 'border-border hover:border-[#C9A36A]/50'
-                  }`}
-                  onClick={() => {
-                    if (selectedPrompts.includes(prompt)) {
-                      setSelectedPrompts(selectedPrompts.filter(p => p !== prompt));
-                    } else {
-                      setSelectedPrompts([...selectedPrompts, prompt]);
+          <div className="space-y-6 pt-2">
+            <div className="space-y-3">
+              <label className="text-sm font-medium">Prompt Questions</label>
+              <p className="text-xs text-muted-foreground">Each contributor will choose one to answer</p>
+              <div className="space-y-2 max-h-[30vh] overflow-y-auto">
+                {PREDEFINED_PROMPTS.map((prompt) => (
+                  <div 
+                    key={prompt}
+                    className={`flex items-center gap-2 p-3 rounded-lg border-2 cursor-pointer transition-all ${
+                      selectedPrompts.includes(prompt) 
+                        ? 'border-[#C9A36A] bg-[#C9A36A]/10' 
+                        : 'border-border hover:border-[#C9A36A]/50'
+                    }`}
+                    onClick={() => {
+                      if (selectedPrompts.includes(prompt)) {
+                        setSelectedPrompts(selectedPrompts.filter(p => p !== prompt));
+                      } else {
+                        setSelectedPrompts([...selectedPrompts, prompt]);
+                      }
+                    }}
+                    data-testid={`prompt-option-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
+                  >
+                    <div className={`w-5 h-5 shrink-0 rounded border-2 flex items-center justify-center transition-colors ${
+                      selectedPrompts.includes(prompt)
+                        ? 'bg-[#C9A36A] border-[#C9A36A]' 
+                        : 'border-[#C9A36A]'
+                    }`}>
+                      {selectedPrompts.includes(prompt) && <Check className="w-3 h-3 text-white" />}
+                    </div>
+                    <span className="text-sm">{personalizePrompt(prompt)}</span>
+                  </div>
+                ))}
+                
+                {selectedPrompts.filter(p => !PREDEFINED_PROMPTS.includes(p)).map((prompt) => (
+                  <div 
+                    key={prompt}
+                    className="flex items-center gap-2 p-3 rounded-lg border-2 border-[#C9A36A] bg-[#C9A36A]/10"
+                    data-testid={`prompt-option-custom-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
+                  >
+                    <div className="w-5 h-5 shrink-0 rounded border-2 bg-[#C9A36A] border-[#C9A36A] flex items-center justify-center">
+                      <Check className="w-3 h-3 text-white" />
+                    </div>
+                    <span className="text-sm flex-1">{personalizePrompt(prompt)}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedPrompts(selectedPrompts.filter(p => p !== prompt));
+                      }}
+                      className="p-1 hover:bg-muted rounded"
+                    >
+                      <X className="w-4 h-4 text-muted-foreground" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Add your own prompt..."
+                  value={customPromptInput}
+                  onChange={(e) => setCustomPromptInput(e.target.value)}
+                  className="flex-1 text-sm"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && customPromptInput.trim()) {
+                      e.preventDefault();
+                      if (!selectedPrompts.includes(customPromptInput.trim())) {
+                        setSelectedPrompts([...selectedPrompts, customPromptInput.trim()]);
+                      }
+                      setCustomPromptInput("");
                     }
                   }}
-                  data-testid={`prompt-option-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
+                  data-testid="input-custom-prompt"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => {
+                    if (customPromptInput.trim() && !selectedPrompts.includes(customPromptInput.trim())) {
+                      setSelectedPrompts([...selectedPrompts, customPromptInput.trim()]);
+                      setCustomPromptInput("");
+                    }
+                  }}
+                  disabled={!customPromptInput.trim()}
+                  data-testid="button-add-custom-prompt"
                 >
-                  <Checkbox 
-                    checked={selectedPrompts.includes(prompt)}
-                    onCheckedChange={(checked) => {
-                      if (checked) {
-                        setSelectedPrompts([...selectedPrompts, prompt]);
-                      } else {
-                        setSelectedPrompts(selectedPrompts.filter(p => p !== prompt));
-                      }
-                    }}
-                  />
-                  <span className="text-sm">{personalizePrompt(prompt)}</span>
-                </div>
-              ))}
-              
-              {/* Custom prompts that were added */}
-              {selectedPrompts.filter(p => !PREDEFINED_PROMPTS.includes(p)).map((prompt) => (
-                <div 
-                  key={prompt}
-                  className="flex items-center gap-3 p-3 rounded-lg border-2 border-[#C9A36A] bg-[#C9A36A]/10 cursor-pointer transition-all"
-                  onClick={() => setSelectedPrompts(selectedPrompts.filter(p => p !== prompt))}
-                  data-testid={`prompt-option-custom-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
-                >
-                  <Checkbox checked={true} onCheckedChange={() => setSelectedPrompts(selectedPrompts.filter(p => p !== prompt))} />
-                  <span className="text-sm">{personalizePrompt(prompt)}</span>
-                  <Badge variant="secondary" className="text-xs ml-auto">Custom</Badge>
-                </div>
-              ))}
-              
-              {/* Create your own... */}
-              <div className="pt-2 border-t border-border/50">
-                <p className="text-xs text-muted-foreground mb-2">Create your own...</p>
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Write a custom prompt"
-                    value={customPromptInput}
-                    onChange={(e) => setCustomPromptInput(e.target.value)}
-                    className="flex-1 text-sm"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && customPromptInput.trim()) {
-                        e.preventDefault();
-                        if (!selectedPrompts.includes(customPromptInput.trim())) {
-                          setSelectedPrompts([...selectedPrompts, customPromptInput.trim()]);
-                        }
-                        setCustomPromptInput("");
-                      }
-                    }}
-                    data-testid="input-custom-prompt"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      if (customPromptInput.trim() && !selectedPrompts.includes(customPromptInput.trim())) {
-                        setSelectedPrompts([...selectedPrompts, customPromptInput.trim()]);
-                        setCustomPromptInput("");
-                      }
-                    }}
-                    disabled={!customPromptInput.trim()}
-                    data-testid="button-add-custom-prompt"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
+                  <Plus className="w-4 h-4" />
+                </Button>
               </div>
+
+              {selectedPrompts.length > 0 && (
+                <p className="text-xs text-[#C9A36A] font-medium">
+                  {selectedPrompts.length} prompt{selectedPrompts.length !== 1 ? 's' : ''} selected
+                </p>
+              )}
             </div>
-            {selectedPrompts.length > 0 && (
-              <p className="text-sm text-[#C9A36A] mt-3 font-medium">
-                {selectedPrompts.length} prompt{selectedPrompts.length !== 1 ? 's' : ''} selected
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditPromptsOpen(false)}>
-              Cancel
-            </Button>
+
+            <div className="space-y-3">
+              <label className="text-sm font-medium" htmlFor="why-message-dashboard">Why we're making this video</label>
+              <p className="text-xs text-muted-foreground">This message will be shown to contributors so they understand the occasion</p>
+              <Textarea
+                id="why-message-dashboard"
+                value={editMessageValue}
+                onChange={(e) => setEditMessageValue(e.target.value)}
+                placeholder={getDefaultWhyMessage(project?.recipientFullName || 'the recipient', project?.occasionType || 'special occasion')}
+                className="resize-none text-sm"
+                rows={3}
+                data-testid="dialog-textarea-why-message"
+              />
+              <button
+                type="button"
+                className="text-xs text-[#C9A36A] hover:underline"
+                onClick={() => {
+                  const defaultMsg = getDefaultWhyMessage(project?.recipientFullName || 'the recipient', project?.occasionType || 'special occasion');
+                  setEditMessageValue(defaultMsg);
+                }}
+                data-testid="button-use-default-message"
+              >
+                Use default message
+              </button>
+            </div>
+
             <Button 
               type="button"
+              className="w-full bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
               onClick={async () => {
                 try {
                   const promptQuestions = selectedPrompts.map((q, i) => ({
@@ -2744,21 +2712,20 @@ export default function ProjectDashboard() {
                     question: q,
                     order: i + 1
                   }));
-                  await apiRequest("PATCH", `/api/projects/${id}`, { promptQuestions });
+                  await apiRequest("PATCH", `/api/projects/${id}`, { promptQuestions, message: editMessageValue });
                   queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
                   setEditPromptsOpen(false);
-                  toast({ title: "Prompts saved!" });
+                  toast({ title: "Changes saved!" });
                 } catch (error) {
-                  console.error("Failed to save prompts:", error);
-                  toast({ title: "Failed to save prompts", variant: "destructive" });
+                  console.error("Failed to save:", error);
+                  toast({ title: "Failed to save changes", variant: "destructive" });
                 }
               }}
-              className="bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
               data-testid="button-save-prompts"
             >
-              Save Prompts
+              Save Changes
             </Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
       {/* Text Blast Dialog */}
