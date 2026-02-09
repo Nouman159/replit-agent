@@ -1549,6 +1549,17 @@ export async function registerRoutes(
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       }) : [];
 
+    // Hidden submissions: contributors who opted out of sharing
+    // Include thumbnail info only (no video URL) for blurred preview
+    const hiddenSubmissions = submissions
+      .filter(s => s.allowViewByOthers === false)
+      .map(s => ({
+        id: s.id,
+        contributorName: s.contributorName,
+        thumbnailUrl: s.thumbnailUrl,
+        videoUrl: s.videoUrl,
+      }));
+
     // Fetch organization branding if project belongs to an org
     let organization: { 
       id: string; 
@@ -1582,6 +1593,7 @@ export async function registerRoutes(
       submissionCount: submissions.length,
       contributors,
       videoGallery,
+      hiddenSubmissions,
       hasSubmitted,
       organization
     });

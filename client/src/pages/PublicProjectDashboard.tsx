@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
   Video, Users, CheckCircle, 
-  Play, Heart, Link2, Clock, ChevronDown, ChevronUp, Settings
+  Play, Heart, Link2, Clock, ChevronDown, ChevronUp, Settings, EyeOff
 } from "lucide-react";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { VideoThumbnail } from "@/components/VideoThumbnail";
+import { useVideoThumbnail } from "@/hooks/useVideoThumbnail";
 import { 
   THEME_STYLES,
   type ThemeStyle,
@@ -51,6 +52,12 @@ interface ProjectData {
   hasSubmitted: boolean;
   submissionCount: number;
   videoGallery: VideoGalleryItem[];
+  hiddenSubmissions: Array<{
+    id: string;
+    contributorName: string;
+    thumbnailUrl: string | null;
+    videoUrl: string | null;
+  }>;
   contributors: Array<{
     id: string;
     name: string;
@@ -66,6 +73,50 @@ interface ProjectData {
     secondaryColor: string | null;
     welcomeMessage: string | null;
   } | null;
+}
+
+function BlurredThumbnail({ videoUrl, thumbnailUrl, contributorName }: { 
+  videoUrl: string | null; 
+  thumbnailUrl: string | null; 
+  contributorName: string;
+}) {
+  const extractedThumb = useVideoThumbnail(!thumbnailUrl ? videoUrl : null);
+  const thumb = thumbnailUrl || extractedThumb;
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [fallbackReady, setFallbackReady] = useState(false);
+
+  return (
+    <div 
+      className="relative aspect-[9/16] rounded-lg overflow-hidden bg-muted"
+      data-testid={`blurred-thumbnail-${contributorName}`}
+    >
+      {thumb ? (
+        <img 
+          src={thumb} 
+          alt="" 
+          className="w-full h-full object-cover blur-lg scale-110"
+        />
+      ) : videoUrl ? (
+        <video
+          ref={videoRef}
+          src={videoUrl}
+          className={`w-full h-full object-cover blur-lg scale-110 ${fallbackReady ? '' : 'invisible'}`}
+          muted
+          preload="metadata"
+          onLoadedData={() => {
+            if (videoRef.current) {
+              videoRef.current.currentTime = 0.1;
+            }
+          }}
+          onSeeked={() => setFallbackReady(true)}
+        />
+      ) : null}
+      <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/20">
+        <EyeOff className="w-5 h-5 text-white/70 mb-1.5" />
+        <span className="text-xs text-white/70 font-medium">{contributorName}</span>
+      </div>
+    </div>
+  );
 }
 
 export default function PublicProjectDashboard() {
@@ -200,7 +251,7 @@ export default function PublicProjectDashboard() {
     );
   }
 
-  const { project, videoGallery, contributors, submissionCount } = projectData;
+  const { project, videoGallery, hiddenSubmissions = [], contributors, submissionCount } = projectData;
   const isOwner = !!(currentUser?.id && project.ownerId && currentUser.id === project.ownerId);
 
   const statusLabels: Record<string, string> = {
@@ -337,15 +388,15 @@ export default function PublicProjectDashboard() {
             </div>
 
             {/* Submissions List - Read Only */}
-            {videoGallery && videoGallery.length > 0 && (
+            {((videoGallery && videoGallery.length > 0) || hiddenSubmissions.length > 0) && (
               <div className="order-6 lg:order-none">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>
-                    Video Submissions ({videoGallery.length})
+                    Video Submissions ({(videoGallery?.length || 0) + hiddenSubmissions.length})
                   </h3>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {videoGallery.map((video) => (
+                  {videoGallery?.map((video) => (
                     <VideoThumbnail
                       key={video.id}
                       videoUrl={video.videoUrl}
@@ -353,6 +404,14 @@ export default function PublicProjectDashboard() {
                       durationSeconds={video.durationSeconds ?? undefined}
                       onClick={() => setSelectedVideo(video)}
                       testId={`video-thumbnail-${video.id}`}
+                    />
+                  ))}
+                  {hiddenSubmissions.map((hidden) => (
+                    <BlurredThumbnail
+                      key={hidden.id}
+                      videoUrl={hidden.videoUrl}
+                      thumbnailUrl={hidden.thumbnailUrl}
+                      contributorName={hidden.contributorName}
                     />
                   ))}
                 </div>
