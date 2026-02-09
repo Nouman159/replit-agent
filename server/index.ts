@@ -192,7 +192,10 @@ const compileLimiter = rateLimit({
 
 // Apply rate limiters
 app.use("/api/", generalLimiter);
-app.use("/api/auth/", authLimiter);
+app.use("/api/auth/", (req, res, next) => {
+  if (req.method === "GET") return next();
+  return authLimiter(req, res, next);
+});
 app.use("/api/videos/", uploadLimiter);
 app.use(/\/api\/projects\/[^/]+\/request-upload-url/, uploadLimiter);
 app.use(/\/api\/projects\/[^/]+\/submissions\/compile-preview/, compileLimiter);
