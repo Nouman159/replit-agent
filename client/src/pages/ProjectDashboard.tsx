@@ -1962,11 +1962,6 @@ export default function ProjectDashboard() {
                   </Button>
                 </div>
                 <div className="mt-4 flex items-center gap-2">
-                  <div className="flex-1 px-3 py-2.5 bg-muted/50 rounded-xl overflow-hidden border border-border">
-                    <code className="text-xs text-muted-foreground font-mono truncate block">
-                      {shareLink.replace(window.location.origin, "").slice(0, 30)}...
-                    </code>
-                  </div>
                   <Button 
                     variant="outline" 
                     size="sm"
@@ -1974,7 +1969,7 @@ export default function ProjectDashboard() {
                     data-testid="button-share-link"
                   >
                     <Copy className="w-4 h-4 mr-1" />
-                    Copy
+                    Copy Link
                   </Button>
                 </div>
               </div>
