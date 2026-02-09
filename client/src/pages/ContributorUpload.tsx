@@ -37,6 +37,10 @@ export default function ContributorUpload() {
   }, [searchString]);
   const { toast } = useToast();
   const [step, setStep] = useState<Step>("intro");
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step]);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<number>(0);
