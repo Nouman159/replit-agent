@@ -2397,6 +2397,15 @@ export default function ProjectDashboard() {
               onValueChange={(value) => {
                 setEditOccasionValue(value);
                 updateProject.mutate({ occasionType: value });
+                const isAutoSelectableCover = !cardImage || isBundledCover(cardImage) || cardImage === organization?.defaultCoverImageUrl;
+                if (isAutoSelectableCover) {
+                  const matchingCover = getDefaultCoverForOccasion(value);
+                  if (matchingCover) {
+                    setCardImage(matchingCover);
+                    coverImageLoaded.current = true;
+                    updateProject.mutate({ coverImageUrl: matchingCover });
+                  }
+                }
               }}
             >
               <SelectTrigger className="mt-2" data-testid="select-occasion">
