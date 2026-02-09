@@ -19,8 +19,9 @@ import {
   Mail, Play, Heart, Calendar as CalendarIcon, Link2, 
   MessageSquare, Bell, CreditCard, Package, ArrowRight, Check, Edit3, Loader2, ChevronUp, ChevronDown,
   Phone, Send, UserPlus, Upload, Image, X, RefreshCw, Plus, Music, Sparkles, User, LogOut, GripVertical, Trash2, Timer,
-  Eye, EyeOff, Lock, MapPin, Gift, Settings2
+  Eye, EyeOff, Lock, MapPin, Gift, Settings2, Share2
 } from "lucide-react";
+import { SiWhatsapp } from "react-icons/si";
 import { buildUrl } from "@shared/routes";
 import { copyToClipboard } from "@/lib/clipboard";
 import { format, startOfDay } from "date-fns";
@@ -2786,20 +2787,70 @@ export default function ProjectDashboard() {
                   placeholder="Enter your invite message..."
                   data-testid="textarea-invite-message"
                 />
-                <p className="text-xs text-muted-foreground">Edit the message above, then copy to share</p>
+                <p className="text-xs text-muted-foreground">Edit the message above, then share it</p>
               </div>
-              <div className="flex justify-end">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <Button 
                   variant="outline"
-                  className="w-full sm:w-auto"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    const encoded = encodeURIComponent(inviteMessage);
+                    window.open(`https://wa.me/?text=${encoded}`, '_blank');
+                  }}
+                  data-testid="button-share-whatsapp"
+                >
+                  <SiWhatsapp className="w-4 h-4 mr-1.5 text-[#25D366]" />
+                  WhatsApp
+                </Button>
+                <Button 
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    const encoded = encodeURIComponent(inviteMessage);
+                    window.open(`sms:?&body=${encoded}`, '_self');
+                  }}
+                  data-testid="button-share-sms"
+                >
+                  <MessageSquare className="w-4 h-4 mr-1.5" />
+                  Text
+                </Button>
+                <Button 
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
                   onClick={async () => {
                     await copyToClipboard(inviteMessage);
-                    toast({ title: "Message copied!", description: "Paste it in your group chat or text" });
+                    toast({ title: "Message copied!", description: "Paste it in your group chat" });
                   }}
                   data-testid="button-copy-invite"
                 >
-                  <Copy className="w-4 h-4 mr-2" />
-                  Copy Message
+                  <Copy className="w-4 h-4 mr-1.5" />
+                  Copy
+                </Button>
+                <Button 
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={async () => {
+                    if (navigator.share) {
+                      try {
+                        await navigator.share({ text: inviteMessage });
+                      } catch (err) {
+                        // User cancelled or share failed, fall back to copy
+                        await copyToClipboard(inviteMessage);
+                        toast({ title: "Message copied!" });
+                      }
+                    } else {
+                      await copyToClipboard(inviteMessage);
+                      toast({ title: "Message copied!", description: "Paste it wherever you'd like to share" });
+                    }
+                  }}
+                  data-testid="button-share-more"
+                >
+                  <Share2 className="w-4 h-4 mr-1.5" />
+                  More
                 </Button>
               </div>
             </TabsContent>
