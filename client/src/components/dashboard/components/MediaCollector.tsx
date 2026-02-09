@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,7 @@ import { Video, Image, X, Upload, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
+import { uploadWithProgress, formatFileSize } from "@/lib/videoCompressor";
 
 interface MediaCollectorProps {
   projectId: string;
@@ -41,8 +42,29 @@ export function MediaCollector({
   const [showNameInput, setShowNameInput] = useState<"video" | "photo" | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [timeEstimate, setTimeEstimate] = useState("");
+  const uploadStartTimeRef = useRef<number>(0);
   const videoInputRef = React.useRef<HTMLInputElement>(null);
   const photoInputRef = React.useRef<HTMLInputElement>(null);
+
+  const updateTimeEstimate = useCallback((pct: number) => {
+    if (!uploadStartTimeRef.current || pct <= 5) {
+      setTimeEstimate("");
+      return;
+    }
+    const elapsed = (Date.now() - uploadStartTimeRef.current) / 1000;
+    const remaining = pct < 100 ? (elapsed / pct) * (100 - pct) : 0;
+
+    if (remaining < 3) {
+      setTimeEstimate("Almost done");
+    } else if (remaining < 60) {
+      setTimeEstimate(`~${Math.ceil(remaining)}s left`);
+    } else {
+      const mins = Math.ceil(remaining / 60);
+      setTimeEstimate(`~${mins} min left`);
+    }
+  }, []);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -86,15 +108,21 @@ export function MediaCollector({
     
     const isVideo = showNameInput === "video";
     isVideo ? setUploadingVideo(true) : setUploadingPhoto(true);
+    setUploadProgress(0);
+    setTimeEstimate("Preparing...");
+    uploadStartTimeRef.current = Date.now();
 
     try {
+      setUploadProgress(5);
+      const contentType = selectedFile.type || (isVideo ? "video/mp4" : "image/jpeg");
+
       const urlResponse = await fetch(`/api/projects/${projectId}/request-upload-url`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: selectedFile.name,
           size: selectedFile.size,
-          contentType: selectedFile.type || (isVideo ? "video/mp4" : "image/jpeg"),
+          contentType,
         }),
       });
       
@@ -103,16 +131,23 @@ export function MediaCollector({
       }
       
       const { uploadURL, objectPath } = await urlResponse.json();
+      setUploadProgress(10);
+      updateTimeEstimate(10);
       
-      const uploadResponse = await fetch(uploadURL, {
-        method: "PUT",
-        body: selectedFile,
-        headers: { "Content-Type": selectedFile.type || (isVideo ? "video/mp4" : "image/jpeg") },
+      await uploadWithProgress({
+        url: uploadURL,
+        file: selectedFile,
+        contentType,
+        onProgress: (loaded, total) => {
+          const pct = 10 + Math.round((loaded / total) * 75);
+          setUploadProgress(pct);
+          setTimeEstimate(`Uploading ${formatFileSize(loaded)} / ${formatFileSize(total)}`);
+          updateTimeEstimate(pct);
+        },
       });
       
-      if (!uploadResponse.ok) {
-        throw new Error("Upload failed");
-      }
+      setUploadProgress(90);
+      setTimeEstimate("Saving...");
       
       const response = await apiRequest("POST", `/api/projects/${projectId}/submissions`, {
         contributorName: contributorName.trim(),
@@ -124,6 +159,9 @@ export function MediaCollector({
       if (!response.ok) {
         throw new Error("Failed to create submission");
       }
+
+      setUploadProgress(100);
+      setTimeEstimate("");
 
       toast({
         title: isVideo ? "Video uploaded" : "Photo uploaded",
@@ -143,6 +181,9 @@ export function MediaCollector({
     } finally {
       setUploadingVideo(false);
       setUploadingPhoto(false);
+      setUploadProgress(0);
+      setTimeEstimate("");
+      uploadStartTimeRef.current = 0;
     }
   };
 
@@ -151,6 +192,8 @@ export function MediaCollector({
     setShowNameInput(null);
     setContributorName("");
   };
+
+  const isUploading = uploadingVideo || uploadingPhoto;
 
   return (
     <Card className={`border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
@@ -173,14 +216,34 @@ export function MediaCollector({
                 variant="ghost" 
                 className="h-6 w-6"
                 onClick={cancelUpload}
+                disabled={isUploading}
               >
                 <X className="w-4 h-4" />
               </Button>
             </div>
+
+            {isUploading && (
+              <div className="space-y-1.5" data-testid="upload-progress-section">
+                <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-[#C9A36A] rounded-full transition-all duration-300"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground">{Math.round(uploadProgress)}%</span>
+                  {timeEstimate && (
+                    <span className="text-xs text-muted-foreground" data-testid="text-dashboard-upload-estimate">{timeEstimate}</span>
+                  )}
+                </div>
+              </div>
+            )}
+
             <Input
               placeholder="Contributor's name"
               value={contributorName}
               onChange={(e) => setContributorName(e.target.value)}
+              disabled={isUploading}
               data-testid="input-contributor-name"
             />
             <div className="flex gap-2">
@@ -189,6 +252,7 @@ export function MediaCollector({
                 size="sm" 
                 className="flex-1"
                 onClick={cancelUpload}
+                disabled={isUploading}
               >
                 Cancel
               </Button>
@@ -196,11 +260,14 @@ export function MediaCollector({
                 size="sm" 
                 className="flex-1 bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
                 onClick={handleUpload}
-                disabled={!contributorName.trim() || uploadingVideo || uploadingPhoto}
+                disabled={!contributorName.trim() || isUploading}
                 data-testid="button-confirm-upload"
               >
-                {(uploadingVideo || uploadingPhoto) ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                {isUploading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                    {uploadProgress < 85 ? "Uploading..." : "Saving..."}
+                  </>
                 ) : (
                   <>
                     <Upload className="w-4 h-4 mr-1" />
