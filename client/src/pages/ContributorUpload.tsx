@@ -100,6 +100,7 @@ export default function ContributorUpload() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordingRejectedRef = useRef(false);
   const streamRef = useRef<MediaStream | null>(null);
   const canvasStreamRef = useRef<MediaStream | null>(null);
   const animationFrameRef = useRef<number | null>(null);
@@ -498,6 +499,17 @@ export default function ContributorUpload() {
         track.removeEventListener('ended', handleTrackEnded);
       });
       
+      if (recordingRejectedRef.current) {
+        recordingRejectedRef.current = false;
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach(track => track.stop());
+          streamRef.current = null;
+        }
+        setCameraReady(false);
+        setStep("record");
+        return;
+      }
+      
       if (chunks.length === 0) {
         toast({
           title: "Recording failed",
@@ -520,20 +532,63 @@ export default function ContributorUpload() {
       }
       
       const extension = actualMimeType.includes('mp4') ? 'mp4' : 'webm';
-      setVideoFile(new File([blob], `recording.${extension}`, { type: actualMimeType }));
       const previewUrl = URL.createObjectURL(blob);
-      setVideoPreview(previewUrl);
       
       const videoEl = document.createElement("video");
       videoEl.src = previewUrl;
       videoEl.onloadedmetadata = () => {
-        setVideoDuration(videoEl.duration);
-        // Go to review step for recorded videos
-        setStep("review");
+        const duration = videoEl.duration;
+        if (!isFinite(duration) || duration < 2) {
+          URL.revokeObjectURL(previewUrl);
+          toast({
+            title: "Recording too short",
+            description: "Please record for at least 2 seconds. Try again!",
+            variant: "destructive"
+          });
+          setVideoFile(null);
+          setVideoPreview(null);
+          setStep("record");
+          return;
+        }
+        videoEl.muted = true;
+        videoEl.playsInline = true;
+        const playPromise = videoEl.play();
+        if (playPromise) {
+          playPromise.then(() => {
+            videoEl.pause();
+            videoEl.currentTime = 0;
+            setVideoFile(new File([blob], `recording.${extension}`, { type: actualMimeType }));
+            setVideoPreview(previewUrl);
+            setVideoDuration(duration);
+            setStep("review");
+          }).catch(() => {
+            URL.revokeObjectURL(previewUrl);
+            toast({
+              title: "Recording failed",
+              description: "The video couldn't be played back. Please try recording again.",
+              variant: "destructive"
+            });
+            setVideoFile(null);
+            setVideoPreview(null);
+            setStep("record");
+          });
+        } else {
+          setVideoFile(new File([blob], `recording.${extension}`, { type: actualMimeType }));
+          setVideoPreview(previewUrl);
+          setVideoDuration(duration);
+          setStep("review");
+        }
       };
       videoEl.onerror = () => {
-        // Go to review step even on error
-        setStep("review");
+        URL.revokeObjectURL(previewUrl);
+        toast({
+          title: "Recording failed",
+          description: "The video couldn't be processed. Please try recording again.",
+          variant: "destructive"
+        });
+        setVideoFile(null);
+        setVideoPreview(null);
+        setStep("record");
       };
       
       if (streamRef.current) {
@@ -544,6 +599,7 @@ export default function ContributorUpload() {
       if (timerRef.current) clearInterval(timerRef.current);
     };
     
+    recordingRejectedRef.current = false;
     mediaRecorder.start(1000); // Request data every 1 second for better compatibility
     setIsRecording(true);
     setRecordingTime(0);
@@ -554,6 +610,20 @@ export default function ContributorUpload() {
 
   const stopRecording = () => {
     if (mediaRecorderRef.current) {
+      if (recordingTime < 2) {
+        recordingRejectedRef.current = true;
+        toast({
+          title: "Recording too short",
+          description: "Please record for at least 2 seconds. Try again!",
+          variant: "destructive"
+        });
+        mediaRecorderRef.current.stop();
+        setIsRecording(false);
+        stopCanvasRendering();
+        if (timerRef.current) clearInterval(timerRef.current);
+        return;
+      }
+      recordingRejectedRef.current = false;
       mediaRecorderRef.current.stop();
       setIsRecording(false);
       stopCanvasRendering();

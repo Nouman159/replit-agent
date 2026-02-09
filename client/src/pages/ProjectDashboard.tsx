@@ -307,7 +307,7 @@ export default function ProjectDashboard() {
   const { data: orgQuota } = useQuery({
     queryKey: ["/api/organizations", project?.organizationId, "quota"],
     queryFn: async () => {
-      const res = await fetch(`/api/organizations/${project.organizationId}/quota`);
+      const res = await fetch(`/api/organizations/${project?.organizationId}/quota`);
       if (!res.ok) return null;
       return res.json();
     },
@@ -327,7 +327,7 @@ export default function ProjectDashboard() {
   }>({
     queryKey: ["/api/organizations", project?.organizationId],
     queryFn: async () => {
-      const res = await fetch(`/api/organizations/${project.organizationId}`);
+      const res = await fetch(`/api/organizations/${project?.organizationId}`);
       if (!res.ok) {
         throw new Error("Failed to load organization details");
       }
@@ -341,7 +341,7 @@ export default function ProjectDashboard() {
   const { data: orgMembers, error: membersError } = useQuery<Array<{ profileId: string; role: string }>>({
     queryKey: ["/api/organizations", project?.organizationId, "members"],
     queryFn: async () => {
-      const res = await fetch(`/api/organizations/${project.organizationId}/members`);
+      const res = await fetch(`/api/organizations/${project?.organizationId}/members`);
       if (!res.ok) {
         throw new Error("Failed to load organization members");
       }
