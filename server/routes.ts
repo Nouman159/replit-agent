@@ -4772,8 +4772,16 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(404).json({ message: "Organization not found" });
       }
       
+      const profile = await storage.getProfileById(session.userId);
+      const superAdminEmails = ["info@103legacy.com", "support@103legacy.com"];
+      const superAdminProfileIds = ["0e170f8c-61d9-414a-8c07-851f3a881605", "7caf9df4-8560-453c-8808-11e13f241555"];
+      const profileEmail = (profile?.email || "").toLowerCase().trim();
+      const isSuperAdmin = superAdminEmails.includes(profileEmail) || superAdminProfileIds.includes(session.userId);
+      console.log("[Credits] userId:", session.userId, "email:", JSON.stringify(profile?.email), "normalized:", JSON.stringify(profileEmail), "isSuperAdmin:", isSuperAdmin);
+
       const member = await storage.getOrganizationMember(org.id, session.userId);
-      if (!member || member.role !== "admin") {
+      const isParentAdmin = org.parentOrganizationId ? !!(await storage.getOrganizationMember(org.parentOrganizationId, session.userId))?.role?.includes("admin") : false;
+      if (!isSuperAdmin && !isParentAdmin && (!member || member.role !== "admin")) {
         return res.status(403).json({ message: "Admin access required" });
       }
       
@@ -4781,13 +4789,6 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       if (typeof credits !== "number" || credits < 20) {
         return res.status(400).json({ message: "Minimum 20 credits required" });
       }
-      
-      const profile = await storage.getProfileById(session.userId);
-      const superAdminEmails = ["info@103legacy.com", "support@103legacy.com"];
-      const superAdminProfileIds = ["0e170f8c-61d9-414a-8c07-851f3a881605", "7caf9df4-8560-453c-8808-11e13f241555"];
-      const profileEmail = (profile?.email || "").toLowerCase().trim();
-      const isSuperAdmin = superAdminEmails.includes(profileEmail) || superAdminProfileIds.includes(session.userId);
-      console.log("[Credits] userId:", session.userId, "email:", JSON.stringify(profile?.email), "normalized:", JSON.stringify(profileEmail), "isSuperAdmin:", isSuperAdmin);
       
       if (isSuperAdmin) {
         const newTotal = (org.cardCreditsTotal || 0) + credits;
@@ -4839,6 +4840,319 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     } catch (err) {
       console.error("Purchase credits error:", err);
       res.status(500).json({ message: "Failed to process credit purchase" });
+    }
+  });
+
+  // ============ SUB-ORGANIZATIONS ============
+
+  // List child organizations for a parent org
+  app.get("/api/organizations/:id/children", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      const member = await storage.getOrganizationMember(org.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      const children = await storage.getChildOrganizationsWithStats(org.id);
+      res.json(children);
+    } catch (err) {
+      console.error("Get child organizations error:", err);
+      res.status(500).json({ message: "Failed to get child organizations" });
+    }
+  });
+
+  // Create a sub-organization under a parent
+  app.post("/api/organizations/:id/children", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const parentOrg = await storage.getOrganization(req.params.id);
+      if (!parentOrg) {
+        return res.status(404).json({ message: "Parent organization not found" });
+      }
+      
+      const member = await storage.getOrganizationMember(parentOrg.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      if (parentOrg.parentOrganizationId) {
+        return res.status(400).json({ message: "Cannot create sub-organizations under a sub-organization (only one level deep)" });
+      }
+      
+      const { name, slug, adminEmail } = req.body;
+      if (!name || !slug) {
+        return res.status(400).json({ message: "Name and slug are required" });
+      }
+
+      const slugRegex = /^[a-z0-9-]+$/;
+      if (!slugRegex.test(slug)) {
+        return res.status(400).json({ message: "Slug must contain only lowercase letters, numbers, and hyphens" });
+      }
+      
+      const existingOrg = await storage.getOrganizationBySlug(slug);
+      if (existingOrg) {
+        return res.status(409).json({ message: "An organization with this slug already exists" });
+      }
+      
+      const childOrg = await storage.createOrganization({
+        name,
+        slug,
+        parentOrganizationId: parentOrg.id,
+        cardCreditsEnabled: parentOrg.cardCreditsEnabled,
+        hideVideoCardUpsell: parentOrg.hideVideoCardUpsell,
+      });
+
+      if (adminEmail) {
+        const adminProfile = await storage.getProfileByEmail(adminEmail);
+        if (adminProfile) {
+          await storage.addOrganizationMember({
+            organizationId: childOrg.id,
+            profileId: adminProfile.id,
+            role: "admin",
+          });
+        }
+      }
+      
+      res.status(201).json(childOrg);
+    } catch (err) {
+      console.error("Create sub-organization error:", err);
+      res.status(500).json({ message: "Failed to create sub-organization" });
+    }
+  });
+
+  // Allocate credits from parent to child org
+  app.post("/api/organizations/:id/children/:childId/allocate-credits", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const parentOrg = await storage.getOrganization(req.params.id);
+      if (!parentOrg) {
+        return res.status(404).json({ message: "Parent organization not found" });
+      }
+      
+      const member = await storage.getOrganizationMember(parentOrg.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      const { credits } = req.body;
+      if (typeof credits !== "number" || credits < 1) {
+        return res.status(400).json({ message: "Credits must be a positive number" });
+      }
+      
+      const result = await storage.allocateCreditsToChild(req.params.id, req.params.childId, credits);
+      if (!result) {
+        return res.status(400).json({ message: "Insufficient credits or invalid child organization" });
+      }
+      
+      res.json({ 
+        success: true, 
+        parentCreditsRemaining: (result.parent.cardCreditsTotal ?? 0) - (result.parent.cardCreditsUsed ?? 0),
+        childCreditsTotal: result.child.cardCreditsTotal,
+        childCreditsUsed: result.child.cardCreditsUsed,
+      });
+    } catch (err) {
+      console.error("Allocate credits error:", err);
+      res.status(500).json({ message: "Failed to allocate credits" });
+    }
+  });
+
+  // Revoke credits from child back to parent org
+  app.post("/api/organizations/:id/children/:childId/revoke-credits", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const parentOrg = await storage.getOrganization(req.params.id);
+      if (!parentOrg) {
+        return res.status(404).json({ message: "Parent organization not found" });
+      }
+      
+      const member = await storage.getOrganizationMember(parentOrg.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      const { credits } = req.body;
+      if (typeof credits !== "number" || credits < 1) {
+        return res.status(400).json({ message: "Credits must be a positive number" });
+      }
+      
+      const result = await storage.revokeCreditsFromChild(req.params.id, req.params.childId, credits);
+      if (!result) {
+        return res.status(400).json({ message: "Cannot revoke more credits than available in child organization" });
+      }
+      
+      res.json({ 
+        success: true,
+        parentCreditsRemaining: (result.parent.cardCreditsTotal ?? 0) - (result.parent.cardCreditsUsed ?? 0),
+        childCreditsTotal: result.child.cardCreditsTotal,
+        childCreditsUsed: result.child.cardCreditsUsed,
+      });
+    } catch (err) {
+      console.error("Revoke credits error:", err);
+      res.status(500).json({ message: "Failed to revoke credits" });
+    }
+  });
+
+  // Update a child organization (parent admin can update)
+  app.patch("/api/organizations/:id/children/:childId", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const parentOrg = await storage.getOrganization(req.params.id);
+      if (!parentOrg) {
+        return res.status(404).json({ message: "Parent organization not found" });
+      }
+      
+      const member = await storage.getOrganizationMember(parentOrg.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      const childOrg = await storage.getOrganization(req.params.childId);
+      if (!childOrg || childOrg.parentOrganizationId !== parentOrg.id) {
+        return res.status(404).json({ message: "Child organization not found" });
+      }
+      
+      const allowedFields = ["name", "logoUrl", "primaryColor", "secondaryColor", "backgroundColor", "textColor", "useGradientBackground", "welcomeMessage", "hideVideoCardUpsell", "defaultCoverImageUrl"];
+      const updates: Record<string, any> = {};
+      for (const field of allowedFields) {
+        if (req.body[field] !== undefined) {
+          updates[field] = req.body[field];
+        }
+      }
+      
+      const updated = await storage.updateOrganization(req.params.childId, updates);
+      res.json(updated);
+    } catch (err) {
+      console.error("Update child organization error:", err);
+      res.status(500).json({ message: "Failed to update child organization" });
+    }
+  });
+
+  // Delete a child organization
+  app.delete("/api/organizations/:id/children/:childId", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const parentOrg = await storage.getOrganization(req.params.id);
+      if (!parentOrg) {
+        return res.status(404).json({ message: "Parent organization not found" });
+      }
+      
+      const member = await storage.getOrganizationMember(parentOrg.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      const childOrg = await storage.getOrganization(req.params.childId);
+      if (!childOrg || childOrg.parentOrganizationId !== parentOrg.id) {
+        return res.status(404).json({ message: "Child organization not found" });
+      }
+
+      const childProjects = await storage.getOrganizationProjects(req.params.childId);
+      if (childProjects.length > 0) {
+        return res.status(400).json({ message: "Cannot delete organization with existing projects. Remove or reassign projects first." });
+      }
+
+      const unusedCredits = (childOrg.cardCreditsTotal ?? 0) - (childOrg.cardCreditsUsed ?? 0);
+      if (unusedCredits > 0) {
+        await storage.revokeCreditsFromChild(parentOrg.id, childOrg.id, unusedCredits);
+      }
+      
+      await storage.deleteOrganization(req.params.childId);
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Delete child organization error:", err);
+      res.status(500).json({ message: "Failed to delete child organization" });
+    }
+  });
+
+  // Get parent org info from child org perspective
+  app.get("/api/organizations/:id/parent", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const org = await storage.getOrganization(req.params.id);
+      if (!org) {
+        return res.status(404).json({ message: "Organization not found" });
+      }
+      
+      if (!org.parentOrganizationId) {
+        return res.json({ parent: null });
+      }
+      
+      const parent = await storage.getOrganization(org.parentOrganizationId);
+      res.json({ parent: parent || null });
+    } catch (err) {
+      console.error("Get parent organization error:", err);
+      res.status(500).json({ message: "Failed to get parent organization" });
+    }
+  });
+
+  // Parent admin can view child org projects
+  app.get("/api/organizations/:id/children/:childId/projects", async (req, res) => {
+    try {
+      const session = req.session as AuthenticatedSession;
+      if (!session.userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      const parentOrg = await storage.getOrganization(req.params.id);
+      if (!parentOrg) {
+        return res.status(404).json({ message: "Parent organization not found" });
+      }
+      
+      const member = await storage.getOrganizationMember(parentOrg.id, session.userId);
+      if (!member || member.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+      
+      const childOrg = await storage.getOrganization(req.params.childId);
+      if (!childOrg || childOrg.parentOrganizationId !== parentOrg.id) {
+        return res.status(404).json({ message: "Child organization not found" });
+      }
+      
+      const childProjects = await storage.getOrganizationProjects(req.params.childId);
+
+      const projectsWithCounts = await Promise.all(childProjects.map(async (p) => {
+        const submissions = await storage.getSubmissions(p.id);
+        return { ...p, submissionCount: submissions.length };
+      }));
+      
+      res.json(projectsWithCounts);
+    } catch (err) {
+      console.error("Get child org projects error:", err);
+      res.status(500).json({ message: "Failed to get child organization projects" });
     }
   });
 

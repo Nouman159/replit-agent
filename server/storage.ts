@@ -129,6 +129,13 @@ export interface IStorage {
   updateOrganization(id: string, updates: Partial<InsertOrganization>): Promise<Organization | undefined>;
   deleteOrganization(id: string): Promise<boolean>;
   
+  // Sub-Organizations
+  getChildOrganizations(parentId: string): Promise<Organization[]>;
+  getParentOrganization(childId: string): Promise<Organization | undefined>;
+  allocateCreditsToChild(parentId: string, childId: string, credits: number): Promise<{ parent: Organization; child: Organization } | undefined>;
+  revokeCreditsFromChild(parentId: string, childId: string, credits: number): Promise<{ parent: Organization; child: Organization } | undefined>;
+  getChildOrganizationsWithStats(parentId: string): Promise<(Organization & { projectCount: number; memberCount: number })[]>;
+
   // Organization Members
   addOrganizationMember(member: InsertOrganizationMember): Promise<OrganizationMember>;
   getOrganizationMembers(organizationId: string): Promise<(OrganizationMember & { profile: Profile })[]>;
@@ -980,6 +987,86 @@ export class DatabaseStorage implements IStorage {
     };
   }
   
+  // Sub-Organizations
+  async getChildOrganizations(parentId: string): Promise<Organization[]> {
+    return db.select().from(organizations).where(eq(organizations.parentOrganizationId, parentId)).orderBy(organizations.name);
+  }
+
+  async getParentOrganization(childId: string): Promise<Organization | undefined> {
+    const child = await this.getOrganization(childId);
+    if (!child?.parentOrganizationId) return undefined;
+    return this.getOrganization(child.parentOrganizationId);
+  }
+
+  async allocateCreditsToChild(parentId: string, childId: string, credits: number): Promise<{ parent: Organization; child: Organization } | undefined> {
+    const parent = await this.getOrganization(parentId);
+    const child = await this.getOrganization(childId);
+    if (!parent || !child || child.parentOrganizationId !== parentId) return undefined;
+
+    const parentAvailable = (parent.cardCreditsTotal ?? 0) - (parent.cardCreditsUsed ?? 0);
+    if (credits > parentAvailable) return undefined;
+
+    const [updatedParent] = await db.update(organizations)
+      .set({ 
+        cardCreditsUsed: sql`COALESCE(${organizations.cardCreditsUsed}, 0) + ${credits}`,
+        updatedAt: new Date()
+      })
+      .where(eq(organizations.id, parentId))
+      .returning();
+
+    const [updatedChild] = await db.update(organizations)
+      .set({ 
+        cardCreditsTotal: sql`COALESCE(${organizations.cardCreditsTotal}, 0) + ${credits}`,
+        cardCreditsEnabled: true,
+        updatedAt: new Date()
+      })
+      .where(eq(organizations.id, childId))
+      .returning();
+
+    return { parent: updatedParent, child: updatedChild };
+  }
+
+  async revokeCreditsFromChild(parentId: string, childId: string, credits: number): Promise<{ parent: Organization; child: Organization } | undefined> {
+    const parent = await this.getOrganization(parentId);
+    const child = await this.getOrganization(childId);
+    if (!parent || !child || child.parentOrganizationId !== parentId) return undefined;
+
+    const childAvailable = (child.cardCreditsTotal ?? 0) - (child.cardCreditsUsed ?? 0);
+    if (credits > childAvailable) return undefined;
+
+    const [updatedParent] = await db.update(organizations)
+      .set({ 
+        cardCreditsUsed: sql`COALESCE(${organizations.cardCreditsUsed}, 0) - ${credits}`,
+        updatedAt: new Date()
+      })
+      .where(eq(organizations.id, parentId))
+      .returning();
+
+    const [updatedChild] = await db.update(organizations)
+      .set({ 
+        cardCreditsTotal: sql`COALESCE(${organizations.cardCreditsTotal}, 0) - ${credits}`,
+        updatedAt: new Date()
+      })
+      .where(eq(organizations.id, childId))
+      .returning();
+
+    return { parent: updatedParent, child: updatedChild };
+  }
+
+  async getChildOrganizationsWithStats(parentId: string): Promise<(Organization & { projectCount: number; memberCount: number })[]> {
+    const children = await this.getChildOrganizations(parentId);
+    const results = await Promise.all(children.map(async (child) => {
+      const childProjects = await db.select().from(projects).where(eq(projects.organizationId, child.id));
+      const childMembers = await db.select().from(organizationMembers).where(eq(organizationMembers.organizationId, child.id));
+      return {
+        ...child,
+        projectCount: childProjects.length,
+        memberCount: childMembers.length,
+      };
+    }));
+    return results;
+  }
+
   // Email Invites
   async createEmailInvite(invite: InsertEmailInvite): Promise<EmailInvite> {
     // Auto-generate invite token

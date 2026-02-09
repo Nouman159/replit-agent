@@ -24,6 +24,7 @@ export const cardOrderStatusEnum = pgEnum("card_order_status", ["pending", "paid
 // Organizations for corporate/team accounts
 export const organizations = pgTable("organizations", {
   id: uuid("id").primaryKey().defaultRandom(),
+  parentOrganizationId: uuid("parent_organization_id"),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
   logoUrl: text("logo_url"),
@@ -382,7 +383,9 @@ export const projectEmailSettings = pgTable("project_email_settings", {
 });
 
 // Relations
-export const organizationsRelations = relations(organizations, ({ many }) => ({
+export const organizationsRelations = relations(organizations, ({ one, many }) => ({
+  parentOrganization: one(organizations, { fields: [organizations.parentOrganizationId], references: [organizations.id], relationName: "parentChild" }),
+  childOrganizations: many(organizations, { relationName: "parentChild" }),
   members: many(organizationMembers),
   projects: many(projects),
 }));
