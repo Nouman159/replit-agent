@@ -943,285 +943,6 @@ export default function OrganizationDashboard() {
           </div>
         )}
 
-        {/* Sub-Organizations Section - only for parent orgs with admin access */}
-        {isAdmin && !org.parentOrganizationId && (
-          <div className="mb-8">
-            <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-              <div className="flex items-center gap-2">
-                <Network className="w-5 h-5 text-muted-foreground" />
-                <h2 className="text-xl font-semibold">Sub-Organizations</h2>
-                {childOrgs && childOrgs.length > 0 && (
-                  <Badge variant="secondary">{childOrgs.length}</Badge>
-                )}
-              </div>
-              <Button
-                onClick={() => setShowCreateSubOrgDialog(true)}
-                data-testid="button-create-sub-org"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Create Sub-Org
-              </Button>
-            </div>
-
-            {childOrgsLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : childOrgs && childOrgs.length > 0 ? (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {childOrgs.map((child) => {
-                  const creditsAvailable = Math.max(0, child.cardCreditsTotal - child.cardCreditsUsed);
-                  const creditPercent = child.cardCreditsTotal > 0 ? (child.cardCreditsUsed / child.cardCreditsTotal) * 100 : 0;
-                  return (
-                    <Card key={child.id} className="hover-elevate" data-testid={`card-child-org-${child.id}`}>
-                      <CardContent className="p-4">
-                        <div className="flex items-start justify-between gap-2 mb-3">
-                          <Link href={`/org/${child.slug}`}>
-                            <div className="cursor-pointer">
-                              <div className="flex items-center gap-2">
-                                {child.logoUrl ? (
-                                  <img src={child.logoUrl} alt={child.name} className="w-8 h-8 rounded-md object-cover" />
-                                ) : (
-                                  <div
-                                    className="w-8 h-8 rounded-md flex items-center justify-center"
-                                    style={{ background: `linear-gradient(135deg, ${child.primaryColor}, ${child.secondaryColor})` }}
-                                  >
-                                    <Building2 className="w-4 h-4 text-white" />
-                                  </div>
-                                )}
-                                <div>
-                                  <h3 className="font-medium text-sm" data-testid={`text-child-org-name-${child.id}`}>{child.name}</h3>
-                                  <p className="text-xs text-muted-foreground">/{child.slug}</p>
-                                </div>
-                              </div>
-                            </div>
-                          </Link>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setCreditAllocation({ childId: child.id, credits: 0 });
-                              setShowCreditAllocationDialog(true);
-                            }}
-                            data-testid={`button-manage-credits-${child.id}`}
-                          >
-                            <CreditCard className="w-3 h-3 mr-1" />
-                            Credits
-                          </Button>
-                        </div>
-
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
-                          <span className="flex items-center gap-1" data-testid={`text-child-members-${child.id}`}>
-                            <Users className="w-3 h-3" />
-                            {child.memberCount} members
-                          </span>
-                          <span className="flex items-center gap-1" data-testid={`text-child-projects-${child.id}`}>
-                            <Video className="w-3 h-3" />
-                            {child.projectCount} projects
-                          </span>
-                        </div>
-
-                        {child.cardCreditsEnabled && (
-                          <div className="space-y-1.5">
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="text-muted-foreground" data-testid={`text-child-credits-${child.id}`}>
-                                {child.cardCreditsUsed} / {child.cardCreditsTotal} credits used
-                              </span>
-                              <span className="font-medium">{creditsAvailable} available</span>
-                            </div>
-                            <Progress value={creditPercent} className="h-1.5" />
-                          </div>
-                        )}
-
-                        <div className="mt-3 pt-3 border-t">
-                          <Link href={`/org/${child.slug}`}>
-                            <Button variant="ghost" size="sm" className="w-full" data-testid={`button-view-child-org-${child.id}`}>
-                              View Dashboard
-                              <ChevronRight className="w-4 h-4 ml-1" />
-                            </Button>
-                          </Link>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            ) : (
-              <Card>
-                <CardContent className="p-6 text-center">
-                  <Network className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
-                  <p className="text-sm text-muted-foreground">No sub-organizations yet</p>
-                  <p className="text-xs text-muted-foreground mt-1">Create a sub-organization to manage teams and allocate credits</p>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        )}
-
-        {/* Create Sub-Org Dialog */}
-        <Dialog open={showCreateSubOrgDialog} onOpenChange={setShowCreateSubOrgDialog}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Create Sub-Organization</DialogTitle>
-              <DialogDescription>Create a new sub-organization under {org.name}</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <Label>Organization Name</Label>
-                <Input
-                  value={newSubOrg.name}
-                  onChange={(e) => {
-                    const name = e.target.value;
-                    setNewSubOrg(s => ({ ...s, name, slug: generateSlug(name) }));
-                  }}
-                  placeholder="e.g. Marketing Team"
-                  data-testid="input-sub-org-name"
-                />
-              </div>
-              <div>
-                <Label>Slug</Label>
-                <Input
-                  value={newSubOrg.slug}
-                  onChange={(e) => setNewSubOrg(s => ({ ...s, slug: e.target.value }))}
-                  placeholder="e.g. marketing-team"
-                  data-testid="input-sub-org-slug"
-                />
-                <p className="text-xs text-muted-foreground mt-1">URL-friendly identifier (auto-generated from name)</p>
-              </div>
-              <div>
-                <Label>Admin Email (optional)</Label>
-                <Input
-                  type="email"
-                  value={newSubOrg.adminEmail}
-                  onChange={(e) => setNewSubOrg(s => ({ ...s, adminEmail: e.target.value }))}
-                  placeholder="admin@example.com"
-                  data-testid="input-sub-org-admin-email"
-                />
-                <p className="text-xs text-muted-foreground mt-1">Invite an admin for this sub-organization</p>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setShowCreateSubOrgDialog(false)}
-                data-testid="button-cancel-sub-org"
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={() => createSubOrgMutation.mutate({
-                  name: newSubOrg.name,
-                  slug: newSubOrg.slug,
-                  adminEmail: newSubOrg.adminEmail || undefined,
-                })}
-                disabled={!newSubOrg.name || !newSubOrg.slug || createSubOrgMutation.isPending}
-                data-testid="button-submit-sub-org"
-              >
-                {createSubOrgMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                Create Sub-Org
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* Credit Allocation Dialog */}
-        <Dialog open={showCreditAllocationDialog} onOpenChange={setShowCreditAllocationDialog}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Manage Credits</DialogTitle>
-              <DialogDescription>Allocate or revoke credits for a sub-organization</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="p-3 bg-muted/30 rounded-lg text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Parent Available Balance:</span>
-                  <span className="font-medium" data-testid="text-parent-available-credits">
-                    {Math.max(0, (org.cardCreditsTotal || 0) - (org.cardCreditsUsed || 0))} credits
-                  </span>
-                </div>
-              </div>
-              <div>
-                <Label>Sub-Organization</Label>
-                <Select
-                  value={creditAllocation.childId}
-                  onValueChange={(v) => setCreditAllocation(s => ({ ...s, childId: v }))}
-                >
-                  <SelectTrigger data-testid="select-credit-child-org">
-                    <SelectValue placeholder="Select sub-organization" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {childOrgs?.map((child) => (
-                      <SelectItem key={child.id} value={child.id}>{child.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {creditAllocation.childId && (() => {
-                const selectedChild = childOrgs?.find(c => c.id === creditAllocation.childId);
-                if (!selectedChild) return null;
-                return (
-                  <div className="p-3 bg-muted/30 rounded-lg text-sm space-y-1">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Current Total:</span>
-                      <span>{selectedChild.cardCreditsTotal} credits</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Used:</span>
-                      <span>{selectedChild.cardCreditsUsed} credits</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Available:</span>
-                      <span className="font-medium">{Math.max(0, selectedChild.cardCreditsTotal - selectedChild.cardCreditsUsed)} credits</span>
-                    </div>
-                  </div>
-                );
-              })()}
-              <div>
-                <Label>Credit Amount</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  value={creditAllocation.credits || ""}
-                  onChange={(e) => setCreditAllocation(s => ({ ...s, credits: parseInt(e.target.value, 10) || 0 }))}
-                  placeholder="Enter credit amount"
-                  data-testid="input-credit-amount"
-                />
-              </div>
-            </div>
-            <DialogFooter className="flex-wrap gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  if (!creditAllocation.childId || creditAllocation.credits <= 0) return;
-                  revokeCreditsMutation.mutate({
-                    childId: creditAllocation.childId,
-                    credits: creditAllocation.credits,
-                  });
-                }}
-                disabled={!creditAllocation.childId || creditAllocation.credits <= 0 || revokeCreditsMutation.isPending}
-                data-testid="button-revoke-credits"
-              >
-                {revokeCreditsMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                Revoke Credits
-              </Button>
-              <Button
-                onClick={() => {
-                  if (!creditAllocation.childId || creditAllocation.credits <= 0) return;
-                  allocateCreditsMutation.mutate({
-                    childId: creditAllocation.childId,
-                    credits: creditAllocation.credits,
-                  });
-                }}
-                disabled={!creditAllocation.childId || creditAllocation.credits <= 0 || allocateCreditsMutation.isPending}
-                data-testid="button-allocate-credits"
-              >
-                {allocateCreditsMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                Allocate Credits
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
         {/* Projects Section - At Top */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
@@ -1675,6 +1396,285 @@ export default function OrganizationDashboard() {
             </Card>
           </div>
         </div>
+
+        {/* Sub-Organizations Section - only for parent orgs with admin access */}
+        {isAdmin && !org.parentOrganizationId && (
+          <div className="mb-8">
+            <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+              <div className="flex items-center gap-2">
+                <Network className="w-5 h-5 text-muted-foreground" />
+                <h2 className="text-xl font-semibold">Sub-Organizations</h2>
+                {childOrgs && childOrgs.length > 0 && (
+                  <Badge variant="secondary">{childOrgs.length}</Badge>
+                )}
+              </div>
+              <Button
+                onClick={() => setShowCreateSubOrgDialog(true)}
+                data-testid="button-create-sub-org"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Create Sub-Org
+              </Button>
+            </div>
+
+            {childOrgsLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : childOrgs && childOrgs.length > 0 ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {childOrgs.map((child) => {
+                  const creditsAvailable = Math.max(0, child.cardCreditsTotal - child.cardCreditsUsed);
+                  const creditPercent = child.cardCreditsTotal > 0 ? (child.cardCreditsUsed / child.cardCreditsTotal) * 100 : 0;
+                  return (
+                    <Card key={child.id} className="hover-elevate" data-testid={`card-child-org-${child.id}`}>
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between gap-2 mb-3">
+                          <Link href={`/org/${child.slug}`}>
+                            <div className="cursor-pointer">
+                              <div className="flex items-center gap-2">
+                                {child.logoUrl ? (
+                                  <img src={child.logoUrl} alt={child.name} className="w-8 h-8 rounded-md object-cover" />
+                                ) : (
+                                  <div
+                                    className="w-8 h-8 rounded-md flex items-center justify-center"
+                                    style={{ background: `linear-gradient(135deg, ${child.primaryColor}, ${child.secondaryColor})` }}
+                                  >
+                                    <Building2 className="w-4 h-4 text-white" />
+                                  </div>
+                                )}
+                                <div>
+                                  <h3 className="font-medium text-sm" data-testid={`text-child-org-name-${child.id}`}>{child.name}</h3>
+                                  <p className="text-xs text-muted-foreground">/{child.slug}</p>
+                                </div>
+                              </div>
+                            </div>
+                          </Link>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setCreditAllocation({ childId: child.id, credits: 0 });
+                              setShowCreditAllocationDialog(true);
+                            }}
+                            data-testid={`button-manage-credits-${child.id}`}
+                          >
+                            <CreditCard className="w-3 h-3 mr-1" />
+                            Credits
+                          </Button>
+                        </div>
+
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
+                          <span className="flex items-center gap-1" data-testid={`text-child-members-${child.id}`}>
+                            <Users className="w-3 h-3" />
+                            {child.memberCount} members
+                          </span>
+                          <span className="flex items-center gap-1" data-testid={`text-child-projects-${child.id}`}>
+                            <Video className="w-3 h-3" />
+                            {child.projectCount} projects
+                          </span>
+                        </div>
+
+                        {child.cardCreditsEnabled && (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground" data-testid={`text-child-credits-${child.id}`}>
+                                {child.cardCreditsUsed} / {child.cardCreditsTotal} credits used
+                              </span>
+                              <span className="font-medium">{creditsAvailable} available</span>
+                            </div>
+                            <Progress value={creditPercent} className="h-1.5" />
+                          </div>
+                        )}
+
+                        <div className="mt-3 pt-3 border-t">
+                          <Link href={`/org/${child.slug}`}>
+                            <Button variant="ghost" size="sm" className="w-full" data-testid={`button-view-child-org-${child.id}`}>
+                              View Dashboard
+                              <ChevronRight className="w-4 h-4 ml-1" />
+                            </Button>
+                          </Link>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            ) : (
+              <Card>
+                <CardContent className="p-6 text-center">
+                  <Network className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
+                  <p className="text-sm text-muted-foreground">No sub-organizations yet</p>
+                  <p className="text-xs text-muted-foreground mt-1">Create a sub-organization to manage teams and allocate credits</p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
+
+        {/* Create Sub-Org Dialog */}
+        <Dialog open={showCreateSubOrgDialog} onOpenChange={setShowCreateSubOrgDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create Sub-Organization</DialogTitle>
+              <DialogDescription>Create a new sub-organization under {org.name}</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label>Organization Name</Label>
+                <Input
+                  value={newSubOrg.name}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    setNewSubOrg(s => ({ ...s, name, slug: generateSlug(name) }));
+                  }}
+                  placeholder="e.g. Marketing Team"
+                  data-testid="input-sub-org-name"
+                />
+              </div>
+              <div>
+                <Label>Slug</Label>
+                <Input
+                  value={newSubOrg.slug}
+                  onChange={(e) => setNewSubOrg(s => ({ ...s, slug: e.target.value }))}
+                  placeholder="e.g. marketing-team"
+                  data-testid="input-sub-org-slug"
+                />
+                <p className="text-xs text-muted-foreground mt-1">URL-friendly identifier (auto-generated from name)</p>
+              </div>
+              <div>
+                <Label>Admin Email (optional)</Label>
+                <Input
+                  type="email"
+                  value={newSubOrg.adminEmail}
+                  onChange={(e) => setNewSubOrg(s => ({ ...s, adminEmail: e.target.value }))}
+                  placeholder="admin@example.com"
+                  data-testid="input-sub-org-admin-email"
+                />
+                <p className="text-xs text-muted-foreground mt-1">Invite an admin for this sub-organization</p>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setShowCreateSubOrgDialog(false)}
+                data-testid="button-cancel-sub-org"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => createSubOrgMutation.mutate({
+                  name: newSubOrg.name,
+                  slug: newSubOrg.slug,
+                  adminEmail: newSubOrg.adminEmail || undefined,
+                })}
+                disabled={!newSubOrg.name || !newSubOrg.slug || createSubOrgMutation.isPending}
+                data-testid="button-submit-sub-org"
+              >
+                {createSubOrgMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                Create Sub-Org
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Credit Allocation Dialog */}
+        <Dialog open={showCreditAllocationDialog} onOpenChange={setShowCreditAllocationDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Manage Credits</DialogTitle>
+              <DialogDescription>Allocate or revoke credits for a sub-organization</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="p-3 bg-muted/30 rounded-lg text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Parent Available Balance:</span>
+                  <span className="font-medium" data-testid="text-parent-available-credits">
+                    {Math.max(0, (org.cardCreditsTotal || 0) - (org.cardCreditsUsed || 0))} credits
+                  </span>
+                </div>
+              </div>
+              <div>
+                <Label>Sub-Organization</Label>
+                <Select
+                  value={creditAllocation.childId}
+                  onValueChange={(v) => setCreditAllocation(s => ({ ...s, childId: v }))}
+                >
+                  <SelectTrigger data-testid="select-credit-child-org">
+                    <SelectValue placeholder="Select sub-organization" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {childOrgs?.map((child) => (
+                      <SelectItem key={child.id} value={child.id}>{child.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {creditAllocation.childId && (() => {
+                const selectedChild = childOrgs?.find(c => c.id === creditAllocation.childId);
+                if (!selectedChild) return null;
+                return (
+                  <div className="p-3 bg-muted/30 rounded-lg text-sm space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Current Total:</span>
+                      <span>{selectedChild.cardCreditsTotal} credits</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Used:</span>
+                      <span>{selectedChild.cardCreditsUsed} credits</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Available:</span>
+                      <span className="font-medium">{Math.max(0, selectedChild.cardCreditsTotal - selectedChild.cardCreditsUsed)} credits</span>
+                    </div>
+                  </div>
+                );
+              })()}
+              <div>
+                <Label>Credit Amount</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  value={creditAllocation.credits || ""}
+                  onChange={(e) => setCreditAllocation(s => ({ ...s, credits: parseInt(e.target.value, 10) || 0 }))}
+                  placeholder="Enter credit amount"
+                  data-testid="input-credit-amount"
+                />
+              </div>
+            </div>
+            <DialogFooter className="flex-wrap gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (!creditAllocation.childId || creditAllocation.credits <= 0) return;
+                  revokeCreditsMutation.mutate({
+                    childId: creditAllocation.childId,
+                    credits: creditAllocation.credits,
+                  });
+                }}
+                disabled={!creditAllocation.childId || creditAllocation.credits <= 0 || revokeCreditsMutation.isPending}
+                data-testid="button-revoke-credits"
+              >
+                {revokeCreditsMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                Revoke Credits
+              </Button>
+              <Button
+                onClick={() => {
+                  if (!creditAllocation.childId || creditAllocation.credits <= 0) return;
+                  allocateCreditsMutation.mutate({
+                    childId: creditAllocation.childId,
+                    credits: creditAllocation.credits,
+                  });
+                }}
+                disabled={!creditAllocation.childId || creditAllocation.credits <= 0 || allocateCreditsMutation.isPending}
+                data-testid="button-allocate-credits"
+              >
+                {allocateCreditsMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                Allocate Credits
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
 
       {/* Delete Project Confirmation Dialog */}
