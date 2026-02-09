@@ -21,6 +21,7 @@ import { startCleanupJobs, compilationQueue, startEmailReminderJobs } from "./jo
 import { shopifyService } from "./shopify";
 import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder, sendPasswordResetEmail, sendPasswordChangedEmail, sendEmailVerificationCode, sendEmailVerificationLink, sendAddressRequiredNotification } from "./email";
 import { generateSubtitlesForCompilation } from "./services/transcription";
+import { processVideoForCompatibility } from "./videoProcessing";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
@@ -1962,6 +1963,18 @@ export async function registerRoutes(
         console.error("[Email Reminders] Failed to queue submission notification:", err);
       });
 
+      // Async post-processing: transcode Opus audio to AAC for Safari/iOS compatibility
+      if (videoPath.startsWith("/objects/")) {
+        processVideoForCompatibility(videoPath).then(async (newPath) => {
+          if (newPath !== videoPath) {
+            await storage.updateSubmissionVideoPath(submission.id, newPath);
+            console.log(`[VideoProcessing] Updated submission ${submission.id} video path to ${newPath}`);
+          }
+        }).catch(err => {
+          console.error("[VideoProcessing] Async transcode failed:", err);
+        });
+      }
+
       res.status(201).json({
         ...submission,
         galleryAccessToken: submission.id
@@ -2101,6 +2114,18 @@ export async function registerRoutes(
         console.error("[Email Reminders] Failed to queue submission notification:", err);
       });
 
+      // Async post-processing: transcode Opus audio to AAC for Safari/iOS compatibility
+      if (videoPath && videoPath.startsWith("/objects/")) {
+        processVideoForCompatibility(videoPath).then(async (newPath) => {
+          if (newPath !== videoPath) {
+            await storage.updateSubmissionVideoPath(submission.id, newPath);
+            console.log(`[VideoProcessing] Updated submission ${submission.id} video path to ${newPath}`);
+          }
+        }).catch(err => {
+          console.error("[VideoProcessing] Async transcode failed:", err);
+        });
+      }
+
       res.status(201).json(submission);
     } catch (err) {
       console.error("Dashboard submission error:", err);
@@ -2161,6 +2186,18 @@ export async function registerRoutes(
       storage.queueSubmissionNotification(project.id, submission.id, contributorName).catch(err => {
         console.error("[Email Reminders] Failed to queue submission notification:", err);
       });
+
+      // Async post-processing: transcode Opus audio to AAC for Safari/iOS compatibility
+      if (videoPath.startsWith("/objects/")) {
+        processVideoForCompatibility(videoPath).then(async (newPath) => {
+          if (newPath !== videoPath) {
+            await storage.updateSubmissionVideoPath(submission.id, newPath);
+            console.log(`[VideoProcessing] Updated submission ${submission.id} video path to ${newPath}`);
+          }
+        }).catch(err => {
+          console.error("[VideoProcessing] Async transcode failed:", err);
+        });
+      }
 
       // Return submission with galleryAccessToken (submission ID) for gallery access
       res.status(201).json({
