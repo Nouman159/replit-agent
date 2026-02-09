@@ -231,7 +231,7 @@ export default function ProjectDashboard() {
   const [aiSummaryError, setAiSummaryError] = useState(false);
   
   // Email invite states
-  const [inviteTab, setInviteTab] = useState<"link" | "email">("email");
+  const [inviteTab, setInviteTab] = useState<"link" | "email">(project?.organizationId ? "email" : "link");
   const [emailListInput, setEmailListInput] = useState("");
   const [emailSubject, setEmailSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
@@ -917,6 +917,7 @@ export default function ProjectDashboard() {
       : '[Deadline]';
     const defaultMessage = `${shareLink}\n\n---\n\nWe are creating a ${project?.occasionType || 'Special Occasion'} Gift for ${project?.recipientFullName}. It will be a compiled video of their favorite people answering a prompt or sharing their wishes using this one click link. Record your videos by ${deadline}!\n\nThanks`;
     setInviteMessage(defaultMessage);
+    setInviteTab(project?.organizationId ? "email" : "link");
     setInviteOpen(true);
     if (project?.message && !customInviteMessage) {
       fetchAiSummary();
@@ -2682,13 +2683,13 @@ export default function ProjectDashboard() {
           </DialogHeader>
           <Tabs value={inviteTab} onValueChange={(v) => setInviteTab(v as "link" | "email")} className="w-full">
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="email" data-testid="tab-invite-email" className="text-xs sm:text-sm px-2 sm:px-4">
-                <Mail className="w-4 h-4 mr-1 sm:mr-2 shrink-0" />
-                <span>Email</span>
-              </TabsTrigger>
               <TabsTrigger value="link" data-testid="tab-invite-link" className="text-xs sm:text-sm px-2 sm:px-4">
                 <Link2 className="w-4 h-4 mr-1 sm:mr-2 shrink-0" />
                 <span>Share Link</span>
+              </TabsTrigger>
+              <TabsTrigger value="email" data-testid="tab-invite-email" className="text-xs sm:text-sm px-2 sm:px-4">
+                <Mail className="w-4 h-4 mr-1 sm:mr-2 shrink-0" />
+                <span>Email</span>
               </TabsTrigger>
             </TabsList>
             
