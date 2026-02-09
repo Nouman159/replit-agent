@@ -58,6 +58,7 @@ interface Organization {
   cardCreditsEnabled: boolean;
   cardCreditsTotal: number;
   cardCreditsUsed: number;
+  hideVideoCardUpsell: boolean;
   createdAt: string;
 }
 
@@ -316,7 +317,8 @@ export default function OrganizationDashboard() {
     cardCreditsEnabled: false,
     cardCreditsTotal: 0,
     cardCreditsUsed: 0,
-    defaultCoverImageUrl: ""
+    defaultCoverImageUrl: "",
+    hideVideoCardUpsell: false
   });
   
   // Default cover upload state
@@ -361,7 +363,8 @@ export default function OrganizationDashboard() {
         cardCreditsEnabled: org.cardCreditsEnabled || false,
         cardCreditsTotal: org.cardCreditsTotal || 0,
         cardCreditsUsed: org.cardCreditsUsed || 0,
-        defaultCoverImageUrl: (org as any).defaultCoverImageUrl || ""
+        defaultCoverImageUrl: (org as any).defaultCoverImageUrl || "",
+        hideVideoCardUpsell: org.hideVideoCardUpsell || false
       });
     }
   };
@@ -679,6 +682,18 @@ export default function OrganizationDashboard() {
                         </Label>
                       </div>
                       
+                      <div className="flex items-center gap-2">
+                        <Checkbox 
+                          id="hide-video-card-upsell" 
+                          checked={settingsForm.hideVideoCardUpsell}
+                          onCheckedChange={(checked) => setSettingsForm(s => ({ ...s, hideVideoCardUpsell: !!checked }))}
+                          data-testid="checkbox-hide-video-card-upsell"
+                        />
+                        <Label htmlFor="hide-video-card-upsell" className="text-sm cursor-pointer">
+                          Hide Video Card preorder step during project creation
+                        </Label>
+                      </div>
+                      
                       <div className="space-y-3">
                         <div className="flex items-start gap-3">
                           <Checkbox 
@@ -746,7 +761,8 @@ export default function OrganizationDashboard() {
                           useGradientBackground: settingsForm.useGradientBackground,
                           welcomeMessage: settingsForm.welcomeMessage,
                           requireAdminAddress: settingsForm.requireAdminAddress,
-                          cardCreditsEnabled: settingsForm.cardCreditsEnabled
+                          cardCreditsEnabled: settingsForm.cardCreditsEnabled,
+                          hideVideoCardUpsell: settingsForm.hideVideoCardUpsell
                         });
                       }}
                       disabled={updateOrgMutation.isPending}

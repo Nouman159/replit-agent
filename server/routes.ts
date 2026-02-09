@@ -4352,6 +4352,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         name: org.name,
         slug: org.slug,
         logoUrl: org.logoUrl || null,
+        hideVideoCardUpsell: org.hideVideoCardUpsell || false,
       });
     } catch (err) {
       console.error("Get public organization error:", err);
@@ -4412,7 +4413,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(403).json({ message: "Admin access required" });
       }
       
-      const { name, logoUrl, primaryColor, secondaryColor, backgroundColor, textColor, useGradientBackground, welcomeMessage, requireAdminAddress, cardCreditsEnabled, cardCreditsTotal, cardCreditsUsed } = req.body;
+      const { name, logoUrl, primaryColor, secondaryColor, backgroundColor, textColor, useGradientBackground, welcomeMessage, requireAdminAddress, cardCreditsEnabled, cardCreditsTotal, cardCreditsUsed, hideVideoCardUpsell } = req.body;
       
       // Only include fields that are provided in the request
       const updates: Record<string, unknown> = {};
@@ -4428,6 +4429,7 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       if (cardCreditsEnabled !== undefined) updates.cardCreditsEnabled = cardCreditsEnabled;
       if (cardCreditsTotal !== undefined) updates.cardCreditsTotal = cardCreditsTotal;
       if (cardCreditsUsed !== undefined) updates.cardCreditsUsed = cardCreditsUsed;
+      if (hideVideoCardUpsell !== undefined) updates.hideVideoCardUpsell = hideVideoCardUpsell;
       
       const updated = await storage.updateOrganization(org.id, updates);
       

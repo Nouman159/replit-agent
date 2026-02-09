@@ -92,7 +92,7 @@ export default function CreateProject() {
   const orgSlug = new URLSearchParams(window.location.search).get("org");
   
   // Fetch organization details if org param is present (public endpoint, no membership required)
-  const { data: organization } = useQuery<{ id: string; name: string; slug: string; logoUrl: string | null }>({
+  const { data: organization } = useQuery<{ id: string; name: string; slug: string; logoUrl: string | null; hideVideoCardUpsell?: boolean }>({
     queryKey: ["/api/organizations/public", orgSlug],
     enabled: !!orgSlug,
   });
@@ -215,7 +215,15 @@ export default function CreateProject() {
     } else if (step === "birthday-age" && canProceedFromBirthdayAge) {
       setStep("deadline");
     } else if (step === "deadline" && canProceedFromDeadline) {
-      setStep("video-card");
+      if (organization?.hideVideoCardUpsell) {
+        if (selectedPrompts.length === 0 && occasionType) {
+          const defaults = occasionPromptDefaults[occasionType] || [];
+          setSelectedPrompts(defaults);
+        }
+        setStep("prompts");
+      } else {
+        setStep("video-card");
+      }
     } else if (step === "video-card") {
       if (selectedPrompts.length === 0 && occasionType) {
         const defaults = occasionPromptDefaults[occasionType] || [];
@@ -236,7 +244,13 @@ export default function CreateProject() {
       }
     }
     if (step === "video-card") setStep("deadline");
-    if (step === "prompts") setStep("video-card");
+    if (step === "prompts") {
+      if (organization?.hideVideoCardUpsell) {
+        setStep("deadline");
+      } else {
+        setStep("video-card");
+      }
+    }
   };
 
   const handleVideoCardSelect = (choice: VideoCardChoice) => {
@@ -294,16 +308,17 @@ export default function CreateProject() {
     }
   }
 
+  const skipVideoCard = !!organization?.hideVideoCardUpsell;
   const getStepNumber = () => {
     if (step === "recipient") return 1;
     if (step === "occasion") return 2;
     if (step === "birthday-age") return 2;
     if (step === "deadline") return 3;
     if (step === "video-card") return 4;
-    return 5;
+    return skipVideoCard ? 4 : 5;
   };
   const stepNumber = getStepNumber();
-  const totalSteps = 5;
+  const totalSteps = skipVideoCard ? 4 : 5;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
