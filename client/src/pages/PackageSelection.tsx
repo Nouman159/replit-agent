@@ -49,8 +49,8 @@ const packageFeatures: Record<PackageTier, string[]> = {
 
 const packages: { tier: PackageTier; title: string; price: number; subtitle: string; icon: typeof Video }[] = [
   { tier: "standard", title: "Standard", price: 20, subtitle: "Digital video", icon: Video },
-  { tier: "video_card", title: "Video Card", price: 100, subtitle: "Physical keepsake", icon: CreditCard },
   { tier: "pro", title: "Pro Edit", price: 35, subtitle: "Captions & music", icon: Music },
+  { tier: "video_card", title: "Video Card", price: 100, subtitle: "Physical keepsake", icon: CreditCard },
 ];
 
 const DEFAULT_CENTER_INDEX = packages.findIndex(p => p.tier === "video_card");
