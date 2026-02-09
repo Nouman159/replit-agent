@@ -231,7 +231,7 @@ export default function ProjectDashboard() {
   const [aiSummaryError, setAiSummaryError] = useState(false);
   
   // Email invite states
-  const [inviteTab, setInviteTab] = useState<"link" | "email">(project?.organizationId ? "email" : "link");
+  const [inviteTab, setInviteTab] = useState<"link" | "email">("link");
   const [emailListInput, setEmailListInput] = useState("");
   const [emailSubject, setEmailSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
