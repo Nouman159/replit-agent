@@ -208,15 +208,12 @@ export function MediaCollector({
           <Video className="w-7 h-7 text-[#8B7355]" />
         </div>
         <div>
-          <p className="text-xl font-bold text-foreground">
-            Collect Videos
-          </p>
+          <p className="text-xl font-bold text-foreground">Collect Videos Now</p>
           <p className="text-sm text-muted-foreground">
             Share the link or record and upload videos directly
           </p>
         </div>
       </div>
-
       {shareLink && onShareLink && (
         <div className="mb-4 space-y-2">
           <Button 
@@ -247,7 +244,6 @@ export function MediaCollector({
           </Button>
         </div>
       )}
-
       {showNameInput ? (
         <div className="space-y-3">
           <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
@@ -393,7 +389,6 @@ export function MediaCollector({
           </div>
         </div>
       )}
-
     </div>
   );
 }
