@@ -2789,56 +2789,52 @@ export default function ProjectDashboard() {
                 />
                 <p className="text-xs text-muted-foreground">Edit the message above, then share it</p>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <Button 
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
+              <div className="flex items-center justify-center gap-5 pt-1">
+                <button
                   onClick={() => {
                     const encoded = encodeURIComponent(inviteMessage);
                     window.open(`https://wa.me/?text=${encoded}`, '_blank');
                   }}
+                  className="flex flex-col items-center gap-1.5"
                   data-testid="button-share-whatsapp"
                 >
-                  <SiWhatsapp className="w-4 h-4 mr-1.5 text-[#25D366]" />
-                  WhatsApp
-                </Button>
-                <Button 
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
+                  <div className="w-12 h-12 rounded-full bg-[#25D366] flex items-center justify-center">
+                    <SiWhatsapp className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-[11px] text-muted-foreground">WhatsApp</span>
+                </button>
+                <button
                   onClick={() => {
                     const encoded = encodeURIComponent(inviteMessage);
                     window.open(`sms:?&body=${encoded}`, '_self');
                   }}
+                  className="flex flex-col items-center gap-1.5"
                   data-testid="button-share-sms"
                 >
-                  <MessageSquare className="w-4 h-4 mr-1.5" />
-                  Text
-                </Button>
-                <Button 
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
+                  <div className="w-12 h-12 rounded-full bg-[#34C759] flex items-center justify-center">
+                    <MessageSquare className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-[11px] text-muted-foreground">Text</span>
+                </button>
+                <button
                   onClick={async () => {
                     await copyToClipboard(inviteMessage);
                     toast({ title: "Message copied!", description: "Paste it in your group chat" });
                   }}
+                  className="flex flex-col items-center gap-1.5"
                   data-testid="button-copy-invite"
                 >
-                  <Copy className="w-4 h-4 mr-1.5" />
-                  Copy
-                </Button>
-                <Button 
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
+                  <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
+                    <Copy className="w-5 h-5 text-foreground" />
+                  </div>
+                  <span className="text-[11px] text-muted-foreground">Copy</span>
+                </button>
+                <button
                   onClick={async () => {
                     if (navigator.share) {
                       try {
                         await navigator.share({ text: inviteMessage });
                       } catch (err) {
-                        // User cancelled or share failed, fall back to copy
                         await copyToClipboard(inviteMessage);
                         toast({ title: "Message copied!" });
                       }
@@ -2847,11 +2843,14 @@ export default function ProjectDashboard() {
                       toast({ title: "Message copied!", description: "Paste it wherever you'd like to share" });
                     }
                   }}
+                  className="flex flex-col items-center gap-1.5"
                   data-testid="button-share-more"
                 >
-                  <Share2 className="w-4 h-4 mr-1.5" />
-                  More
-                </Button>
+                  <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
+                    <Share2 className="w-5 h-5 text-foreground" />
+                  </div>
+                  <span className="text-[11px] text-muted-foreground">More</span>
+                </button>
               </div>
             </TabsContent>
             
