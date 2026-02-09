@@ -26,7 +26,7 @@ interface MediaCollectorProps {
   onAuthRequired: () => void;
   shareLink?: string;
   onShareLink?: () => void;
-  submissions?: Array<{ id: number; contributorName: string }>;
+  submissions?: Array<{ id: number; contributorName: string; thumbnailUrl?: string }>;
 }
 
 export function MediaCollector({
@@ -411,12 +411,16 @@ export function MediaCollector({
               {submissions.slice(0, 4).map((sub, i) => (
                 <div
                   key={sub.id}
-                  className="w-8 h-8 rounded-full bg-[#C9A36A] flex items-center justify-center text-white text-xs font-semibold border-2 border-background"
+                  className="w-8 h-8 rounded-full bg-[#C9A36A] flex items-center justify-center text-white text-xs font-semibold border-2 border-background overflow-hidden"
                   style={{ zIndex: 4 - i }}
                   title={sub.contributorName}
                   data-testid={`avatar-contributor-${sub.id}`}
                 >
-                  {sub.contributorName?.charAt(0)?.toUpperCase() || '?'}
+                  {sub.thumbnailUrl ? (
+                    <img src={sub.thumbnailUrl} alt={sub.contributorName} className="w-full h-full object-cover" />
+                  ) : (
+                    sub.contributorName?.charAt(0)?.toUpperCase() || '?'
+                  )}
                 </div>
               ))}
               {submissions.length > 4 && (

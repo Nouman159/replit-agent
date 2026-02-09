@@ -1678,7 +1678,7 @@ export default function ProjectDashboard() {
                 onAuthRequired={() => setShowSignupPrompt(true)}
                 shareLink={shareLink}
                 onShareLink={handleOpenInvite}
-                submissions={project.submissions?.map((s: any) => ({ id: s.id, contributorName: s.contributorName })) || []}
+                submissions={project.submissions?.map((s: any) => ({ id: s.id, contributorName: s.contributorName, thumbnailUrl: s.thumbnailUrl })) || []}
               />
             </div>
 
@@ -1891,7 +1891,7 @@ export default function ProjectDashboard() {
                 onAuthRequired={() => setShowSignupPrompt(true)}
                 shareLink={shareLink}
                 onShareLink={handleOpenInvite}
-                submissions={project.submissions?.map((s: any) => ({ id: s.id, contributorName: s.contributorName })) || []}
+                submissions={project.submissions?.map((s: any) => ({ id: s.id, contributorName: s.contributorName, thumbnailUrl: s.thumbnailUrl })) || []}
               />
             </div>
 
