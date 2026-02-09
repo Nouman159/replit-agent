@@ -17,9 +17,9 @@ export const OCCASION_OPTIONS = [
 ];
 
 export const PREDEFINED_PROMPTS = [
+  "Share how they have impacted you",
   "Share why you love them",
   "Share what you admire about them",
-  "Share how they have impacted you",
   "Share your favorite memory with them",
   "Share a story that shows your relationship",
   "Wish them congratulations",
