@@ -337,14 +337,13 @@ export default function PublicProjectDashboard() {
             </div>
 
             {/* Submissions List - Read Only */}
-            <div className="order-6 lg:order-none">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>
-                  Video Submissions ({videoGallery?.length || 0})
-                </h3>
-              </div>
-              
-              {videoGallery && videoGallery.length > 0 ? (
+            {videoGallery && videoGallery.length > 0 && (
+              <div className="order-6 lg:order-none">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground`}>
+                    Video Submissions ({videoGallery.length})
+                  </h3>
+                </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {videoGallery.map((video) => (
                     <VideoThumbnail
@@ -357,18 +356,8 @@ export default function PublicProjectDashboard() {
                     />
                   ))}
                 </div>
-              ) : (
-                <div className={`text-center py-8 px-4 rounded-xl ${theme.cardBgLight} dark:bg-muted/20 border border-dashed border-border/60`}>
-                  <div className={`w-12 h-12 mx-auto mb-3 rounded-full ${theme.cardBg} flex items-center justify-center`}>
-                    <Video className={`w-6 h-6 ${theme.textSecondary}`} />
-                  </div>
-                  <p className={`${theme.textSecondary} ${theme.bodyFont} mb-1`}>No videos yet</p>
-                  <p className={`text-sm ${theme.textSecondary} ${theme.bodyFont}`}>
-                    Be the first to contribute!
-                  </p>
-                </div>
-              )}
-            </div>
+              </div>
+            )}
 
             {/* Add Video CTA */}
             {!hasSubmitted && (
