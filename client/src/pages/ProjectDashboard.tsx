@@ -1738,7 +1738,8 @@ export default function ProjectDashboard() {
               />
             </div>
 
-            {/* Submissions List */}
+            {/* Submissions List - only shown when there are videos */}
+            {project.submissions?.length > 0 && (
             <div className="order-12 lg:order-none">
               <div className="flex items-center justify-between mb-4">
                 <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground transition-all duration-300`}>
@@ -1769,26 +1770,9 @@ export default function ProjectDashboard() {
                     </div>
                   </SortableContext>
                 </DndContext>
-              ) : (
-                <div className="text-center py-10 px-6 rounded-2xl bg-muted/30 border-2 border-border transition-colors duration-300">
-                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-muted/50 flex items-center justify-center">
-                    <UserPlus className="w-8 h-8 text-muted-foreground" />
-                  </div>
-                  <p className="text-lg font-semibold text-foreground mb-2">Ready to collect videos!</p>
-                  <p className="text-sm text-muted-foreground mb-5 max-w-xs mx-auto">
-                    Share your invite link with friends & family so they can record their messages
-                  </p>
-                  <Button 
-                    size="lg"
-                    onClick={handleOpenInvite}
-                    data-testid="button-share-empty-state"
-                  >
-                    <UserPlus className="w-5 h-5 mr-2" />
-                    Share Invite Link
-                  </Button>
-                </div>
-              )}
+              ) : null}
             </div>
+            )}
           </motion.div>
 
           {/* Right Column - Preview Card */}
