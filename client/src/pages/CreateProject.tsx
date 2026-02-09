@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertProjectSchema } from "@shared/schema";
@@ -8,10 +8,12 @@ import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { Loader2, Calendar as CalendarIcon, ArrowRight, ArrowLeft, Heart, Check, Gift, Cake, MessageSquare, Plus, X, Monitor, Package, Truck, Clock, AlertCircle } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Loader2, Calendar as CalendarIcon, ArrowRight, ArrowLeft, Heart, Check, Gift, Cake, MessageSquare, Plus, X, Monitor, Package, Truck, Clock, AlertCircle, Settings2 } from "lucide-react";
 import videoCardImage from "@assets/video-card-frame.png";
-import { PREDEFINED_PROMPTS, getDefaultCoverForOccasion } from "@/components/dashboard/DashboardContext";
+import { PREDEFINED_PROMPTS, getDefaultCoverForOccasion, getDefaultWhyMessage } from "@/components/dashboard/DashboardContext";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -59,7 +61,7 @@ const formSchema = insertProjectSchema.extend({
   message: z.string().optional(),
 });
 
-type Step = "recipient" | "occasion" | "birthday-age" | "deadline" | "video-card" | "prompts";
+type Step = "recipient" | "occasion" | "birthday-age" | "deadline" | "video-card";
 
 type VideoCardChoice = "none" | "ship-now" | "we-handle";
 
@@ -87,6 +89,8 @@ export default function CreateProject() {
   const [customPromptInput, setCustomPromptInput] = useState("");
   const [videoCardChoice, setVideoCardChoice] = useState<VideoCardChoice>("none");
   const [adjustedDeadline, setAdjustedDeadline] = useState<string | null>(null);
+  const [showCustomizePrompts, setShowCustomizePrompts] = useState(false);
+  const promptsDefaulted = useRef(false);
   
   // Get org slug from URL params
   const orgSlug = new URLSearchParams(window.location.search).get("org");
@@ -202,6 +206,19 @@ export default function CreateProject() {
   };
 
   const timelineInfo = deliveryDeadline ? getTimelineTier(deliveryDeadline) : null;
+  const skipVideoCard = !!organization?.hideVideoCardUpsell;
+  const isLastStep = (skipVideoCard && step === "deadline") || step === "video-card";
+
+  // Auto-select default prompts when reaching the final step (only once)
+  useEffect(() => {
+    if (isLastStep && !promptsDefaulted.current && occasionType) {
+      const defaults = occasionPromptDefaults[occasionType] || [];
+      if (defaults.length > 0) {
+        setSelectedPrompts(defaults);
+      }
+      promptsDefaulted.current = true;
+    }
+  }, [isLastStep, occasionType]);
 
   const nextStep = () => {
     if (step === "recipient" && canProceedFromRecipient) {
@@ -215,21 +232,9 @@ export default function CreateProject() {
     } else if (step === "birthday-age" && canProceedFromBirthdayAge) {
       setStep("deadline");
     } else if (step === "deadline" && canProceedFromDeadline) {
-      if (organization?.hideVideoCardUpsell) {
-        if (selectedPrompts.length === 0 && occasionType) {
-          const defaults = occasionPromptDefaults[occasionType] || [];
-          setSelectedPrompts(defaults);
-        }
-        setStep("prompts");
-      } else {
+      if (!skipVideoCard) {
         setStep("video-card");
       }
-    } else if (step === "video-card") {
-      if (selectedPrompts.length === 0 && occasionType) {
-        const defaults = occasionPromptDefaults[occasionType] || [];
-        setSelectedPrompts(defaults);
-      }
-      setStep("prompts");
     }
   };
 
@@ -244,13 +249,6 @@ export default function CreateProject() {
       }
     }
     if (step === "video-card") setStep("deadline");
-    if (step === "prompts") {
-      if (organization?.hideVideoCardUpsell) {
-        setStep("deadline");
-      } else {
-        setStep("video-card");
-      }
-    }
   };
 
   const handleVideoCardSelect = (choice: VideoCardChoice) => {
@@ -308,17 +306,16 @@ export default function CreateProject() {
     }
   }
 
-  const skipVideoCard = !!organization?.hideVideoCardUpsell;
   const getStepNumber = () => {
     if (step === "recipient") return 1;
     if (step === "occasion") return 2;
     if (step === "birthday-age") return 2;
     if (step === "deadline") return 3;
     if (step === "video-card") return 4;
-    return skipVideoCard ? 4 : 5;
+    return 3;
   };
   const stepNumber = getStepNumber();
-  const totalSteps = skipVideoCard ? 4 : 5;
+  const totalSteps = skipVideoCard ? 3 : 4;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -636,6 +633,24 @@ export default function CreateProject() {
                       Contributors will be reminded to submit before this date
                     </p>
 
+                    {skipVideoCard && canProceedFromDeadline && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="w-full justify-center gap-2 text-muted-foreground"
+                        onClick={() => setShowCustomizePrompts(true)}
+                        data-testid="button-customize-prompts-deadline"
+                      >
+                        <Settings2 className="w-4 h-4" />
+                        Customize Prompts
+                        {selectedPrompts.length > 0 && (
+                          <span className="text-xs bg-[#C9A36A]/20 text-[#C9A36A] px-2 py-0.5 rounded-full">
+                            {selectedPrompts.length}
+                          </span>
+                        )}
+                      </Button>
+                    )}
+
                     <div className="flex gap-3">
                       <Button
                         type="button"
@@ -646,17 +661,39 @@ export default function CreateProject() {
                       >
                         <ArrowLeft className="w-4 h-4" />
                       </Button>
-                      <Button
-                        type="button"
-                        size="lg"
-                        className="flex-1 h-14 btn-primary-solid rounded-xl"
-                        disabled={!canProceedFromDeadline}
-                        onClick={nextStep}
-                        data-testid="button-next-to-prompts"
-                      >
-                        Next
-                        <ArrowRight className="ml-2 h-5 w-5" />
-                      </Button>
+                      {skipVideoCard ? (
+                        <Button
+                          type="submit"
+                          size="lg"
+                          className="flex-1 h-14 btn-primary-solid rounded-xl"
+                          disabled={createProject.isPending || !canSubmit || !canProceedFromDeadline}
+                          data-testid="button-create-project"
+                        >
+                          {createProject.isPending ? (
+                            <>
+                              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                              Creating...
+                            </>
+                          ) : (
+                            <>
+                              <Check className="mr-2 h-5 w-5" />
+                              Create Project
+                            </>
+                          )}
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="lg"
+                          className="flex-1 h-14 btn-primary-solid rounded-xl"
+                          disabled={!canProceedFromDeadline}
+                          onClick={nextStep}
+                          data-testid="button-next-to-video-card"
+                        >
+                          Next
+                          <ArrowRight className="ml-2 h-5 w-5" />
+                        </Button>
+                      )}
                     </div>
                   </motion.div>
                 )}
@@ -842,147 +879,21 @@ export default function CreateProject() {
                       </div>
                     )}
 
-                    <div className="flex gap-3">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="lg"
-                        className="h-14 px-6 rounded-xl"
-                        onClick={prevStep}
-                      >
-                        <ArrowLeft className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="lg"
-                        className="flex-1 h-14 btn-primary-solid rounded-xl"
-                        onClick={nextStep}
-                        data-testid="button-next-video-card"
-                      >
-                        Continue
-                        <ArrowRight className="ml-2 w-4 h-4" />
-                      </Button>
-                    </div>
-                  </motion.div>
-                )}
-
-                {step === "prompts" && (
-                  <motion.div
-                    key="prompts"
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    className="space-y-8"
-                  >
-                    <div className="text-center">
-                      {organization?.logoUrl ? (
-                        <img src={organization.logoUrl} alt={organization.name} className="w-16 h-16 mx-auto mb-4 rounded-lg object-cover" />
-                      ) : (
-                        <div className="w-16 h-16 mx-auto mb-4 rounded-full gold-bg flex items-center justify-center">
-                          <MessageSquare className="w-8 h-8 text-white" />
-                        </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="w-full justify-center gap-2 text-muted-foreground"
+                      onClick={() => setShowCustomizePrompts(true)}
+                      data-testid="button-customize-prompts-video-card"
+                    >
+                      <Settings2 className="w-4 h-4" />
+                      Customize Prompts
+                      {selectedPrompts.length > 0 && (
+                        <span className="text-xs bg-[#C9A36A]/20 text-[#C9A36A] px-2 py-0.5 rounded-full">
+                          {selectedPrompts.length}
+                        </span>
                       )}
-                      <p className="text-sm text-muted-foreground mb-2">Step {totalSteps} of {totalSteps}</p>
-                      <h1 className="text-3xl sm:text-4xl font-bold">Choose Prompt(s)</h1>
-                      <p className="text-muted-foreground mt-2">
-                        Each contributor will choose one to answer
-                      </p>
-                    </div>
-
-                    <div className="space-y-2 sm:space-y-3 max-h-[40vh] overflow-y-auto">
-                      {PREDEFINED_PROMPTS.map((prompt) => {
-                        const isSelected = selectedPrompts.includes(prompt);
-                        return (
-                          <div 
-                            key={prompt}
-                            onClick={() => {
-                              if (isSelected) {
-                                setSelectedPrompts(prev => prev.filter(p => p !== prompt));
-                              } else {
-                                setSelectedPrompts(prev => [...prev, prompt]);
-                              }
-                            }}
-                            className={`flex items-center gap-2 sm:gap-3 p-3 sm:p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                              isSelected 
-                                ? 'border-[#C9A36A] bg-[#C9A36A]/10' 
-                                : 'border-border hover:border-[#C9A36A]/50'
-                            }`}
-                            data-testid={`prompt-option-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
-                          >
-                            <div className={`w-5 h-5 shrink-0 rounded border-2 flex items-center justify-center transition-colors ${
-                              isSelected 
-                                ? 'bg-[#C9A36A] border-[#C9A36A]' 
-                                : 'border-[#C9A36A]'
-                            }`}>
-                              {isSelected && <Check className="w-3 h-3 text-white" />}
-                            </div>
-                            <span className="text-sm sm:text-base">{prompt}</span>
-                          </div>
-                        );
-                      })}
-                      
-                      {/* Custom prompts that were added */}
-                      {selectedPrompts.filter(p => !PREDEFINED_PROMPTS.includes(p)).map((prompt) => (
-                        <div 
-                          key={prompt}
-                          className="flex items-center gap-2 sm:gap-3 p-3 sm:p-4 rounded-xl border-2 border-[#C9A36A] bg-[#C9A36A]/10"
-                          data-testid={`prompt-option-custom-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
-                        >
-                          <div className="w-5 h-5 shrink-0 rounded border-2 bg-[#C9A36A] border-[#C9A36A] flex items-center justify-center">
-                            <Check className="w-3 h-3 text-white" />
-                          </div>
-                          <span className="text-sm sm:text-base flex-1">{prompt}</span>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedPrompts(prev => prev.filter(p => p !== prompt))}
-                            className="p-1 hover:bg-muted rounded"
-                          >
-                            <X className="w-4 h-4 text-muted-foreground" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Add custom prompt */}
-                    <div className="flex gap-2">
-                      <Input
-                        placeholder="Add your own prompt..."
-                        value={customPromptInput}
-                        onChange={(e) => setCustomPromptInput(e.target.value)}
-                        className="flex-1 h-12 text-sm sm:text-base rounded-xl"
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && customPromptInput.trim()) {
-                            e.preventDefault();
-                            if (!selectedPrompts.includes(customPromptInput.trim())) {
-                              setSelectedPrompts(prev => [...prev, customPromptInput.trim()]);
-                            }
-                            setCustomPromptInput("");
-                          }
-                        }}
-                        data-testid="input-custom-prompt"
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="h-12 px-4 rounded-xl"
-                        onClick={() => {
-                          if (customPromptInput.trim() && !selectedPrompts.includes(customPromptInput.trim())) {
-                            setSelectedPrompts(prev => [...prev, customPromptInput.trim()]);
-                            setCustomPromptInput("");
-                          }
-                        }}
-                        disabled={!customPromptInput.trim()}
-                        data-testid="button-add-custom-prompt"
-                      >
-                        <Plus className="w-5 h-5" />
-                      </Button>
-                    </div>
-
-                    {selectedPrompts.length > 0 && (
-                      <p className="text-sm text-[#C9A36A] text-center font-medium">
-                        {selectedPrompts.length} prompt{selectedPrompts.length !== 1 ? 's' : ''} selected
-                      </p>
-                    )}
+                    </Button>
 
                     <div className="flex gap-3">
                       <Button
@@ -1021,6 +932,139 @@ export default function CreateProject() {
           </Form>
         </div>
       </main>
+
+      <Dialog open={showCustomizePrompts} onOpenChange={setShowCustomizePrompts}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Customize Prompts</DialogTitle>
+            <p className="text-sm text-muted-foreground">
+              Choose what contributors will be asked, and optionally add a personal message explaining why you're making this video.
+            </p>
+          </DialogHeader>
+
+          <div className="space-y-6 pt-2">
+            <div className="space-y-3">
+              <label className="text-sm font-medium">Prompt Questions</label>
+              <p className="text-xs text-muted-foreground">Each contributor will choose one to answer</p>
+              <div className="space-y-2 max-h-[30vh] overflow-y-auto">
+                {PREDEFINED_PROMPTS.map((prompt) => {
+                  const isSelected = selectedPrompts.includes(prompt);
+                  return (
+                    <div 
+                      key={prompt}
+                      onClick={() => {
+                        if (isSelected) {
+                          setSelectedPrompts(prev => prev.filter(p => p !== prompt));
+                        } else {
+                          setSelectedPrompts(prev => [...prev, prompt]);
+                        }
+                      }}
+                      className={`flex items-center gap-2 p-3 rounded-lg border-2 cursor-pointer transition-all ${
+                        isSelected 
+                          ? 'border-[#C9A36A] bg-[#C9A36A]/10' 
+                          : 'border-border hover:border-[#C9A36A]/50'
+                      }`}
+                      data-testid={`dialog-prompt-option-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
+                    >
+                      <div className={`w-5 h-5 shrink-0 rounded border-2 flex items-center justify-center transition-colors ${
+                        isSelected 
+                          ? 'bg-[#C9A36A] border-[#C9A36A]' 
+                          : 'border-[#C9A36A]'
+                      }`}>
+                        {isSelected && <Check className="w-3 h-3 text-white" />}
+                      </div>
+                      <span className="text-sm">{prompt}</span>
+                    </div>
+                  );
+                })}
+
+                {selectedPrompts.filter(p => !PREDEFINED_PROMPTS.includes(p)).map((prompt) => (
+                  <div 
+                    key={prompt}
+                    className="flex items-center gap-2 p-3 rounded-lg border-2 border-[#C9A36A] bg-[#C9A36A]/10"
+                    data-testid={`dialog-prompt-option-custom-${prompt.replace(/\s+/g, '-').toLowerCase()}`}
+                  >
+                    <div className="w-5 h-5 shrink-0 rounded border-2 bg-[#C9A36A] border-[#C9A36A] flex items-center justify-center">
+                      <Check className="w-3 h-3 text-white" />
+                    </div>
+                    <span className="text-sm flex-1">{prompt}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPrompts(prev => prev.filter(p => p !== prompt))}
+                      className="p-1 hover:bg-muted rounded"
+                    >
+                      <X className="w-4 h-4 text-muted-foreground" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Add your own prompt..."
+                  value={customPromptInput}
+                  onChange={(e) => setCustomPromptInput(e.target.value)}
+                  className="flex-1 text-sm rounded-lg"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && customPromptInput.trim()) {
+                      e.preventDefault();
+                      if (!selectedPrompts.includes(customPromptInput.trim())) {
+                        setSelectedPrompts(prev => [...prev, customPromptInput.trim()]);
+                      }
+                      setCustomPromptInput("");
+                    }
+                  }}
+                  data-testid="dialog-input-custom-prompt"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => {
+                    if (customPromptInput.trim() && !selectedPrompts.includes(customPromptInput.trim())) {
+                      setSelectedPrompts(prev => [...prev, customPromptInput.trim()]);
+                      setCustomPromptInput("");
+                    }
+                  }}
+                  disabled={!customPromptInput.trim()}
+                  data-testid="dialog-button-add-custom-prompt"
+                >
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+
+              {selectedPrompts.length > 0 && (
+                <p className="text-xs text-[#C9A36A] font-medium">
+                  {selectedPrompts.length} prompt{selectedPrompts.length !== 1 ? 's' : ''} selected
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-3">
+              <label className="text-sm font-medium" htmlFor="why-message">Why we're making this video</label>
+              <p className="text-xs text-muted-foreground">This message will be shown to contributors so they understand the occasion</p>
+              <Textarea
+                id="why-message"
+                value={form.watch("message") || ""}
+                onChange={(e) => form.setValue("message", e.target.value)}
+                placeholder={getDefaultWhyMessage(recipientName || "the recipient", occasionType || "special occasion")}
+                className="resize-none text-sm rounded-lg"
+                rows={3}
+                data-testid="dialog-textarea-why-message"
+              />
+            </div>
+
+            <Button
+              type="button"
+              className="w-full btn-primary-solid rounded-lg"
+              onClick={() => setShowCustomizePrompts(false)}
+              data-testid="dialog-button-done-prompts"
+            >
+              Done
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <footer className="py-4 text-center text-sm text-muted-foreground border-t border-border/50">
         <p>Questions? <a href="mailto:support@103legacy.com" className="underline">support@103legacy.com</a></p>
