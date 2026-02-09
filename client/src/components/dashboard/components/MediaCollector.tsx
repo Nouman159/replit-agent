@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Video, Image, X, Upload, Loader2, UserPlus } from "lucide-react";
+import { Video, Image, X, Upload, Loader2, UserPlus, Copy } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
@@ -216,7 +216,7 @@ export function MediaCollector({
       </div>
 
       {shareLink && onShareLink && (
-        <div className="mb-4">
+        <div className="mb-4 space-y-2">
           <Button 
             size="lg"
             onClick={onShareLink}
@@ -224,7 +224,24 @@ export function MediaCollector({
             data-testid="button-share-link-collect"
           >
             <UserPlus className="w-5 h-5 mr-2" />
-            Share Link
+            Share Link w/ Message
+          </Button>
+          <Button 
+            variant="outline"
+            size="lg"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(shareLink);
+                toast({ title: "Link copied!", description: "Share it with friends & family" });
+              } catch {
+                toast({ title: "Couldn't copy", description: "Please copy the link manually", variant: "destructive" });
+              }
+            }}
+            className="w-full"
+            data-testid="button-copy-link-collect"
+          >
+            <Copy className="w-5 h-5 mr-2" />
+            Copy Link
           </Button>
         </div>
       )}
