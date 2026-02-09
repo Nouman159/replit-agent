@@ -1664,53 +1664,8 @@ export default function ProjectDashboard() {
               </div>
             )}
 
-            {/* Send Invites Section - Desktop: after deadline, Mobile: after video preview */}
+            {/* Collect Videos Section - Desktop */}
             <div className="order-4 lg:order-none hidden lg:block">
-              <div className="p-6 rounded-2xl bg-[#C9A36A]/15 border-2 border-[#C9A36A] shadow-lg">
-                <div className="flex items-center justify-between gap-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-full bg-[#C9A36A]/20 flex items-center justify-center">
-                      <UserPlus className="w-7 h-7 text-[#8B7355]" />
-                    </div>
-                    <div>
-                      <p className="text-xl font-bold text-foreground">
-                        Invite Your Contributors
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Share this link with friends & family to collect their videos
-                      </p>
-                    </div>
-                  </div>
-                  <Button 
-                    size="lg"
-                    onClick={handleOpenInvite}
-                    data-testid="button-copy-link-desktop"
-                  >
-                    <UserPlus className="w-5 h-5 mr-2" />
-                    Share Link
-                  </Button>
-                </div>
-                <div className="mt-5 flex items-center gap-2">
-                  <div className="flex-1 px-4 py-3 bg-muted/50 rounded-xl overflow-hidden border border-border">
-                    <code className="text-sm text-muted-foreground font-mono truncate block">
-                      {shareLink.replace(window.location.origin, "").slice(0, 40)}...
-                    </code>
-                  </div>
-                  <Button 
-                    variant="outline" 
-                    size="default"
-                    onClick={copyLinkOnly}
-                    data-testid="button-share-link-desktop"
-                  >
-                    <Copy className="w-4 h-4 mr-2" />
-                    Copy
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            {/* Video & Photo Collector - After invite, before why message */}
-            <div className="order-6 lg:order-none">
               <MediaCollector 
                 projectId={project.id}
                 projectToken={project.token}
@@ -1720,6 +1675,8 @@ export default function ProjectDashboard() {
                 }}
                 isAuthenticated={isAuthenticated}
                 onAuthRequired={() => setShowSignupPrompt(true)}
+                shareLink={shareLink}
+                onShareLink={handleOpenInvite}
               />
             </div>
 
@@ -1935,45 +1892,20 @@ export default function ProjectDashboard() {
             )}
             </div>
 
-            {/* Send Invites Section - Mobile only (under video preview) */}
+            {/* Collect Videos Section - Mobile only (under video preview) */}
             <div className="order-5 lg:hidden">
-              <div className="p-5 rounded-2xl bg-[#C9A36A]/15 border-2 border-[#C9A36A] shadow-lg">
-                <div className="flex flex-col gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-[#C9A36A]/20 flex items-center justify-center flex-shrink-0">
-                      <UserPlus className="w-6 h-6 text-[#8B7355]" />
-                    </div>
-                    <div>
-                      <p className="text-lg font-bold text-foreground">
-                        Invite Your Contributors
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Share this link to collect videos
-                      </p>
-                    </div>
-                  </div>
-                  <Button 
-                    size="lg"
-                    onClick={handleOpenInvite}
-                    className="w-full"
-                    data-testid="button-copy-link"
-                  >
-                    <UserPlus className="w-5 h-5 mr-2" />
-                    Share Link
-                  </Button>
-                </div>
-                <div className="mt-4 flex items-center gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={copyLinkOnly}
-                    data-testid="button-share-link"
-                  >
-                    <Copy className="w-4 h-4 mr-1" />
-                    Copy Link
-                  </Button>
-                </div>
-              </div>
+              <MediaCollector 
+                projectId={project.id}
+                projectToken={project.token}
+                theme={theme}
+                onUploadComplete={() => {
+                  queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+                }}
+                isAuthenticated={isAuthenticated}
+                onAuthRequired={() => setShowSignupPrompt(true)}
+                shareLink={shareLink}
+                onShareLink={handleOpenInvite}
+              />
             </div>
 
             </motion.div>

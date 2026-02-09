@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Video, Image, X, Upload, Loader2 } from "lucide-react";
+import { Video, Image, X, Upload, Loader2, UserPlus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
@@ -24,6 +24,8 @@ interface MediaCollectorProps {
   onUploadComplete: () => void;
   isAuthenticated: boolean;
   onAuthRequired: () => void;
+  shareLink?: string;
+  onShareLink?: () => void;
 }
 
 export function MediaCollector({
@@ -33,6 +35,8 @@ export function MediaCollector({
   onUploadComplete,
   isAuthenticated,
   onAuthRequired,
+  shareLink,
+  onShareLink,
 }: MediaCollectorProps) {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
@@ -196,158 +200,180 @@ export function MediaCollector({
   const isUploading = uploadingVideo || uploadingPhoto;
 
   return (
-    <Card className={`border-border/40 ${theme.cardBg} dark:bg-card transition-colors duration-300`}>
-      <CardContent className="p-4">
-        <p className={`text-sm font-medium ${theme.textPrimary} dark:text-foreground mb-3`}>Add to submissions</p>
-        
-        {showNameInput ? (
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
-              {showNameInput === "video" ? (
-                <Video className="w-4 h-4 text-muted-foreground" />
-              ) : (
-                <Image className="w-4 h-4 text-muted-foreground" />
-              )}
-              <span className="text-sm text-muted-foreground truncate flex-1">
-                {selectedFile?.name}
-              </span>
-              <Button 
-                size="icon" 
-                variant="ghost" 
-                className="h-6 w-6"
-                onClick={cancelUpload}
-                disabled={isUploading}
-              >
-                <X className="w-4 h-4" />
-              </Button>
-            </div>
+    <div className="p-6 rounded-2xl bg-[#C9A36A]/15 border-2 border-[#C9A36A] shadow-lg">
+      <div className="flex items-center gap-4 mb-5">
+        <div className="w-14 h-14 rounded-full bg-[#C9A36A]/20 flex items-center justify-center flex-shrink-0">
+          <Video className="w-7 h-7 text-[#8B7355]" />
+        </div>
+        <div>
+          <p className="text-xl font-bold text-foreground">
+            Collect Videos
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Share the link or record and upload videos directly
+          </p>
+        </div>
+      </div>
 
-            {isUploading && (
-              <div className="space-y-1.5" data-testid="upload-progress-section">
-                <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-[#C9A36A] rounded-full transition-all duration-300"
-                    style={{ width: `${uploadProgress}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">{Math.round(uploadProgress)}%</span>
-                  {timeEstimate && (
-                    <span className="text-xs text-muted-foreground" data-testid="text-dashboard-upload-estimate">{timeEstimate}</span>
-                  )}
-                </div>
-              </div>
+      {shareLink && onShareLink && (
+        <div className="mb-4">
+          <Button 
+            size="lg"
+            onClick={onShareLink}
+            className="w-full"
+            data-testid="button-share-link-collect"
+          >
+            <UserPlus className="w-5 h-5 mr-2" />
+            Share Link
+          </Button>
+        </div>
+      )}
+
+      {showNameInput ? (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
+            {showNameInput === "video" ? (
+              <Video className="w-4 h-4 text-muted-foreground" />
+            ) : (
+              <Image className="w-4 h-4 text-muted-foreground" />
             )}
-
-            <Input
-              placeholder="Contributor's name"
-              value={contributorName}
-              onChange={(e) => setContributorName(e.target.value)}
+            <span className="text-sm text-muted-foreground truncate flex-1">
+              {selectedFile?.name}
+            </span>
+            <Button 
+              size="icon" 
+              variant="ghost" 
+              className="h-6 w-6"
+              onClick={cancelUpload}
               disabled={isUploading}
-              data-testid="input-contributor-name"
-            />
-            <div className="flex gap-2">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="flex-1"
-                onClick={cancelUpload}
-                disabled={isUploading}
-              >
-                Cancel
-              </Button>
-              <Button 
-                size="sm" 
-                className="flex-1 bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
-                onClick={handleUpload}
-                disabled={!contributorName.trim() || isUploading}
-                data-testid="button-confirm-upload"
-              >
-                {isUploading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                    {uploadProgress < 85 ? "Uploading..." : "Saving..."}
-                  </>
-                ) : (
-                  <>
-                    <Upload className="w-4 h-4 mr-1" />
-                    Upload
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex gap-2">
-              <input
-                type="file"
-                accept="video/*"
-                ref={videoInputRef}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFileSelect(file, "video");
-                  e.target.value = "";
-                }}
-                className="hidden"
-              />
-              <input
-                type="file"
-                accept="image/*"
-                ref={photoInputRef}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFileSelect(file, "photo");
-                  e.target.value = "";
-                }}
-                className="hidden"
-              />
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="flex-1"
-                onClick={() => {
-                  if (!isAuthenticated) {
-                    onAuthRequired();
-                    return;
-                  }
-                  if (projectToken) {
-                    setLocation(`/c/${projectToken}`);
-                  }
-                }}
-                data-testid="button-add-video"
-              >
-                <Video className="w-4 h-4 mr-1" />
-                Record Video
-              </Button>
-            </div>
-            
-            <div 
-              className={`border-2 border-dashed rounded-lg p-4 text-center transition-all cursor-pointer ${
-                isDragging 
-                  ? 'border-[#C9A36A] bg-[#C9A36A]/10' 
-                  : 'border-border/60 hover:border-[#C9A36A]/50'
-              }`}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-              onClick={() => {
-                if (!isAuthenticated) {
-                  onAuthRequired();
-                  return;
-                }
-                videoInputRef.current?.click();
-              }}
-              data-testid="dropzone"
             >
-              <Upload className={`w-6 h-6 mx-auto mb-2 ${isDragging ? 'text-[#C9A36A]' : 'text-muted-foreground'}`} />
-              <p className={`text-sm ${isDragging ? 'text-[#C9A36A]' : 'text-muted-foreground'}`}>
-                {isDragging ? 'Drop file here' : 'Or drag and drop files here'}
-              </p>
-            </div>
+              <X className="w-4 h-4" />
+            </Button>
           </div>
-        )}
-      </CardContent>
-    </Card>
+
+          {isUploading && (
+            <div className="space-y-1.5" data-testid="upload-progress-section">
+              <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-[#C9A36A] rounded-full transition-all duration-300"
+                  style={{ width: `${uploadProgress}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">{Math.round(uploadProgress)}%</span>
+                {timeEstimate && (
+                  <span className="text-xs text-muted-foreground" data-testid="text-dashboard-upload-estimate">{timeEstimate}</span>
+                )}
+              </div>
+            </div>
+          )}
+
+          <Input
+            placeholder="Contributor's name"
+            value={contributorName}
+            onChange={(e) => setContributorName(e.target.value)}
+            disabled={isUploading}
+            data-testid="input-contributor-name"
+          />
+          <div className="flex gap-2">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="flex-1"
+              onClick={cancelUpload}
+              disabled={isUploading}
+            >
+              Cancel
+            </Button>
+            <Button 
+              size="sm" 
+              className="flex-1 bg-[#C9A36A] hover:bg-[#C9A36A]/90 text-white"
+              onClick={handleUpload}
+              disabled={!contributorName.trim() || isUploading}
+              data-testid="button-confirm-upload"
+            >
+              {isUploading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                  {uploadProgress < 85 ? "Uploading..." : "Saving..."}
+                </>
+              ) : (
+                <>
+                  <Upload className="w-4 h-4 mr-1" />
+                  Upload
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <input
+            type="file"
+            accept="video/*"
+            ref={videoInputRef}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleFileSelect(file, "video");
+              e.target.value = "";
+            }}
+            className="hidden"
+          />
+          <input
+            type="file"
+            accept="image/*"
+            ref={photoInputRef}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleFileSelect(file, "photo");
+              e.target.value = "";
+            }}
+            className="hidden"
+          />
+          <Button 
+            variant="outline" 
+            size="lg" 
+            className="w-full"
+            onClick={() => {
+              if (!isAuthenticated) {
+                onAuthRequired();
+                return;
+              }
+              if (projectToken) {
+                setLocation(`/c/${projectToken}`);
+              }
+            }}
+            data-testid="button-record-my-video"
+          >
+            <Video className="w-4 h-4 mr-2" />
+            Record My Video
+          </Button>
+          
+          <div 
+            className={`border-2 border-dashed rounded-lg p-6 text-center transition-all cursor-pointer ${
+              isDragging 
+                ? 'border-[#C9A36A] bg-[#C9A36A]/10' 
+                : 'border-border/60 hover:border-[#C9A36A]/50'
+            }`}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onClick={() => {
+              if (!isAuthenticated) {
+                onAuthRequired();
+                return;
+              }
+              videoInputRef.current?.click();
+            }}
+            data-testid="dropzone"
+          >
+            <Upload className={`w-6 h-6 mx-auto mb-2 ${isDragging ? 'text-[#C9A36A]' : 'text-muted-foreground'}`} />
+            <p className={`text-sm ${isDragging ? 'text-[#C9A36A]' : 'text-muted-foreground'}`}>
+              {isDragging ? 'Drop file here' : 'Or drag and drop files here'}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
