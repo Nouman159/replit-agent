@@ -868,12 +868,13 @@ export default function ContributorUpload() {
   const { project, questions, submissionCount = 0, ownerName, contributors = [], organization } = projectData;
   
   // Get submitted contributors with their data (sorted by most recent first from API)
-  type Contributor = { hasSubmitted: boolean; name: string; submittedAt?: string | null };
+  type Contributor = { hasSubmitted: boolean; name: string; submittedAt?: string | null; thumbnailUrl?: string | null };
   const submittedContributors = contributors
     .filter((c: Contributor) => c.hasSubmitted)
     .map((c: Contributor) => ({ 
       firstName: c.name.split(" ")[0],
-      submittedAt: c.submittedAt 
+      submittedAt: c.submittedAt,
+      thumbnailUrl: c.thumbnailUrl || null,
     }));
   
   // Format relative time (e.g., "today", "2 days ago")
@@ -1104,6 +1105,82 @@ export default function ContributorUpload() {
                 >
                   {currentPrompt}
                 </p>
+              </motion.div>
+
+              {/* Contributor status strip */}
+              <motion.div
+                className="flex items-center gap-3 p-3 rounded-xl border"
+                style={organization ? {
+                  backgroundColor: `${textColor}06`,
+                  borderColor: `${textColor}12`
+                } : undefined}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                data-testid="contributor-status-strip"
+              >
+                {submittedContributors.length === 0 ? (
+                  <>
+                    <div 
+                      className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
+                      style={organization ? { backgroundColor: `${accentColor}20` } : { backgroundColor: 'rgba(201, 163, 106, 0.15)' }}
+                    >
+                      <Video 
+                        className="w-4 h-4"
+                        style={organization ? { color: accentColor } : { color: '#C9A36A' }}
+                      />
+                    </div>
+                    <p className="text-sm" style={organization ? { color: `${textColor}80` } : undefined}>
+                      Be the first to record a video!
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex -space-x-2 flex-shrink-0">
+                      {submittedContributors.slice(0, 4).map((c: typeof submittedContributors[0], i: number) => (
+                        <div
+                          key={i}
+                          className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold border-2 overflow-hidden"
+                          style={{ 
+                            zIndex: 4 - i,
+                            backgroundColor: organization ? accentColor : '#C9A36A',
+                            color: '#fff',
+                            borderColor: organization ? (organization.backgroundColor || '#FFFFFF') : 'var(--background)'
+                          }}
+                          title={c.firstName}
+                        >
+                          {c.thumbnailUrl ? (
+                            <img src={c.thumbnailUrl} alt={c.firstName} className="w-full h-full object-cover" />
+                          ) : (
+                            c.firstName?.charAt(0)?.toUpperCase() || '?'
+                          )}
+                        </div>
+                      ))}
+                      {submittedContributors.length > 4 && (
+                        <div
+                          className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold border-2"
+                          style={{ 
+                            zIndex: 0,
+                            backgroundColor: organization ? `${textColor}15` : 'hsl(var(--muted))',
+                            color: organization ? `${textColor}70` : 'hsl(var(--muted-foreground))',
+                            borderColor: organization ? (organization.backgroundColor || '#FFFFFF') : 'var(--background)'
+                          }}
+                        >
+                          +{submittedContributors.length - 4}
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-sm" style={organization ? { color: textColor } : undefined}>
+                      {submittedContributors.length === 1 ? (
+                        <><span className="font-medium">{submittedContributors[0].firstName}</span> has recorded</>
+                      ) : submittedContributors.length === 2 ? (
+                        <><span className="font-medium">{submittedContributors[0].firstName}</span> & <span className="font-medium">{submittedContributors[1].firstName}</span> have recorded</>
+                      ) : (
+                        <><span className="font-medium">{submittedContributors[0].firstName}</span> & {submittedContributors.length - 1} others have recorded</>
+                      )}
+                    </p>
+                  </>
+                )}
               </motion.div>
 
               {/* Spacer for fixed bottom buttons */}
