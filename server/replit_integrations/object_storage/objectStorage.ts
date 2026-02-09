@@ -94,34 +94,66 @@ export class ObjectStorageService {
     return null;
   }
 
-  // Downloads an object to the response.
-  async downloadObject(file: File, res: Response, cacheTtlSec: number = 3600) {
+  // Downloads an object to the response with Range request support for video playback.
+  async downloadObject(file: File, res: Response, cacheTtlSec: number = 3600, rangeHeader?: string) {
     try {
-      // Get file metadata
       const [metadata] = await file.getMetadata();
-      // Get the ACL policy for the object.
       const aclPolicy = await getObjectAclPolicy(file);
       const isPublic = aclPolicy?.visibility === "public";
-      // Set appropriate headers
+      const totalSize = parseInt(metadata.size as string, 10);
+
+      let contentType = metadata.contentType || "application/octet-stream";
+      if (contentType.startsWith("video/mp4") && contentType.includes(";")) {
+        contentType = "video/mp4";
+      }
+
       res.set({
-        "Content-Type": metadata.contentType || "application/octet-stream",
-        "Content-Length": metadata.size,
-        "Cache-Control": `${
-          isPublic ? "public" : "private"
-        }, max-age=${cacheTtlSec}`,
+        "Accept-Ranges": "bytes",
+        "Cache-Control": `${isPublic ? "public" : "private"}, max-age=${cacheTtlSec}`,
       });
 
-      // Stream the file to the response
-      const stream = file.createReadStream();
+      if (rangeHeader && totalSize) {
+        const parts = rangeHeader.replace(/bytes=/, "").split("-");
+        const start = parseInt(parts[0], 10);
+        const end = parts[1] ? parseInt(parts[1], 10) : totalSize - 1;
 
-      stream.on("error", (err) => {
-        console.error("Stream error:", err);
-        if (!res.headersSent) {
-          res.status(500).json({ error: "Error streaming file" });
+        if (start >= totalSize || end >= totalSize || start > end) {
+          res.status(416).set({
+            "Content-Range": `bytes */${totalSize}`,
+          }).end();
+          return;
         }
-      });
 
-      stream.pipe(res);
+        const chunkSize = end - start + 1;
+        res.status(206).set({
+          "Content-Type": contentType,
+          "Content-Range": `bytes ${start}-${end}/${totalSize}`,
+          "Content-Length": chunkSize.toString(),
+        });
+
+        const stream = file.createReadStream({ start, end });
+        stream.on("error", (err) => {
+          console.error("Stream error:", err);
+          if (!res.headersSent) {
+            res.status(500).json({ error: "Error streaming file" });
+          }
+        });
+        stream.pipe(res);
+      } else {
+        res.set({
+          "Content-Type": contentType,
+          "Content-Length": metadata.size,
+        });
+
+        const stream = file.createReadStream();
+        stream.on("error", (err) => {
+          console.error("Stream error:", err);
+          if (!res.headersSent) {
+            res.status(500).json({ error: "Error streaming file" });
+          }
+        });
+        stream.pipe(res);
+      }
     } catch (error) {
       console.error("Error downloading file:", error);
       if (!res.headersSent) {

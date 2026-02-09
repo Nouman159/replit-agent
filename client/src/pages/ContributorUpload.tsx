@@ -873,7 +873,7 @@ export default function ContributorUpload() {
         contributorEmail: contributorEmail.trim() || undefined,
         videoPath: videoPath,
         videoUrl: videoPath,
-        durationSeconds: Math.round(videoDuration),
+        durationSeconds: Math.round(videoDuration) || recordingTime || 1,
         memberToken,
         allowViewByOthers,
         ...(projectData?.useValentineTemplate && trimStartMs !== null ? {

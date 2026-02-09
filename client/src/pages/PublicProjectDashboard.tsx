@@ -102,6 +102,7 @@ function BlurredThumbnail({ videoUrl, thumbnailUrl, contributorName }: {
           src={videoUrl}
           className={`w-full h-full object-cover blur-lg scale-110 ${fallbackReady ? '' : 'invisible'}`}
           muted
+          playsInline
           preload="metadata"
           onLoadedData={() => {
             if (videoRef.current) {

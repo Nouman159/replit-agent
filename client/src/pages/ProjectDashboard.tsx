@@ -159,6 +159,8 @@ function SortableVideoCard({ sub, index, theme, onDelete }: SortableVideoCardPro
         <video 
           src={sub.videoUrl} 
           controls 
+          playsInline
+          preload="metadata"
           className="w-full aspect-video bg-black"
           data-testid={`video-player-${sub.id}`}
         />

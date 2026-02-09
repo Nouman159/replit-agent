@@ -73,7 +73,8 @@ export function registerObjectStorageRoutes(app: Express): void {
   app.get("/objects/:objectPath(*)", async (req, res) => {
     try {
       const objectFile = await objectStorageService.getObjectEntityFile(req.path);
-      await objectStorageService.downloadObject(objectFile, res);
+      const rangeHeader = req.headers.range;
+      await objectStorageService.downloadObject(objectFile, res, 3600, rangeHeader);
     } catch (error) {
       console.error("[Object Storage] Error serving object:", req.path, error);
       if (error instanceof ObjectNotFoundError) {
@@ -95,7 +96,8 @@ export function registerObjectStorageRoutes(app: Express): void {
   app.get("/public-objects/:objectPath(*)", async (req, res) => {
     try {
       const objectFile = await objectStorageService.getPublicObjectEntityFile(req.path);
-      await objectStorageService.downloadObject(objectFile, res);
+      const rangeHeader = req.headers.range;
+      await objectStorageService.downloadObject(objectFile, res, 3600, rangeHeader);
     } catch (error) {
       console.error("Error serving public object:", error);
       if (error instanceof ObjectNotFoundError) {
