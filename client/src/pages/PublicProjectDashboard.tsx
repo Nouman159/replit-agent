@@ -1,11 +1,12 @@
 import { useParams, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { getQueryFn } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
   Video, Users, CheckCircle, 
-  Play, Heart, Link2, Clock, ChevronDown, ChevronUp
+  Play, Heart, Link2, Clock, ChevronDown, ChevronUp, Settings
 } from "lucide-react";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
@@ -44,6 +45,8 @@ interface ProjectData {
     compiledVideoUrl: string | null;
     compiledSubmissionCount: number | null;
     coverImageUrl: string | null;
+    ownerId: string | null;
+    organizationId: string | null;
   };
   hasSubmitted: boolean;
   submissionCount: number;
@@ -78,6 +81,11 @@ export default function PublicProjectDashboard() {
   const [giftUnwrapped, setGiftUnwrapped] = useState(false);
   
   const theme = THEME_STYLES[themeStyle];
+
+  const { data: currentUser } = useQuery<{ id: string } | null>({
+    queryKey: ["/api/auth/me"],
+    queryFn: getQueryFn({ on401: "returnNull" }),
+  });
 
   const { data: projectData, isLoading, error } = useQuery<ProjectData>({
     queryKey: ["/api/public/projects", token, submissionToken || null, memberToken || null],
@@ -193,6 +201,7 @@ export default function PublicProjectDashboard() {
   }
 
   const { project, videoGallery, contributors, submissionCount } = projectData;
+  const isOwner = !!(currentUser?.id && project.ownerId && currentUser.id === project.ownerId);
 
   const statusLabels: Record<string, string> = {
     draft: "Collecting",
@@ -215,7 +224,17 @@ export default function PublicProjectDashboard() {
             <Heart className="w-5 h-5 text-[#C9A36A]" />
             <span className="font-semibold text-[#C9A36A]">103Legacy</span>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            {isOwner && (
+              <Link 
+                href={`/dashboard/projects/${project.id}`}
+                className="flex items-center gap-1 text-xs text-muted-foreground/70 hover:text-muted-foreground transition-colors"
+                data-testid="link-manage-project"
+              >
+                <Settings className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Manage</span>
+              </Link>
+            )}
             <Badge 
               variant="outline" 
               className="bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800"
