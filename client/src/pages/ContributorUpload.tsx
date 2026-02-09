@@ -75,6 +75,8 @@ export default function ContributorUpload() {
   const [backgroundUploadStarted, setBackgroundUploadStarted] = useState(false);
   const [backgroundUploadComplete, setBackgroundUploadComplete] = useState(false);
   const backgroundUploadRef = useRef<Promise<string | null> | null>(null);
+  const uploadStartTimeRef = useRef<number>(0);
+  const [estimatedTimeLeft, setEstimatedTimeLeft] = useState<string>("");
   
   // Reset video and upload state for re-recording
   const resetVideoState = useCallback(() => {
@@ -84,6 +86,8 @@ export default function ContributorUpload() {
     setBackgroundUploadStarted(false);
     setBackgroundUploadComplete(false);
     backgroundUploadRef.current = null;
+    uploadStartTimeRef.current = 0;
+    setEstimatedTimeLeft("");
     setUploadProgress(0);
   }, []);
   const reviewVideoRef = useRef<HTMLVideoElement>(null);
@@ -558,8 +562,30 @@ export default function ContributorUpload() {
 
   const [isUploading, setIsUploading] = useState(false);
 
+  const updateTimeEstimate = useCallback((currentProgress: number) => {
+    if (!uploadStartTimeRef.current || currentProgress <= 5) {
+      setEstimatedTimeLeft("");
+      return;
+    }
+    const elapsed = (Date.now() - uploadStartTimeRef.current) / 1000;
+    const remaining = currentProgress < 100 
+      ? (elapsed / currentProgress) * (100 - currentProgress) 
+      : 0;
+    
+    if (remaining < 3) {
+      setEstimatedTimeLeft("Almost done");
+    } else if (remaining < 60) {
+      setEstimatedTimeLeft(`About ${Math.ceil(remaining)} seconds left`);
+    } else {
+      const mins = Math.ceil(remaining / 60);
+      setEstimatedTimeLeft(`About ${mins} minute${mins > 1 ? 's' : ''} left`);
+    }
+  }, []);
+
   const startBackgroundUpload = useCallback(async (file: File): Promise<string | null> => {
     try {
+      uploadStartTimeRef.current = Date.now();
+      setEstimatedTimeLeft("Estimating...");
       let fileToUpload: File | Blob = file;
       let uploadContentType = file.type || "video/mp4";
       let uploadFileName = file.name;
@@ -580,6 +606,7 @@ export default function ContributorUpload() {
               const pct = Math.round(progress * 0.3);
               setUploadProgress(pct);
               setUploadStatusMessage(stage);
+              updateTimeEstimate(pct);
             },
           });
 
@@ -626,10 +653,12 @@ export default function ContributorUpload() {
           const pct = 35 + Math.round((loaded / total) * 45);
           setUploadProgress(pct);
           setUploadStatusMessage(`Uploading... ${formatFileSize(loaded)} / ${formatFileSize(total)}`);
+          updateTimeEstimate(pct);
         },
       });
       
       setUploadProgress(85);
+      updateTimeEstimate(85);
       
       let finalPath = objectPath;
       const isMP4 = uploadContentType === "video/mp4" || uploadFileName.toLowerCase().endsWith(".mp4");
@@ -659,6 +688,7 @@ export default function ContributorUpload() {
       
       setUploadProgress(100);
       setUploadStatusMessage("Video ready!");
+      setEstimatedTimeLeft("");
       setUploadedVideoPath(finalPath);
       setBackgroundUploadComplete(true);
       return finalPath;
@@ -666,7 +696,7 @@ export default function ContributorUpload() {
       console.error("Background upload error:", err);
       return null;
     }
-  }, [token]);
+  }, [token, updateTimeEstimate]);
 
   // Start background upload as soon as we have a video (review step for recordings, details step for file drops)
   useEffect(() => {
@@ -1506,7 +1536,11 @@ export default function ContributorUpload() {
                     />
                   </svg>
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <Loader2 className="w-12 h-12 text-green-500 animate-spin" />
+                    {uploadProgress > 0 && uploadProgress < 100 ? (
+                      <span className="text-2xl font-bold text-green-500">{Math.round(uploadProgress)}%</span>
+                    ) : (
+                      <Loader2 className="w-12 h-12 text-green-500 animate-spin" />
+                    )}
                   </div>
                 </div>
                 
@@ -1514,6 +1548,11 @@ export default function ContributorUpload() {
                 <p className="text-white/70 text-sm">
                   {uploadStatusMessage}
                 </p>
+                {estimatedTimeLeft && (
+                  <p className="text-white/50 text-xs mt-2" data-testid="text-upload-time-estimate">
+                    {estimatedTimeLeft}
+                  </p>
+                )}
               </div>
             </motion.div>
           )}
@@ -1604,7 +1643,7 @@ export default function ContributorUpload() {
                 </div>
               </div>
 
-              <div className="flex gap-3">
+              <div className="flex flex-col gap-2">
                 <Button 
                   className="flex-1 h-14 text-base btn-primary-solid rounded-xl" 
                   size="lg"
@@ -1613,9 +1652,15 @@ export default function ContributorUpload() {
                   data-testid="button-submit"
                 >
                   {isUploading ? (
-                    "Uploading video..."
+                    <>
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                      Uploading video...
+                    </>
                   ) : submitMutation.isPending ? (
-                    "Submitting..."
+                    <>
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                      Submitting...
+                    </>
                   ) : (
                     <>
                       Submit Video
@@ -1623,6 +1668,17 @@ export default function ContributorUpload() {
                     </>
                   )}
                 </Button>
+                {isUploading && estimatedTimeLeft && (
+                  <p className="text-center text-xs text-muted-foreground" data-testid="text-submit-time-estimate">
+                    {estimatedTimeLeft}
+                  </p>
+                )}
+                {backgroundUploadStarted && !backgroundUploadComplete && !isUploading && !submitMutation.isPending && (
+                  <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <span data-testid="text-background-upload-progress">Preparing video{estimatedTimeLeft ? ` \u00B7 ${estimatedTimeLeft}` : '...'}</span>
+                  </div>
+                )}
               </div>
             </motion.div>
           )}
