@@ -4264,22 +4264,29 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         });
       }
 
-      const TRANSCODE_TIMEOUT = 120000;
+      const fileSizeMB = buffer.length / (1024 * 1024);
+      const TRANSCODE_TIMEOUT = Math.max(180000, Math.min(600000, fileSizeMB * 5000));
+      console.log(`[Transcode] File size: ${fileSizeMB.toFixed(1)}MB, codec: ${videoCodec}, duration: ${durationSeconds}s, timeout: ${TRANSCODE_TIMEOUT / 1000}s`);
+
+      const scaleFilter = fileSizeMB > 50
+        ? 'scale=min(iw\\,1280):min(ih\\,720):force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2'
+        : 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+
       await new Promise<void>((resolve, reject) => {
         const timer = setTimeout(() => {
-          reject(new Error("Transcoding timed out after 120s"));
+          reject(new Error(`Transcoding timed out after ${TRANSCODE_TIMEOUT / 1000}s`));
         }, TRANSCODE_TIMEOUT);
 
         const command = ffmpeg(inputPath)
           .setFfmpegPath(ffmpegStatic as string)
           .videoCodec('libx264')
           .outputOptions([
-            '-preset fast',
+            fileSizeMB > 50 ? '-preset veryfast' : '-preset fast',
             '-crf 23',
             '-movflags +faststart',
             '-pix_fmt yuv420p',
             '-max_muxing_queue_size 1024',
-            '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+            '-vf', scaleFilter,
           ]);
 
         if (hasAudio) {
