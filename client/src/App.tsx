@@ -107,6 +107,7 @@ const VerifyEmail = lazy(() => import("@/pages/VerifyEmail"));
 const PhoneLogin = lazy(() => import("@/pages/PhoneLogin"));
 const PhoneSignup = lazy(() => import("@/pages/PhoneSignup"));
 const AccountSettings = lazy(() => import("@/pages/AccountSettings"));
+const BirthdayLandingPage = lazy(() => import("@/pages/BirthdayLandingPage"));
 
 // Loading spinner for lazy-loaded pages
 function PageLoader() {
@@ -157,6 +158,7 @@ function Router() {
         <Route path="/checkout/:projectId/:packageTier" component={EmbeddedCheckout} />
         <Route path="/gift/:token" component={GiftReveal} />
         <Route path="/org/:slug" component={OrganizationDashboard} />
+        <Route path="/birthday" component={BirthdayLandingPage} />
         <Route component={NotFound} />
       </Switch>
     </Suspense>

@@ -1,0 +1,229 @@
+# REPLIT PROMPT: Build a High-Converting Landing Page for 103Legacy
+
+## OVERVIEW
+
+Build a mobile-first landing page for 103Legacy — a company that creates physical keepsake video greeting cards for milestone birthdays. The page must convert cold traffic from Meta ads into people who click the CTA to create a project (the next step in the funnel). The current conversion rate from ads is 0.05% despite strong engagement (50% hook rate, 3.31% CTR), which means the landing page is where we're losing people.
+
+**The #1 job of this page:** Make someone who just saw a Meta ad immediately understand what this product is (a PHYSICAL card with an HD screen that plays video messages from their loved ones), feel the emotional pull, and click "Create Your Card" within 60 seconds.
+
+---
+
+## THE PRODUCT
+
+103Legacy creates keepsake video greeting cards for milestone birthdays. Here's how it works:
+
+1. The buyer (usually an adult child buying for a parent's 60th, 70th, 75th, 80th+ birthday) creates a project on our site
+2. They get a unique shareable link
+3. They send that link to family and friends (average 24 contributors per card)
+4. Contributors click the link and record or upload a video message from their phone — no app download, no account creation needed
+5. Our AI professionally edits and compiles all videos with music, captions, and transitions
+6. The finished video is loaded onto a physical keepsake card with an embedded HD screen
+7. Card ships and is delivered in approximately 2 days
+8. Recipient opens the card and the video plays automatically
+
+**Price:** $149
+
+**Key differentiator vs competitors (VidDay, Tribute):** Those competitors give you a digital video file and make you edit it yourself. We give you a finished, professionally edited PHYSICAL keepsake card. No editing, no downloading, no extra steps. Send a link, we handle everything.
+
+---
+
+## TARGET AUDIENCE
+
+**Primary:** Adult children (ages 35-55) buying a milestone birthday gift for their aging parent (60th, 70th, 75th, 80th+). They often live far from family. They feel guilt about distance and pressure to find something meaningful.
+
+**Sub-avatars to speak to:**
+- The Overwhelmed Organizer — coordinating family across time zones
+- The "They Have Everything" Gifter — parent is impossible to buy for
+- The Guilt-Ridden Long-Distance Child — lives far away, wants to do more
+- The Scattered Family Connector — family spread nationwide, can't all be there
+- The Sentimental Spouse — wants something deeper than store-bought
+
+**Emotional triggers that convert:**
+- Fear of regret ("you've got maybe 10 more birthdays with him")
+- Gift guilt (another candle/gift card that sits unused)
+- Desire to be the one who "shows up big" for once
+- Wanting to give something they'll still have in 30 years
+- The "everyone cries" social proof — recipients cry happy tears when they open it
+
+---
+
+## CONVERSION PROBLEMS TO SOLVE
+
+These are the specific reasons people are NOT converting. Every section of this page should address at least one:
+
+1. **They don't understand it's a PHYSICAL card** — they think it's just another digital video montage. The physicality (a card with an HD screen they can hold, display, rewatch) must be crystal clear within the first 3 seconds of landing on the page.
+
+2. **Price hesitation at $149** — they've never seen this product before. $149 feels risky for an unknown. We need to reframe: $149 split across 24 contributors is ~$6/person for the most meaningful gift they'll ever give. Compare to: a gift card they'll forget, a photo book that costs $200+ and takes 40 hours, or a party that's over in 3 hours.
+
+3. **Uncertainty about contributor participation** — "What if people don't record?" We need to show that we make it brain-dead simple for contributors (just click a link and record) and that we have reminder systems.
+
+4. **"I'll do it later"** — no urgency. We need to create urgency around the upcoming birthday without being salesy. Something like "Their birthday is coming. Start now and have it delivered in 2 days."
+
+5. **Process confusion** — "How much work is this for ME?" The answer is: almost none. You send a link, we do the rest. This must be abundantly clear.
+
+---
+
+## PAGE STRUCTURE (in order, top to bottom)
+
+### SECTION 1: HERO
+**Goal:** In 3 seconds, they understand what this is and feel something.
+
+- **Headline:** Something specific and emotional that makes the target avatar immediately self-identify. NOT generic like "The Perfect Gift." More like: "Your mom's 70th birthday deserves more than a gift card." or "24 people who love her. One card she'll never put down." Test a few options.
+- **Subheadline:** One sentence that explains the product clearly: "We collect video messages from everyone who loves them and deliver it in a keepsake card they can hold and rewatch forever."
+- **Hero visual:** Product image/mockup of the physical card — MUST clearly show it's a real, tangible card with a screen. If possible, show it open with a video playing. This is the single most important visual on the page. People need to SEE this is physical, not digital.
+- **CTA button:** "Create Their Card" or "Start Their Card" — action-oriented, personal, specific. NOT "Get Started" or "Learn More."
+- **Trust element below CTA:** Small text like "200+ families served • Delivered in 2 days • No editing required"
+
+### SECTION 2: SOCIAL PROOF BAR
+**Goal:** Immediate credibility.
+
+- Key stats in a horizontal bar: "200+ Cards Delivered" | "Avg. 24 Contributors Per Card" | "Delivered in 48 Hours" | "4.9★ Rating"
+- If we have press mentions or logos, put them here. If not, skip this and use customer quotes instead.
+
+### SECTION 3: "HOW IT WORKS" — 3 STEPS
+**Goal:** Kill process confusion. Show it's effortless.
+
+This should be dead simple, visual, and scannable:
+
+**Step 1: Send a Link**
+"Create your project and share a link with family and friends. They record a video message from their phone — no app needed."
+
+**Step 2: We Handle the Rest**
+"Our AI professionally edits every video with music, captions, and transitions. You don't touch a thing."
+
+**Step 3: They Open It and Cry**
+"A beautiful keepsake card with an HD screen arrives at your door in 2 days. They open it, and the video plays automatically."
+
+Use icons or simple illustrations for each step. Keep it to ONE sentence per step plus a short description. Mobile: stack vertically. Desktop: 3 columns.
+
+### SECTION 4: PRODUCT SHOWCASE
+**Goal:** Make the physical card feel real and premium.
+
+- Large product images showing the card from multiple angles
+- Show it open with the screen visible
+- Show it on a coffee table or shelf (this is a display piece, not something that goes in a drawer)
+- If you have an unboxing video or reaction video, embed it here
+- Call out physical details: "HD screen" / "Rechargeable battery" / "Designed to display on your coffee table"
+
+### SECTION 5: THE EMOTIONAL HOOK
+**Goal:** Make them FEEL it.
+
+This is a short section — 2-3 sentences max — that hits the emotional core:
+
+Something like: "Gift cards get spent. Photo albums collect dust. But a keepsake card with 24 video messages from everyone who loves them? That's the gift they pull out on a random Tuesday when they need to remember how loved they are."
+
+This should NOT feel like marketing copy. It should feel like something a real person would say. Conversational. Direct. Specific.
+
+### SECTION 6: TESTIMONIALS
+**Goal:** Social proof that this works and makes people cry.
+
+- 2-3 testimonials from real customers
+- Focus on: the emotional reaction of the recipient, how easy it was, that they'd do it again
+- Use quotes like: "The most meaningful gift I have ever received" / "She's watched it 10 times already" / "My family can cherish them forever"
+- Include name, relationship (e.g., "Sarah M. — gave to her mom for her 75th"), and a photo if available
+
+### SECTION 7: COMPARISON (Optional but recommended)
+**Goal:** Handle the "why not just make a video myself?" objection.
+
+A simple comparison that positions 103Legacy against the alternatives:
+
+| | 103Legacy | DIY Video | Gift Card | Photo Book |
+|---|---|---|---|---|
+| Time to create | 5 min | 10+ hours | 2 min | 40+ hours |
+| People can contribute | ✓ (24 avg) | Hard to coordinate | ✗ | ✗ |
+| Physical keepsake | ✓ | ✗ | ✗ | ✓ |
+| Professional editing | ✓ (AI) | You do it | N/A | You do it |
+| Emotional impact | 😭 | Varies | 😐 | 📸 |
+| Price | $149 | Free but your time | $50 | $200+ |
+
+### SECTION 8: FAQ
+**Goal:** Handle remaining objections.
+
+Keep these short and scannable:
+
+- **"How does it work?"** — Short version of the 3 steps
+- **"What if people don't record their videos?"** — We send reminders, and even 8-10 videos makes an incredible card. Average is 24.
+- **"How long does it take?"** — Contributors usually need 1-2 weeks to submit. Once done, your card ships in 2 days.
+- **"What does the card look like?"** — It's a premium keepsake card with a built-in HD screen. It plays automatically when opened. Designed to be displayed, not put in a drawer.
+- **"Is it really worth $149?"** — That's about $6 per contributor for the most meaningful gift you'll ever give. Compare to a party that costs $500+ and is over in 3 hours.
+- **"What occasions is this for?"** — Milestone birthdays are our specialty (60th, 70th, 80th+), but it works for any celebration — retirement, anniversary, graduation, or "just because."
+
+### SECTION 9: FINAL CTA
+**Goal:** One more push with urgency.
+
+- Headline: "Their birthday is coming. Don't let it pass without doing something unforgettable."
+- Subheadline: "Create your card in 5 minutes. Delivered in 2 days."
+- Same CTA button: "Create Their Card"
+- Below CTA: "No editing required. We handle everything."
+
+### SECTION 10: FOOTER
+- Standard footer: Logo, links (About, FAQ, Contact, Privacy, Terms)
+- Contact email
+- Social media links if applicable
+
+---
+
+## DESIGN REQUIREMENTS
+
+### Brand Vibe
+- **Premium, elegant, warm** — this is a keepsake, not a tech product
+- Clean and minimal but NOT sterile — needs to feel emotional and human
+- Think: the warmth of a handwritten note meets the polish of a luxury brand
+- Conversational copy — nothing cheesy, corporate, or overly promotional
+- The page should feel like a friend recommending something meaningful, not a company selling a product
+
+### Typography
+- Use a distinctive, elegant serif or refined sans-serif for headlines — something that feels premium and timeless, NOT generic (avoid Inter, Roboto, Arial)
+- Clean, readable sans-serif for body text
+- Headlines should be large and bold enough to read instantly on mobile
+
+### Color Palette
+- Warm, muted tones — think soft blacks, warm whites/creams, with one accent color (deep gold, warm terracotta, muted navy, or similar)
+- Do NOT use bright tech colors (electric blue, neon green)
+- Do NOT use a purple gradient (looks like every other AI product)
+- The palette should feel like it belongs on a premium greeting card brand, not a SaaS startup
+
+### Layout
+- Mobile-first — 80%+ of traffic is from phones via Meta ads
+- Single column on mobile, no horizontal scrolling
+- Generous whitespace — let the content breathe
+- Hero section must load fast and communicate instantly
+- Sticky CTA button on mobile (always accessible)
+- Smooth scroll between sections
+- No unnecessary animations that slow things down — but subtle fade-ins on scroll are nice
+
+### Images/Visuals
+- The physical card must be shown prominently — ideally in the hero
+- Show it in context (on a coffee table, being held, being opened)
+- Show diverse families/people if using lifestyle photos
+- Any reaction/unboxing video should autoplay muted with a play button overlay
+
+---
+
+## TECHNICAL REQUIREMENTS
+
+- **Framework:** Whatever works best in Replit (vanilla HTML/CSS/JS is fine, or React if that's what the project uses)
+- **Mobile-first responsive design** — must look great on iPhone and Android
+- **Fast load time** — minimize heavy assets. Optimize images. No unnecessary libraries.
+- **Meta Pixel integration** — include the Facebook/Meta Pixel for tracking. Fire standard events: PageView on load, ViewContent on scroll past hero, InitiateCheckout on CTA click.
+- **Google Analytics** — basic GA4 tracking
+- **CTA links** — all "Create Their Card" buttons should link to the project creation flow (wherever that currently lives in the app)
+- **Sticky mobile CTA** — floating button at bottom of screen on mobile that's always visible after scrolling past the hero
+- **Open Graph tags** — proper og:title, og:description, og:image for social sharing
+- **SEO basics** — proper title tag, meta description, heading hierarchy
+
+---
+
+## COPY GUIDELINES
+
+- **Voice:** Conversational, direct, specific. Like a friend telling you about something they found, not a company writing ad copy.
+- **Avoid:** "Revolutionary," "cutting-edge," "game-changing," "unlock," "elevate," any generic marketing buzzwords
+- **Use:** Specific numbers (24 contributors, 2 days, $149), real emotional language (cry, treasure, hold, remember), concrete scenarios (mom's 70th, dad's 80th)
+- **Every headline should pass the "hand-raiser" test:** Would someone planning a milestone birthday gift for their parent immediately think "that's me" when they read it?
+- **The word "physical" or "hold" or "keepsake" must appear in the first scroll** — we MUST differentiate from digital video products immediately
+
+---
+
+## WHAT SUCCESS LOOKS LIKE
+
+A person taps a Meta ad about a milestone birthday gift. They land on this page on their phone. Within 3 seconds they see a beautiful card with an HD screen and understand this is a physical product. Within 10 seconds they understand the 3-step process (send link → we edit → card ships). Within 30 seconds they've seen social proof and feel the emotional pull. Within 60 seconds they tap "Create Their Card." That's the goal.
