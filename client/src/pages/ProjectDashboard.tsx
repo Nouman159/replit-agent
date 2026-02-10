@@ -2753,19 +2753,6 @@ export default function ProjectDashboard() {
                 </button>
                 <button
                   onClick={async () => {
-                    await copyToClipboard(inviteMessage);
-                    toast({ title: "Message copied!", description: "Paste it in your group chat" });
-                  }}
-                  className="flex flex-col items-center gap-1.5"
-                  data-testid="button-copy-invite"
-                >
-                  <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
-                    <Copy className="w-5 h-5 text-foreground" />
-                  </div>
-                  <span className="text-[11px] text-muted-foreground">Copy</span>
-                </button>
-                <button
-                  onClick={async () => {
                     if (navigator.share) {
                       try {
                         await navigator.share({ text: inviteMessage });
