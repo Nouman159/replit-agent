@@ -206,16 +206,12 @@ export default function Home() {
       <section className="relative pt-16 overflow-hidden border-b border-[#0B0B0B]/5 dark:border-[#F7F3ED]/5">
         {/* Mobile/Tablet: video on top, full-width, never cropped */}
         <div className="lg:hidden">
-          <video
-            autoPlay
-            loop
-            muted
-            playsInline
+          <img
+            src="/images/birthday-cover.png"
+            alt="Celebrate with a group video gift"
             className="w-full h-auto block"
-            data-testid="hero-video-mobile"
-          >
-            <source src="/images/hero-video.mp4" type="video/mp4" />
-          </video>
+            data-testid="hero-image-mobile"
+          />
           <motion.div
             className="text-center px-6 py-10"
             initial={{ opacity: 0, y: 20 }}
