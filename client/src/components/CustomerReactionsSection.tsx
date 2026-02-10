@@ -204,7 +204,6 @@ export default function CustomerReactionsSection() {
                     {isPlaying && video.videoUrl ? (
                       <>
                         <video
-                          src={video.videoUrl}
                           autoPlay
                           playsInline
                           className="w-full h-full object-cover"
@@ -213,7 +212,9 @@ export default function CustomerReactionsSection() {
                             setPlayingVideoId(null);
                             setLoadingVideoId(null);
                           }}
-                        />
+                        >
+                          <source src={video.videoUrl} type="video/mp4" />
+                        </video>
                         {loadingVideoId === video.id && (
                           <div className="absolute inset-0 flex items-center justify-center bg-black/50">
                             <Loader2 className="w-10 h-10 text-white animate-spin" />

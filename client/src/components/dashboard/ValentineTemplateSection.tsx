@@ -252,7 +252,6 @@ export function ValentineTemplateSection({
                       >
                         {sub.videoUrl && (
                           <video
-                            src={sub.videoUrl}
                             className="w-full h-full object-cover"
                             muted
                             playsInline
@@ -268,7 +267,9 @@ export function ValentineTemplateSection({
                             onLoadedMetadata={(e) => {
                               e.currentTarget.currentTime = (sub.trimStartMs || 0) / 1000;
                             }}
-                          />
+                          >
+                            <source src={sub.videoUrl} type="video/mp4" />
+                          </video>
                         )}
                         <div className="absolute bottom-1 left-1 flex gap-1">
                           <span className="bg-black/60 text-white text-xs px-1.5 py-0.5 rounded">

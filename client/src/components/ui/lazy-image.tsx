@@ -155,7 +155,6 @@ export const LazyVideoThumbnail = memo(function LazyVideoThumbnail({
       {isInView && (
         <video
           ref={videoRef}
-          src={src}
           muted={muted}
           playsInline
           preload="metadata"
@@ -164,7 +163,9 @@ export const LazyVideoThumbnail = memo(function LazyVideoThumbnail({
             "w-full h-full object-cover transition-opacity duration-300",
             isLoaded ? "opacity-100" : "opacity-0"
           )}
-        />
+        >
+          <source src={src} type="video/mp4" />
+        </video>
       )}
     </div>
   );

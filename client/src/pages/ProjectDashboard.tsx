@@ -157,13 +157,14 @@ function SortableVideoCard({ sub, index, theme, onDelete }: SortableVideoCardPro
       </div>
       {sub.videoUrl && (
         <video 
-          src={sub.videoUrl} 
           controls 
           playsInline
           preload="metadata"
           className="w-full aspect-video bg-black"
           data-testid={`video-player-${sub.id}`}
-        />
+        >
+          <source src={sub.videoUrl} type="video/mp4" />
+        </video>
       )}
     </Card>
   );
@@ -1506,7 +1507,6 @@ export default function ProjectDashboard() {
                                 >
                                   {sub.videoUrl && (
                                     <video
-                                      src={sub.videoUrl}
                                       className="w-full h-full object-cover"
                                       muted
                                       playsInline
@@ -1523,7 +1523,9 @@ export default function ProjectDashboard() {
                                       onLoadedMetadata={(e) => {
                                         e.currentTarget.currentTime = (sub.trimStartMs || 0) / 1000;
                                       }}
-                                    />
+                                    >
+                                      <source src={sub.videoUrl} type="video/mp4" />
+                                    </video>
                                   )}
                                   <div className="absolute bottom-1 left-1 flex gap-1">
                                     <span className="bg-black/60 text-white text-xs px-1.5 py-0.5 rounded">
@@ -3209,7 +3211,6 @@ export default function ProjectDashboard() {
           <div className="space-y-4">
             <div className="aspect-[9/16] bg-black rounded-lg overflow-hidden">
               <video 
-                src={valentinePreviewVideo} 
                 controls 
                 autoPlay 
                 loop
@@ -3217,7 +3218,9 @@ export default function ProjectDashboard() {
                 playsInline
                 className="w-full h-full object-contain"
                 data-testid="video-valentine-preview"
-              />
+              >
+                <source src={valentinePreviewVideo} type="video/mp4" />
+              </video>
             </div>
             <Button 
               className="w-full bg-gradient-to-r from-pink-500 to-red-500 hover:from-pink-600 hover:to-red-600 text-white"

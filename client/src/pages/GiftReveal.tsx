@@ -212,14 +212,15 @@ export default function GiftReveal() {
                 <div className="relative rounded-2xl overflow-hidden bg-black shadow-2xl aspect-[9/16] max-h-[80vh]">
                   <video
                     ref={videoRef}
-                    src={giftData.compiledVideoUrl}
                     className="w-full h-full object-contain"
                     playsInline
                     onPlay={() => setIsPlaying(true)}
                     onPause={() => setIsPlaying(false)}
                     onEnded={() => setIsPlaying(false)}
                     data-testid="video-gift-player"
-                  />
+                  >
+                    <source src={giftData.compiledVideoUrl} type="video/mp4" />
+                  </video>
                   
                   <div 
                     className="absolute inset-0 flex items-center justify-center cursor-pointer"

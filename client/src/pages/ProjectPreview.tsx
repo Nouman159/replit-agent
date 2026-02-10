@@ -158,12 +158,13 @@ export default function ProjectPreview() {
               <CardContent className="p-0">
                 <div className="aspect-video bg-black relative">
                   <video
-                    src={myVideo.videoUrl}
                     className="w-full h-full object-contain"
                     controls
                     playsInline
                     data-testid="video-my-submission"
-                  />
+                  >
+                    <source src={myVideo.videoUrl} type="video/mp4" />
+                  </video>
                 </div>
                 <div className="p-4 flex items-center justify-between">
                   <div>
@@ -438,14 +439,15 @@ export default function ProjectPreview() {
             onClick={e => e.stopPropagation()}
           >
             <video
-              src={selectedVideo.videoUrl}
               className="w-full rounded-lg"
               controls
               autoPlay
               preload="auto"
               playsInline
               data-testid="video-player-modal"
-            />
+            >
+              <source src={selectedVideo.videoUrl} type="video/mp4" />
+            </video>
             <div className="mt-3 text-center">
               <p className="text-white font-medium">{selectedVideo.contributorName}</p>
               <p className="text-white/60 text-sm">

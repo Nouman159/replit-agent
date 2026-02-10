@@ -122,12 +122,13 @@ export function VideoTrimmer({
           <div className="relative aspect-[9/16] max-h-[300px] bg-black rounded-lg overflow-hidden mx-auto">
             <video
               ref={videoRef}
-              src={videoUrl}
               className="w-full h-full object-contain"
               playsInline
               muted={false}
               data-testid="video-trimmer-preview"
-            />
+            >
+              <source src={videoUrl} type="video/mp4" />
+            </video>
             
             <button
               onClick={togglePlayback}

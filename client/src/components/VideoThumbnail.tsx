@@ -60,13 +60,13 @@ export function VideoThumbnail({
     >
       <video
         ref={videoRef}
-        src={videoUrl}
         className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-200 ${thumbnailReady ? 'opacity-100' : 'opacity-0'}`}
         preload="metadata"
         muted
         playsInline
-        crossOrigin="anonymous"
-      />
+      >
+        <source src={videoUrl} type="video/mp4" />
+      </video>
       
       {!thumbnailReady && (
         <div className="w-full h-full bg-muted flex flex-col items-center justify-center">

@@ -370,7 +370,6 @@ function PackageCard({
           <>
             <video
               ref={videoRef}
-              src={videoUrl}
               loop
               playsInline
               preload="auto"
@@ -378,7 +377,9 @@ function PackageCard({
               onEnded={() => setIsPlaying(false)}
               onLoadedData={handleVideoLoad}
               onError={handleVideoError}
-            />
+            >
+              <source src={videoUrl} type="video/mp4" />
+            </video>
             {!videoLoaded && (
               <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground bg-gradient-to-b from-[#F7F3ED] to-[#EDE8E0] dark:from-muted/50 dark:to-muted/30">
                 <Loader2 className="w-8 h-8 animate-spin mb-3 text-[#C9A36A]" />

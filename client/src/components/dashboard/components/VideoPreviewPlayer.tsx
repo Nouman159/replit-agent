@@ -159,7 +159,11 @@ export function VideoPreviewPlayer({
       const video = document.createElement('video');
       video.preload = 'auto';
       video.muted = true;
-      video.src = videosWithUrls[0].videoUrl;
+      video.playsInline = true;
+      const source = document.createElement('source');
+      source.src = videosWithUrls[0].videoUrl;
+      source.type = 'video/mp4';
+      video.appendChild(source);
       preloadVideoRef.current = video;
       
       const handleCanPlay = () => {
@@ -201,7 +205,11 @@ export function VideoPreviewPlayer({
         const video = document.createElement('video');
         video.preload = 'metadata';
         video.muted = true;
-        video.src = nextVideo.videoUrl;
+        video.playsInline = true;
+        const nextSource = document.createElement('source');
+        nextSource.src = nextVideo.videoUrl;
+        nextSource.type = 'video/mp4';
+        video.appendChild(nextSource);
         video.load();
         
         return () => {
@@ -264,7 +272,6 @@ export function VideoPreviewPlayer({
                 <video
                   ref={videoRef}
                   key={currentVideo.id}
-                  src={currentVideo.videoUrl}
                   className="absolute inset-0 w-full h-full object-cover"
                   onEnded={handleVideoEnd}
                   onWaiting={() => setIsBuffering(true)}
@@ -273,7 +280,9 @@ export function VideoPreviewPlayer({
                   playsInline
                   preload="auto"
                   data-testid="video-preview-player"
-                />
+                >
+                  <source src={currentVideo.videoUrl} type="video/mp4" />
+                </video>
                 {isBuffering && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black/40 z-10">
                     <Loader2 className="w-10 h-10 text-white animate-spin" />

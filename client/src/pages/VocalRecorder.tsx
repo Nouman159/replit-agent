@@ -615,11 +615,12 @@ export default function VocalRecorder() {
             <div className="relative">
               <video
                 ref={previewVideoRef}
-                src={videoUrl || undefined}
                 className="w-full aspect-[9/16] max-h-[60vh] object-cover"
                 controls
                 playsInline
-              />
+              >
+                {videoUrl && <source src={videoUrl} type="video/mp4" />}
+              </video>
               
               {/* Header badge */}
               <div className="absolute top-4 left-1/2 -translate-x-1/2">

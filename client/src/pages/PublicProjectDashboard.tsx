@@ -99,7 +99,6 @@ function BlurredThumbnail({ videoUrl, thumbnailUrl, contributorName }: {
       ) : videoUrl ? (
         <video
           ref={videoRef}
-          src={videoUrl}
           className={`w-full h-full object-cover blur-lg scale-110 ${fallbackReady ? '' : 'invisible'}`}
           muted
           playsInline
@@ -110,7 +109,9 @@ function BlurredThumbnail({ videoUrl, thumbnailUrl, contributorName }: {
             }
           }}
           onSeeked={() => setFallbackReady(true)}
-        />
+        >
+          <source src={videoUrl} type="video/mp4" />
+        </video>
       ) : null}
       <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/20">
         <EyeOff className="w-5 h-5 text-white/70 mb-1.5" />
@@ -503,14 +504,15 @@ export default function PublicProjectDashboard() {
             onClick={e => e.stopPropagation()}
           >
             <video
-              src={selectedVideo.videoUrl}
               className="w-full rounded-lg"
               controls
               autoPlay
               playsInline
               preload="metadata"
               data-testid="video-player-modal"
-            />
+            >
+              <source src={selectedVideo.videoUrl} type="video/mp4" />
+            </video>
             <div className="mt-3 text-center">
               <p className="text-white font-medium">{selectedVideo.contributorName}</p>
               <p className="text-white/60 text-sm">
