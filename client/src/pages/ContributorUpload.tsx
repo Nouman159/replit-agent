@@ -186,6 +186,14 @@ export default function ContributorUpload() {
   const onDrop = useCallback((acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
     if (file) {
+      if (file.size > 100 * 1024 * 1024) {
+        toast({
+          title: "File too large",
+          description: "Please upload a video under 100MB. Try recording a shorter video or reducing quality.",
+          variant: "destructive",
+        });
+        return;
+      }
       setVideoFile(file);
       const previewUrl = URL.createObjectURL(file);
       setVideoPreview(previewUrl);
@@ -214,6 +222,7 @@ export default function ContributorUpload() {
     onDrop,
     accept: { "video/*": [".mp4", ".mov", ".webm", ".avi"] },
     maxFiles: 1,
+    maxSize: 100 * 1024 * 1024,
   });
 
   // Start countdown then begin recording

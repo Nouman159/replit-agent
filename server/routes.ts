@@ -21,7 +21,7 @@ import { startCleanupJobs, compilationQueue, startEmailReminderJobs } from "./jo
 import { shopifyService } from "./shopify";
 import { notifyNewProject, notifyNewPayment, sendOrganizationInvite, sendContributorInvite, sendBulkContributorInvites, sendSubmissionNotification, sendDeadlineReminder, sendClosingAlert, sendCompletionEmail, sendWelcomeEmail, sendPostDeadlineReminder, sendPasswordResetEmail, sendPasswordChangedEmail, sendEmailVerificationCode, sendEmailVerificationLink, sendAddressRequiredNotification } from "./email";
 import { generateSubtitlesForCompilation } from "./services/transcription";
-import { processVideoForCompatibility } from "./videoProcessing";
+import { processVideoForCompatibility, transcodeLocalFile } from "./videoProcessing";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
@@ -1766,7 +1766,6 @@ export async function registerRoutes(
       const token = req.params.token;
       const project = await storage.getProjectByToken(token);
       if (!project) {
-        // Clean up temp file if project not found
         if (req.file) fs.unlinkSync(req.file.path);
         return res.status(404).json({ message: "Project not found" });
       }
@@ -1775,7 +1774,14 @@ export async function registerRoutes(
         return res.status(400).json({ message: "No video file provided" });
       }
 
-      // Move file from temp to project directory
+      if (req.file.size > 100 * 1024 * 1024) {
+        fs.unlinkSync(req.file.path);
+        return res.status(413).json({ 
+          message: "File too large. Please upload a video under 100MB.",
+          suggestion: "Try recording a shorter video or reduce quality in Settings > Camera > Record Video."
+        });
+      }
+
       const projectDir = path.join(uploadDir, project.id);
       if (!fs.existsSync(projectDir)) {
         fs.mkdirSync(projectDir, { recursive: true });
@@ -1783,15 +1789,31 @@ export async function registerRoutes(
       
       const newFilePath = path.join(projectDir, req.file.filename);
       fs.renameSync(req.file.path, newFilePath);
-      
-      const videoPath = newFilePath;
-      const videoUrl = `/uploads/${project.id}/${req.file.filename}`;
 
-      // Try to get video duration using ffprobe
+      const transcodedFileName = `${randomUUID()}.mp4`;
+      const transcodedFilePath = path.join(projectDir, transcodedFileName);
+
+      const result = await transcodeLocalFile(newFilePath, transcodedFilePath);
+
+      let finalPath: string;
+      let finalUrl: string;
+
+      if (result.success && fs.existsSync(transcodedFilePath) && fs.statSync(transcodedFilePath).size > 0) {
+        finalPath = transcodedFilePath;
+        finalUrl = `/uploads/${project.id}/${transcodedFileName}`;
+        try { fs.unlinkSync(newFilePath); } catch {}
+        console.log(`[Upload] Transcoded ${req.file.originalname} -> ${transcodedFileName}`);
+      } else {
+        finalPath = newFilePath;
+        finalUrl = `/uploads/${project.id}/${req.file.filename}`;
+        try { fs.unlinkSync(transcodedFilePath); } catch {}
+        console.warn(`[Upload] Transcode failed for ${req.file.originalname}, using original`);
+      }
+
       let durationSeconds: number | undefined;
       try {
         durationSeconds = await new Promise((resolve, reject) => {
-          ffmpeg.ffprobe(videoPath, (err, metadata) => {
+          ffmpeg.ffprobe(finalPath, (err, metadata) => {
             if (err) reject(err);
             else resolve(Math.round(metadata.format.duration || 0));
           });
@@ -1800,10 +1822,13 @@ export async function registerRoutes(
         console.log("Could not determine video duration:", e);
       }
 
-      res.json({ videoPath, videoUrl, durationSeconds });
+      res.json({ videoPath: finalPath, videoUrl: finalUrl, durationSeconds });
     } catch (err) {
       console.error("Upload error:", err);
-      res.status(500).json({ message: "Upload failed" });
+      res.status(500).json({ 
+        message: "Upload failed",
+        suggestion: "We had trouble processing your video. Try recording with your camera set to 'Most Compatible' in Settings > Camera > Formats."
+      });
     }
   });
 
@@ -1831,7 +1856,14 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Contributor name is required" });
       }
 
-      // Move file from temp to project directory
+      if (req.file.size > 100 * 1024 * 1024) {
+        fs.unlinkSync(req.file.path);
+        return res.status(413).json({ 
+          message: "File too large. Please upload a video under 100MB.",
+          suggestion: "Try recording a shorter video or reduce quality in Settings > Camera > Record Video."
+        });
+      }
+
       const projectDir = path.join(uploadDir, project.id);
       if (!fs.existsSync(projectDir)) {
         fs.mkdirSync(projectDir, { recursive: true });
@@ -1840,11 +1872,26 @@ export async function registerRoutes(
       const newFilePath = path.join(projectDir, req.file.filename);
       fs.renameSync(req.file.path, newFilePath);
       movedFilePath = newFilePath;
-      
-      const videoPath = newFilePath;
-      const videoUrl = `/uploads/${project.id}/${req.file.filename}`;
 
-      // Get video duration using ffprobe
+      const transcodedFileName = `${randomUUID()}.mp4`;
+      const transcodedFilePath = path.join(projectDir, transcodedFileName);
+      const transcodeResult = await transcodeLocalFile(newFilePath, transcodedFilePath);
+
+      let videoPath: string;
+      let videoUrl: string;
+
+      if (transcodeResult.success && fs.existsSync(transcodedFilePath) && fs.statSync(transcodedFilePath).size > 0) {
+        videoPath = transcodedFilePath;
+        videoUrl = `/uploads/${project.id}/${transcodedFileName}`;
+        movedFilePath = transcodedFilePath;
+        try { fs.unlinkSync(newFilePath); } catch {}
+        console.log(`[Vocal] Transcoded ${req.file.originalname} -> ${transcodedFileName}`);
+      } else {
+        videoPath = newFilePath;
+        videoUrl = `/uploads/${project.id}/${req.file.filename}`;
+        try { fs.unlinkSync(transcodedFilePath); } catch {}
+      }
+
       let durationSeconds: number | undefined;
       try {
         durationSeconds = await new Promise((resolve, reject) => {
@@ -1857,7 +1904,6 @@ export async function registerRoutes(
         console.log("Could not determine video duration:", e);
       }
 
-      // Get next display order
       const displayOrder = await storage.getNextDisplayOrder(project.id);
 
       // Check if there's an SMS member token to link
@@ -4382,6 +4428,13 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
       const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
       const [buffer] = await objectFile.download();
       
+      const MAX_SIZE = 100 * 1024 * 1024;
+      if (buffer.length > MAX_SIZE) {
+        return res.status(413).json({
+          error: "Video file too large for processing (max 100MB). Try recording a shorter video or adjusting your camera settings to 1080p instead of 4K.",
+        });
+      }
+
       const ts = Date.now();
       inputPath = path.join(tempDir, `input_${ts}.original`);
       outputPath = path.join(tempDir, `output_${ts}.mp4`);
@@ -4534,9 +4587,11 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         if (outputPath && fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
       } catch (e) { /* ignore cleanup errors */ }
       
+      const errMsg = error instanceof Error ? error.message : "Unknown error";
       res.status(500).json({ 
         error: "Transcoding failed", 
-        message: error instanceof Error ? error.message : "Unknown error" 
+        message: errMsg,
+        suggestion: "We had trouble processing your video. Try recording with your camera set to 'Most Compatible' in Settings > Camera > Formats."
       });
     }
   });

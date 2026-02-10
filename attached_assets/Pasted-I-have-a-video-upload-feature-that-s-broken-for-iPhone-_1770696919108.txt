@@ -1,0 +1,19 @@
+I have a video upload feature that's broken for iPhone users. When someone uploads a video from an iPhone (~45 seconds long), it sometimes shows as a black preview with no play button. This is likely because iPhones record in HEVC/H.265 inside .MOV containers, which most browsers can't play natively.
+I need you to fix or rebuild the upload flow with these requirements:
+
+Accept all common video formats — .MOV, .MP4, .WEBM, .AVI — in the file input.
+Server-side transcoding — After upload, use FFmpeg to convert any uploaded video to MP4 with H.264 video codec and AAC audio codec, which is universally playable in browsers. Keep the resolution reasonable (max 720p) and limit file size. The output should always be a .mp4 file.
+Show a loading/processing state — While the video is being converted, show the user a "Processing your video..." message so they don't think it's broken.
+Preview using an HTML5 <video> tag — After conversion, serve the converted MP4 and use a standard <video controls playsinline> tag for preview. The playsinline attribute is critical for iOS Safari.
+File size limit — Reject uploads over 100MB before they start processing. A 45-second iPhone video is typically 50-80MB.
+Error handling — If FFmpeg conversion fails, show the user a clear error message like "We had trouble processing your video. Try recording with your camera set to 'Most Compatible' in Settings > Camera > Formats."
+
+Here's the FFmpeg command that should work for the conversion:
+ffmpeg -i input.mov -c:v libx264 -preset fast -crf 23 -c:a aac -b:a 128k -movflags +faststart -vf "scale='min(1280,iw)':'min(720,ih)':force_original_aspect_ratio=decrease" output.mp4
+The -movflags +faststart flag is important because it allows the browser to start playing the video before it's fully downloaded.
+Please show me the full implementation including the upload endpoint, the conversion logic, and the frontend preview component.
+
+
+Quick tip: If Replit doesn't have FFmpeg installed in your environment, add this to the prompt too:
+
+Make sure FFmpeg is installed in the Replit environment. If it's not available, add it to the project dependencies or use a JavaScript-based alternative like fluent-ffmpeg with a static FFmpeg binary, or use a cloud transcoding service as a fallback.
