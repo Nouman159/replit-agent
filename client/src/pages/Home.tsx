@@ -216,18 +216,8 @@ export default function Home() {
           >
             <source src="/images/hero-video.mp4" type="video/mp4" />
           </video>
-          <div className="flex items-center justify-center gap-2 py-3 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
-            <div className="flex gap-0.5">
-              {[1,2,3,4,5].map(i => (
-                <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
-              ))}
-            </div>
-            <span className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">
-              Loved by thousands of families
-            </span>
-          </div>
           <motion.div
-            className="text-center px-6 py-8"
+            className="text-center px-6 py-10"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
@@ -242,6 +232,16 @@ export default function Home() {
             <p className="text-base text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-6 max-w-sm mx-auto">
               Friends & family record messages. We turn them into one beautiful video.
             </p>
+            <div className="mt-4 flex items-center justify-center gap-2">
+              <div className="flex gap-0.5">
+                {[1,2,3,4,5].map(i => (
+                  <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
+                ))}
+              </div>
+              <span className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">
+                Loved by thousands of families
+              </span>
+            </div>
           </motion.div>
           {/* Sticky bottom CTA on mobile */}
           <div className="fixed bottom-0 left-0 right-0 z-40 p-4 bg-[#F7F3ED]/95 dark:bg-[#0B0B0B]/95 backdrop-blur-md border-t border-[#0B0B0B]/5 dark:border-[#F7F3ED]/5">
