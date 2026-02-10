@@ -287,21 +287,21 @@ export default function Home() {
       {/* Great For bubbles */}
       <section className="py-8 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
         <div className="max-w-3xl mx-auto px-4">
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <span className="text-sm font-medium text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mr-1">
-              Great for
-            </span>
+          <p className="text-sm font-medium text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 text-center mb-3">
+            Great for
+          </p>
+          <div className="flex items-center justify-center gap-3 overflow-hidden">
             {getOccasionBubbles().map((item, i) => (
               <motion.div
                 key={item.label}
-                className="flex items-center gap-2 bg-white dark:bg-[#1a1a1a] border border-[#0B0B0B]/8 dark:border-[#F7F3ED]/10 rounded-full px-4 py-2 shadow-sm"
+                className="flex items-center gap-2 bg-white dark:bg-[#1a1a1a] border border-[#0B0B0B]/8 dark:border-[#F7F3ED]/10 rounded-full px-4 py-2 shadow-sm flex-shrink-0"
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.3 + i * 0.08 }}
                 data-testid={`bubble-occasion-${i}`}
               >
                 <item.icon className="w-4 h-4 text-[#C9A36A]" />
-                <span className="text-sm font-medium text-[#0B0B0B] dark:text-[#F7F3ED]">{item.label}</span>
+                <span className="text-sm font-medium text-[#0B0B0B] dark:text-[#F7F3ED] whitespace-nowrap">{item.label}</span>
               </motion.div>
             ))}
           </div>
