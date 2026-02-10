@@ -2694,7 +2694,7 @@ export default function ProjectDashboard() {
       </Dialog>
       {/* Invite Dialog - Enhanced with Link and Email tabs */}
       <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
-        <DialogContent className="max-w-[95vw] sm:max-w-xl max-h-[85vh] overflow-y-auto p-4 sm:p-6">
+        <DialogContent className="max-w-[95vw] sm:max-w-xl max-h-[90vh] overflow-y-auto p-4 sm:p-6 pt-8 sm:pt-10 pb-6 sm:pb-8">
           <DialogHeader className="pb-2">
             <DialogTitle className="text-lg">Share Your Project</DialogTitle>
             <DialogDescription className="text-sm">Invite friends and family to record a video message.</DialogDescription>
