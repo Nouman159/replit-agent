@@ -2751,28 +2751,6 @@ export default function ProjectDashboard() {
                   </div>
                   <span className="text-[11px] text-muted-foreground">WhatsApp</span>
                 </button>
-                <button
-                  onClick={async () => {
-                    if (navigator.share) {
-                      try {
-                        await navigator.share({ text: inviteMessage });
-                      } catch (err) {
-                        await copyToClipboard(inviteMessage);
-                        toast({ title: "Message copied!" });
-                      }
-                    } else {
-                      await copyToClipboard(inviteMessage);
-                      toast({ title: "Message copied!", description: "Paste it wherever you'd like to share" });
-                    }
-                  }}
-                  className="flex flex-col items-center gap-1.5"
-                  data-testid="button-share-more"
-                >
-                  <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
-                    <Share2 className="w-5 h-5 text-foreground" />
-                  </div>
-                  <span className="text-[11px] text-muted-foreground">More</span>
-                </button>
               </div>
             </TabsContent>
             
