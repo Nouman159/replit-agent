@@ -167,7 +167,7 @@ export default function Home() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B]">
+    <div className="flex flex-col min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B] pb-20 lg:pb-0">
       {/* Header */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-[#F7F3ED]/95 dark:bg-[#0B0B0B]/95 backdrop-blur-md border-b border-[#0B0B0B]/5 dark:border-[#F7F3ED]/5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
@@ -232,17 +232,6 @@ export default function Home() {
             <p className="text-base text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-6 max-w-sm mx-auto">
               Friends & family record messages. We turn them into one beautiful video.
             </p>
-            <Link href="/create">
-              <Button 
-                size="lg" 
-                className="bg-[#C9A36A] text-white rounded-full animate-pulse-subtle"
-                data-testid="button-get-started-hero"
-              >
-                Create Your Gift
-                <ArrowRight className="ml-2 w-5 h-5" />
-              </Button>
-            </Link>
-            <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mt-3">Free to start. No app needed.</p>
             <div className="mt-4 flex items-center justify-center gap-2">
               <div className="flex gap-0.5">
                 {[1,2,3,4,5].map(i => (
@@ -254,6 +243,19 @@ export default function Home() {
               </span>
             </div>
           </motion.div>
+          {/* Sticky bottom CTA on mobile */}
+          <div className="fixed bottom-0 left-0 right-0 z-40 p-4 bg-[#F7F3ED]/95 dark:bg-[#0B0B0B]/95 backdrop-blur-md border-t border-[#0B0B0B]/5 dark:border-[#F7F3ED]/5">
+            <Link href="/create" className="block">
+              <Button 
+                size="lg" 
+                className="w-full bg-[#C9A36A] text-white rounded-full animate-pulse-subtle"
+                data-testid="button-get-started-hero-sticky"
+              >
+                Start Your Gift Free
+                <ArrowRight className="ml-2 w-5 h-5" />
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {/* Desktop: side-by-side, video never cropped, determines section height */}
