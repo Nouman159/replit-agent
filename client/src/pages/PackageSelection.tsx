@@ -377,6 +377,7 @@ function PackageCard({
               onEnded={() => setIsPlaying(false)}
               onLoadedData={handleVideoLoad}
               onError={handleVideoError}
+              poster={videoUrl?.startsWith('/objects/') || videoUrl?.startsWith('/public-objects/') ? `/api/video-poster${videoUrl}` : undefined}
             >
               <source src={videoUrl} type="video/mp4" />
             </video>

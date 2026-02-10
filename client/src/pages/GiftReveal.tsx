@@ -218,6 +218,7 @@ export default function GiftReveal() {
                     onPause={() => setIsPlaying(false)}
                     onEnded={() => setIsPlaying(false)}
                     data-testid="video-gift-player"
+                    poster={giftData.compiledVideoUrl?.startsWith('/objects/') || giftData.compiledVideoUrl?.startsWith('/public-objects/') ? `/api/video-poster${giftData.compiledVideoUrl}` : undefined}
                   >
                     <source src={giftData.compiledVideoUrl} type="video/mp4" />
                   </video>

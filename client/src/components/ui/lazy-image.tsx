@@ -159,6 +159,7 @@ export const LazyVideoThumbnail = memo(function LazyVideoThumbnail({
           playsInline
           preload="metadata"
           onLoadedData={() => setIsLoaded(true)}
+          poster={src?.startsWith('/objects/') || src?.startsWith('/public-objects/') ? `/api/video-poster${src}` : undefined}
           className={cn(
             "w-full h-full object-cover transition-opacity duration-300",
             isLoaded ? "opacity-100" : "opacity-0"

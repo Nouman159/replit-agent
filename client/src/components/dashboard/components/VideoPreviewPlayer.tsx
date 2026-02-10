@@ -280,6 +280,7 @@ export function VideoPreviewPlayer({
                   playsInline
                   preload="auto"
                   data-testid="video-preview-player"
+                  poster={currentVideo.videoUrl?.startsWith('/objects/') || currentVideo.videoUrl?.startsWith('/public-objects/') ? `/api/video-poster${currentVideo.videoUrl}` : undefined}
                 >
                   <source src={currentVideo.videoUrl} type="video/mp4" />
                 </video>

@@ -255,6 +255,7 @@ export function ValentineTemplateSection({
                             className="w-full h-full object-cover"
                             muted
                             playsInline
+                            poster={sub.videoUrl?.startsWith('/objects/') || sub.videoUrl?.startsWith('/public-objects/') ? `/api/video-poster${sub.videoUrl}` : undefined}
                             onMouseEnter={(e) => {
                               if (!reorderMode) {
                                 e.currentTarget.play().catch(() => {});

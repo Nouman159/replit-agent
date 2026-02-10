@@ -126,6 +126,7 @@ export function VideoTrimmer({
               playsInline
               muted={false}
               data-testid="video-trimmer-preview"
+              poster={videoUrl?.startsWith('/objects/') || videoUrl?.startsWith('/public-objects/') ? `/api/video-poster${videoUrl}` : undefined}
             >
               <source src={videoUrl} type="video/mp4" />
             </video>

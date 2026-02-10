@@ -187,10 +187,78 @@ function generateVerificationCode(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
+const thumbnailCache = new Map<string, { data: Buffer; timestamp: number }>();
+const THUMBNAIL_CACHE_TTL = 3600000;
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  app.get("/api/video-poster/*", async (req, res) => {
+    try {
+      const videoPath = "/" + req.params[0];
+      if (!videoPath.startsWith("/objects/") && !videoPath.startsWith("/public-objects/")) {
+        return res.status(400).json({ error: "Invalid video path" });
+      }
+
+      const cached = thumbnailCache.get(videoPath);
+      if (cached && Date.now() - cached.timestamp < THUMBNAIL_CACHE_TTL) {
+        res.set({
+          "Content-Type": "image/jpeg",
+          "Cache-Control": "public, max-age=86400",
+          "Content-Length": cached.data.length.toString(),
+        });
+        return res.send(cached.data);
+      }
+
+      const objectFile = videoPath.startsWith("/public-objects/")
+        ? await objectStorageService.getPublicObjectEntityFile(videoPath)
+        : await objectStorageService.getObjectEntityFile(videoPath);
+      const [buffer] = await objectFile.download();
+
+      const tmpInput = path.join("/tmp", `poster_in_${randomUUID()}.mp4`);
+      const tmpOutput = path.join("/tmp", `poster_out_${randomUUID()}.jpg`);
+      fs.writeFileSync(tmpInput, buffer);
+
+      await new Promise<void>((resolve, reject) => {
+        ffmpeg(tmpInput)
+          .seekInput(0.1)
+          .frames(1)
+          .outputOptions(["-q:v", "8", "-vf", "scale=480:-2"])
+          .output(tmpOutput)
+          .on("end", () => resolve())
+          .on("error", (err: Error) => reject(err))
+          .run();
+      });
+
+      const posterBuffer = fs.readFileSync(tmpOutput);
+
+      try { fs.unlinkSync(tmpInput); } catch {}
+      try { fs.unlinkSync(tmpOutput); } catch {}
+
+      thumbnailCache.set(videoPath, { data: posterBuffer, timestamp: Date.now() });
+
+      if (thumbnailCache.size > 200) {
+        const oldest = [...thumbnailCache.entries()]
+          .sort((a, b) => a[1].timestamp - b[1].timestamp)
+          .slice(0, 50);
+        for (const [key] of oldest) {
+          thumbnailCache.delete(key);
+        }
+      }
+
+      res.set({
+        "Content-Type": "image/jpeg",
+        "Cache-Control": "public, max-age=86400",
+        "Content-Length": posterBuffer.length.toString(),
+      });
+      res.send(posterBuffer);
+    } catch (error) {
+      console.error("[Video Poster] Error generating poster:", error);
+      res.status(404).json({ error: "Could not generate poster" });
+    }
+  });
 
   // === OG Meta for Social Media Crawlers ===
   // This middleware serves OG-injected HTML for social media crawlers (Facebook, Twitter, etc.)

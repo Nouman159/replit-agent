@@ -162,6 +162,7 @@ export default function ProjectPreview() {
                     controls
                     playsInline
                     data-testid="video-my-submission"
+                    poster={myVideo.videoUrl?.startsWith('/objects/') || myVideo.videoUrl?.startsWith('/public-objects/') ? `/api/video-poster${myVideo.videoUrl}` : undefined}
                   >
                     <source src={myVideo.videoUrl} type="video/mp4" />
                   </video>
@@ -445,6 +446,7 @@ export default function ProjectPreview() {
               preload="auto"
               playsInline
               data-testid="video-player-modal"
+              poster={selectedVideo.videoUrl?.startsWith('/objects/') || selectedVideo.videoUrl?.startsWith('/public-objects/') ? `/api/video-poster${selectedVideo.videoUrl}` : undefined}
             >
               <source src={selectedVideo.videoUrl} type="video/mp4" />
             </video>

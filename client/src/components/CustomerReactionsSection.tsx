@@ -212,6 +212,7 @@ export default function CustomerReactionsSection() {
                             setPlayingVideoId(null);
                             setLoadingVideoId(null);
                           }}
+                          poster={video.videoUrl?.startsWith('/objects/') || video.videoUrl?.startsWith('/public-objects/') ? `/api/video-poster${video.videoUrl}` : undefined}
                         >
                           <source src={video.videoUrl} type="video/mp4" />
                         </video>

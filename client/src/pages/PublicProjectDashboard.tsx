@@ -103,6 +103,7 @@ function BlurredThumbnail({ videoUrl, thumbnailUrl, contributorName }: {
           muted
           playsInline
           preload="metadata"
+          poster={videoUrl?.startsWith('/objects/') || videoUrl?.startsWith('/public-objects/') ? `/api/video-poster${videoUrl}` : undefined}
           onLoadedData={() => {
             if (videoRef.current) {
               videoRef.current.currentTime = 0.1;
@@ -510,6 +511,7 @@ export default function PublicProjectDashboard() {
               playsInline
               preload="metadata"
               data-testid="video-player-modal"
+              poster={selectedVideo.videoUrl?.startsWith('/objects/') || selectedVideo.videoUrl?.startsWith('/public-objects/') ? `/api/video-poster${selectedVideo.videoUrl}` : undefined}
             >
               <source src={selectedVideo.videoUrl} type="video/mp4" />
             </video>

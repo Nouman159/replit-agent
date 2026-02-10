@@ -162,6 +162,7 @@ function SortableVideoCard({ sub, index, theme, onDelete }: SortableVideoCardPro
           preload="metadata"
           className="w-full aspect-video bg-black"
           data-testid={`video-player-${sub.id}`}
+          poster={sub.videoUrl?.startsWith('/objects/') || sub.videoUrl?.startsWith('/public-objects/') ? `/api/video-poster${sub.videoUrl}` : undefined}
         >
           <source src={sub.videoUrl} type="video/mp4" />
         </video>
@@ -1511,6 +1512,7 @@ export default function ProjectDashboard() {
                                       muted
                                       playsInline
                                       preload="metadata"
+                                      poster={sub.videoUrl?.startsWith('/objects/') || sub.videoUrl?.startsWith('/public-objects/') ? `/api/video-poster${sub.videoUrl}` : undefined}
                                       onMouseEnter={(e) => {
                                         if (!reorderMode) {
                                           e.currentTarget.play().catch(() => {});
@@ -3218,6 +3220,7 @@ export default function ProjectDashboard() {
                 playsInline
                 className="w-full h-full object-contain"
                 data-testid="video-valentine-preview"
+                poster={valentinePreviewVideo?.startsWith('/objects/') || valentinePreviewVideo?.startsWith('/public-objects/') ? `/api/video-poster${valentinePreviewVideo}` : undefined}
               >
                 <source src={valentinePreviewVideo} type="video/mp4" />
               </video>
