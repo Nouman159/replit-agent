@@ -77,7 +77,7 @@ import {
   type ThemeStyle 
 } from "@/components/dashboard";
 import { 
-  MediaCollector, 
+  MediaCollector,
   VideoPreviewPlayer, 
   ContributorsList, 
   CoverPhotoDialog,
@@ -86,256 +86,6 @@ import {
 } from "@/components/dashboard/components";
 import defaultTitleCard from "@assets/Screenshot_2026-01-10_at_3.47.55_PM_1768088887014.png";
 import valentinePreviewVideo from "@assets/Vid_2_1768253191183.mp4";
-
-function TestUploadSection({ projectToken, projectId, theme }: { projectToken: string; projectId: string; theme: any }) {
-  const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [fileInfo, setFileInfo] = useState<{ name: string; size: string; type: string } | null>(null);
-  const [estimatedTimeLeft, setEstimatedTimeLeft] = useState<string | null>(null);
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const { toast } = useToast();
-
-  const MAX_DURATION_SECONDS = 120;
-  const MAX_FILE_SIZE_MB = 500;
-
-  const validateVideoDuration = (file: File): Promise<number> => {
-    return new Promise((resolve, reject) => {
-      const video = document.createElement("video");
-      video.preload = "metadata";
-      video.onloadedmetadata = () => {
-        URL.revokeObjectURL(video.src);
-        if (video.duration > MAX_DURATION_SECONDS) {
-          reject(new Error(`Video is ${Math.round(video.duration)}s long. Maximum is ${MAX_DURATION_SECONDS}s (2 minutes).`));
-        } else {
-          resolve(video.duration);
-        }
-      };
-      video.onerror = () => {
-        URL.revokeObjectURL(video.src);
-        resolve(0);
-      };
-      video.src = URL.createObjectURL(file);
-    });
-  };
-
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setError(null);
-    setUploadedUrl(null);
-    setFileInfo(null);
-
-    const sizeMB = file.size / (1024 * 1024);
-    if (sizeMB > MAX_FILE_SIZE_MB) {
-      setError(`File is ${sizeMB.toFixed(1)}MB. Maximum size is ${MAX_FILE_SIZE_MB}MB.`);
-      return;
-    }
-
-    if (!file.type.startsWith("video/") && !file.name.match(/\.(mov|mp4|m4v|webm|avi|mkv)$/i)) {
-      setError("Please select a video file.");
-      return;
-    }
-
-    setFileInfo({
-      name: file.name,
-      size: `${sizeMB.toFixed(1)} MB`,
-      type: file.type || "unknown",
-    });
-
-    try {
-      await validateVideoDuration(file);
-    } catch (err: any) {
-      setError(err.message);
-      return;
-    }
-
-    setUploading(true);
-    setUploadProgress(0);
-    setEstimatedTimeLeft("Calculating...");
-
-    try {
-      const urlRes = await fetch("/api/videos/request-upload-url", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectToken,
-          name: file.name,
-          size: file.size,
-          contentType: file.type || "video/mp4",
-        }),
-      });
-
-      if (!urlRes.ok) {
-        const errData = await urlRes.json().catch(() => ({}));
-        throw new Error(errData.error || `Upload URL request failed (${urlRes.status})`);
-      }
-
-      const { uploadURL, objectPath } = await urlRes.json();
-
-      const startTime = Date.now();
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("PUT", uploadURL);
-        xhr.setRequestHeader("Content-Type", file.type || "video/mp4");
-
-        xhr.upload.onprogress = (ev) => {
-          if (ev.lengthComputable) {
-            const pct = Math.round((ev.loaded / ev.total) * 100);
-            setUploadProgress(pct);
-            const elapsed = (Date.now() - startTime) / 1000;
-            if (pct > 0 && elapsed > 1) {
-              const totalEstimated = elapsed / (pct / 100);
-              const remaining = Math.max(0, Math.round(totalEstimated - elapsed));
-              if (remaining < 60) {
-                setEstimatedTimeLeft(`~${remaining}s remaining`);
-              } else {
-                setEstimatedTimeLeft(`~${Math.ceil(remaining / 60)}m remaining`);
-              }
-            }
-          }
-        };
-
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) resolve();
-          else reject(new Error(`Upload failed with status ${xhr.status}`));
-        };
-        xhr.onerror = () => reject(new Error("Network error during upload"));
-        xhr.send(file);
-      });
-
-      setUploadProgress(100);
-      setEstimatedTimeLeft("Transcoding...");
-
-      let finalPath = objectPath;
-      const transcodeRes = await fetch("/api/videos/transcode", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ objectPath, projectToken }),
-      });
-
-      if (transcodeRes.ok) {
-        const data = await transcodeRes.json();
-        finalPath = data.transcodedPath || objectPath;
-      }
-
-      setEstimatedTimeLeft("Saving...");
-
-      const subRes = await fetch(`/api/projects/${projectId}/submissions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contributorName: "Test Upload",
-          videoPath: finalPath,
-        }),
-      });
-
-      if (!subRes.ok) {
-        const subErr = await subRes.json().catch(() => ({}));
-        throw new Error(subErr.message || `Failed to save submission (${subRes.status})`);
-      }
-
-      setUploadedUrl(finalPath);
-      setEstimatedTimeLeft(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId] });
-      toast({ title: "Upload complete!" });
-    } catch (err: any) {
-      setError(err.message || "Upload failed");
-    } finally {
-      setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  };
-
-  return (
-    <Card className="p-4">
-      <h3 className={`text-lg font-medium ${theme.textPrimary} ${theme.bodyFont} dark:text-foreground mb-3`}>
-        Test Upload
-      </h3>
-      <p className={`text-sm ${theme.textSecondary} dark:text-muted-foreground mb-4`}>
-        Use this to test uploading a video from your phone. Supports iPhone videos up to 2 minutes.
-      </p>
-
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="video/*"
-        capture={undefined}
-        className="hidden"
-        onChange={handleFileSelect}
-        data-testid="input-test-upload-file"
-      />
-
-      <div className="flex flex-col gap-3">
-        <Button
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
-          variant="outline"
-          className="w-full"
-          data-testid="button-test-upload"
-        >
-          {uploading ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin mr-2" />
-              Uploading... {uploadProgress}%
-            </>
-          ) : (
-            <>
-              <Upload className="w-4 h-4 mr-2" />
-              Choose Video File
-            </>
-          )}
-        </Button>
-
-        {uploading && (
-          <div className="space-y-1">
-            <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-              <div
-                className="bg-primary h-2 rounded-full transition-all duration-300"
-                style={{ width: `${uploadProgress}%` }}
-              />
-            </div>
-            {estimatedTimeLeft && (
-              <p className="text-xs text-muted-foreground text-center">{estimatedTimeLeft}</p>
-            )}
-          </div>
-        )}
-
-        {error && (
-          <div className="bg-destructive/10 text-destructive text-sm p-3 rounded-md" data-testid="text-test-upload-error">
-            {error}
-          </div>
-        )}
-
-        {fileInfo && !error && (
-          <div className="text-xs text-muted-foreground space-y-0.5" data-testid="text-test-upload-info">
-            <p>File: {fileInfo.name}</p>
-            <p>Size: {fileInfo.size}</p>
-            <p>Type: {fileInfo.type}</p>
-          </div>
-        )}
-
-        {uploadedUrl && (
-          <div className="space-y-2" data-testid="div-test-upload-result">
-            <p className="text-sm font-medium text-green-600 dark:text-green-400">Upload successful!</p>
-            <video
-              src={uploadedUrl}
-              poster={uploadedUrl.startsWith("/objects/") ? `/api/video-poster${uploadedUrl}` : undefined}
-              controls
-              playsInline
-              preload="metadata"
-              className="w-full rounded-md"
-              data-testid="video-test-upload-preview"
-            />
-            <p className="text-xs text-muted-foreground break-all">Path: {uploadedUrl}</p>
-          </div>
-        )}
-      </div>
-    </Card>
-  );
-}
 
 interface SortableVideoCardProps {
   sub: any;
@@ -1935,7 +1685,6 @@ export default function ProjectDashboard() {
                 onAuthRequired={() => setShowSignupPrompt(true)}
                 shareLink={shareLink}
                 onShareLink={handleOpenInvite}
-                submissions={project.submissions?.map((s: any) => ({ id: s.id, contributorName: s.contributorName, thumbnailUrl: s.thumbnailUrl })) || []}
               />
             </div>
 
@@ -2033,10 +1782,6 @@ export default function ProjectDashboard() {
             </div>
             )}
 
-            {/* Test Upload Section - standalone fresh upload for debugging */}
-            <div className="order-13 lg:order-none">
-              <TestUploadSection projectToken={project.token} projectId={project.id} theme={theme} />
-            </div>
           </motion.div>
 
           {/* Right Column - Preview Card */}
@@ -2140,7 +1885,8 @@ export default function ProjectDashboard() {
             )}
             </div>
 
-            {/* Collect Videos Section - Mobile only (under video preview) */}
+
+            {/* Collect Videos Section - Mobile only */}
             <div className="order-5 lg:hidden">
               <MediaCollector 
                 projectId={project.id}
@@ -2153,7 +1899,6 @@ export default function ProjectDashboard() {
                 onAuthRequired={() => setShowSignupPrompt(true)}
                 shareLink={shareLink}
                 onShareLink={handleOpenInvite}
-                submissions={project.submissions?.map((s: any) => ({ id: s.id, contributorName: s.contributorName, thumbnailUrl: s.thumbnailUrl })) || []}
               />
             </div>
 
