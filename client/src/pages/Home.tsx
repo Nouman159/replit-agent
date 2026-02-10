@@ -1,16 +1,15 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { 
-  ArrowRight, Video, Gift, Users, Star, Play, 
+  ArrowRight, Video, Gift, Users, Star, 
   Heart, Check, ChevronDown, ChevronUp,
-  Clock, Sparkles, MessageSquare, Share2,
+  Clock, MessageSquare, Share2,
   Smartphone, Package
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
 import CustomerReactionsSection from "@/components/CustomerReactionsSection";
-import emotionalReactionImg from "@/assets/images/emotional-reaction.png";
 
 const testimonials = [
   {
@@ -211,41 +210,30 @@ export default function Home() {
               </div>
             </motion.div>
             
-            {/* Phone visual - right side on desktop */}
+            {/* Video graphic - right side on desktop */}
             <motion.div
               className="mt-10 lg:mt-0 flex flex-col items-center"
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
             >
-              <div className="relative">
-                {/* Phone frame */}
-                <div className="relative bg-[#1a1a1a] rounded-[2.5rem] p-2 shadow-2xl w-[220px] sm:w-[260px] lg:w-[280px]">
-                  <div className="bg-[#0B0B0B] rounded-[2rem] overflow-hidden aspect-[9/16] relative">
-                    {/* Emotional reaction image */}
-                    <img 
-                      src={emotionalReactionImg} 
-                      alt="Mom crying happy tears watching video gift" 
-                      className="absolute inset-0 w-full h-full object-cover"
-                    />
-                    {/* Play button overlay */}
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                        <Play className="w-6 h-6 text-white ml-0.5" />
-                      </div>
-                    </div>
-                    {/* Bottom gradient with text */}
-                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-12">
-                      <p className="text-white font-semibold text-sm">Happy 60th Mom!</p>
-                      <p className="text-white/70 text-xs mt-0.5">24 video messages from family</p>
-                    </div>
-                  </div>
-                  {/* Notch */}
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-20 h-5 bg-[#1a1a1a] rounded-b-xl" />
+              <div className="relative w-[280px] sm:w-[320px] lg:w-[360px]">
+                <div className="rounded-2xl overflow-hidden shadow-2xl">
+                  <video
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    className="w-full h-auto"
+                    poster="/images/hero-video-poster.jpg"
+                    data-testid="hero-video"
+                  >
+                    <source src="/images/hero-video.mp4" type="video/mp4" />
+                  </video>
                 </div>
               </div>
               
-              {/* Social proof - below the phone */}
+              {/* Social proof - below the video */}
               <motion.div 
                 className="mt-5 flex items-center justify-center gap-2"
                 initial={{ opacity: 0 }}
