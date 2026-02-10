@@ -202,86 +202,121 @@ export default function Home() {
           </div>
         </div>
       </header>
-      {/* Hero Section - Clean and focused */}
-      <section className="relative pt-28 pb-10 lg:pt-32 lg:pb-16 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-8 sm:px-12 lg:px-16">
-          {/* Two-column layout on desktop - tighter gap, centered */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-center lg:gap-8 xl:gap-12">
-            {/* Text content - left side on desktop */}
-            <motion.div
-              className="text-center lg:text-left lg:max-w-2xl px-4 sm:px-0"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
+      {/* Hero Section - Split layout */}
+      <section className="relative pt-16 overflow-hidden border-b border-[#0B0B0B]/5 dark:border-[#F7F3ED]/5">
+        {/* Mobile: video on top, full-width */}
+        <div className="lg:hidden">
+          <div className="w-full overflow-hidden" style={{ maxHeight: "45vh" }}>
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="w-full h-full object-cover"
+              data-testid="hero-video-mobile"
             >
-              {/* Main headline - simple and emotional */}
-              <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] xl:text-6xl font-bold tracking-tight mb-5 text-[#0B0B0B] dark:text-[#F7F3ED] leading-tight">
-                The Group Video Gift<br />
-                <span className="text-[#C9A36A]">They'll Never Forget</span>
-              </h1>
-              
-              {/* One simple explanation */}
-              <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 max-w-md mx-auto">
-                Friends & family record messages. We turn them into one beautiful video.
-              </p>
-              
-              {/* CTA */}
-              <div className="flex flex-col items-center">
-                <Link href="/create">
-                  <Button 
-                    size="lg" 
-                    className="bg-[#C9A36A] text-white rounded-full animate-pulse-subtle"
-                    data-testid="button-get-started-hero"
-                  >
-                    Create Your Gift
-                    <ArrowRight className="ml-2 w-5 h-5" />
-                  </Button>
-                </Link>
-                <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mt-3">Free to start. No app needed.</p>
-              </div>
-            </motion.div>
-            
-            {/* Video graphic - right side on desktop */}
-            <motion.div
-              className="mt-10 lg:mt-0 flex flex-col items-center"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-            >
-              <div className="relative w-[280px] sm:w-[320px] lg:w-[360px]">
-                <div className="rounded-2xl overflow-hidden shadow-2xl">
-                  <video
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    className="w-full h-auto"
-                    poster="/images/hero-video-poster.jpg"
-                    data-testid="hero-video"
-                  >
-                    <source src="/images/hero-video.mp4" type="video/mp4" />
-                  </video>
-                </div>
-              </div>
-              
-              {/* Social proof - below the video */}
-              <motion.div 
-                className="mt-5 flex items-center justify-center gap-2"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
-              >
-                <div className="flex gap-0.5">
-                  {[1,2,3,4,5].map(i => (
-                    <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
-                  ))}
-                </div>
-                <span className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">
-                  Loved by thousands of families
-                </span>
-              </motion.div>
-            </motion.div>
+              <source src="/images/hero-video.mp4" type="video/mp4" />
+            </video>
           </div>
+          <motion.div
+            className="text-center px-6 py-10"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4 text-[#0B0B0B] dark:text-[#F7F3ED] leading-tight">
+              The Group Video Gift<br />
+              <span className="text-[#C9A36A]">They'll Never Forget</span>
+            </h1>
+            <p className="text-base text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-6 max-w-sm mx-auto">
+              Friends & family record messages. We turn them into one beautiful video.
+            </p>
+            <Link href="/create">
+              <Button 
+                size="lg" 
+                className="bg-[#C9A36A] text-white rounded-full animate-pulse-subtle"
+                data-testid="button-get-started-hero"
+              >
+                Create Your Gift
+                <ArrowRight className="ml-2 w-5 h-5" />
+              </Button>
+            </Link>
+            <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mt-3">Free to start. No app needed.</p>
+            <div className="mt-4 flex items-center justify-center gap-2">
+              <div className="flex gap-0.5">
+                {[1,2,3,4,5].map(i => (
+                  <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
+                ))}
+              </div>
+              <span className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">
+                Loved by thousands of families
+              </span>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Desktop: side-by-side, video fills right half */}
+        <div className="hidden lg:flex" style={{ minHeight: "calc(100vh - 4rem)" }}>
+          <motion.div
+            className="flex-1 flex flex-col justify-center px-12 xl:px-20 py-16"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <h1 className="text-[3.25rem] xl:text-6xl font-bold tracking-tight mb-5 text-[#0B0B0B] dark:text-[#F7F3ED] leading-tight">
+              The Group Video Gift<br />
+              <span className="text-[#C9A36A]">They'll Never Forget</span>
+            </h1>
+            <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 max-w-md">
+              Friends & family record messages. We turn them into one beautiful video.
+            </p>
+            <div>
+              <Link href="/create">
+                <Button 
+                  size="lg" 
+                  className="bg-[#C9A36A] text-white rounded-full animate-pulse-subtle"
+                  data-testid="button-get-started-hero-desktop"
+                >
+                  Create Your Gift
+                  <ArrowRight className="ml-2 w-5 h-5" />
+                </Button>
+              </Link>
+              <p className="text-sm text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mt-3">Free to start. No app needed.</p>
+            </div>
+            <motion.div 
+              className="mt-8 flex items-center gap-2"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5 }}
+            >
+              <div className="flex gap-0.5">
+                {[1,2,3,4,5].map(i => (
+                  <Star key={i} className="w-4 h-4 text-[#C9A36A] fill-[#C9A36A]" />
+                ))}
+              </div>
+              <span className="text-sm text-[#0B0B0B]/60 dark:text-[#F7F3ED]/60">
+                Loved by thousands of families
+              </span>
+            </motion.div>
+          </motion.div>
+
+          <motion.div
+            className="flex-1 relative"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+          >
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="absolute inset-0 w-full h-full object-cover"
+              data-testid="hero-video-desktop"
+            >
+              <source src="/images/hero-video.mp4" type="video/mp4" />
+            </video>
+          </motion.div>
         </div>
       </section>
       {/* Customer Reactions */}
