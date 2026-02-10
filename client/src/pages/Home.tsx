@@ -204,27 +204,28 @@ export default function Home() {
       </header>
       {/* Hero Section - Split layout */}
       <section className="relative pt-16 overflow-hidden border-b border-[#0B0B0B]/5 dark:border-[#F7F3ED]/5">
-        {/* Mobile: video on top, full-width */}
+        {/* Mobile/Tablet: video on top, full-width, never cropped */}
         <div className="lg:hidden">
-          <div className="w-full overflow-hidden" style={{ maxHeight: "45vh" }}>
-            <video
-              autoPlay
-              loop
-              muted
-              playsInline
-              className="w-full h-full object-cover"
-              data-testid="hero-video-mobile"
-            >
-              <source src="/images/hero-video.mp4" type="video/mp4" />
-            </video>
-          </div>
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="w-full h-auto block"
+            data-testid="hero-video-mobile"
+          >
+            <source src="/images/hero-video.mp4" type="video/mp4" />
+          </video>
           <motion.div
             className="text-center px-6 py-10"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4 text-[#0B0B0B] dark:text-[#F7F3ED] leading-tight">
+            <h1 
+              className="font-bold tracking-tight mb-4 text-[#0B0B0B] dark:text-[#F7F3ED] leading-tight whitespace-nowrap"
+              style={{ fontSize: "clamp(1.25rem, 7vw, 2.25rem)" }}
+            >
               The Group Video Gift<br />
               <span className="text-[#C9A36A]">They'll Never Forget</span>
             </h1>
@@ -255,7 +256,7 @@ export default function Home() {
           </motion.div>
         </div>
 
-        {/* Desktop: side-by-side, video determines height */}
+        {/* Desktop: side-by-side, video never cropped, determines section height */}
         <div className="hidden lg:grid grid-cols-2">
           <motion.div
             className="flex flex-col justify-center px-12 xl:px-20 py-16"
@@ -263,7 +264,10 @@ export default function Home() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <h1 className="text-[3.25rem] xl:text-6xl font-bold tracking-tight mb-5 text-[#0B0B0B] dark:text-[#F7F3ED] leading-tight">
+            <h1 
+              className="font-bold tracking-tight mb-5 text-[#0B0B0B] dark:text-[#F7F3ED] leading-tight whitespace-nowrap"
+              style={{ fontSize: "clamp(2rem, 3.2vw, 3.75rem)" }}
+            >
               The Group Video Gift<br />
               <span className="text-[#C9A36A]">They'll Never Forget</span>
             </h1>
@@ -310,7 +314,7 @@ export default function Home() {
               loop
               muted
               playsInline
-              className="w-full h-full object-cover"
+              className="w-full h-auto block"
               data-testid="hero-video-desktop"
             >
               <source src="/images/hero-video.mp4" type="video/mp4" />
