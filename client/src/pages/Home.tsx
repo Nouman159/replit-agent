@@ -301,7 +301,7 @@ export default function Home() {
           </motion.div>
 
           <motion.div
-            className="flex-1 relative"
+            className="flex-1 relative bg-[#0B0B0B]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6, delay: 0.2 }}
@@ -311,7 +311,7 @@ export default function Home() {
               loop
               muted
               playsInline
-              className="absolute inset-0 w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-contain"
               data-testid="hero-video-desktop"
             >
               <source src="/images/hero-video.mp4" type="video/mp4" />
