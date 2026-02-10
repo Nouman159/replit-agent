@@ -4,7 +4,7 @@ import {
   ArrowRight, Video, Gift, Users, Star, 
   Heart, Check, ChevronDown, ChevronUp,
   Clock, MessageSquare, Share2,
-  Smartphone, Package
+  Smartphone, Package, GraduationCap, PartyPopper, Cake
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
@@ -135,6 +135,37 @@ export default function Home() {
     }
   }, [authLoading, isAuthenticated, projects, setLocation]);
 
+  function getOccasionBubbles() {
+    const now = new Date();
+    const month = now.getMonth();
+    const day = now.getDate();
+
+    const holidays = [
+      { start: [0, 1], end: [1, 14], label: "Valentine's Day", icon: Heart },
+      { start: [1, 15], end: [4, 1], label: "Mother's Day", icon: Heart },
+      { start: [4, 2], end: [5, 15], label: "Father's Day", icon: Star },
+      { start: [5, 16], end: [7, 31], label: "Graduation", icon: GraduationCap },
+      { start: [8, 1], end: [11, 31], label: "Holidays", icon: PartyPopper },
+    ];
+
+    const upcoming = holidays.find(h => {
+      const afterStart = month > h.start[0] || (month === h.start[0] && day >= h.start[1]);
+      const beforeEnd = month < h.end[0] || (month === h.end[0] && day <= h.end[1]);
+      return afterStart && beforeEnd;
+    });
+
+    const bubbles = [
+      { label: "Birthdays", icon: Cake },
+      { label: "Anniversaries", icon: Heart },
+    ];
+
+    if (upcoming) {
+      bubbles.push({ label: upcoming.label, icon: upcoming.icon });
+    }
+
+    return bubbles;
+  }
+
   return (
     <div className="flex flex-col min-h-screen bg-[#F7F3ED] dark:bg-[#0B0B0B]">
       {/* Header */}
@@ -253,7 +284,31 @@ export default function Home() {
           </div>
         </div>
       </section>
-      {/* Customer Reactions - Moved higher for emotional impact */}
+      {/* Great For bubbles */}
+      <section className="py-8 bg-[#F7F3ED] dark:bg-[#0B0B0B]">
+        <div className="max-w-3xl mx-auto px-4">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <span className="text-sm font-medium text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mr-1">
+              Great for
+            </span>
+            {getOccasionBubbles().map((item, i) => (
+              <motion.div
+                key={item.label}
+                className="flex items-center gap-2 bg-white dark:bg-[#1a1a1a] border border-[#0B0B0B]/8 dark:border-[#F7F3ED]/10 rounded-full px-4 py-2 shadow-sm"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.3 + i * 0.08 }}
+                data-testid={`bubble-occasion-${i}`}
+              >
+                <item.icon className="w-4 h-4 text-[#C9A36A]" />
+                <span className="text-sm font-medium text-[#0B0B0B] dark:text-[#F7F3ED]">{item.label}</span>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Customer Reactions */}
       <CustomerReactionsSection />
       {/* How It Works */}
       <section className="py-20 bg-white dark:bg-[#111]">
