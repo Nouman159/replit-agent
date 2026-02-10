@@ -255,10 +255,10 @@ export default function Home() {
           </motion.div>
         </div>
 
-        {/* Desktop: side-by-side, 1:1 ratio */}
-        <div className="hidden lg:flex" style={{ height: "calc(100vw / 2)" }}>
+        {/* Desktop: side-by-side, video determines height */}
+        <div className="hidden lg:grid grid-cols-2">
           <motion.div
-            className="flex-1 flex flex-col justify-center px-12 xl:px-20 py-16"
+            className="flex flex-col justify-center px-12 xl:px-20 py-16"
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5 }}
@@ -301,7 +301,6 @@ export default function Home() {
           </motion.div>
 
           <motion.div
-            className="flex-1 relative bg-[#0B0B0B]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6, delay: 0.2 }}
@@ -311,7 +310,7 @@ export default function Home() {
               loop
               muted
               playsInline
-              className="absolute inset-0 w-full h-full object-contain"
+              className="w-full h-full object-cover"
               data-testid="hero-video-desktop"
             >
               <source src="/images/hero-video.mp4" type="video/mp4" />
