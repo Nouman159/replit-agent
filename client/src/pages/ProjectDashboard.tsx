@@ -27,7 +27,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { format, startOfDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import React, { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 
 // Helper function to parse date string as local date (avoids timezone issues)
 function parseLocalDate(dateStr: string): Date {
@@ -92,134 +92,6 @@ interface SortableVideoCardProps {
   index: number;
   theme: any;
   onDelete?: (id: string) => void;
-}
-
-function TestUploadSection({ projectId, theme }: { projectId: string; theme: any }) {
-  const [testFile, setTestFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
-  const [diagnostics, setDiagnostics] = useState<{ size: string; type: string; url: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleTestUpload = async (file: File) => {
-    setTestFile(file);
-    setUploading(true);
-    setError(null);
-    setUploadedUrl(null);
-    setDiagnostics(null);
-
-    try {
-      const urlRes = await fetch(`/api/projects/${projectId}/request-upload-url`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          name: file.name,
-          size: file.size,
-          contentType: file.type || "video/mp4",
-        }),
-      });
-
-      if (!urlRes.ok) throw new Error("Failed to get upload URL");
-
-      const { uploadURL, objectPath } = await urlRes.json();
-
-      await fetch(uploadURL, {
-        method: "PUT",
-        headers: { "Content-Type": file.type || "video/mp4" },
-        body: file,
-      });
-
-      setUploadedUrl(objectPath);
-      const sizeKB = (file.size / 1024).toFixed(1);
-      const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
-      setDiagnostics({
-        size: file.size > 1024 * 1024 ? `${sizeMB} MB` : `${sizeKB} KB`,
-        type: file.type || "unknown",
-        url: objectPath,
-      });
-    } catch (err: any) {
-      setError(err.message || "Upload failed");
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  return (
-    <Card className={`overflow-hidden ${theme.cardBg} dark:bg-card border-dashed border-2 border-orange-300 dark:border-orange-600`}>
-      <CardContent className="p-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <Upload className="w-4 h-4 text-orange-500" />
-          <h3 className="text-sm font-semibold text-orange-600 dark:text-orange-400">Test Upload (Debug)</h3>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Upload a video here to test if it displays correctly. This helps isolate upload vs. display issues.
-        </p>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="video/*"
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) handleTestUpload(f);
-          }}
-          data-testid="input-test-upload"
-        />
-
-        <Button
-          variant="outline"
-          className="w-full border-orange-300 text-orange-600 dark:border-orange-600 dark:text-orange-400"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
-          data-testid="button-test-upload"
-        >
-          {uploading ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Uploading...
-            </>
-          ) : (
-            <>
-              <Upload className="mr-2 h-4 w-4" />
-              Pick a Video File
-            </>
-          )}
-        </Button>
-
-        {error && (
-          <div className="p-2 bg-red-50 dark:bg-red-900/20 rounded text-xs text-red-600 dark:text-red-400" data-testid="text-test-error">
-            {error}
-          </div>
-        )}
-
-        {uploadedUrl && (
-          <div className="space-y-2">
-            <video
-              controls
-              playsInline
-              preload="metadata"
-              poster={uploadedUrl.startsWith('/objects/') || uploadedUrl.startsWith('/public-objects/') ? `/api/video-poster${uploadedUrl}` : undefined}
-              className="w-full aspect-video bg-black rounded"
-              data-testid="video-test-playback"
-            >
-              <source src={uploadedUrl} type="video/mp4" />
-            </video>
-
-            {diagnostics && (
-              <div className="p-2 bg-muted rounded text-xs space-y-1 font-mono" data-testid="text-test-diagnostics">
-                <div>Size: {diagnostics.size}</div>
-                <div>Type: {diagnostics.type}</div>
-                <div className="break-all">URL: {diagnostics.url}</div>
-              </div>
-            )}
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
 }
 
 function SortableVideoCard({ sub, index, theme, onDelete }: SortableVideoCardProps) {
@@ -1873,11 +1745,6 @@ export default function ProjectDashboard() {
                 themeBodyFont={theme.bodyFont}
                 themeAccent={theme.accent}
               />
-            </div>
-
-            {/* Test Upload Section - Debug tool */}
-            <div className="order-11 lg:order-none">
-              <TestUploadSection projectId={id} theme={theme} />
             </div>
 
             {/* Submissions List - only shown when there are videos */}
