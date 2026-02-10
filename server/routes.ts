@@ -3999,6 +3999,93 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
     }
   });
 
+  app.post("/api/admin/repair-video/:submissionId", async (req, res) => {
+    let inputPath = '';
+    let outputPath = '';
+    try {
+      const session = req.session as any;
+      if (!session.adminVerified) {
+        return res.status(401).json({ message: "Admin access required" });
+      }
+
+      const { submissionId } = req.params;
+      const submission = await storage.getSubmission(submissionId);
+      if (!submission || !submission.videoUrl) {
+        return res.status(404).json({ message: "Submission or video not found" });
+      }
+
+      if (!submission.videoUrl.startsWith('/objects/')) {
+        return res.status(400).json({ message: "Video is not in object storage" });
+      }
+
+      console.log(`[Repair] Starting repair for submission ${submissionId}, video: ${submission.videoUrl}`);
+
+      const repairDir = path.join(uploadDir, 'repair');
+      if (!fs.existsSync(repairDir)) fs.mkdirSync(repairDir, { recursive: true });
+
+      const ts = Date.now();
+      inputPath = path.join(repairDir, `input_${ts}.mp4`);
+      outputPath = path.join(repairDir, `output_${ts}.mp4`);
+
+      const objectFile = await objectStorageService.getObjectEntityFile(submission.videoUrl);
+      const [buffer] = await objectFile.download();
+      fs.writeFileSync(inputPath, buffer);
+      const fileSizeMB = buffer.length / (1024 * 1024);
+      console.log(`[Repair] Downloaded ${fileSizeMB.toFixed(1)}MB`);
+
+      let audioSampleRate = 0;
+      await new Promise<void>((resolve) => {
+        ffmpeg.ffprobe(inputPath, (err, metadata) => {
+          if (!err && metadata?.streams) {
+            const audioStream = metadata.streams.find((s: any) => s.codec_type === 'audio');
+            if (audioStream) audioSampleRate = (audioStream as any).sample_rate || 0;
+          }
+          resolve();
+        });
+      });
+
+      const needsAudioFix = audioSampleRate > 48000;
+      console.log(`[Repair] Audio: ${audioSampleRate}Hz, needsAudioFix: ${needsAudioFix}`);
+
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("Repair timed out")), 600000);
+
+        const command = ffmpeg(inputPath)
+          .setFfmpegPath(ffmpegStatic as string)
+          .videoCodec('copy')
+          .outputOptions(['-movflags', '+faststart', '-max_muxing_queue_size', '1024']);
+
+        if (needsAudioFix) {
+          command.audioCodec('aac').outputOptions(['-b:a', '128k', '-ar', '48000']);
+        } else {
+          command.audioCodec('copy');
+        }
+
+        command.output(outputPath)
+          .on('end', () => { clearTimeout(timer); resolve(); })
+          .on('error', (err) => { clearTimeout(timer); reject(err); })
+          .run();
+      });
+
+      const outputBuffer = fs.readFileSync(outputPath);
+      const newObjectPath = await objectStorageService.uploadBuffer(
+        outputBuffer,
+        'video/mp4'
+      );
+
+      await storage.updateSubmissionVideoPath(submissionId, newObjectPath);
+
+      console.log(`[Repair] Fixed: ${submission.videoUrl} → ${newObjectPath}`);
+      res.json({ success: true, oldPath: submission.videoUrl, newPath: newObjectPath });
+    } catch (err: any) {
+      console.error(`[Repair] Error:`, err);
+      res.status(500).json({ message: "Repair failed", error: err?.message });
+    } finally {
+      try { if (inputPath && fs.existsSync(inputPath)) fs.unlinkSync(inputPath); } catch {}
+      try { if (outputPath && fs.existsSync(outputPath)) fs.unlinkSync(outputPath); } catch {}
+    }
+  });
+
   // === SMS Group ===
   app.post("/api/projects/:id/sms-group", async (req, res) => {
     try {
@@ -4251,48 +4338,56 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         });
       });
 
-      if (videoCodec === 'h264') {
-        console.log(`[Transcode] Video is already H.264, skipping transcoding`);
-        try {
-          if (inputPath && fs.existsSync(inputPath)) fs.unlinkSync(inputPath);
-        } catch (e) { /* ignore */ }
-        return res.json({
-          success: true,
-          transcodedPath: objectPath,
-          durationSeconds,
-          message: 'Video already H.264, no transcoding needed'
-        });
-      }
-
       const fileSizeMB = buffer.length / (1024 * 1024);
-      const TRANSCODE_TIMEOUT = Math.max(180000, Math.min(600000, fileSizeMB * 5000));
-      console.log(`[Transcode] File size: ${fileSizeMB.toFixed(1)}MB, codec: ${videoCodec}, duration: ${durationSeconds}s, timeout: ${TRANSCODE_TIMEOUT / 1000}s`);
-
-      const scaleFilter = fileSizeMB > 50
-        ? 'scale=min(iw\\,1280):min(ih\\,720):force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2'
-        : 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+      const isAlreadyH264 = videoCodec === 'h264';
+      const TRANSCODE_TIMEOUT = isAlreadyH264
+        ? Math.max(60000, Math.min(300000, fileSizeMB * 2000))
+        : Math.max(180000, Math.min(600000, fileSizeMB * 5000));
+      console.log(`[Transcode] File size: ${fileSizeMB.toFixed(1)}MB, codec: ${videoCodec}, duration: ${durationSeconds}s, timeout: ${TRANSCODE_TIMEOUT / 1000}s, h264Remux: ${isAlreadyH264}`);
 
       await new Promise<void>((resolve, reject) => {
         const timer = setTimeout(() => {
           reject(new Error(`Transcoding timed out after ${TRANSCODE_TIMEOUT / 1000}s`));
         }, TRANSCODE_TIMEOUT);
 
-        const command = ffmpeg(inputPath)
-          .setFfmpegPath(ffmpegStatic as string)
-          .videoCodec('libx264')
-          .outputOptions([
-            fileSizeMB > 50 ? '-preset veryfast' : '-preset fast',
-            '-crf 23',
-            '-movflags +faststart',
-            '-pix_fmt yuv420p',
-            '-max_muxing_queue_size 1024',
-            '-vf', scaleFilter,
-          ]);
+        let command;
 
-        if (hasAudio) {
-          command.audioCodec('aac').outputOptions(['-b:a', '128k']);
+        if (isAlreadyH264) {
+          command = ffmpeg(inputPath)
+            .setFfmpegPath(ffmpegStatic as string)
+            .videoCodec('copy')
+            .outputOptions([
+              '-movflags', '+faststart',
+              '-max_muxing_queue_size', '1024',
+            ]);
+
+          if (hasAudio) {
+            command.audioCodec('aac').outputOptions(['-b:a', '128k', '-ar', '48000']);
+          } else {
+            command.noAudio();
+          }
         } else {
-          command.noAudio();
+          const scaleFilter = fileSizeMB > 50
+            ? 'scale=min(iw\\,1280):min(ih\\,720):force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2'
+            : 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+
+          command = ffmpeg(inputPath)
+            .setFfmpegPath(ffmpegStatic as string)
+            .videoCodec('libx264')
+            .outputOptions([
+              fileSizeMB > 50 ? '-preset veryfast' : '-preset fast',
+              '-crf 23',
+              '-movflags +faststart',
+              '-pix_fmt yuv420p',
+              '-max_muxing_queue_size 1024',
+              '-vf', scaleFilter,
+            ]);
+
+          if (hasAudio) {
+            command.audioCodec('aac').outputOptions(['-b:a', '128k', '-ar', '48000']);
+          } else {
+            command.noAudio();
+          }
         }
 
         command

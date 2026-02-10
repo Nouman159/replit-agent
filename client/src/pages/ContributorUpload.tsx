@@ -732,29 +732,25 @@ export default function ContributorUpload() {
       updateTimeEstimate(85);
       
       let finalPath = objectPath;
-      const isMP4 = uploadContentType === "video/mp4" || uploadFileName.toLowerCase().endsWith(".mp4");
-      
-      if (!isMP4) {
-        setUploadStatusMessage("Processing video...");
-        try {
-          const transcodeResponse = await fetch("/api/videos/transcode", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              objectPath,
-              projectToken: token,
-            }),
-          });
-          
-          if (transcodeResponse.ok) {
-            const data = await transcodeResponse.json();
-            finalPath = data.transcodedPath || objectPath;
-          } else {
-            console.warn("Transcoding failed, using uploaded video directly");
-          }
-        } catch (transcodeErr) {
-          console.warn("Transcoding error, using uploaded video directly:", transcodeErr);
+      setUploadStatusMessage("Processing video...");
+      try {
+        const transcodeResponse = await fetch("/api/videos/transcode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            objectPath,
+            projectToken: token,
+          }),
+        });
+        
+        if (transcodeResponse.ok) {
+          const data = await transcodeResponse.json();
+          finalPath = data.transcodedPath || objectPath;
+        } else {
+          console.warn("Processing failed, using uploaded video directly");
         }
+      } catch (transcodeErr) {
+        console.warn("Processing error, using uploaded video directly:", transcodeErr);
       }
       
       setUploadProgress(100);

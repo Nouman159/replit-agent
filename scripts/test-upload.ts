@@ -36,6 +36,22 @@ async function createTestMOV(): Promise<string> {
   return testVideoPath;
 }
 
+async function createIPhoneLikeMOV(): Promise<string> {
+  const testDir = path.join("/tmp", "upload-test");
+  if (!fs.existsSync(testDir)) fs.mkdirSync(testDir, { recursive: true });
+
+  const testVideoPath = path.join(testDir, "iphone-like.mov");
+  if (fs.existsSync(testVideoPath)) fs.unlinkSync(testVideoPath);
+
+  console.log("Creating iPhone-like .MOV (H.264 in MOV container, no faststart)...");
+  execSync(
+    `ffmpeg -y -f lavfi -i testsrc=duration=5:size=1080x1920:rate=30 -f lavfi -i sine=frequency=440:duration=5:sample_rate=96000 -c:v libx264 -preset ultrafast -crf 23 -c:a aac -b:a 128k -ar 96000 -f mov "${testVideoPath}"`,
+    { stdio: "pipe" }
+  );
+  console.log(`iPhone-like MOV created: ${testVideoPath} (${(fs.statSync(testVideoPath).size / 1024).toFixed(0)}KB)`);
+  return testVideoPath;
+}
+
 async function testUploadFlow(projectToken: string, videoPath: string, label: string) {
   console.log(`\n${"=".repeat(60)}`);
   console.log(`TEST: ${label}`);
@@ -83,30 +99,26 @@ async function testUploadFlow(projectToken: string, videoPath: string, label: st
   }
   console.log(`   OK: Uploaded in ${((Date.now() - uploadStart) / 1000).toFixed(1)}s`);
 
-  const isMP4 = contentType === "video/mp4" || fileName.toLowerCase().endsWith(".mp4");
   let finalPath = objectPath;
+  const isMP4 = contentType === "video/mp4" || fileName.toLowerCase().endsWith(".mp4");
+  console.log(`\n3. Processing video (${isMP4 ? 'MP4 remux' : 'full transcode'})...`);
+  const transcodeStart = Date.now();
+  const transcodeRes = await fetch(`${BASE_URL}/api/videos/transcode`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ objectPath, projectToken }),
+  });
 
-  if (!isMP4) {
-    console.log("\n3. Transcoding non-MP4 video...");
-    const transcodeStart = Date.now();
-    const transcodeRes = await fetch(`${BASE_URL}/api/videos/transcode`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ objectPath, projectToken }),
-    });
-
-    if (transcodeRes.ok) {
-      const data = await transcodeRes.json();
-      finalPath = data.transcodedPath || objectPath;
-      console.log(`   OK: Transcoded in ${((Date.now() - transcodeStart) / 1000).toFixed(1)}s → ${finalPath}`);
-      if (data.durationSeconds) console.log(`   Duration: ${data.durationSeconds}s`);
-    } else {
-      const err = await transcodeRes.text();
-      console.warn(`   WARNING: Transcoding failed (${transcodeRes.status}): ${err}`);
-      console.warn(`   Using original path: ${objectPath}`);
-    }
+  if (transcodeRes.ok) {
+    const data = await transcodeRes.json();
+    finalPath = data.transcodedPath || objectPath;
+    console.log(`   OK: Processed in ${((Date.now() - transcodeStart) / 1000).toFixed(1)}s → ${finalPath}`);
+    if (data.durationSeconds) console.log(`   Duration: ${data.durationSeconds}s`);
+    if (data.message) console.log(`   Info: ${data.message}`);
   } else {
-    console.log("\n3. Skipping transcode (already MP4)");
+    const err = await transcodeRes.text();
+    console.warn(`   WARNING: Processing failed (${transcodeRes.status}): ${err}`);
+    console.warn(`   Using original path: ${objectPath}`);
   }
 
   console.log("\n4. Creating submission...");
@@ -168,6 +180,7 @@ async function main() {
 
   const mp4Path = await createTestVideo();
   const movPath = await createTestMOV();
+  const iphonePath = await createIPhoneLikeMOV();
 
   let passed = 0;
   let failed = 0;
@@ -175,7 +188,10 @@ async function main() {
   if (await testUploadFlow(projectToken, mp4Path, "MP4 upload")) passed++;
   else failed++;
 
-  if (await testUploadFlow(projectToken, movPath, "MOV upload (requires transcode)")) passed++;
+  if (await testUploadFlow(projectToken, movPath, "MOV upload (non-H.264, full transcode)")) passed++;
+  else failed++;
+
+  if (await testUploadFlow(projectToken, iphonePath, "iPhone-like MOV (H.264 in MOV, needs remux)")) passed++;
   else failed++;
 
   console.log(`\n${"=".repeat(60)}`);
