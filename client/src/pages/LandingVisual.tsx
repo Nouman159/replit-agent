@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
-  ArrowRight, Check, ChevronDown, ChevronUp,
+  Check, ChevronDown, ChevronUp,
   Star, Truck, Shield
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -52,7 +52,7 @@ export default function LandingVisual() {
           </Link>
           <Button
             onClick={handleStart}
-            className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-white dark:text-[#0B0B0B] rounded-full px-5 text-sm font-medium"
+            className="hidden sm:inline-flex bg-[#0B0B0B] dark:bg-[#F7F3ED] text-white dark:text-[#0B0B0B] rounded-full px-5 text-sm font-medium"
             data-testid="button-start-header"
           >
             Create Your Gift
@@ -80,20 +80,6 @@ export default function LandingVisual() {
             Video Gifts, <span className="italic">Reinvented</span>
           </motion.h1>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.2 }}
-          >
-            <Button
-              onClick={handleStart}
-              size="lg"
-              className="bg-white/95 text-[#0B0B0B] text-base px-10 py-6 rounded-full shadow-xl font-medium backdrop-blur-sm"
-              data-testid="button-start-hero"
-            >
-              Create Your Gift
-            </Button>
-          </motion.div>
         </div>
 
         <motion.div
@@ -263,29 +249,6 @@ export default function LandingVisual() {
         </div>
       </section>
 
-      {/* Mid CTA */}
-      <section className="py-16 sm:py-20 bg-white dark:bg-[#0B0B0B]">
-        <div className="max-w-2xl mx-auto text-center px-5">
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#0B0B0B] dark:text-[#F7F3ED] mb-3"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
-            Takes 5 minutes to set up
-          </h2>
-          <p className="text-[#0B0B0B]/50 dark:text-[#F7F3ED]/50 mb-8">
-            Free to start. Only pay when you're ready.
-          </p>
-          <Button
-            onClick={handleStart}
-            size="lg"
-            className="bg-[#0B0B0B] dark:bg-[#F7F3ED] text-white dark:text-[#0B0B0B] text-base px-10 py-6 rounded-full font-medium"
-            data-testid="button-start-mid"
-          >
-            Create Your Gift
-            <ArrowRight className="ml-2 w-5 h-5" />
-          </Button>
-        </div>
-      </section>
-
       {/* Pricing - Clean cards */}
       <section className="py-20 sm:py-28 bg-[#FAFAFA] dark:bg-[#111]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
@@ -327,14 +290,6 @@ export default function LandingVisual() {
                   </li>
                 ))}
               </ul>
-              <Button
-                onClick={handleStart}
-                variant="outline"
-                className="w-full rounded-full"
-                data-testid="button-pricing-standard"
-              >
-                Start Free
-              </Button>
             </motion.div>
 
             <motion.div
@@ -362,13 +317,6 @@ export default function LandingVisual() {
                   </li>
                 ))}
               </ul>
-              <Button
-                onClick={handleStart}
-                className="w-full bg-[#C9A36A] text-white rounded-full"
-                data-testid="button-pricing-pro"
-              >
-                Start Free
-              </Button>
             </motion.div>
 
             <motion.div
@@ -393,14 +341,6 @@ export default function LandingVisual() {
                   </li>
                 ))}
               </ul>
-              <Button
-                onClick={handleStart}
-                variant="outline"
-                className="w-full rounded-full border-[#F7F3ED]/30 dark:border-[#0B0B0B]/30 text-[#F7F3ED] dark:text-[#0B0B0B]"
-                data-testid="button-pricing-card"
-              >
-                Start Free
-              </Button>
             </motion.div>
           </div>
         </div>
@@ -544,7 +484,7 @@ export default function LandingVisual() {
         </div>
       </section>
 
-      {/* Final CTA - Full bleed gradient */}
+      {/* Final statement */}
       <section className="relative py-28 sm:py-36 overflow-hidden">
         <div className="absolute inset-0 bg-[#0B0B0B]" />
         <div className="relative z-10 max-w-3xl mx-auto text-center px-5">
@@ -558,24 +498,15 @@ export default function LandingVisual() {
             >
               Imagine their face when they <span className="italic">see it</span>
             </h2>
-            <p className="text-white/50 text-lg mb-8 max-w-xl mx-auto">
+            <p className="text-white/50 text-lg max-w-xl mx-auto">
               All their favorite people, all in one place, all for them.
             </p>
-            <Button
-              onClick={handleStart}
-              size="lg"
-              className="bg-white text-[#0B0B0B] text-base px-10 py-6 rounded-full font-medium shadow-xl"
-              data-testid="button-final-cta"
-            >
-              Create Your Gift
-              <ArrowRight className="ml-2 w-5 h-5" />
-            </Button>
           </motion.div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="py-10 bg-[#0B0B0B] dark:bg-[#F7F3ED] border-t border-white/5 dark:border-black/5">
+      <footer className="py-10 pb-24 sm:pb-10 bg-[#0B0B0B] dark:bg-[#F7F3ED] border-t border-white/5 dark:border-black/5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row justify-between items-center gap-6">
             <span className="text-sm font-semibold tracking-[0.12em] uppercase text-[#F7F3ED] dark:text-[#0B0B0B]" data-testid="text-footer-logo">
@@ -590,6 +521,20 @@ export default function LandingVisual() {
           </div>
         </div>
       </footer>
+
+      {/* Sticky bottom CTA - mobile only */}
+      <div className="fixed bottom-0 left-0 right-0 z-[999] sm:hidden">
+        <div className="px-4 pb-4 pt-2 bg-gradient-to-t from-white via-white/95 to-white/0 dark:from-[#0B0B0B] dark:via-[#0B0B0B]/95 dark:to-[#0B0B0B]/0">
+          <Button
+            onClick={handleStart}
+            size="lg"
+            className="w-full bg-[#C9A36A] text-white text-base py-6 rounded-full font-semibold shadow-lg"
+            data-testid="button-sticky-cta"
+          >
+            Create Your Gift
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
