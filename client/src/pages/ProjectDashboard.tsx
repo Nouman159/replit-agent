@@ -2718,7 +2718,7 @@ export default function ProjectDashboard() {
                   id="invite-message"
                   value={inviteMessage}
                   onChange={(e) => setInviteMessage(e.target.value)}
-                  className="min-h-[120px] sm:min-h-[160px] text-sm"
+                  className="min-h-[200px] sm:min-h-[240px] text-sm"
                   placeholder="Enter your invite message..."
                   data-testid="textarea-invite-message"
                 />
