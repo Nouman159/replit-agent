@@ -659,6 +659,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteSubmission(submissionId: string): Promise<void> {
+    await db.delete(submissionNotificationQueue).where(eq(submissionNotificationQueue.submissionId, submissionId));
     await db.delete(submissions).where(eq(submissions.id, submissionId));
   }
 

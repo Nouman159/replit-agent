@@ -2663,14 +2663,6 @@ Write a brief, warm, and personal 1-sentence addition to an invite message that 
         return res.status(403).json({ message: "Not authorized to delete this submission" });
       }
 
-      // Delete video file if exists
-      if (submission.videoUrl) {
-        const videoPath = path.join(uploadDir, submission.projectId!, path.basename(submission.videoUrl));
-        if (fs.existsSync(videoPath)) {
-          fs.unlinkSync(videoPath);
-        }
-      }
-
       await storage.deleteSubmission(submissionId);
       res.json({ message: "Submission deleted" });
     } catch (err) {

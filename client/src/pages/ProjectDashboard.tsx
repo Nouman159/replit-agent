@@ -658,11 +658,12 @@ export default function ProjectDashboard() {
       if (context?.previousProject) {
         queryClient.setQueryData(["/api/projects", id], context.previousProject);
       }
+      setDeleteClipId(null);
       toast({ title: "Failed to delete clip", variant: "destructive" });
     },
     onSuccess: () => {
-      toast({ title: "Clip deleted" });
       setDeleteClipId(null);
+      toast({ title: "Clip deleted" });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
