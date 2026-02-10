@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
-  ArrowRight, Heart, Check, ChevronDown, ChevronUp,
-  Star, Sparkles, Truck, Shield
+  ArrowRight, Check, ChevronDown, ChevronUp,
+  Star, Truck, Shield
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
@@ -193,15 +193,11 @@ export default function LandingVisual() {
             viewport={{ once: true }}
             transition={{ duration: 0.8 }}
           >
-            <div className="w-full h-full min-h-[50vh] md:min-h-0 bg-[#0B0B0B] flex items-center justify-center">
-              <div className="text-center px-8">
-                <Sparkles className="w-16 h-16 text-[#C9A36A] mx-auto mb-6" />
-                <p className="text-white text-2xl sm:text-3xl font-bold mb-3" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
-                  Professional Compilation
-                </p>
-                <p className="text-white/50 text-base">Captions, music & smooth transitions</p>
-              </div>
-            </div>
+            <img
+              src="/images/landing-compilation.png"
+              alt="Professional video compilation being created"
+              className="w-full h-full object-cover min-h-[50vh] md:min-h-0"
+            />
           </motion.div>
         </div>
       </section>
@@ -429,11 +425,8 @@ export default function LandingVisual() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {[
               { quote: "My mom couldn't stop crying. 24 of her closest friends all recorded messages. Pure magic.", author: "Sarah M.", occasion: "Mom's 60th Birthday" },
-              { quote: "I have zero editing skills. This made it SO easy. I just shared one link and everything was handled.", author: "Michael T.", occasion: "Dad's Retirement" },
-              { quote: "The video card is beautiful. It feels like a real keepsake. Grandma watches it every single day.", author: "Jennifer K.", occasion: "Grandma's 80th" },
-              { quote: "Our whole family is spread across 4 countries. This was the only way we could all be 'together' for Dad's birthday.", author: "David R.", occasion: "Dad's 70th" },
+              { quote: "The video card is beautiful. Grandma watches it every single day.", author: "Jennifer K.", occasion: "Grandma's 80th" },
               { quote: "Set it up at breakfast, had 15 videos by dinner. The easiest gift I've ever organized.", author: "Emily L.", occasion: "Best friend's wedding" },
-              { quote: "He said it was the most thoughtful gift he's ever received. Worth every penny.", author: "Rachel S.", occasion: "Husband's 40th" },
             ].map((item, i) => (
               <motion.div
                 key={i}
