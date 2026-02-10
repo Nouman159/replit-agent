@@ -255,8 +255,8 @@ export default function Home() {
           </motion.div>
         </div>
 
-        {/* Desktop: side-by-side, video fills right half */}
-        <div className="hidden lg:flex" style={{ minHeight: "calc(100vh - 4rem)" }}>
+        {/* Desktop: side-by-side, 1:1 ratio */}
+        <div className="hidden lg:flex" style={{ height: "calc(100vw / 2)" }}>
           <motion.div
             className="flex-1 flex flex-col justify-center px-12 xl:px-20 py-16"
             initial={{ opacity: 0, x: -20 }}
