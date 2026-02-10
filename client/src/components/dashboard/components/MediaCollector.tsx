@@ -242,12 +242,6 @@ export function MediaCollector({
       </Button>
 
       <div className="relative mt-4">
-        <div className="flex items-center gap-2 mb-3">
-          <div className="flex-1 h-px bg-[#C9A36A]/30" />
-          <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">or upload a file</span>
-          <div className="flex-1 h-px bg-[#C9A36A]/30" />
-        </div>
-
         <input
           ref={fileInputRef}
           type="file"
