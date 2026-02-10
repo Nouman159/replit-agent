@@ -271,7 +271,7 @@ export default function Home() {
               style={{ fontSize: "clamp(2rem, 3.2vw, 3.75rem)" }}
             >
               The Group Video Gift<br />
-              <span className="text-[#C9A36A]">They'll Never Forget</span>
+              <span className="text-[#C9A36A]">That Will Make Them Cry</span>
             </h1>
             <p className="text-lg text-[#0B0B0B]/70 dark:text-[#F7F3ED]/70 mb-8 max-w-md">
               Friends & family record messages. We turn them into one beautiful video.
