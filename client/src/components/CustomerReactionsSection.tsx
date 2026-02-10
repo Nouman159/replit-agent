@@ -23,7 +23,7 @@ export default function CustomerReactionsSection() {
 
   const scroll = useCallback((direction: "left" | "right") => {
     if (!scrollRef.current) return;
-    const cardWidth = 256;
+    const cardWidth = 240 + 16;
     scrollRef.current.scrollBy({
       left: direction === "left" ? -cardWidth : cardWidth,
       behavior: "smooth",
@@ -98,7 +98,7 @@ export default function CustomerReactionsSection() {
 
           <div
             ref={scrollRef}
-            className="flex gap-4 overflow-x-auto pb-4 px-10 snap-x snap-mandatory"
+            className="flex gap-4 overflow-x-auto pb-4 px-10 snap-x snap-mandatory scroll-px-[calc(50vw-120px)]"
             style={{
               scrollbarWidth: "none",
               msOverflowStyle: "none",
@@ -112,7 +112,7 @@ export default function CustomerReactionsSection() {
               return (
                 <div
                   key={`${video.id}-${index}`}
-                  className="flex-shrink-0 snap-start"
+                  className="flex-shrink-0 snap-center"
                   data-testid={`card-reaction-${video.id}-${index}`}
                 >
                   <div
